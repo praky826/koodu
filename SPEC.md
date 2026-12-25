@@ -5,7 +5,7 @@
 Koodu (கூடு / ಗೂಡು / గూడు): "nest" and "come together". Sarvam Year-End Hackathon, "Call Family More" track. Submissions close 30 Dec 2026.
 
 ## Goal
-Families and close friends drift because keeping in touch depends on someone remembering to call. Koodu gives each group one shared tulsi plant that grows when its people share a moment, do a small task or call together. Everyone uses it in their own language, and a grandparent with only a basic phone gets the family news by phone call. Result: a hosted web app that behaves like the prototype (`Family app demo.html`) with real data, for at least 100 users.
+Families and close friends drift because keeping in touch depends on someone remembering to call. Koodu gives each group one shared tulsi plant that grows when its people share a moment, do a small task or call together. Everyone uses it in their own language, and a grandparent with only a basic phone gets the family news by phone call. Result: a hosted web app that behaves like the prototype (`reference/prototype.html`) with real data, for at least 100 users.
 
 ## Demo
 Runs with no keys. Open the app, tap **Try the demo**: this makes a private sandbox labelled "Sample data".

@@ -61,7 +61,7 @@ A phase is one wave of the table below.
 - Covers: R3, R4, R26, R29
 - May edit: everything except SPEC.md, CONTRACTS.md, TASKS.md, `content/`
 - Build:
-  1. `reference/prototype.html` (copy of the user's `Family app demo.html`), Python project with uv, Vite app, `dev.sh` that runs both, Dockerfile with a data volume, MIT licence, README with how to run it and which Sarvam products are used.
+  1. Python project with uv, Vite app, `dev.sh` that runs both, Dockerfile with a data volume, MIT licence, README with how to run it and which Sarvam products are used.
   2. The whole schema, all shared functions (CONTRACTS 4), scheduler, stream, config, and gateway **fakes** (CONTRACTS 5). All later dependencies: `sarvamai cryptography pywebpush livekit-api pillow httpx respx pytest`; `livekit-client`, `@sarvam/voice-agents-sdk`, fonts, Playwright. Look up current versions.
   3. Sign-up, sign-in, groups, invites, My groups, the group screen with empty tiles, Stories tab, `slots`, design tokens and shared components (button, sheet, toast, header, tap-to-talk).
   4. Thin slice: two browsers sign up, one creates a group, the other joins by link, `events.record` runs, the member count updates live through the stream.

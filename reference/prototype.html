@@ -1,0 +1,429 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stay in touch: clickable prototype</title>
+<style>
+:root{--bg:#fff4e4;--card:#fffdf9;--line:#efdcc6;--ink:#37202b;--mute:#74565c;--plum:#6d2348;--plum2:#4c1632;--gold:#f3ae2e;--goldsoft:#ffe6b0;--rose:#fbdcd3;--leaf:#3f7a3f;--leafsoft:#dfeccb;--lilac:#ecdcf3;--red:#b9322c;--sh:0 1px 2px #5a2a1a14,0 6px 18px #5a2a1a14;--r:22px}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.4;background:radial-gradient(circle at 50% 35%,#ffe9c6,#f3c9a4 75%);color:var(--ink);min-height:100vh;display:grid;place-items:center;-webkit-tap-highlight-color:transparent}
+#phone{width:408px;height:min(844px,calc(100vh - 24px));background:var(--bg);display:flex;flex-direction:column;overflow:hidden;border:9px solid #2a141f;border-radius:46px;position:relative;box-shadow:0 30px 70px #6b2a1a55}
+@media(max-width:480px),(max-height:520px){body{display:block}#phone{width:100%;height:100vh;height:100dvh;border:0;border-radius:0;box-shadow:none}}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;transition:transform .15s,background-color .2s,box-shadow .2s}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+input,select{font:inherit;color:inherit}
+.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px}
+h1{font-size:22px;line-height:1.2;letter-spacing:-.3px}h2{font-size:16px;margin:4px 2px 10px}
+small{font-size:13.5px;color:var(--mute)}
+/* top */
+header{padding:12px 16px;min-height:68px;display:flex;align-items:center;gap:8px}
+header h1{flex:1;min-width:0;text-wrap:balance}
+#phone.home header h1{font-size:28px;letter-spacing:-.6px}
+.back,.round{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:var(--sh)}
+#inbox{position:relative}#inbox em{position:absolute;top:-3px;right:-3px;background:var(--red);color:#fff;border-radius:99px;font:700 12px/1 system-ui;min-width:21px;padding:5px 6px}
+.tabs{display:flex;margin:0 16px 10px;padding:5px;gap:4px;background:#f8dfc3;border-radius:18px}
+.tabs button{flex:1;border-radius:14px;min-height:44px;font-weight:650;color:#6a4640}
+.tabs button[aria-pressed=true]{background:var(--card);color:var(--plum);box-shadow:var(--sh)}
+main{flex:1;overflow-y:auto;padding:6px 16px 116px;scrollbar-width:none}
+#phone.st main{padding-bottom:28px}
+#phone::after{content:"";position:absolute;left:0;right:0;bottom:0;height:104px;background:linear-gradient(#fff4e400,#fff4e4 62%);pointer-events:none;z-index:1}#phone.st::after{display:none}
+/* cards */
+.group,.task,.circle,.storytile{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;margin-bottom:12px}
+.group{padding:10px 14px 10px 10px}.group>span{flex:1;min-width:0}.group b{display:block;font-size:19px;line-height:1.25}.group>.i,.storytile>.i,.circle>.i{color:#b98c7e;width:20px}
+.group .plant{width:92px;height:98px;flex:none;background:linear-gradient(#fdf0cf,#dcebc6);border-radius:16px;padding:3px}
+.group small{display:block;margin-top:3px}
+.task b,.circle b,.storytile b,.task small,.circle small,.storytile small{display:block}.task>div,.circle>div,.storytile>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.ic{width:50px;height:50px;flex:none;border-radius:16px;background:var(--goldsoft);display:grid;place-items:center;font-size:26px}
+.ava{width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:16.5px;font-style:normal;color:var(--ink)}
+.task>button{background:var(--gold);font-weight:700;border-radius:14px;min-height:46px;padding:0 16px}.task>button:disabled{background:var(--leafsoft);color:#2f5a2f;cursor:default}
+.storytile{background:linear-gradient(110deg,#ffe3a8,#ffd3bd)}.storytile .ic{background:#fff9}.storytile .i{color:var(--plum)}.storytile small{color:#6a4030}
+.circle .ic{background:#fff0d8}.circle small+small{color:var(--plum);font-weight:600;margin-top:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border-radius:26px;aspect-ratio:1/.94;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:750;font-size:19px;box-shadow:var(--sh)}
+.tile>span{width:78px;height:78px;border-radius:50%;background:#fffb;display:grid;place-items:center;margin-bottom:7px}.tile>span .i{width:36px;height:36px;stroke-width:1.8}.tile>span .plant{width:66px;height:70px}
+.tile small{font-weight:500;color:#5e4148}.tile.plant-t{background:var(--leafsoft);color:#2f5a2f}.tile.call{background:var(--rose);color:#7d2430}.tile.tasks{background:var(--goldsoft);color:#6b4300}.tile.instants{background:var(--lilac);color:#5a2c74}
+.snap{width:100%;min-height:54px;background:var(--plum);color:#fff;border-radius:18px;padding:12px 18px;font-weight:700;margin-bottom:12px;box-shadow:0 6px 16px #6d234840;display:flex;gap:9px;align-items:center;justify-content:center}
+.ghost{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;min-height:48px;margin-bottom:12px;padding:10px 16px;border:1.5px solid #dbb7a4;border-radius:16px;color:var(--plum);font-weight:650}
+.demos{margin-top:18px;padding:12px;border:1.5px dashed #cfa58f;border-radius:20px}.demos h2{font-size:13px;font-weight:650;color:var(--mute);margin:0 2px 8px}.demos div{display:flex;flex-wrap:wrap;gap:8px}
+.demo{flex:1 1 auto;min-height:46px;padding:8px 14px;border-radius:14px;background:#fbe3c9;color:#5f3a34;font-size:14.5px;font-weight:600}
+.hint{text-align:center;color:var(--mute);font-size:14.5px;margin:4px 8px 14px;text-wrap:balance}
+/* plant */
+.plant{display:block;overflow:visible}
+.scene{position:relative;height:350px;border-radius:30px;overflow:hidden;box-shadow:var(--sh);background:radial-gradient(circle at 80% 16%,#fff6d2 0 30px,#ffe9a94d 31px 56px,#0000 57px),linear-gradient(#ffdfae,#fdeccb 55%,#e4edc9 84%,#d39a72 84.3%,#c4835c)}
+.scene>div{position:absolute;inset:12px 0 14px}.scene .plant{width:100%;height:100%}
+.stage{text-align:center;margin:16px 0 8px;font-size:24px;font-weight:750;letter-spacing:-.3px}
+.bar{height:12px;background:#f3dcc0;border-radius:12px;overflow:hidden;margin:0 24px 14px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#8dbb5c,var(--leaf));border-radius:12px;transition:width .6s}
+.sw{transform-origin:100px 174px;animation:sway 6s ease-in-out infinite alternate}.br{animation:sway 4.4s ease-in-out infinite alternate}
+@keyframes sway{from{transform:rotate(-1.3deg)}to{transform:rotate(1.5deg)}}
+.unfurl .lf{animation:unfurl .7s cubic-bezier(.3,1.4,.5,1) backwards;animation-delay:var(--d)}@keyframes unfurl{from{transform:scale(0) rotate(-25deg)}}
+.growth{position:relative;width:220px;height:250px;margin:0 auto;background:linear-gradient(#fdf0cf,#dcebc6);border-radius:28px}.growth>div{position:absolute;inset:12px}.growth .plant{width:100%;height:100%}
+.was{animation:out .6s .8s forwards}.now{opacity:0;transform-origin:50% 76%;animation:in 1.3s .9s cubic-bezier(.3,1.2,.5,1) forwards}@keyframes out{to{opacity:0}}@keyframes in{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+/* snaps */
+.post{flex-wrap:wrap;gap:10px}.post .ic{width:62px;height:62px;font-size:34px;background:linear-gradient(145deg,#ffe0a3,#fbc9b8)}
+.task>button.re{background:#fdeed8;border-radius:99px;min-width:50px;min-height:44px;padding:0 10px;font-weight:600;white-space:nowrap}
+.acts{display:flex;gap:8px;width:100%;align-items:center;flex-wrap:wrap}.acts button{flex:1 1 auto;border:1.5px solid var(--line);border-radius:99px;min-height:44px;padding:6px 14px;font-size:14.5px;font-weight:600;display:flex;gap:7px;align-items:center;justify-content:center}.acts .i{width:18px;height:18px}.acts small{flex:1}
+.fresh{animation:land .7s cubic-bezier(.2,1.3,.4,1)}@keyframes land{from{opacity:0;transform:translateY(-24px) scale(.94)}}
+/* floating */
+#shoot{position:absolute;left:50%;bottom:18px;margin-left:-35px;width:70px;height:70px;border-radius:50%;background:var(--plum);color:#fff;border:5px solid #fff;box-shadow:0 8px 22px #4c163266;z-index:2;display:grid;place-items:center}#shoot .i{width:30px;height:30px}
+#pile{position:absolute;right:18px;bottom:20px;width:60px;height:68px;background:#fff;border:4px solid #fff;border-bottom-width:12px;border-radius:12px;rotate:6deg;box-shadow:0 6px 18px #4c163244,-8px 3px 0 -2px var(--gold),-14px 6px 0 -5px #e58e78;z-index:2}
+#pile i{font-style:normal;font-size:26px;display:grid;place-items:center;height:100%;border-radius:7px;background:linear-gradient(145deg,#ffe0a3,#fbc9b8)}#pile em{position:absolute;top:-13px;right:-12px;background:var(--red);color:#fff;font-style:normal;font-size:13px;font-weight:700;border-radius:99px;min-width:25px;padding:3px 6px}
+#phone.st #pile,#phone.st #shoot{display:none}
+#toast{position:absolute;top:12px;left:68px;right:68px;min-height:44px;display:grid;place-items:center;background:var(--plum2);color:#fff;padding:7px 14px;border-radius:16px;text-align:center;font-size:14.5px;font-weight:600;line-height:1.25;opacity:0;transform:translateY(-14px);pointer-events:none;transition:opacity .25s,transform .25s;z-index:8;box-shadow:0 8px 22px #4c163255}
+#phone.home #toast{left:16px;right:122px}#phone #toast.on{opacity:1;transform:none}
+/* full-screen layers */
+#intro,#bot,#sheet,#gp,#call,#cam,#view1,#wrap{position:absolute;inset:0;animation:show .28s ease-out}@keyframes show{from{opacity:0}}
+.enter{animation:enter .28s ease-out}@keyframes enter{from{opacity:0;transform:translateY(10px)}}
+#intro{z-index:7;background:var(--bg);display:flex;flex-direction:column}
+.introtext{flex:1;overflow-y:auto;padding:18px 22px 12px}
+.hero{display:flex;align-items:center;gap:6px;margin-bottom:10px}.hero .plant{width:96px;height:112px;flex:none;margin-left:-8px}.hero h1{font-size:25px;letter-spacing:-.6px;text-wrap:balance}
+.introtext ul{list-style:none;display:grid;gap:9px;margin-bottom:14px}.introtext li{line-height:1.35}
+.introtext ul li{display:flex;gap:12px;align-items:center;font-size:15px}.introtext ul span{width:38px;height:38px;flex:none;border-radius:13px;display:grid;place-items:center}.introtext ul .i{width:21px;height:21px}
+.try{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:12px 16px;margin-bottom:12px}.try h2{margin:0 0 5px}.try ol{padding-left:20px;font-size:15px;display:grid;gap:3px}.try li::marker{font-weight:750;color:var(--plum)}
+.note{font-size:14px;color:var(--mute)}.note b{color:var(--ink)}
+.foot{padding:10px 22px 18px}.foot .snap{margin:0}
+#bot{z-index:4;background:linear-gradient(#ffe2b0,var(--bg) 55%);display:flex;flex-direction:column}
+#bot header button{min-height:44px;padding:0 14px;font-weight:650;color:var(--plum)}
+.stagearea{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:12px;padding:8px 18px;text-align:center}
+.bubble{position:relative;background:var(--card);border-radius:22px;box-shadow:var(--sh);padding:16px 18px;width:100%;font-size:20px;font-weight:650;line-height:1.3;text-wrap:balance}.bubble::before{content:"";position:absolute;top:-8px;left:50%;margin-left:-10px;width:20px;height:20px;border-radius:4px;background:inherit;rotate:45deg}
+.again{min-height:44px;padding:0 16px;border-radius:99px;color:var(--plum);font-weight:650;display:flex;gap:7px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 16px 14px}.chips button{min-height:46px;background:var(--card);box-shadow:var(--sh);border-radius:99px;padding:0 18px;font-weight:650;color:var(--plum)}
+.tell{display:flex;gap:8px;padding:0 16px 8px}.tell button{width:50px;height:50px;flex:none;border-radius:50%;background:var(--goldsoft);display:grid;place-items:center}.tell button:last-child{background:var(--plum);color:#fff}
+.tell input,#sheet input{flex:1;min-width:0;width:100%;min-height:50px;border:1.5px solid #d9b6a0;border-radius:16px;padding:0 14px;background:#fff}
+main .tell{padding:0 0 8px}#bot>small{text-align:center;padding:0 14px 16px}#bot>.snap{margin:0 16px 20px;width:auto}
+#av{width:210px;flex:none;overflow:visible}
+#av .mouth{transform-box:fill-box;transform-origin:50% 0;display:none}#av.talking .mouth{display:block;animation:talk .24s ease-in-out infinite alternate}#av.talking .smile{display:none}@keyframes talk{from{transform:scaleY(.25)}to{transform:scaleY(1)}}
+#av .eyes{transform-origin:110px 96px;animation:blink 4s infinite}@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+#av .pup{animation:bob 2.6s ease-in-out infinite}#av.talking .pup{animation:bob .7s ease-in-out infinite}@keyframes bob{50%{transform:translateY(5px)}}
+#av .arm.l{transform-origin:62px 150px}#av .arm.r{transform-origin:158px 150px}#av.talking .arm.l{animation:wave .8s ease-in-out infinite alternate}#av.talking .arm.r{animation:wave .8s ease-in-out .4s infinite alternate-reverse}@keyframes wave{from{transform:rotate(-12deg)}to{transform:rotate(14deg)}}
+.ask{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin-bottom:12px}.ask .bubble{background:linear-gradient(120deg,#ffe3a8,#ffd3bd);padding:26px 20px;font-size:22px}.ask .bubble::before{display:none}
+.locked{border:1.5px dashed #cfa58f;border-radius:20px;padding:22px 14px;text-align:center;margin-bottom:12px;color:var(--mute);font-weight:600}
+select{min-height:46px;border:1.5px solid #d9b6a0;border-radius:14px;background:#fff;padding:0 10px;font-weight:600}
+#sheet{z-index:4;background:#37202b99;display:flex;align-items:flex-end}#sheet>div{background:var(--bg);width:100%;border-radius:30px 30px 0 0;padding:24px 20px 18px;display:flex;flex-direction:column;gap:12px;text-align:center;animation:rise .3s ease-out}@keyframes rise{from{transform:translateY(60px)}}
+#sheet form{display:flex;flex-direction:column;gap:12px}#sheet h2{font-size:21px;margin:0}#sheet .snap,#sheet .ghost{margin:0}#sheet .demo{flex:none}#je:not(:empty){color:var(--red);font-weight:600}
+/* dark layers */
+#call,#cam,#view1,#gp{color:#fff;display:flex;flex-direction:column;align-items:center;text-align:center;overflow-y:auto;background:radial-gradient(circle at 50% 20%,#7a2d50,#35112a 75%)}
+#call small,#cam small,#view1 small,#gp small{color:#f0d5dc}
+#call{z-index:4;gap:10px;padding:44px 20px 28px}
+.faces{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin:14px 0}.face{background:#ffffff1c;border-radius:24px;padding:20px 10px;display:flex;flex-direction:column;align-items:center;gap:9px;font-weight:650}.face.in{animation:enter .4s ease-out}.face .ava{width:66px;height:66px;font-size:22px}
+.end{margin-top:auto;background:#c9372f;color:#fff;font-weight:700;border-radius:99px;min-height:58px;padding:0 40px;flex:none;display:flex;gap:10px;align-items:center}.end .i{rotate:135deg}
+#cam{z-index:6;gap:10px;padding:28px 20px 20px;justify-content:safe center}#cam .x{position:absolute;top:14px;right:14px}
+.x{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#ffffff24;color:inherit}
+.view{width:100%;max-width:310px;aspect-ratio:1;flex:none;border-radius:32px;background:radial-gradient(circle at 65% 25%,#ffeec2,#f6b98f 70%,#d98567);display:grid;place-items:center;font-size:110px;box-shadow:0 14px 34px #0004}
+.shutter{width:82px;height:82px;flex:none;border-radius:50%;background:#fff;border:6px solid #d9a9b8;margin:10px 0 6px;box-shadow:0 0 0 4px #ffffff30;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .2s}.shutter.holding{transform:scale(1.25);border-color:var(--gold);transition:transform .6s linear,border-color .6s linear}
+.skip{color:#fff;text-decoration:underline;min-height:44px;padding:0 16px;flex:none}
+#view1{z-index:3;justify-content:safe center;gap:10px;padding:24px}#view1 .view{max-width:270px;border:10px solid #fff;border-bottom-width:30px;border-radius:14px;rotate:-2deg;margin-bottom:8px}
+#view1 form{display:flex;gap:6px;width:100%;max-width:340px;margin:8px 0}#view1 form button{font-size:22px;width:46px;height:50px;flex:none;border-radius:50%;display:grid;place-items:center}#view1 input{flex:1;min-width:0;min-height:50px;background:#ffffff1f;color:#fff;border:1.5px solid #ffffff70;border-radius:99px;padding:0 14px}#view1 input::placeholder{color:#f0d5dc}
+#haha{opacity:.55}#haha[aria-pressed=true]{opacity:1;transform:scale(1.25)}
+.next{background:var(--gold);color:var(--ink);font-weight:750;border-radius:99px;min-height:52px;padding:0 38px;flex:none}
+#gp{z-index:3;gap:14px;padding:22px 20px;justify-content:safe center}
+.gn{font-weight:650}.handset{background:linear-gradient(#4a4046,#2b2328);border:2px solid #6d6068;border-radius:44px 44px 54px 54px;padding:18px 20px 28px;width:100%;max-width:310px;display:flex;flex-direction:column;gap:11px;box-shadow:0 20px 44px #0006}.handset::before{content:"";width:64px;height:7px;border-radius:9px;background:#161114;align-self:center;margin-bottom:4px}
+.handset .screen{background:#d3e4b6;color:#1c2a12;border:5px solid #161114;border-radius:18px;padding:16px;min-height:190px;line-height:1.55;font-size:17px;display:flex;flex-direction:column;justify-content:safe center;text-align:left}.handset .screen .i{width:44px;height:44px;margin:0 auto 6px}.handset .screen.ring{text-align:center}
+.handset button{border-radius:18px;min-height:50px;padding:8px 12px;background:#f3e9e4;color:#2b2328;font-weight:700;display:flex;gap:8px;align-items:center;justify-content:center}.handset button.green{background:#2e7a45;color:#fff}.handset button.red{background:#b9322c;color:#fff}.handset #nv:empty{display:none}
+/* wrapped */
+#wrap{display:flex;align-items:safe center;justify-content:center;text-align:center;padding:76px 24px 160px;cursor:pointer;user-select:none;-webkit-user-select:none;z-index:5;overflow:hidden}
+.bars{position:absolute;top:14px;left:16px;right:16px;display:flex;gap:4px}.bars i{flex:1;height:4px;border-radius:4px;background:#8886;overflow:hidden}.bars b{display:block;height:100%;width:0;background:currentColor}.bars b.full{width:100%}.bars b.run{animation:fill var(--t,5s) linear forwards}@keyframes fill{to{width:100%}}
+#wrap .x{position:absolute;top:28px;right:14px;z-index:2;background:#8883}
+.slide{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;font-size:19px;font-weight:650}
+.huge{font-size:54px;font-weight:850;line-height:1.04;letter-spacing:-1.8px;text-wrap:balance}.huge.sm{font-size:32px;letter-spacing:-.9px}
+.pop{animation:pin .7s cubic-bezier(.2,1.5,.4,1) both}@keyframes pin{from{opacity:0;transform:scale(.4) rotate(-10deg)}}
+.up{animation:up .6s both}.d1{animation-delay:.5s}@keyframes up{from{opacity:0;transform:translateY(24px)}}
+.polaroid{background:#fffdf9;color:var(--ink);padding:14px 14px 16px;border-radius:10px;width:228px;rotate:-3deg;box-shadow:0 18px 40px #0004;display:flex;flex-direction:column;gap:2px;font-weight:500;font-size:17px}.polaroid i{font-style:normal;font-size:88px;line-height:1.3;background:linear-gradient(145deg,#ffe6b5,#f8c3ac);border-radius:6px;padding:18px;margin-bottom:8px}.polaroid em{font-style:normal;font-size:13.5px;color:var(--mute)}
+.card{width:100%;background:#fff1d6;color:var(--ink);border-radius:26px;padding:16px 18px 8px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1.5px solid #6d234824;padding:7px 2px}.card>p{padding-bottom:8px}.row b{font-size:28px;line-height:1.2}.row span{text-align:right;line-height:1.2;font-size:17px}.row small{font-weight:500}
+.blob{position:absolute;width:280px;height:280px;border-radius:42% 58% 60% 40%;background:currentColor;opacity:.09;animation:spin 18s linear infinite}.one{top:-90px;left:-100px}.two{bottom:-90px;right:-100px;animation-direction:reverse}@keyframes spin{to{rotate:360deg}}
+.sample{position:absolute;bottom:12px;left:0;right:0;font-size:12.5px;color:inherit;opacity:.9}
+.narr{position:absolute;left:16px;right:16px;bottom:38px;background:#2a101ee6;color:#fff;border-radius:20px;padding:10px 14px;z-index:2;font-size:15.5px}.narr p{margin-bottom:6px;text-wrap:balance}.narr button{border:1.5px solid #ffffff80;border-radius:99px;min-height:44px;padding:0 16px;font-weight:650;display:inline-flex;gap:7px;align-items:center}.narr small{display:block;color:#f0d5dc}
+@media(max-height:700px){#bot #av{width:135px}#wrap .polaroid{width:180px}#wrap .polaroid i{font-size:60px;padding:12px}.growth{width:170px;height:195px}.row b{font-size:22px}.row{padding:4px 2px}.slide{gap:9px;font-size:17px}.huge.sm{font-size:27px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.sw,.br,.blob,#av *{animation:none!important}.bars b.run{animation-duration:var(--t,5s)!important}}
+.wcard{width:100%;display:flex;gap:12px;align-items:center;text-align:left;margin-top:14px;border:0;border-radius:18px;padding:14px;background:linear-gradient(120deg,#5b2a86,#b0306a);color:#fff}.wcard span{font-size:30px}.wcard b,.wcard small{display:block}
+#lock{position:absolute;inset:0;z-index:3;background:linear-gradient(#2b1a3d,#8a3b4a 70%,#e08a3c);color:#fff;display:flex;flex-direction:column;align-items:center;gap:26px;padding:56px 18px}#lock[hidden]{display:none}
+#lock .clock{font-size:84px;font-weight:200;line-height:1}#lock .clock small{font-size:20px;margin-left:6px}
+#lock .push{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:#fffaf2;color:#2b1a2a;border:0;border-radius:20px;padding:16px;box-shadow:0 12px 30px #0006;animation:pushin .6s .8s both}#lock .push span{font-size:34px}#lock .push b{display:block}@keyframes pushin{from{opacity:0;transform:translateY(-60px)}}
+#lock .leave{margin-top:auto;background:none;border:0;color:#fff;text-decoration:underline;padding:10px}
+.wcard small,#lock .clock small{color:#fff!important;opacity:.92}
+#cam .pick{min-width:240px;min-height:52px;margin:6px;border:0;border-radius:26px;background:#fff4e4;color:#4c1632;font:600 1rem inherit;font-family:inherit}
+.scard{background:#fffdf8;border-radius:18px;padding:14px;margin:0 0 12px;box-shadow:0 2px 8px rgba(76,22,50,.08)}.scard .who{display:flex;gap:10px;align-items:center}.scard .who small{display:block;opacity:.75}.scard p{margin:10px 0;font-size:1.05rem}
+.sacts{display:flex;gap:8px}.sacts button{min-height:44px;padding:0 16px;border:1px solid #ead9c4;border-radius:22px;background:#fff;color:#4c1632;font-family:inherit;font-weight:600}
+.locked-s .lk{opacity:.6}.newtag{font-style:normal;font-size:.72rem;background:#6d2348;color:#fff;border-radius:8px;padding:1px 7px;margin-left:4px}
+</style></head><body>
+<div id="phone"><div id="top"></div><main id="m"></main><div id="toast" role="status"></div><button id="pile" onclick="seeInstant()" hidden></button><div id="view1" role="dialog" aria-label="Instant" hidden></div><button id="shoot" onclick="openCam()" aria-label="Open camera"></button><div id="intro" role="dialog" aria-label="About this demo" hidden></div><div id="bot" role="dialog" aria-label="Getting started" hidden></div><div id="sheet" role="dialog" aria-label="Group link" hidden></div><div id="gp" role="dialog" aria-label="Call to Ajji" hidden></div><div id="lock" role="dialog" aria-label="4 pm demo" hidden></div><div id="cam" role="dialog" aria-label="Camera" hidden></div><div id="call" role="dialog" aria-label="Group call" hidden></div><div id="wrap" role="dialog" aria-label="Weekly wrapped" hidden></div></div>
+<script>
+const PATHS={back:"M15 5l-7 7 7 7",go:"M9 5l7 7-7 7",link:"M10 14a4 4 0 0 0 6 0l3-3a4.2 4.2 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4.2 4.2 0 0 0 6 6l1-1",phone:"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2Z",tasks:"M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6.5h8M12 13.5h8M12 20.5h8",camera:"M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 10a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4",mic:"M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5 11a7 7 0 0 0 14 0M12 18v3",send:"M4 12L20 4l-5 16-3.5-6.5ZM11.5 13.5L20 4",sound:"M4 9v6h4l5 4V5L8 9ZM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11",lock:"M6 11h12v9H6ZM8.5 11V8a3.5 3.5 0 0 1 7 0v3",x:"M6 6l12 12M18 6L6 18",chat:"M4 5h16v11H11l-4 4v-4H4Z",info:"M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 7.8v.1",people:"M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7M2.5 20a6.5 6.5 0 0 1 13 0M16 5.5a3.2 3.2 0 0 1 0 6M18 14.5a6 6 0 0 1 3.5 5.5",leaf:"M5 19C4 9 10 4 20 4c0 10-5 16-15 15ZM5 19L14 10",book:"M12 6c-2-2-5-2-8-2v14c3 0 6 0 8 2 2-2 5-2 8-2V4c-3 0-6 0-8 2Zm0 0v14"};
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATHS[n]}"/></svg>`;
+const TINT=["#ffd58a","#f9b9a8","#cfe3ad","#dfc3ec","#ffc4cf","#bfe0d6"];
+const ava=n=>`<i class="ava" aria-hidden="true" style="background:${TINT[[...n].reduce((a,c)=>(a*56+c.charCodeAt(0))%101,0)%6]}">${n=="You"?"You":n.slice(0,2)}</i>`;
+const demos=x=>`<section class="demos"><h2>Demo controls</h2><div>${x}</div></section>`;
+const G=[
+{n:"Family",who:["Amma","Appa","Ajji","Anna"],pts:3,tasks:[["📞","Ask Ajji for a childhood story","Call her and listen"],["🍲","Find out what's cooking at home","Ask before you guess"],["🖼️","Share one old family photo","Say who is in it"]]},
+{n:"College friends",who:["Rahul","Sneha","Arjun","Meghana"],pts:2,tasks:[["💻","Find a hackathon to try","Send it to the group"],["🏃","Run or walk 3 km","At your own pace"],["☕","Share your chai break","One photo is enough"]]},
+{n:"Cousins",who:["Divya","Karthik","Nisha","Varun"],pts:1,tasks:[["🐶","Go pet a puppy","Ask its owner first"],["🎵","Hum a song for others to guess","Send a voice note"],["😂","Share your worst childhood photo","Only your own"]]}
+];
+G.forEach(g=>{g.called=false;g.shown=g.pts;g.done=[];g.replies=[];g.inst=[[g.who[2],"🌇","Evening sky from my window",0,6,"Sunset collector","Instant"]];g.posts=[[g.who[0],"☕","Chai time",4,2],[g.who[1],"🌳","Out for a walk",1,5]]});
+const STAGES=["Seed","Sprout","Young plant","Full plant","Flowering"],MAX=14;
+const stage=p=>Math.min(4,Math.floor(p/3.5));
+// The plant: a tulsi built from code. No ids or gradients, so it can be drawn many times on a page.
+const f1=n=>+n.toFixed(1),RAD=Math.PI/180;
+const [LEAF,HALF]=(()=>{const n=7,w=t=>33*Math.sin(Math.PI*Math.pow(t,.72)),y=t=>f1(-100*t);let r="",l="";
+ for(let i=1;i<=n;i++){const a=(i-.5)/n,b=i/n;r+=`Q${f1(w(a)+5)} ${y(a)} ${f1(w(b))} ${y(b)}`}
+ for(let i=n-1;i>=0;i--){const a=(i+.5)/n,b=i/n;l+=`Q${f1(-w(a)-5)} ${y(a)} ${f1(-w(b))} ${y(b)}`}
+ return["M0 0"+r+l+"Z","M0 0"+r+"Z"]})();
+const VEIN="M0 6V-92M0-14L20-32M0-14L-20-32M0-34L22-54M0-34L-22-54M0-55L16-72M0-55L-16-72";
+const TONE=[["#4c8a45","#3a7239","#a9cf8a"],["#67a24d","#528b41","#c3dfa0"],["#90c263","#79ad50","#dcefb9"]];
+function leafAt(x,y,a,len,k,thin,d){const c=TONE[k],s=len/100;return`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)}) scale(${(s*thin).toFixed(3)} ${s.toFixed(3)})"><g class="lf" style="--d:${d.toFixed(2)}s"><path d="${LEAF}" fill="${c[0]}"/><path d="${HALF}" fill="${c[1]}"/><path d="${VEIN}" stroke="${c[2]}" stroke-width="3" fill="none" opacity=".75"/></g></g>`}
+function spike(x,y,a,len){let s=`<path d="M0 0V${-len}" stroke="#7d4a63" stroke-width="1.6" stroke-linecap="round"/>`;const n=Math.round(len/5.5);
+ for(let j=0;j<n;j++){const v=f1(-5-j*(len-4)/n),r=3.9*(1-.55*j/n);
+  for(const d of[-1,1])s+=`<circle cx="${f1(d*r*1.35)}" cy="${f1(v-1)}" r="${f1(r)}" fill="#b685d3"/><circle cx="${f1(d*r*.7)}" cy="${f1(v+1)}" r="${f1(r*.62)}" fill="#7b3f74"/>`;
+  s+=`<circle cy="${f1(v-1)}" r="${f1(r*.8)}" fill="#e6cdf3"/>`}
+ return`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><g class="lf" style="--d:.9s">${s}</g></g>`}
+// one stem that curves up to the light, with leaves in crossed pairs like a real tulsi
+function sprig(x,y,a,len,pairs,size,o={}){const dir=t=>[Math.sin(t*RAD),-Math.cos(t*RAD)],b=a*.3,[p,q]=dir(a),[u,v]=dir(b),cx=x+p*len*.5,cy=y+q*len*.5,ex=cx+u*len*.5,ey=cy+v*len*.5;
+ const at=f=>[(1-f)**2*x+2*f*(1-f)*cx+f*f*ex,(1-f)**2*y+2*f*(1-f)*cy+f*f*ey];let back="",front="";const d0=o.d||0,f0=o.from||.3;
+ for(let i=0;i<pairs;i++){const f=f0+(1-f0)*(i/pairs),[lx,ly]=at(f),t=a+(b-a)*f,s=size*(1-(o.taper||.42)*i/pairs),side=(i+(o.odd||0))%2==0,g=d0+f*.5;
+  for(const d of[-1,1]){if(side)back+=leafAt(lx,ly,t+d*(84-22*f),s,o.tone??(i>pairs*.6?1:0),1,g);else front+=leafAt(lx,ly,t+d*(48-8*f),s*.8,o.tone??1,.82,g)}}
+ for(const d of[-1,1])front+=leafAt(ex,ey,b+d*30,size*.5,2,.9,d0+.6);
+ return`<g class="${o.main?"":"br"}" style="transform-origin:${f1(x)}px ${f1(y)}px"><path d="M${f1(x)} ${f1(y)}Q${f1(cx)} ${f1(cy)} ${f1(ex)} ${f1(ey)}" stroke="${o.stem||"#80566a"}" stroke-width="${o.w||2.2}" stroke-linecap="round" fill="none"/>${back}${o.flower?spike(ex,ey,b,o.flower):""}${front}</g>`}
+const POT=`<ellipse cx="100" cy="233" rx="58" ry="5" fill="#5a2a1a" opacity=".18"/><path d="M52 184H148C147 206 141 222 134 231Q100 236 66 231C59 222 53 206 52 184Z" fill="#c9603c"/><path d="M118 184H148C147 206 141 222 134 231Q126 233 116 233Q124 210 118 184Z" fill="#a94a2e"/><path d="M60 192Q62 210 70 224" stroke="#e59271" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M57 206q7.2-9 14.4 0t14.4 0 14.4 0 14.4 0 14.4 0 14.4 0" stroke="#fff0dc" stroke-width="2.2" fill="none" stroke-linecap="round"/><g fill="#fff0dc"><circle cx="78" cy="217" r="1.9"/><circle cx="92.5" cy="217" r="1.9"/><circle cx="107.5" cy="217" r="1.9"/><circle cx="122" cy="217" r="1.9"/></g><rect x="45" y="171" width="110" height="17" rx="7" fill="#d9724b"/><path d="M120 171H148a7 7 0 0 1 7 7v3a7 7 0 0 1-7 7H118Q124 180 120 171Z" fill="#b9553a"/><ellipse cx="100" cy="173.5" rx="47" ry="6.5" fill="#4a2c22"/><path d="M62 173Q100 160 138 173Q100 180 62 173Z" fill="#62402f"/>`;
+function plant(p,cls=""){
+ p=Math.min(p,MAX);const st=stage(p),k=st==4?1:p/3.5-st,X=100,Y=169;let s="";
+ if(st==0){const h=p*5;
+  if(p>0)s=`<path d="M100 164C99 ${f1(160-h*.6)} 98 ${f1(156-h)} ${f1(103+h*.3)} ${f1(155-h)}" stroke="#a7cc74" stroke-width="4" stroke-linecap="round" fill="none"/>`+leafAt(103+h*.3,155-h,70,7+h*.8,2,1.2,.2)+leafAt(103+h*.3,155-h,20,5+h*.6,2,1.1,.3);
+  s+=`<ellipse cx="98" cy="164" rx="13" ry="9" fill="#8a4f2c" transform="rotate(-14 98 164)"/><path d="M89 161Q96 155 105 158" stroke="#c98d5a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M74 171Q100 164 126 171Q100 177 74 171Z" fill="#62402f"/>`}
+ else if(st==1){const h=34+k*20;s=leafAt(X,Y-h*.45,-78,20,2,1.5,.1)+leafAt(X,Y-h*.45,78,20,2,1.5,.1)+sprig(X,Y,3,h,1,30+k*5,{main:1,from:.92,stem:"#86ad5c",w:3.4,tone:1})}
+ else if(st==2){const h=82+k*18;for(const[f,d,l]of[[.3,-1,30],[.36,1,28]])s+=sprig(X,Y-h*f,d*52,l+k*12,1,22,{from:.7,d:.2});s+=sprig(X,Y,2,h,4,37,{main:1,from:.24,w:4,taper:.3})}
+ else{const h=(st==4?106:98+k*10),e=st==4?1:.86+k*.12;
+  const B=[[.10,-1,72,56],[.14,1,72,58],[.30,-1,64,68],[.35,1,62,68],[.52,-1,50,62],[.57,1,48,60]];
+  B.forEach(([f,d,a,l],i)=>s+=sprig(X,Y-h*f,d*a,l*e,3,30*e,{odd:i%2,from:.3,d:.1+f*.5,flower:st==4&&26+(i%3)*3,w:2.6}));
+  s+=sprig(X,Y,1,h,5,36,{main:1,from:.24,w:5,taper:.32,flower:st==4&&38})}
+ const box=cls=="thumb"&&st<2?"32 104 136 136":st==4?"4 4 192 236":st==3?"4 28 192 212":cls=="thumb"?"22 56 156 184":"0 20 200 220";
+ return`<svg class="plant ${cls}" viewBox="${box}" role="img" aria-label="${STAGES[st]}">${POT}<g class="sw" style="animation-delay:-${(performance.now()/1000%12).toFixed(2)}s">${s}</g></svg>`}
+// sample week, one highlight per member: emoji, caption, laughs, hearts, title
+const W=[
+[["🫓","My dosa became a map",3,5,"Kitchen experimenter"],["😴","Just resting my eyes",7,2,"Champion of naps"],["🌺","First hibiscus of the season",1,9,"Keeper of the garden"],["🐕","He followed me home",5,4,"Magnet for street dogs"]],
+[["💻","Code works, don't ask why",8,3,"Mystery debugger"],["🏃","3 km done, send help",5,4,"Heroic jogger"],["🍜","Maggi at 2 am",4,5,"Midnight chef"],["📚","Studying, allegedly",7,2,"Professional pretender"]],
+[["🐶","Petted a very small puppy",2,9,"Puppy whisperer"],["🎤","Sang, neighbours complained",9,3,"Bathroom superstar"],["👶","Found my baby photo",7,6,"Cheeks of the century"],["🛵","Stuck at Silk Board again",5,2,"Resident of traffic"]]
+];
+const KEPT=[[1,"🙃","Camera was on selfie mode",12,3,"Accidental selfie star"],[3,"🥱","Asleep in the front row",10,2,"Front row dreamer"],[2,"🍰","Cake fell, we ate it anyway",4,11,"Floor cake rescuer"]];
+G.forEach((g,i)=>{const[m,...x]=KEPT[i];g.kept=[[g.who[m],...x,"Instant",[5,1,3][i]]]});
+let cur=null,tab=null,t;
+function say(x){const e=document.getElementById("toast");e.textContent=x;e.className="on";clearTimeout(t);t=setTimeout(()=>e.className="",1800)}
+let lastView="";
+function enter(){const k=[page,cur,tab,reading,sel].join(),m=document.getElementById("m");if(k==lastView)return;lastView=k;m.scrollTop=0;m.classList.remove("enter");void m.offsetWidth;m.classList.add("enter")}
+function render(){queueMicrotask(pile);enter();
+ document.getElementById("phone").classList.toggle("home",cur===null&&!reading&&!sel);
+ document.getElementById("phone").classList.toggle("st",page=="stories"&&cur===null&&!reading);
+ if(page=="stories"&&cur===null&&!reading)return renderStories();
+ const top=document.getElementById("top"),m=document.getElementById("m");
+ if(reading){top.innerHTML=`<header><button class="back" onclick="back()" aria-label="Back">${ic("back")}</button><h1>Replies</h1></header>`;
+  m.innerHTML=inbox.length?inbox.map(r=>`<div class="task">${ava(r.who)}<div><b>${r.who} <small style="display:inline">· ${r.group}</small></b><small>On your ${r.kind}: ${r.text}</small></div></div>`).join("")+`<p class="hint">Only you can see these.</p>`:`<p class="hint">Replies to your snaps and instants show up here. Only you can see them.</p>`;return}
+ if(cur===null){top.innerHTML=`<header><h1>My groups</h1><button class="round" onclick="showIntro()" aria-label="About this demo">${ic("info")}</button>${inboxBtn()}</header>${tabs()}`;
+  m.innerHTML=G.map((g,i)=>`<button class="group" onclick="openG(${i})">${plant(g.pts,"thumb")}<span><b>${g.n}</b><small>${g.who.length+1} people · ${STAGES[stage(g.pts)]}</small></span>${ic("go")}</button>`).join("")+demos(`<button class="demo" onclick="demo4()">4 pm instant</button><button class="demo" onclick="openG(0);wrap(0)">Weekly wrapped</button><button class="demo" onclick="startBot()">Getting started</button>`)+`<button class="ghost" onclick="joinSheet()">${ic("link")} Join a group with a link</button>`;return}
+ const g=G[cur],name={plant:"Plant",call:"Call",tasks:"Tasks",instants:"Snaps"};
+ top.innerHTML=`<header><button class="back" onclick="back()" aria-label="Back">${ic("back")}</button><h1>${tab?name[tab]+" · ":""}${g.n}</h1></header>`;
+ if(!tab){const left=g.tasks.length-g.done.length;
+  m.innerHTML=`<button class="ghost" onclick="inviteSheet()">${ic("link")} Invite with a link</button>${ajjiCard(g)}<div class="grid">${[["plant",plant(g.pts,"thumb"),STAGES[stage(g.pts)]],["call",ic("phone"),g.who.length+" people"],["tasks",ic("tasks"),left+" left today"],["instants",ic("camera"),g.posts.length+" today"]].map(x=>`<button class="tile ${x[0]=="plant"?"plant-t":x[0]}" onclick="tab='${x[0]}';render()"><span>${x[1]}</span>${name[x[0]]}<small>${x[2]}</small></button>`).join("")}</div>`+`<button class="wcard" onclick="wrap(0)"><span>🎁</span><div><b>Weekly wrapped</b><small>Every Saturday night · Demo: play it now</small></div></button>`}
+ else if(tab=="plant"){
+  const was=g.shown;g.shown=g.pts;m.innerHTML=`<div class="scene">${g.pts>was?`<div class="was">${plant(was)}</div><div class="now">${plant(g.pts)}</div>`:`<div>${plant(g.pts,"unfurl")}</div>`}</div><div class="stage">${STAGES[stage(g.pts)]}</div><div class="bar"><i style="width:${Math.min(100,g.pts/MAX*100)}%"></i></div><p class="hint">Calls, tasks and instants help it grow.</p>`}
+ else if(tab=="call")
+  m.innerHTML=`<h2>Everyone in ${g.n}</h2>`+g.who.map(w=>`<div class="task">${ava(w)}<div><b>${w}</b></div></div>`).join("")+`<button class="snap" onclick="startCall()">${ic("phone")} Call the whole group</button><p class="hint">No call history or missed calls are saved.</p>`;
+ else if(tab=="tasks") m.innerHTML=`<h2>Today's tasks</h2>`+g.tasks.map((k,i)=>`<div class="task"><span class="ic">${k[0]}</span><div><b>${k[1]}</b><small>${k[2]}</small></div><button ${g.done.includes(i)?"disabled":""} onclick="done(${i})">${g.done.includes(i)?"Done ✓":"Done"}</button></div>`).join("");
+ else m.innerHTML=(g.voice||[]).map(t=>`<div class="task">${ava("Ajji")}<div><b>Ajji, from her call</b><small>${esc(t)}</small></div></div>`).join("")+`<button class="snap" onclick="snap()">${ic("camera")} Open camera</button>`+g.posts.map((p,n)=>`<div class="task post ${p.fresh?"fresh":""}"><span class="ic">${p[1]}</span><div><b>${p[0]}</b><small>${p[2]}</small></div>${[[3,"😂"],[4,"❤️"]].map(([k,e])=>`<button class="re" onclick="react(${n},${k})" aria-label="React ${e}">${e} ${p[k]}</button>`).join("")}${p[0]=="You"?"":`<span class="acts">${p.reply?`<small>You: ${p.reply}</small>`:`<button onclick="reply(${n})">💬 So nice!</button>`}<button onclick="startCall()">${ic("phone")} Call the group</button></span>`}</div>`).join("");
+ g.posts.forEach(p=>delete p.fresh);
+}
+const esc=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function openG(i){cur=i;tab=null;render();const d=new Date();if(d.getDay()==6&&d.getHours()>=20&&!G[i].seen){G[i].seen=true;wrap(0)}}
+function react(n,k){const p=G[cur].posts[n];p.r=p.r||{};if(p.r[k])return;p.r[k]=1;p[k]++;render()}
+let wt;
+function wrap(n){const g=G[cur],w=document.getElementById("wrap");clearTimeout(wt);
+ const all=g.posts.concat(g.kept,g.inst,W[cur].map((x,i)=>[g.who[i],x[0],x[1],x[2],x[3],x[4]]));
+ const best=(list,f)=>list.reduce((a,b)=>f(b)>f(a)?b:a),q=best(all,p=>p[7]||0),l=best(all,p=>p[3]),h=best(all,p=>p[4]);
+ const pic=p=>`<div class="polaroid pop"><i>${p[1]}</i><b>${p[0]}</b><span>${p[2]}</span><em>${p[6]||"Snap"}</em></div>`;
+ const colors=[["#2f5d3a","#f2fbe4"],["#f7c9b8","#4c1632"],["#f3ae2e","#3b1a10"],["#573066","#fbeeff"],["#a8432a","#fff1e2"]];
+ const people=[...new Set(all.map(p=>p[0]))].map(name=>{const mine=all.filter(p=>p[0]==name);const top=best(mine,p=>p[3]+p[4]+(p[7]||0));return{name,p:top,title:top[5]||(mine.find(p=>p[5])||[])[5]||"Fresh from the scene"}});
+ const c=[["#6d2348","#ffd98a",`<p class="up">${g.n}</p><div class="huge pop">Your week<br>in photos</div><p class="up d1">Tap to see it</p>`],
+ ["#ffd070","#4a1a24",`<p class="huge sm up">Most laughs 😂</p>${pic(l)}<p class="up d1">${l[3]} laughs</p>`],
+ ["#b02a35","#fff0e2",`<p class="huge sm up">Most loved ❤️</p>${pic(h)}<p class="up d1">${h[4]} hearts</p>`],
+ ...(q[7]?[["#e3cdee","#43204f",`<p class="huge sm up">Got people talking 💬</p>${pic(q)}<p class="up d1">${q[7]} ${q[7]==1?"reply":"replies"}</p>`]]:[]),
+ ...people.map((x,i)=>[...colors[i%colors.length],`<p class="up">${x.name=="You"?"Your":x.name+"'s"} week</p><div class="huge sm up">${x.title}</div>${pic(x.p)}<p class="up d1">😂 ${x.p[3]} · ❤️ ${x.p[4]}</p>`]),
+ ["#4c1632","#fff4e4",`<div class="card pop"><p class="up">${g.n} · this week</p>${people.map(x=>`<div class="row"><b>${x.p[1]}</b><span>${x.name}<br><small>${x.title}</small></span></div>`).join("")}</div><button class="next" onclick="event.stopPropagation();wrap(99);say('Wrapped sent to the group')">Send to group</button>`]];
+ const own=p=>p[0]=="You"?"your":p[0]+"'s";
+ const lines=["Let's see what happened in your group this week.",
+  `It was ${own(l)} photo that got the most laughs.`,
+  `Everyone loved ${own(h)} photo the most.`,
+  ...(q[7]?[`${q[0]=="You"?"Your":own(q)} photo got people talking.`]:[]),
+  ...people.map(x=>`Here is ${own(x.p)} moment of the week.`),
+  "That was your week. See you next week!"];
+ if(window.speechSynthesis)try{speechSynthesis.cancel()}catch(e){}
+ const k=g.wk||{},did=[[k.calls,"call","calls"],[k.tasks,"task","tasks"],[k.photos,"first photo of the day","photos"]].filter(x=>x[0]).map(x=>x[0]+" "+(x[0]>1?x[2]:x[1]));
+ c.splice(c.length-1,0,["#dfeccb","#27482a",`<p class="huge sm up">Your plant this week</p><div class="growth"><div class="was">${plant(0)}</div><div class="now">${plant(g.pts)}</div></div><p class="up d1">${stage(g.pts)?STAGES[0]+" → "+STAGES[stage(g.pts)]:"Still a seed, but growing"}</p><p class="up d1">${did.length?"You added "+did.join(", "):"Calls, tasks and photos help it grow"}</p>`]);
+ lines.splice(lines.length-1,0,"You all grew your plant together this week.");
+ if(n<0)n=0;if(n>=c.length){w.hidden=true;return}
+ w.hidden=false;w.style.background=c[n][0];w.style.color=c[n][1];
+ w.innerHTML=`<div class="bars" style="--t:${sound?8:5}s">${c.map((_,i)=>`<i><b class="${i<n?'full':i==n&&n<c.length-1?'run':i==n?'full':''}"></b></i>`).join("")}</div><button class="x" onclick="event.stopPropagation();wrap(99)" aria-label="Close">${ic("x")}</button><div class="blob one"></div><div class="blob two"></div><div class="slide">${c[n][2]}</div><small class="sample">Sample week · tap right for next, left to go back</small>`;
+ w.onclick=e=>{const r=w.getBoundingClientRect();wrap(e.clientX-r.left<r.width/3?n-1:n+1)};
+ w.insertAdjacentHTML("beforeend",`<div class="narr"><p>${lines[n]}</p><button onclick="event.stopPropagation();sound=!sound;wrap(${n})">${ic("sound")} ${sound?"Voice on":"Hear it"}</button><small id="nv"></small></div>`);
+ if(sound)speak(lines[n]);
+ if(n<c.length-1)wt=setTimeout(()=>wrap(n+1),sound?8000:5000)}
+function back(){if(sel){sel=null;hush()}else if(reading)reading=false;else if(tab)tab=null;else cur=null;render()}
+function snap(){openCam()}
+function reply(n){G[cur].posts[n].reply="So nice!";render()}
+// sample instants from others drop in quietly: no banner, no sound
+let turn=0;const arriving=[2,3].flatMap(m=>G.map((g,i)=>[i,m]));
+setInterval(()=>{if(turn>=arriving.length)return;const[i,m]=arriving[turn++],x=W[i][m],p=[G[i].who[m],x[0],x[1],0,0,x[4],turn%2?"Snap":"Instant"];p.fresh=true;if(turn%2){G[i].posts.unshift(p)}else{G[i].inst.push(p);pile()}if(cur!==null&&(tab=="instants"||!tab))render()},6000)
+let ritualDone=false,ritual=false,nudged="";
+// at 4 pm the camera opens by itself; any other time you open it when you like
+function nudge(){if(!ritualDone)openCam(true)}
+function openCam(isRitual){ritual=!!isRitual||(new Date().getHours()==16&&!ritualDone);drawCam()}
+function closeCam(){document.getElementById("cam").hidden=true}
+function drawCam(){const c=document.getElementById("cam");c.hidden=false;
+ c.innerHTML=`${ritual?"":'<button class="x" onclick="closeCam()" aria-label="Close">'+ic("x")+'</button>'}<h1>${ritual?"Chai time ☕":"Camera"}</h1>${ritual?"<p>Your 4 pm ritual. Show everyone what you're up to.</p>":""}<div class="view">🫖</div><small>Sample picture. No real camera is used.</small><button class="shutter" aria-label="Tap to send an instant, hold to send a snap"></button><p><b>Tap</b> for an instant · <b>Hold</b> for a snap</p><small>Instants go to all your groups. ${!ritual&&cur!==null?"Snaps go to "+G[cur].n+" only":"For a snap, you pick one group"}.</small>${ritual?'<button class="skip" onclick="closeCam()">Skip today</button>':""}`;
+ const k=c.querySelector(".shutter");let t=null;
+ const stop=()=>{clearTimeout(t);t=null;k.classList.remove("holding")};
+ k.onpointerdown=e=>{if(e.button)return;k.classList.add("holding");t=setTimeout(()=>{stop();sendShot("snap")},600)};
+ k.onpointerup=()=>{if(t){stop();sendShot("instant")}};
+ k.onpointerleave=k.onpointercancel=stop;
+ k.oncontextmenu=e=>e.preventDefault();
+ k.onclick=e=>{if(!e.detail)sendShot(e.shiftKey?"snap":"instant")}}
+// replies to your photos land here: private to you, no pop-up, just a count
+const inbox=[];let unread=0,reading=false;
+const inboxBtn=()=>`<button id="inbox" class="round" onclick="showReplies()" aria-label="Replies, ${unread} new">${ic("chat")}${unread?`<em>${unread}</em>`:""}</button>`;
+function showReplies(){reading=true;unread=0;cur=null;tab=null;render()}
+function sampleReplies(kind,mine){[[0,"Anna","Is that ginger chai? Save me some!"],[1,"Sneha","Where is this? I want to come"]].filter(([i])=>mine[i]).forEach(([i,who,text],n)=>setTimeout(()=>{inbox.unshift({who,text,kind,group:G[i].n});if(mine[i])mine[i][7]=(mine[i][7]||0)+1;if(reading)render();else{unread++;const x=document.getElementById("inbox");if(x)x.outerHTML=inboxBtn()}},2500*(n+1)))}
+// 4 pm demo, for showing the whole ritual: lock screen, camera, then everyone's instants arriving
+let demoing=false;
+function demo4(){demoing=true;ritualDone=false;const e=document.getElementById("lock");e.hidden=false;
+ e.innerHTML=`<div class="clock">4:00<small>PM</small></div><button class="push" onclick="document.getElementById('lock').hidden=true;openCam(true)"><span>☕</span><div><b>Chai time!</b>Show your people what you're up to. Tap to open.</div></button><button class="leave" onclick="demoing=false;document.getElementById('lock').hidden=true">Close demo</button>`}
+function rain(){demoing=false;[[0,0,"🫓","Amma","Hot dosas, come fast"],[0,1,"📰","Appa","Still reading the morning paper"],[1,0,"📚","Rahul","Studying, allegedly"]].forEach(([i,m,em,who,cap],n)=>setTimeout(()=>{G[i].inst.unshift([who,em,cap,0,0,"","Instant"]);pile();say(who+" sent an instant");if(cur!==null&&!tab)render()},1800*(n+1)))}
+// instants go to every group; a snap goes to one group only
+function pickGroup(){const c=document.getElementById("cam");c.innerHTML=`<button class="x" onclick="drawCam()" aria-label="Back to camera">${ic("x")}</button><h1>Send this snap to</h1>${G.map((g,i)=>`<button class="pick" onclick="sendShot('snap',${i})">${g.n}</button>`).join("")}`}
+function sendShot(kind,to){if(kind=="snap"&&to===undefined){if(ritual||cur===null)return pickGroup();to=cur}
+ const mine=[];let first=false;if(ritual)ritualDone=true;
+ G.forEach((g,i)=>{if(kind=="snap"&&i!=to)return;const p=["You","🫖","Chai time",0,0,"",kind=="snap"?"Snap":"Instant"];mine[i]=p;(kind=="snap"?g.posts:g.kept).push(p);if(kind=="snap")g.posts.unshift(g.posts.pop());if(!g.photoed){g.photoed=first=true;g.pts=Math.min(MAX,g.pts+1);count(g,"photos")}});sampleReplies(kind,mine);closeCam();if(demoing)rain();render();say((kind=="snap"?"Snap sent to "+G[to].n:"Instant sent to all your groups")+(first?" 🌱":""))}
+// instants: a pile in the bottom right corner, each one seen once
+const waiting=()=>(cur===null?G:[G[cur]]).flatMap(g=>g.inst.map(p=>({g,p})));
+function pile(){const n=waiting().length,b=document.getElementById("pile");b.hidden=!n;if(n)b.innerHTML=`<i>📸</i><em>${n}</em>`;b.setAttribute("aria-label",n+" new instants")}
+let seeing=null;
+function seeInstant(){const x=waiting()[0],v=document.getElementById("view1");if(!x){seeing=null;v.hidden=true;render();return}
+ x.g.inst.splice(x.g.inst.indexOf(x.p),1);x.g.kept.push(x.p);seeing={...x,liked:false,laughed:false};pile();v.hidden=false;
+ v.innerHTML=`<p>${x.g.n}</p><div class="view taken">${x.p[1]}</div><h1>${x.p[0]}</h1><p>${x.p[2]}</p><small>Gone when you move on, but it can return in Saturday's wrapped.</small><form onsubmit="sendReply(event)"><button type="button" id="heart" onclick="like()" aria-label="Like" aria-pressed="false">🤍</button><button type="button" id="haha" onclick="laugh()" aria-label="Laugh" aria-pressed="false">😂</button><input id="rt" placeholder="Only ${x.p[0]} sees it" aria-label="Reply" autocomplete="off" maxlength="80"><button aria-label="Send reply">${ic("send")}</button></form><button class="next" onclick="seeInstant()">${waiting().length?"Next":"Done"}</button>`}
+function laugh(){seeing.laughed=!seeing.laughed;seeing.p[3]+=seeing.laughed?1:-1;document.getElementById("haha").setAttribute("aria-pressed",seeing.laughed)}
+function like(){seeing.liked=!seeing.liked;seeing.p[4]+=seeing.liked?1:-1;const b=document.getElementById("heart");b.textContent=seeing.liked?"❤️":"🤍";b.setAttribute("aria-pressed",seeing.liked)}
+function sendReply(e){e.preventDefault();const i=document.getElementById("rt"),t=i.value.trim();if(!t)return;seeing.p[7]=(seeing.p[7]||0)+1;i.value="";say("Reply sent to "+seeing.p[0]+" only")}
+// while the page is open: show the nudge once a day in the 4 pm hour
+function tick(){const d=new Date();if(!bot&&document.getElementById("intro").hidden&&d.getHours()==16&&nudged!=d.toDateString()){nudged=d.toDateString();nudge()}}
+setInterval(tick,30000);setTimeout(tick,500)
+function count(g,k){g.wk=g.wk||{};g.wk[k]=(g.wk[k]||0)+1}
+function grow(p){const g=G[cur],b=stage(g.pts);g.pts=Math.min(MAX,g.pts+p);render();say(stage(g.pts)>b?"Your plant is now: "+STAGES[stage(g.pts)]:"Your plant grew a little 🌱")}
+let ct=[];
+function startCall(){const g=G[cur],c=document.getElementById("call");let joined=0;c.hidden=false;
+ c.innerHTML=`<h1>${g.n}</h1><p id="cs">Your call is open. Join in any time.</p><div class="faces"><div class="face in">${ava("You")}You</div>${g.who.map(w=>`<div class="face" hidden>${ava(w)}${w}</div>`).join("")}</div><button class="end" onclick="endCall()">${ic("phone")} End call</button>`;
+ const f=c.querySelectorAll(".face");
+ ct=g.who.map((w,i)=>setTimeout(()=>{joined++;f[i+1].hidden=false;f[i+1].classList.add("in");document.getElementById("cs").textContent="Good to see you all"},900+i*700));
+ c.joined=()=>joined}
+function endCall(){const c=document.getElementById("call"),g=G[cur],n=c.joined();ct.forEach(clearTimeout);c.hidden=true;
+ if(n&&!g.called){g.called=true;count(g,"calls");grow(1+n*.5)}else{render();say("Call ended")}}
+function done(i){G[cur].done.push(i);count(G[cur],"tasks");grow(1)}
+// narration voice
+let sound=false;
+function speak(text){const note=document.getElementById("nv");try{const v=speechSynthesis.getVoices(),u=new SpeechSynthesisUtterance(text),is=c=>x=>x.lang.toLowerCase().replace("_","-").startsWith(c),m=v.find(is("en-in"))||v.find(is("en"));u.lang="en-IN";if(m)u.voice=m;speechSynthesis.speak(u)}catch(e){if(note)note.textContent="Voice isn't available here."}}
+// getting started: a small bot
+const T={name:"Hi! What's your name?",hobby:"What do you like doing in your free time?",who:"Who do you wish you talked to more?",done:n=>`Thanks, ${n}! Let's see your groups.`,hobbies:["Cooking","Gardening","Cricket","Music","Walking","Tech"],people:["Family","Friends","Cousins"],type:"Type here",sample:"Asha",go:"See my groups"};
+// a short explainer for anyone opening the demo cold
+function showIntro(first){const e=document.getElementById("intro");e.hidden=false;const li=(c,i,t)=>`<li><span style="background:${c}">${ic(i)}</span><div>${t}</div></li>`;
+ e.innerHTML=`<div class="introtext"><div class="hero">${plant(MAX,"unfurl")}<h1>Water the plant. Keep your people close.</h1></div>
+<ul>${li("var(--rose)","people","Everything happens in <b>groups</b>: family, cousins, friends.")}${li("var(--leafsoft)","leaf","Each group shares <b>one plant</b>. Calls, small daily tasks and photos help it grow.")}${li("var(--lilac)","camera","Send <b>snaps</b>, or <b>instants</b> that are seen once. Favourites return in a weekly recap.")}${li("#f8dfc3","lock","There is <b>no call log</b>, so nobody feels bad about a missed call.")}${li("var(--goldsoft)","phone","<b>Ajji</b> (grandma) needs no app. Every 2 days her basic phone gets a call with the family news.")}</ul>
+<div class="try"><h2>Try this</h2><ol><li>Open Family and call the group</li><li>Look at the plant, then finish a task</li><li>Use the camera: tap once, then hold</li><li>Play Ajji's news call in Family</li><li>Show the Saturday wrapped</li><li>Go home, open Stories and answer one</li></ol></div>
+<p class="note"><b>This is a demo.</b> The camera, mic and phone calls are simulated. The people, photos and messages are sample data. Refreshing the page starts over.</p></div><div class="foot"><button class="snap" onclick="closeIntro(${!!first})">${first?"Start":"Back to the app"}</button></div>`}
+function closeIntro(first){document.getElementById("intro").hidden=true;if(first)startBot()}
+let bot=null;
+function startBot(){bot={step:0,q:T.name};drawBot();talk()}
+let talkT;
+function hush(){clearTimeout(talkT);try{speechSynthesis.cancel()}catch(e){}}
+function talk(text=bot.q){const av=document.querySelector("#bot #av,#m #av");if(!av)return;hush();av.classList.add("talking");talkT=setTimeout(()=>av.classList.remove("talking"),Math.max(2000,text.length*80));try{speak(text)}catch(e){}}
+function endBot(){bot=null;hush();const e=document.getElementById("bot");e.hidden=true;e.innerHTML=""}
+function answer(text){if(!text.trim())return;const b=bot;if(b.step==0)b.name=esc(text.trim());b.step++;b.q=[T.name,T.hobby,T.who][b.step]||T.done(b.name);drawBot();talk()}
+function drawBot(){const b=bot,e=document.getElementById("bot");e.hidden=false;
+ const chips=b.step==1?T.hobbies:b.step==2?T.people:[];
+ e.innerHTML=`<header><h1>Getting to know you</h1><button onclick="endBot()">Skip</button></header><div class="stagearea">${AVATAR}<div class="bubble" aria-live="polite">${b.q}</div><button class="again" onclick="talk()">${ic("sound")} Say it again</button><small id="nv"></small></div>${chips.length?`<div class="chips">${chips.map(c=>`<button onclick="answer(this.textContent)">${c}</button>`).join("")}</div>`:""}`+(b.step==3?`<button class="snap" onclick="endBot()">${T.go}</button>`:`<form class="tell" onsubmit="event.preventDefault();answer(this.a.value)"><button type="button" onclick="answer([T.sample,T.hobbies[4],T.people[0]][bot.step])" aria-label="Answer by voice (simulated)">${ic("mic")}</button><input name="a" placeholder="${T.type}" aria-label="${T.type}" autocomplete="off" maxlength="40"><button aria-label="Send">${ic("send")}</button></form><small>The mic is simulated: it fills in a sample answer.</small>`)}
+// invite and join by link
+const linkOf=g=>"https://chai.example/join/"+g.n.toLowerCase().replace(/[^a-z]+/g,"-").replace(/^-|-$/g,"");
+const HOSTEL="https://chai.example/join/hostel-friends";
+function sheet(html){const e=document.getElementById("sheet");e.hidden=false;e.innerHTML=`<div>${html}<button class="ghost" onclick="closeSheet()">Close</button></div>`}
+function closeSheet(){document.getElementById("sheet").hidden=true}
+function inviteSheet(){const l=linkOf(G[cur]);sheet(`<h2>Invite to ${G[cur].n}</h2><input id="lk" readonly value="${l}" aria-label="Invite link"><button class="snap" onclick="copyLink()">Copy link</button><small>Sample link. It won't open outside this demo.</small>`)}
+function copyLink(){const i=document.getElementById("lk");i.select();const no=()=>say("Select the link and copy it");try{navigator.clipboard.writeText(i.value).then(()=>say("Link copied"),no)}catch(e){no()}}
+function joinSheet(){sheet(`<h2>Join a group</h2><form onsubmit="event.preventDefault();join(this.l.value)"><input id="jl" name="l" placeholder="Paste the invite link" aria-label="Invite link" autocomplete="off"><button class="snap">Join</button></form><button class="demo" onclick="document.getElementById('jl').value=HOSTEL">Demo: use a sample link</button><small id="je"></small>`)}
+function join(l){l=l.trim().replace(/\/$/,"");let i=G.findIndex(g=>linkOf(g)==l);
+ if(i>=0){closeSheet();openG(i);return say("You're already in "+G[i].n)}
+ if(l!=HOSTEL){document.getElementById("je").textContent="No group found for that link.";return}
+ const who=["Imran","Joel","Vikram","Sai"];
+ G.push({n:"Hostel friends",who,pts:2,shown:2,called:false,done:[],replies:[],inst:[],kept:[],tasks:[["🍜","Share your late-night snack","Snap what you're eating"],["📞","Call one hostel friend","Two minutes is enough"]],posts:[[who[0],"🍜","Maggi at 1 am",3,2]]});
+ W.push([["🛏️","Slept through the alarm",5,1,"Deep sleeper"],["🎸","Learnt one chord",1,6,"Hostel rockstar"],["🧺","Laundry, finally",4,2,"Clean at last"],["🏏","Corridor cricket",3,5,"Corridor captain"]]);
+ closeSheet();openG(G.length-1);say("You joined Hostel friends")}
+const AVATAR=`<svg id="av" viewBox="0 0 220 220" role="img" aria-label="A cute talking puppet">
+<g class="pup"><g class="arm l"><path d="M62 150Q30 138 26 112" stroke="#8fd07a" stroke-width="18" stroke-linecap="round" fill="none"/></g><g class="arm r"><path d="M158 150Q190 138 194 112" stroke="#8fd07a" stroke-width="18" stroke-linecap="round" fill="none"/></g>
+<path d="M110 40Q108 24 112 16" stroke="#3f8f5f" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M111 22Q88 2 74 18Q88 36 111 22ZM112 18Q132-2 148 12Q136 32 112 18Z" fill="#4fae6c"/>
+<path d="M110 36C164 36 180 84 176 126C174 162 170 190 172 214H48C50 190 46 162 44 126C40 84 56 36 110 36Z" fill="#8fd07a" stroke="#5da452" stroke-width="3"/>
+<path d="M56 178q54 22 108 0" stroke="#5da452" stroke-width="2" stroke-dasharray="5 6" fill="none"/>
+<g class="eyes"><ellipse cx="84" cy="96" rx="19" ry="21" fill="#fff"/><ellipse cx="136" cy="96" rx="19" ry="21" fill="#fff"/><circle cx="87" cy="99" r="12" fill="#2a1a12"/><circle cx="133" cy="99" r="12" fill="#2a1a12"/><circle cx="92" cy="93" r="4.5" fill="#fff"/><circle cx="138" cy="93" r="4.5" fill="#fff"/></g>
+<ellipse cx="62" cy="128" rx="13" ry="8" fill="#ff9aa2" opacity=".75"/><ellipse cx="158" cy="128" rx="13" ry="8" fill="#ff9aa2" opacity=".75"/>
+<path class="smile" d="M90 134q20 18 40 0" stroke="#2a1a12" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g class="mouth"><path d="M86 132h48q-4 32-24 32t-24-32Z" fill="#5a1f24"/><ellipse cx="110" cy="155" rx="13" ry="6" fill="#ff7b86"/></g></g>
+<rect y="200" width="220" height="20" rx="10" fill="#c9603c"/><rect y="200" width="220" height="7" rx="3.5" fill="#d9724b"/></svg>`;
+// Stories: separate from groups. One weekly question per circle; answer to unlock theirs.
+let page="groups",sel=null;
+const tabs=()=>`<nav class="tabs">${[["groups",ic("people")+" My groups"],["stories",ic("book")+" Stories"]].map(([k,n])=>`<button aria-pressed="${page==k}" onclick="page='${k}';sel=null;hush();render()">${n}</button>`).join("")}</nav>`;
+const CIRCLES={closest:{n:"Closest",i:"💛",q:"When did you feel safest as a child?",mine:"Falling asleep on my mum's lap."},
+ close:{n:"Close",i:"🧡",q:"Which day together would you live again?",mine:"The day we all went to Mysuru."},
+ wider:{n:"Wider",i:"💚",q:"What made you laugh this week?",mine:"My alarm rang at midnight."}};
+const PEOPLE=[["Amma","closest","When my mother stroked my hair at night."],
+ ["Appa","closest","Riding behind my dad on his scooter in the rain."],
+ ["Rahul","closest","In my grandmother's kitchen."],
+ ["Divya","close","The night we all slept on the terrace."],
+ ["Sneha","close","The day we had pani puri after our last exam."],
+ ["Karthik","close","When we chatted all night at that wedding."],
+ ["Nisha","wider","Our cat fell into the flour tin."],
+ ["Varun","wider","I went out with my T-shirt inside out."],
+ ["Meghana","wider","An auto driver's joke."]].map(([n,c,a])=>({n,c,home:c,a}));
+const sent={},loved={},replied={};
+// stories other people share with you; one arrives a little after you first open the tab
+let late="Meghana",lateT=null,fresh=null,replyTo=null;
+function arrive(){if(lateT||!late)return;lateT=setTimeout(()=>{fresh=late;late=null;if(page=="stories"&&cur===null&&!reading&&!sel&&replyTo===null)render()},4000)}
+function loveStory(n){loved[n]=!loved[n];render()}
+function replyStory(n){replyTo=replyTo==n?null:n;render();const i=document.getElementById("sr");if(i)i.focus()}
+function sendStoryReply(n,t){if(!t.trim())return;replied[n]=t.trim();replyTo=null;render();say("Reply sent to "+n+" only")}
+function storyCard(p){const tag=fresh==p.n?' <em class="newtag">New</em>':"";
+ if(!sent[p.c])return`<button class="circle locked-s" onclick="openCircle('${p.c}')">${ava(p.n)}<div><b>${p.n}${tag}</b><small>Shared a story. Share yours to read it.</small></div><span class="lk">${ic("lock")}</span></button>`;
+ return`<div class="scard"><div class="who">${ava(p.n)}<div><b>${p.n}${tag}</b><small>${CIRCLES[p.c].q}</small></div></div><p>${p.a}</p><div class="sacts"><button onclick="loveStory('${p.n}')" aria-pressed="${!!loved[p.n]}">${loved[p.n]?"❤️ Loved":"🤍 Love"}</button><button onclick="replyStory('${p.n}')">💬 Reply</button></div>${replied[p.n]?`<small>You: ${esc(replied[p.n])}</small>`:""}${replyTo==p.n?`<form class="tell" onsubmit="event.preventDefault();sendStoryReply('${p.n}',this.a.value)"><input id="sr" name="a" placeholder="Only ${p.n} sees it" aria-label="Reply" autocomplete="off" maxlength="80"><button aria-label="Send">${ic("send")}</button></form>`:""}</div>`}
+const shared=()=>PEOPLE.filter(p=>p.n!=late&&p.c==p.home).sort((a,b)=>(b.n==fresh)-(a.n==fresh));
+function openCircle(k){sel=k;render();}
+function sendStory(t){if(!t.trim())return;sent[sel]=t.trim();hush();render();say("Sent. Their stories are open 📖")}
+function move(i,c){PEOPLE[i].c=c;render()}
+function renderStories(){const top=document.getElementById("top"),m=document.getElementById("m");
+ const head=t=>`<header><button class="back" onclick="back()" aria-label="Back">${ic("back")}</button><h1>${t}</h1></header>`;
+ const who=k=>PEOPLE.filter(p=>p.c==k);
+ if(!sel){top.innerHTML=`<header><h1>Stories</h1>${inboxBtn()}</header>${tabs()}`;
+  m.innerHTML=`<p class="hint">A new question each week for each circle.</p><h2>Your turn</h2>`+Object.entries(CIRCLES).map(([k,c])=>`<button class="circle" onclick="openCircle('${k}')"><span class="ic">${c.i}</span><div><b>${c.n}</b><small>${who(k).map(p=>p.n).join(", ")||"Nobody yet"}</small><small>${sent[k]?"Answered ✓":"Waiting for your story"}</small></div>${ic("go")}</button>`).join("")+`<h2>Shared with you</h2>`+shared().map(storyCard).join("")+`<button class="ghost" onclick="openCircle('edit')">Edit my circles</button><p class="hint">Only you see your circles. Nobody can tell which one they're in.</p>`;arrive();return}
+ if(sel=="edit"){top.innerHTML=head("My circles");
+  m.innerHTML=PEOPLE.map((p,i)=>`<div class="task">${ava(p.n)}<div><b>${p.n}</b></div><select aria-label="Circle for ${p.n}" onchange="move(${i},this.value)">${Object.entries(CIRCLES).map(([k,c])=>`<option value="${k}" ${p.c==k?"selected":""}>${c.n}</option>`).join("")}</select></div>`).join("");return}
+ const c=CIRCLES[sel],mine=sent[sel];top.innerHTML=head(c.i+" "+c.n);
+ m.innerHTML=`<div class="ask"><div class="bubble">${c.q}</div>${mine?"":`<button class="again" onclick="speak(CIRCLES[sel].q)">${ic("sound")} Say it again</button>`}<small id="nv"></small></div>`+(!who(sel).length?`<p class="hint">Nobody is in this circle yet.</p>`:mine?
+  `<div class="task">${ava("You")}<div><b>You</b><small>${esc(mine)}</small></div></div>`+who(sel).filter(p=>p.n!=late).map(p=>p.c==p.home?storyCard(p):`<div class="task">${ava(p.n)}<div><b>${p.n}</b><small>Not answered yet</small></div></div>`).join("")+`<p class="hint">Their answers come to you only.</p>`:
+  `<div class="locked">${ic("lock")} Share your story to see theirs</div><form class="tell" onsubmit="event.preventDefault();sendStory(this.a.value)"><button type="button" onclick="this.form.a.value=CIRCLES[sel].mine" aria-label="Answer by voice (simulated)">${ic("mic")}</button><input name="a" placeholder="Your story" aria-label="Your story" autocomplete="off" maxlength="120"><button aria-label="Send">${ic("send")}</button></form><p class="hint">The mic is simulated: it fills in a sample answer.</p>`)}
+// Ajji's news call: every 2 days, only if there is something new
+function newsFor(g){g.told=g.told||new Set();g.toldN=g.toldN||{};
+ const photos=g.posts.concat(g.kept,g.inst).filter(p=>p[0]!="Ajji"&&!g.told.has(p)),k=g.wk||{};
+ return{photos,tasks:(k.tasks||0)-(g.toldN.tasks||0),calls:(k.calls||0)-(g.toldN.calls||0)}}
+function newsLines(n){const out=[];
+ n.photos.slice(0,3).forEach(p=>out.push(`${p[0]=="You"?"Your grandchild":p[0]} sent a photo: ${p[2]}.`));
+ if(n.photos.length>3)out.push(n.photos.length==4?"There is 1 more photo.":`There are ${n.photos.length-3} more photos.`);
+ if(n.tasks>0)out.push(`The family finished ${n.tasks} task${n.tasks>1?"s":""}.`);
+ if(n.calls>0)out.push("The family had a group call.");
+ return out}
+const ajjiCard=g=>g.who.includes("Ajji")?`<button class="storytile" onclick="ringAjji()"><span class="ic">👵</span><div><b>Ajji's news call</b><small>Every 2 days at 6 pm · ${newsLines(newsFor(g)).length?"Demo: call her now":"No new news, so no call"}</small></div>${ic("go")}</button>`+(g.wantsCall?`<button class="snap" onclick="G[cur].wantsCall=false;startCall()">${ic("phone")} Ajji would like a call</button>`:""):"";
+let gp=null;
+function ringAjji(){const g=G[cur],n=newsFor(g);if(!newsLines(n).length)return say("Nothing new, so Ajji isn't called");gp={g,n,step:"ring"};drawAjji()}
+function ajjiText(){return "Hello Ajji! Here is the family news. "+newsLines(gp.n).join(" ")+" Anything you want to tell them?"}
+function drawAjji(){const e=document.getElementById("gp"),st=gp.step;e.hidden=false;
+ e.innerHTML=`<p class="gn">Ajji's basic phone. No app needed.</p><div class="handset"><div class="screen ${st=="ring"?"ring":""}">${st=="ring"?ic("phone")+"<b>Family news</b><span>Incoming call…</span>":st=="talk"?ajjiText():"✓ Your message reached the family."}</div><small id="nv"></small>${st=="ring"?`<button class="green" onclick="gp.step='talk';drawAjji();speak(ajjiText())">Answer</button><button class="red" onclick="closeAjji()">Not now</button>`:st=="talk"?`<button onclick="hush();speak(ajjiText())">${ic("sound")} Hear again</button><button class="green" onclick="ajjiSays('Happy to hear about the photos. Eat properly.')">${ic("mic")} Reply by voice</button><button class="green" onclick="ajjiSays('Please call me.',true)">${ic("phone")} “Ask them to call me”</button><button class="red" onclick="ajjiSays()">Hang up</button>`:`<button class="green" onclick="closeAjji()">Back to the app</button>`}</div><small>This call is simulated. Her reply is a sample.</small>`}
+function ajjiSays(msg,wants){const g=gp.g,n=gp.n;hush();n.photos.forEach(p=>g.told.add(p));g.toldN={...(g.wk||{})};
+ if(!msg)return closeAjji();g.voice=g.voice||[];g.voice.unshift(msg);if(wants)g.wantsCall=true;gp.step="done";drawAjji()}
+function closeAjji(){hush();gp=null;document.getElementById("gp").hidden=true;render()}
+document.getElementById("shoot").innerHTML=ic("camera");render();showIntro(true);
+</script></body></html>

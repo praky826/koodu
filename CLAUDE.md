@@ -26,7 +26,7 @@
 - Instants are silent: no toast, sound or push. The prototype shows a toast in one demo; do not copy it.
 - Private by design: no response, log or screen may say who opened, joined, answered, skipped or did a task. When unsure, return less.
 - Something a person may not see is 404, not 403.
-- The prototype mentions another brand in its intro, and uses plum and gold. Copy neither.
+- `reference/prototype.html` is for behaviour only. Do not copy its plum and gold colours or ship it.
 - Odia is `od-IN` in the Sarvam APIs we use.
 - iPhone: `getUserMedia` and push need HTTPS, and push needs Add to Home Screen. Safari records audio as MP4, Chrome as WebM.
 - Worktrees: tests pick a free port. For `dev.sh` set `KOODU_PORT` to 8000 plus the task number. Data is in each worktree's own `./data`.
