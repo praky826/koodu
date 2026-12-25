@@ -2,7 +2,10 @@
 FROM node:24-slim AS web
 WORKDIR /app
 COPY web/package.json web/package-lock.json web/
-RUN npm --prefix web ci --no-audit --no-fund
+# The voice SDK names "node" as a peer dependency, so npm installs that package too. Its
+# node_modules/.bin/node would shadow this image's Node (and needs libatomic), so drop it.
+RUN npm --prefix web ci --no-audit --no-fund \
+    && rm -rf web/node_modules/node web/node_modules/.bin/node
 COPY content/ content/
 COPY web/ web/
 RUN npm --prefix web run build
