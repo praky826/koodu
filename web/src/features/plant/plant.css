@@ -1,0 +1,19 @@
+.plant { display: block; overflow: visible; }
+.plant-mini { flex: none; width: min(4.5rem, 20vw); aspect-ratio: 1 / 1.1; padding: 0.2rem; border-radius: 1rem; background: linear-gradient(#fdf0cf, #dcebc6); }
+.plant-mini .plant { width: 100%; height: 100%; }
+.plant-thumb { width: 4.5rem; height: 5rem; }
+.plant-thumb .plant { width: 100%; height: 100%; }
+.plant-scene { position: relative; height: min(22rem, 45vh); flex: none; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: radial-gradient(circle at 80% 16%, #fff6d2 0 30px, #ffe9a94d 31px 56px, #0000 57px), linear-gradient(#ffdfae, #fdeccb 55%, #e4edc9 84%, #d39a72 84.3%, #c4835c); }
+.plant-scene .plant { position: absolute; inset: 0.75rem 0 0.875rem; width: 100%; height: calc(100% - 1.625rem); }
+.plant-stage { text-align: center; font-family: var(--head-font); font-size: 1.5rem; font-weight: 700; }
+.plant-bar { height: 0.75rem; flex: none; margin: 0 1.5rem; border-radius: 0.75rem; overflow: hidden; background: var(--line); }
+.plant-bar i { display: block; height: 100%; border-radius: 0.75rem; background: var(--green); transition: width 0.6s; }
+.plant-hint { text-align: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plant .sw { transform-origin: 100px 174px; animation: plant-sway 6s ease-in-out infinite alternate; }
+  .plant .br { animation: plant-sway 4.4s ease-in-out infinite alternate; }
+  .plant.unfurl .lf { animation: plant-unfurl 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; animation-delay: var(--d); }
+}
+@keyframes plant-sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.5deg); } }
+@keyframes plant-unfurl { from { transform: scale(0) rotate(-25deg); } }
