@@ -1,0 +1,47 @@
+"""SPEC Limits. Going over is 429. Enforced by the feature that owns the action.
+
+Windows are fixed (aligned to the epoch), counted in the rate table.
+"""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+
+from koodu import clock
+from koodu.db import Conn
+from koodu.errors import ApiError
+
+MINUTE, HOUR, DAY = 60, 3600, 86400
+
+LIMITS: dict[str, tuple[int, int]] = {  # name: (how many, per seconds)
+    "photo": (60, DAY),  # per person
+    "reply": (30, MINUTE),  # per person, photo and story replies together
+    "invite": (10, DAY),  # per person
+    "call_start": (5, HOUR),  # per group
+    "sandbox": (20, HOUR),  # per address
+}
+
+
+def take(db: Conn, name: str, who: str) -> None:
+    """Count one; raise 429 when the limit is already used up."""
+    most, seconds = LIMITS[name]
+    stamp = int(clock.now().timestamp())
+    start = clock.iso(datetime.fromtimestamp(stamp - stamp % seconds, UTC))
+    with db.tx():
+        row = db.execute(
+            "SELECT n FROM rate WHERE name = ? AND who = ? AND window_start = ?",
+            (name, who, start),
+        ).fetchone()
+        if row and row["n"] >= most:
+            raise ApiError(429)
+        db.execute(
+            "INSERT INTO rate(name, who, window_start, n) VALUES (?, ?, ?, 1)"
+            " ON CONFLICT(name, who, window_start) DO UPDATE SET n = n + 1",
+            (name, who, start),
+        )
+
+
+def forget_old(db: Conn) -> None:
+    db.execute(
+        "DELETE FROM rate WHERE window_start < ?", (clock.iso(clock.now() - timedelta(days=2)),)
+    )

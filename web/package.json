@@ -1,0 +1,47 @@
+{
+  "name": "koodu-web",
+  "private": true,
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fontsource/newsreader": "^6.0.0",
+    "@fontsource/noto-naskh-arabic": "^6.0.0",
+    "@fontsource/noto-nastaliq-urdu": "^6.0.0",
+    "@fontsource/noto-sans": "^6.0.0",
+    "@fontsource/noto-sans-bengali": "^6.0.0",
+    "@fontsource/noto-sans-devanagari": "^6.0.0",
+    "@fontsource/noto-sans-gujarati": "^6.0.0",
+    "@fontsource/noto-sans-gurmukhi": "^6.0.0",
+    "@fontsource/noto-sans-kannada": "^6.0.0",
+    "@fontsource/noto-sans-malayalam": "^6.0.0",
+    "@fontsource/noto-sans-meetei-mayek": "^6.0.0",
+    "@fontsource/noto-sans-ol-chiki": "^6.0.0",
+    "@fontsource/noto-sans-oriya": "^6.0.0",
+    "@fontsource/noto-sans-tamil": "^6.0.0",
+    "@fontsource/noto-sans-telugu": "^6.0.0",
+    "@sarvam/voice-agents-sdk": "^0.0.42",
+    "livekit-client": "^2.26.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}
