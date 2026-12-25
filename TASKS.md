@@ -86,7 +86,7 @@ If git refuses, there is unmerged work: look, never force. Update Status, commit
 |---|---|---|---|---|
 | T1 Foundation | `foundation` | none | 1 | done |
 | T2 Acceptance tests | `tests` | T1 | 2 | done |
-| T3 Camera, snaps, instants, inbox | `photos` | T2 | 3 | building, aed1c8b55a20d5994 |
+| T3 Camera, snaps, instants, inbox | `photos` | T2 | 3 | done |
 | T4 Plant and daily tasks | `plant` | T2 | 3 | done |
 | T5 Sarvam gateway and spend guard | `ai` | T2 | 3 | done |
 | T6 Language, puppet, translation | `setup` | T5 | 4 | todo |
