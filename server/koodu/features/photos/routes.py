@@ -203,15 +203,18 @@ def pile(group_id: str | None = None, user: User = Depends(current_user)):
         ]
 
 
-def _own_snaps(conn: Conn, user: User, group_id: str) -> list[dict]:
-    """Totals only: never a picture or a viewer."""
+def _own_sent(conn: Conn, user: User, group_id: str) -> list[dict]:
+    """Your own snaps, and your instants in each group they reached.
+
+    Totals only: never a picture or a viewer.
+    """
     now = clock.iso(clock.now(user.world_id))
     rows = conn.execute(
         "SELECT p.id, p.created_at,"
         " COALESCE(SUM(r.laugh), 0) AS laughs, COALESCE(SUM(r.heart), 0) AS hearts"
         " FROM photo p JOIN photo_group pg ON pg.photo_id = p.id"
         " LEFT JOIN reaction r ON r.photo_id = p.id"
-        " WHERE p.owner_id = ? AND pg.group_id = ? AND p.kind = 'snap'"
+        " WHERE p.owner_id = ? AND pg.group_id = ?"
         " AND p.release_at <= ? AND p.expires_at > ? GROUP BY p.id",
         (user.id, group_id, now, now),
     )
@@ -257,7 +260,7 @@ def snaps(g: str, user: User = Depends(current_user)):
     with db.read() as conn:
         policy.require_group(conn, user.id, g)
         items = [_card(row) for row in _waiting(conn, user, g) if row["kind"] == "snap"]
-        items += _own_snaps(conn, user, g) + _elder_notes(conn, user, g)
+        items += _own_sent(conn, user, g) + _elder_notes(conn, user, g)
     return {"items": sorted(items, key=lambda item: item["sent_at"] or "", reverse=True)}
 
 

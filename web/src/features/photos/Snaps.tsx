@@ -1,4 +1,4 @@
-/** A group's snaps: others' to open once, your own as totals, and the grandparent's words. */
+/** A group's snaps: others' to open once, your own photos as totals, and the grandparent's words. */
 import { useParams } from 'react-router-dom'
 import type { Group } from '../../api'
 import { Slot } from '../../features'
@@ -36,7 +36,7 @@ export function Snaps() {
             )}
             {item.kind === 'sent' && (
               <div className="card photos-row" data-testid="photos.sent">
-                <b className="grow">{t('photos.yours')}</b>
+                <b className="grow">{t('photos.your_photo')}</b>
                 <span aria-label={`${t('photos.laugh')} ${item.laughs}`} role="img">😂 {item.laughs}</span>
                 <span aria-label={`${t('photos.heart')} ${item.hearts}`} role="img">❤️ {item.hearts}</span>
               </div>
