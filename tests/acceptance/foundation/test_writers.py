@@ -3,7 +3,6 @@
 import threading
 
 import pytest
-
 from koodu import config, db
 
 

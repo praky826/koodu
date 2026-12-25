@@ -66,7 +66,8 @@ def create_app(settings: config.Settings | None = None, *, run_scheduler: bool =
 
     @app.exception_handler(HTTPException)
     async def http_error(request: Request, error: HTTPException):
-        return _error(error.status_code if error.status_code in CODES else 400)
+        status = 404 if error.status_code == 405 else error.status_code
+        return _error(status if status in CODES else 400)
 
     routers = [accounts.router, groups.router, live.router]
     if settings.test:

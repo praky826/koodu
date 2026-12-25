@@ -120,7 +120,9 @@ def load(env: dict[str, str] | None = None) -> Settings:
     def need(names: list[str], because: str) -> None:
         missing = [n for n in names if not get(n)]
         if missing:
-            raise ConfigError(f"{because} needs these values, which are empty: {', '.join(missing)}")
+            raise ConfigError(
+                f"{because} needs these values, which are empty: {', '.join(missing)}"
+            )
 
     try:
         port = int(get("KOODU_PORT", "8000"))

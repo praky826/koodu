@@ -100,7 +100,8 @@ def can_see(db: Conn, viewer_id: str, kind: str, id: str) -> bool:
             return False
         return (
             one(
-                "SELECT 1 FROM wrapped_viewer WHERE group_id = ? AND week_start = ? AND user_id = ?",
+                "SELECT 1 FROM wrapped_viewer"
+                " WHERE group_id = ? AND week_start = ? AND user_id = ?",
                 id,
                 week["week_start"],
                 viewer_id,

@@ -1,6 +1,6 @@
 """Handles, PINs and sessions. Features use `current_user` as a dependency:
 
-    def route(user: User = Depends(current_user)): ...
+def route(user: User = Depends(current_user)): ...
 """
 
 from __future__ import annotations
@@ -92,9 +92,7 @@ def verify(handle: str, pin: str) -> User:
         if locked and clock.parse(locked) > now:
             raise ApiError(429, "errors.locked")
         fails = (0 if locked else row["fails"]) + 1
-        until = (
-            clock.iso(now + timedelta(minutes=LOCK_MINUTES)) if fails >= MAX_FAILS else None
-        )
+        until = clock.iso(now + timedelta(minutes=LOCK_MINUTES)) if fails >= MAX_FAILS else None
         conn.execute(
             "UPDATE app_user SET fails = ?, locked_until = ? WHERE id = ?",
             (fails, until, row["id"]),

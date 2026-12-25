@@ -1,0 +1,17 @@
+**/.env
+**/.env.*
+data/
+.git/
+.worktrees/
+.claude/
+.venv/
+**/node_modules/
+web/dist/
+web/.tmp/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+test-results/
+playwright-report/
+tests/
+reference/

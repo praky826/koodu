@@ -17,8 +17,13 @@ def draw(size: int, scale: float) -> Image.Image:
         return (512 + (x - 512) * scale, 512 + (y - 512) * scale)
 
     d.line([p(512, 620), p(512, 260)], fill=PAPER, width=int(30 * scale))
-    for cx, cy, w, h in [(400, 500, 210, 100), (624, 440, 210, 100), (420, 350, 170, 90),
-                         (604, 300, 170, 90), (512, 230, 100, 170)]:
+    for cx, cy, w, h in [
+        (400, 500, 210, 100),
+        (624, 440, 210, 100),
+        (420, 350, 170, 90),
+        (604, 300, 170, 90),
+        (512, 230, 100, 170),
+    ]:
         d.ellipse([p(cx - w / 2, cy - h / 2), p(cx + w / 2, cy + h / 2)], fill=LEAF)
     d.polygon([p(312, 620), p(712, 620), p(650, 850), p(374, 850)], fill=TERRACOTTA)
     d.rounded_rectangle([p(290, 590), p(734, 660)], radius=20 * scale, fill=TERRACOTTA)

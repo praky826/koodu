@@ -70,7 +70,7 @@ def list_groups(user: User = Depends(current_user)):
         rows = conn.execute(
             "SELECT g.* FROM grp g JOIN member m ON m.group_id = g.id"
             " WHERE m.user_id = ? AND m.left_at IS NULL AND m.removed = 0"
-            " ORDER BY m.joined_at, g.id",
+            " ORDER BY m.joined_at, m.rowid",
             (user.id,),
         ).fetchall()
         return [shape(conn, row, user) for row in rows]
@@ -106,7 +106,7 @@ def get_group(g: str, user: User = Depends(current_user)):
         rows = conn.execute(
             "SELECT u.id, u.name, u.handle FROM member m JOIN app_user u ON u.id = m.user_id"
             " WHERE m.group_id = ? AND m.left_at IS NULL AND m.removed = 0"
-            " ORDER BY m.joined_at, u.id",
+            " ORDER BY m.joined_at, m.rowid",
             (g,),
         ).fetchall()
         members = [
