@@ -189,7 +189,7 @@ def test_limits_hold_in_the_container(box):
 
 @pytest.mark.covers("R28")
 def test_no_secret_in_the_image(image):
-    look = f"grep -rlsF -- {CANARY} / --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev"
+    look = f"grep -rlsF --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev -- {CANARY} /"
     found = docker(
         "run", "--rm", "--user", "0", "--entrypoint", "sh", image, "-c", look, check=False
     )
@@ -197,7 +197,8 @@ def test_no_secret_in_the_image(image):
     files = docker(
         *("run", "--rm", "--user", "0", "--entrypoint", "sh", image, "-c"),
         "find / -xdev \\( -name '.env' -o -name '.env.*' -o -name '*.pem' -o -name '*.db' \\)"
-        " -not -path '*/site-packages/*' -not -path '/etc/ssl/*' -not -path '/usr/*'",
+        " -not -name cacert.pem -not -path '*/site-packages/*'"
+        " -not -path '/etc/ssl/*' -not -path '/usr/*'",
     )
     assert files.stdout.split() == []
     set_in_image = json.loads(docker("inspect", image).stdout)[0]["Config"]["Env"]

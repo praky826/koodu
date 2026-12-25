@@ -11,6 +11,7 @@ import { accessible, expect, get, test } from './helpers'
 
 async function enter(page: Page) {
   await page.goto('/')
+  await expect(page.getByTestId('demo.start')).toBeVisible()
   await page.getByTestId('demo.start').click()
   await expect.poll(async () => (await page.request.get('/api/me')).status(), { timeout: 30000 }).toBe(200)
   await send(page, 'patch', '/me', { setup_done: true, name: 'Guest', lang: 'en' })

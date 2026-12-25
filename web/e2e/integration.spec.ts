@@ -183,6 +183,7 @@ for (const [lang, name] of [['en', 'English'], ['kn', 'Kannada']]) {
 
     await test.step('try the demo, pick a language, answer the puppet', async () => {
       await page.goto('/')
+      await expect(id('demo.start')).toBeVisible()
       await id('demo.start').click()
       await expect(id(`setup.lang-${lang}`)).toBeVisible({ timeout: 30000 })
       await id(`setup.lang-${lang}`).click()
