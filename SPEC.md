@@ -140,6 +140,17 @@ The voice is the tulsi: warm, dry, a little nosy, never needy.
 - Turn off auto-recharge in the Sarvam dashboard, so an empty balance fails (HTTP 402) and cannot bill.
 - The credits pay for Sarvam only. The server is a separate cost (see Open questions).
 
+## Limits
+Going over returns 429. Each is enforced in the feature that owns the action (CONTRACTS 4, `limits`).
+
+| Name | Limit |
+|---|---|
+| `photo` | 60 a day per person |
+| `reply` | 30 a minute per person, photo and story replies together |
+| `invite` | 10 a day per person |
+| `call_start` | 5 an hour per group; joining an open call is free |
+| `sandbox` | 20 new ones an hour per address |
+
 ## Fallbacks
 | When this fails | The user sees | The system does |
 |---|---|---|

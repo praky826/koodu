@@ -1,1 +1,1 @@
-.env
+# Empty on purpose. A copied .env would bring real keys, and one shared KOODU_DATA or KOODU_PORT, into every worktree.

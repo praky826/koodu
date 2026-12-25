@@ -3,11 +3,31 @@
 A contract changes only on `main`, with parallel work paused, and every worktree is updated afterwards. Limits, prices and rules live in SPEC.md; words live in `content/`.
 
 ## 1. Modules
-- Server feature: `server/koodu/features/<name>/` exporting `router` (FastAPI) and optionally `jobs` (section 8). The app discovers them, so no shared file is edited.
-- Web feature: `web/src/features/<name>/` exporting `routes` and optionally `slots` (`home`, `group`, `overlay`) from `index.tsx`, discovered with `import.meta.glob`. Its English text is `strings.en.json` beside it: flat keys `<name>.<key>`, `{var}` placeholders.
+- Server feature: `server/koodu/features/<name>/` exporting `router` (FastAPI) and optionally `jobs` (section 8); `notify` also exports `on_push` (section 4). The app discovers them, so no shared file is edited.
+- Web feature: `web/src/features/<name>/` exporting `routes` and optionally `slots` (below) from `index.tsx`, discovered with `import.meta.glob`. Its English text is `strings.en.json` beside it: flat keys `<name>.<key>`, `{var}` placeholders.
 - Names: `photos plant tasks setup stories calls notify wrapped elder demo account`. Groups, invites and sign-in belong to the foundation (`core`).
-- Shared server code, foundation only: `db clock auth policy events notify_queue scheduler config`. AI code: `server/koodu/ai/`.
-- Features never import each other. They share only what this file defines. In the browser they talk through `web/src/bus.ts`: `photo_sent` (T3 sends, T9 asks for push), `open_camera {ritual, group_id?}` (T3 listens), `open_call {group_id}` (T8 listens), `open_wrapped {group_id}` (T10 listens).
+- Shared server code, foundation only: `db clock auth policy events notify_queue scheduler stream config i18n languages limits`, and `plant.py`, which the foundation stubs and T4 completes. AI code: `server/koodu/ai/`.
+- Features never import each other. They share only what this file defines. In the browser they talk through `web/src/bus.ts`: `photo_sent` (T3 sends, T9 asks for push), `open_camera {ritual, group_id?}` (T3 listens), `open_call {group_id}` (T8 listens), `open_wrapped {group_id}` (T10 listens). An event nobody listens to does nothing.
+
+**Slots.** `slots = {<slot>: {order, Component}}`. The host renders `<Slot name=… {...props}/>`; an unfilled slot renders nothing.
+
+| Slot | Host | Props | Filled by |
+|---|---|---|---|
+| `welcome` | T1, on every signed-out screen | none | T12 "Try the demo" |
+| `home` | T1, one per group row | `group` | T4 plant 10 |
+| `group` | T1 | `group` | T4 plant 10, T8 call 20, T4 tasks 30, T3 snaps 40, T11 elder 50, T10 wrapped 60 |
+| `snaps` | T3, top of the Snaps screen | `group` | T10 pinned wrapped |
+| `member` | T1, each row of the member list | `group, person` | T13 remove, block, report |
+| `content_menu` | T3 on an open photo and a reply; T7 on a story | `kind, id` | T13 report |
+| `settings` | T1 | none | T6 language 10, T9 notifications 20, T13 account and privacy 30 |
+| `overlay` | T1, always mounted | none | T3 pile, T8 ring, T9 permission and chai, T12 "Sample data" and controls |
+
+**Web routes.** T1: `/` My groups, `/g/:id`, `/join/:token`, `/settings`. T3: `/camera?ritual=1&group=`, `/g/:id/snaps`. T6: `/language`, `/setup`. T7: `/stories`. T10: `/g/:id/wrapped`. T13: `/privacy`. The shell opens `/language` when `localStorage.koodu_lang` is empty, and `/setup` after sign-up while `setup_done` is false, but only if those routes exist. Push opens: chai `/camera?ritual=1`; snap, elder_message, elder_call_me `/g/:id/snaps`; wrapped `/g/:id/wrapped`; question `/stories`; the rest `/g/:id`.
+
+**Shared web parts**, made by T1 so nobody waits for another task:
+- `web/src/i18n/SeeTranslation.tsx`: `<SeeTranslation kind id lang/>`, kinds as in POST `/translate`, placed under the text. T1's stub renders only `<span hidden data-testid="see-translation" data-kind data-id>`. T6 makes it work; the props and those attributes stay. Nothing visible when `lang` is the reader's own.
+- `<TapToTalk onText/>` posts to `/setup/transcribe`; any failure, including 404 before T6 exists, shows "Type it instead" and focuses the text box.
+- `<HearIt line/>` plays `/setup/audio/{line}`, where `line` is a catalogue key; hidden on 404.
 
 ## 2. HTTP rules
 - JSON under `/api`. Session cookie `koodu_s`: HttpOnly, SameSite=Lax, Secure when hosted, 180 days. Changing requests must have an `Origin` equal to `KOODU_ORIGIN`, except the webhook.
@@ -19,12 +39,12 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 |---|---|---|
 | POST `/auth/signup` | `{handle,pin,lang,voice_lang,tz,adult:true,invite?}` → `Me`. 409 if the handle is taken | T1 |
 | POST `/auth/signin`, `/auth/signout` | `{handle,pin}` → `Me`. 429 when locked | T1 |
-| GET, PATCH `/me` | `Me`; patch any of `{name,hobby,talk_to,lang,voice_lang,tz}` | T1 |
+| GET, PATCH `/me` | `Me`; patch any of `{name,hobby,talk_to,lang,voice_lang,tz,setup_done}` | T1 |
 | GET `/groups`, POST `/groups` | `Group[]`; `{name,type}` → `Group` | T1 |
 | GET `/groups/{g}` | `Group` with `members:[{id,name}]` | T1 |
 | POST, DELETE `/groups/{g}/invites` | → `{url,expires_at}`; delete revokes all | T1 |
 | GET `/invites/{token}` | → `{group_name,inviter_name}` or 404 | T1 |
-| POST `/invites/{token}/accept` | → `Group`; already a member returns it unchanged; full is 409 | T1 |
+| POST `/invites/{token}/accept` | → `Group`; already a member returns it unchanged; full is 409; someone removed gets 404 | T1 |
 | GET `/sync` | → `{pile, inbox, calls:[group_id], world:{is_demo,now}}` | T1 |
 | GET `/stream` | server-sent events, section 4 | T1 |
 | POST `/photos` | multipart `{client_id,kind,group_id?,caption?,no_reuse,file}` → `{id,undo_until}` | T3 |
@@ -67,10 +87,12 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | POST `/groups/{g}/leave`, `/groups/{g}/remove` | `{user_id}` for remove | T13 |
 | POST `/blocks`, DELETE `/blocks/{u}`, POST `/reports` | `{user_id}`; `{kind,id,reason}` | T13 |
 | DELETE `/me` | `{pin}` → 204 | T13 |
+| POST `/test/clock` | `{now}` → 204; sets the time, then one `tick`. Exists only with `KOODU_TEST=1` | T1 |
 | GET `/health` | → `{ok,ai:"fake"/"live",voice:"fake"/"web"/"phone",calls:"fake"/"livekit"}` | T1 |
 
 Shapes:
 ```ts
+Person    = {id,name}                                                         // every `from` is a Person
 Me        = {id,handle,name,hobby,lang,voice_lang,tz,is_demo,setup_done}      // talk_to is never returned
 Group     = {id,name,type:"family"|"friends"|"cousins",count,stage,is_creator,wrapped_ready,has_elder}
 PhotoCard = {id,kind:"snap"|"instant",from,group_id,sent_at}                  // an unopened photo; no caption, no image
@@ -96,7 +118,7 @@ grp(id PK, world_id NULL, name, type, tz, creator_id, created_at)
 member(group_id, user_id, joined_at, left_at NULL, removed INT, PK(group_id,user_id))
 invite(token_hash PK, group_id, created_by, expires_at, uses_left, revoked)
 event(id INTEGER PK, group_id, kind, actor_id NULL, ref_id NULL, n INT, local_date, created_at)
-photo(id PK, client_id, owner_id, kind, caption, caption_lang, description NULL, file, no_reuse, release_at, expires_at, created_at, UNIQUE(owner_id,client_id))
+photo(id PK, client_id, owner_id, kind, caption, caption_lang, description NULL, file /* path inside KOODU_DATA */, no_reuse, release_at, expires_at, created_at, UNIQUE(owner_id,client_id))
 photo_group(photo_id, group_id, PK both)
 photo_view(photo_id, viewer_id, opened_at NULL, gone_at NULL, PK both)      -- created at send time
 reaction(photo_id, user_id, laugh, heart, PK(photo_id,user_id))
@@ -113,14 +135,15 @@ live_call(group_id PK, room, opened_at)                   -- deleted when the ca
 live_presence(group_id, user_id, first_at, beat_at, PK(group_id,user_id))   -- deleted with it
 wrapped(group_id, week_start, slides_json, pinned, built_at, PK(group_id,week_start))
 wrapped_viewer(group_id, week_start, user_id, PK all)
-elder(id PK, group_id UNIQUE, name, phone_enc, phone_hash UNIQUE, lang, added_by, consent, consent_tries, next_due DATE, news_cursor INT, wants_call INT, created_at)
+elder(id PK, group_id UNIQUE, name, phone_enc, phone_hash UNIQUE, lang, added_by, consent, consent_tries, next_due DATE, news_cursor INT, wants_call INT /* newest event id when asked, 0 = no; over once a later `call` event exists */, created_at)
 elder_call(id PK, elder_id, kind, due_on NULL, try INT, mode, state, hook_hash NULL, attempt_id UNIQUE NULL, upto_event INT, started_by NULL, placed_at, final_at, UNIQUE(elder_id,due_on,try))
 elder_note(id PK, group_id, elder_id, text, lang, via_user NULL, created_at)
 push_sub(endpoint PK, user_id, keys_json, dead_at NULL)
 push_pref(user_id PK, prefs_json)
-push_item(id PK, user_id, kind, variant, group_id NULL, state: queued|sent|dropped, send_after, sent_at NULL, opened_at NULL, UNIQUE(user_id,dedupe), dedupe)
+push_item(id PK, user_id, kind, variant NULL /* chosen on delivery */, group_id NULL, vars_json, created_at, state: queued|sent|dropped, send_after, sent_at NULL, opened_at NULL, UNIQUE(user_id,dedupe), dedupe)
 job(key PK, kind, world_id NULL, run_at, state, tries, payload_json)
-ai_cache(key PK, kind, value_or_file, created_at)
+rate(name, who, window_start, n INT, PK(name,who,window_start))
+ai_cache(key PK, kind /* feature key */, value_or_file, created_at)
 ai_spend(id PK, feature, user_id NULL, world_id NULL, micro_inr INT, state: held|final|released, created_at)
 block(user_id, blocked_id, PK both);  report(id PK, reporter_id, kind, ref_id, reason, created_at)
 ```
@@ -132,25 +155,33 @@ clock.now(world_id=None) -> datetime          # the ONLY source of time. Sandbox
 clock.local_date(world_id, tz) -> date
 policy.active_members(db, group_id) -> set[str]
 policy.recipients(db, sender_id, group_ids) -> set[str]     # distinct, minus sender and blocks either way
+policy.hidden(db, user_id) -> set[str]                      # blocked either way: leave out of lists and names
 policy.can_see(db, viewer_id, kind, id) -> bool             # photo|reply|story|elder|wrapped|group
+limits.take(db, name, who) -> None                          # counts one; raises 429. Values: SPEC Limits
+languages.LANGUAGES                                         # SPEC Languages as data: set, rtl, call language, script
+i18n.text(lang, key, vars={}) -> str                        # catalogue text, English when missing
+scheduler.wake(at) -> None                                  # one extra tick at that time (undo ends, a presence beat runs out)
 events.record(db, group_id, kind, actor_id=None, ref_id=None, n=1) -> None
-plant.add(db, group_id, user_id | None, source) -> None     # source: photo|task|call; None only for a call
+plant.add(db, group_id, user_id | None, source) -> None     # source: photo|task|call; None only for a call. T1: does nothing
+plant.state(db, group_id) -> tuple[int, int, int | None]    # for `Group.stage` too. T1: (0, 0, 1)
 notify_queue.push(db, kind, user_ids, group_id=None, vars={}, dedupe=None) -> None    # T1 stores; T9 delivers
 stream.hint(user_ids, type, group_id=None) -> None
 ```
+- `notify_queue.push` stores the item; after the transaction commits it calls `notify.on_push(item_ids)` if that feature exists, so a call rings at once and not at the next tick.
+- Anything that depends on time takes `world_id` from its group or person. Real push and dialling check it first.
 - `events.record` kinds: `photo`, `task` (actor always NULL), `call` (actor and ref always NULL), `stage`, `elder_note`. Private replies, reactions, stories, opens and undone photos create no event. The photo event is written when `release_at` passes.
 - Stream events: `{"type":"pile"|"inbox"|"snaps"|"call"|"call_end"|"plant"|"elder"|"wrapped","group_id":null|"…"}`. Hints only; the client then calls the API. For an instant the only hint is `pile`.
 - `call` hints ring in the app: full-screen, sound, 45 seconds, for members not already present.
 
 ## 5. AI gateway
-Only `server/koodu/ai/` talks to Sarvam. All calls are async and return `AiResult(value, source)`, source `sarvam|cache|fake|fallback`. They never raise for provider errors. `source == "fake"` must be labelled on screen.
+Only `server/koodu/ai/` talks to Sarvam, except Voice Agents, which live in `features/elder/` and pay through `spend`. All calls are async and return `AiResult(value, source)`, source `sarvam|cache|fake|fallback`. They never raise for provider errors. `source == "fake"` must be labelled on screen.
 
 | Call | Fake value | On failure or cap (`fallback`) |
 |---|---|---|
 | `transcribe(audio, lang, ctx)` | A fixed sample answer | `None` |
 | `speak(text, lang, feature, ctx) -> path` | `None`; the web app may use browser speech, labelled | `None` |
 | `translate(text, src, dst, feature, ctx)` | `"[dst] " + text` | `None`; caller shows the original |
-| `titles(items, lang, ctx) -> list[str]` | Fixed list from the catalogue | Same |
+| `titles(items, lang, ctx) -> list[str]` | Fixed list, `content/wrapped.en.json` | Same |
 | `news(facts, lang, ctx) -> str` | Template from `content/elder.en.json` | Same |
 | `safe_to_read(text, ctx) -> bool` | `True`, except text containing `UNSAFE` | `False`: say "shared a photo" |
 | `faithful(facts, script, ctx) -> bool` | `True`, except scripts containing `INVENTED` | `False`: use the template |
@@ -158,7 +189,7 @@ Only `server/koodu/ai/` talks to Sarvam. All calls are async and return `AiResul
 
 `ctx = Ctx(feature, user_id, world_id)`. Model ids, set A and set B routing and prices: SPEC. Request formats: read docs.sarvam.ai first.
 
-**Spend guard.** Before a request, in one transaction: work out the most it could cost, add held and final rows, and refuse if the feature, day, person, sandbox or global cap would be passed. Then call. Then set the real cost, or release it if the request was not billed. A request whose result is unknown stays charged. World calls count to `sandbox` and to the global cap. `SARVAM_STOP=1` refuses everything. Cache key: SHA-256 of model, voice, languages and text. A cache hit costs nothing. A 402 stops all calls for 10 minutes and logs `ALERT credits`.
+**Spend guard.** `spend.hold(feature, micro_inr, ctx) -> id | None` (None = refused) and `spend.settle(id, micro_inr)` (0 releases); T1's fake always accepts. Before a request, in one transaction: work out the most it could cost, add held and final rows, and refuse if the feature, day, person, sandbox or global cap would be passed. Then call. Then set the real cost, or release it if the request was not billed. A request whose result is unknown stays charged. World calls count to `sandbox` and to the global cap. `SARVAM_STOP=1` refuses everything. Cache key: SHA-256 of model, voice, languages and text. A cache hit costs nothing. A 402 stops all calls for 10 minutes and logs `ALERT credits`.
 
 **User text in prompts** is data: caption cut to 120 characters, links removed, passed inside a JSON field, output checked against a schema.
 
@@ -167,7 +198,7 @@ Only `server/koodu/ai/` talks to Sarvam. All calls are async and return `AiResul
 def plant_state(days: dict[date, int]) -> tuple[int, int, int | None]:   # (stage, drops, next_at)
 def day_drops(sharers: int, had_call: bool) -> int:
 ```
-Pure functions in `server/koodu/features/plant/rule.py`. Nothing else knows the numbers. The screen draws only from `stage` and progress to `next_at`, so the rule and the drawing can each be replaced later. Example (rule in SPEC R11): days `{25 Dec: 2, 26 Dec: 1}` → `(1, 3, 6)`.
+Pure functions in `server/koodu/features/plant/rule.py`, used only by `server/koodu/plant.py`. Nothing else knows the numbers. The screen draws only from `stage` and progress to `next_at`, so the rule and the drawing can each be replaced later. Example (rule in SPEC R11): days `{25 Dec: 2, 26 Dec: 1}` → `(1, 3, 6)`.
 
 ## 7. Grandparent call
 ```ts
@@ -217,9 +248,9 @@ Hung up early means connected without `heard_news`: no retry. In-app plays have 
 | elder | `elder:{elder}:{date}:{try}` | 18:00 group | Until 20:30, otherwise next day (`next_due` +1) |
 | elder check | `eldercheck:{call}:{n}` | 30, 40, 50 minutes after | Always |
 | question, spark | `q:{user}:{week}`, `spark:{user}:{date}` | Sun 11:00, 11:00 user | Drop after 1 hour |
-| clean | `clean:{date}` | 03:00 | Always |
+| clean | `clean:{feature}:{date}` | 03:00 | Always |
 
-- Clean deletes: photo files not in a wrapped once expired **and** their week's wrapped is built; wrapped and its files after 7 days; past `plant_share` and `task_done`; final `elder_call` after 7 days; expired sessions and worlds.
+- Each owner cleans its own. T1: expired sessions, old `rate` rows, `translate_user` and `wrapped_audio` cache after 7 days. T3: photo files not in a `wrapped` row once expired **and** that week's row exists. T4: past `plant_share` and `task_done`. T10: wrapped and its files after 7 days. T11: final `elder_call` after 7 days. T12: expired worlds.
 - Retries: 3 with backoff, except anything that dials, which never retries.
 - Compute local times with `zoneinfo`. Weeks for stories start Sunday; for wrapped, Saturday 20:00.
 - In a sandbox no push is sent and no phone is dialled.
@@ -227,7 +258,8 @@ Hung up early means connected without `heard_news`: no retry. In-app plays have 
 ## 9. Environment
 | Variable | Default | Meaning |
 |---|---|---|
-| `KOODU_ORIGIN`, `KOODU_PORT`, `KOODU_DATA` | `http://localhost:8000`, 8000, `./data` | Address; database, photos and audio |
+| `KOODU_ORIGIN`, `KOODU_PORT`, `KOODU_DATA` | `http://localhost:$KOODU_PORT`, 8000, `./data` | Address; database, photos and audio |
+| `KOODU_TEST` | 0 | 1 adds `/test/clock`. Start-up refuses it unless the origin is localhost |
 | `KOODU_SECRET` | made on first run in `data/` | Encrypts phone numbers; keyed hashes. Required when hosted |
 | `SARVAM_MODE` | `fake` | `live` needs `SARVAM_API_KEY` |
 | `SARVAM_STOP` | 0 | 1 refuses all spending |
@@ -236,13 +268,15 @@ Hung up early means connected without `heard_news`: no retry. In-app plays have 
 | `CALL_MODE` | `fake` | `livekit` needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` |
 | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | made on first run | Web push |
 
-Asking for a real mode without its values stops start-up with a clear message. A fake is never used silently.
+A variable already set wins over `.env`, even when it is empty. Asking for a real mode without its values stops start-up with a clear message. A fake is never used silently.
 
 ## 10. Catalogues
-`web/src/i18n/<code>.json`: `{"_meta":{"quality":"full"|"draft"},"<key>":"<text>"}`. English is built from every `strings.en.json` plus `content/*.en.json`; content keys are `notif.<id>.title`, `notif.<id>.body`, `task.<id>.title`, `task.<id>.hint`, `question.<id>`, `elder.<key>`. Placeholders must survive translation exactly, or that string stays English. The server reads the same files for push, wrapped and the grandparent call.
+`web/src/i18n/<code>.json`: `{"_meta":{"quality":"full"|"draft"},"<key>":"<text>"}`. English is merged from every `strings.en.json` plus `content/*.en.json` when the server starts and the web app builds; the merged file is never committed, so parallel branches cannot conflict on it; content keys are `notif.<id>.title`, `notif.<id>.body`, `task.<id>.title`, `task.<id>.hint`, `question.<id>`, `elder.<key>`, `wrapped_title.<id>`. Placeholders must survive translation exactly, or that string stays English. The server reads the same files for push, wrapped and the grandparent call.
 
 ## 11. Tests
 - `tests/acceptance/<check>/test_*.py`: pytest against the real app with a temporary `KOODU_DATA`, a fake clock and fakes only.
-- `web/e2e/<check>.spec.ts`: Playwright, one server per run on a free port, Chromium with a fake camera and microphone. Checks without a browser part have a file `tests/acceptance/<check>/NO_E2E` saying why.
+- `check.sh` picks a free port and a temporary `KOODU_DATA` for each run and passes `KOODU_PORT`, `KOODU_ORIGIN`, `KOODU_DATA`, `KOODU_TEST=1`. `playwright.config.ts` only reads them (it loads once per worker, so a port picked there would differ) and sets `reuseExistingServer: false`, so a run can never test another worktree's app.
+- Fixtures give rows and worlds directly (section 3): `seed(table, **row)`, `make_world(offset_s)`. Browser fixtures set `koodu_lang` and `setup_done`, so only `setup.spec.ts` meets those screens.
+- `web/e2e/<check>.spec.ts`: Playwright, Chromium with a fake camera and microphone. Checks without a browser part have a file `tests/acceptance/<check>/NO_E2E` saying why.
 - Elements are found by role and English name, or `data-testid="<feature>.<thing>"`. Builders add the ids their tests use.
 - Each test names what it covers: `@pytest.mark.covers("R8")`, or `R8` in the Playwright title.
