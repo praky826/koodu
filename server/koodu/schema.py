@@ -1,0 +1,324 @@
+"""The whole schema (CONTRACTS 3). Features do not alter it.
+
+Deleting a world removes every row reachable from it, through foreign keys and two
+triggers. The spend ledger keeps its amounts (so the hard cap still counts them) but
+loses the person and world.
+"""
+
+SQL = """
+CREATE TABLE IF NOT EXISTS world (
+  id TEXT PRIMARY KEY, offset_s INT NOT NULL DEFAULT 0, expires_at TEXT
+);
+CREATE TABLE IF NOT EXISTS app_user (
+  id TEXT PRIMARY KEY,
+  world_id TEXT REFERENCES world(id) ON DELETE CASCADE,
+  handle TEXT NOT NULL UNIQUE,
+  pin_hash TEXT NOT NULL DEFAULT '',
+  name TEXT NOT NULL DEFAULT '',
+  hobby TEXT NOT NULL DEFAULT '',
+  talk_to TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT 'en',
+  voice_lang TEXT NOT NULL DEFAULT 'en',
+  tz TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  setup_done INT NOT NULL DEFAULT 0,
+  fails INT NOT NULL DEFAULT 0,
+  locked_until TEXT,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS session (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS grp (
+  id TEXT PRIMARY KEY,
+  world_id TEXT REFERENCES world(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  type TEXT NOT NULL DEFAULT 'family',
+  tz TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+  creator_id TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS member (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  joined_at TEXT,
+  left_at TEXT,
+  removed INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS member_user ON member(user_id);
+CREATE TABLE IF NOT EXISTS invite (
+  token_hash TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  created_by TEXT REFERENCES app_user(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL,
+  uses_left INT NOT NULL DEFAULT 20,
+  revoked INT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS event (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  actor_id TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  ref_id TEXT,
+  n INT NOT NULL DEFAULT 1,
+  local_date TEXT,
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS event_group ON event(group_id, id);
+CREATE TABLE IF NOT EXISTS photo (
+  id TEXT PRIMARY KEY,
+  client_id TEXT,
+  owner_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'instant',
+  caption TEXT,
+  caption_lang TEXT,
+  description TEXT,
+  file TEXT,
+  no_reuse INT NOT NULL DEFAULT 0,
+  release_at TEXT,
+  expires_at TEXT,
+  created_at TEXT,
+  UNIQUE (owner_id, client_id)
+);
+CREATE TABLE IF NOT EXISTS photo_group (
+  photo_id TEXT NOT NULL REFERENCES photo(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  PRIMARY KEY (photo_id, group_id)
+);
+CREATE TABLE IF NOT EXISTS photo_view (
+  photo_id TEXT NOT NULL REFERENCES photo(id) ON DELETE CASCADE,
+  viewer_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  opened_at TEXT,
+  gone_at TEXT,
+  PRIMARY KEY (photo_id, viewer_id)
+);
+CREATE INDEX IF NOT EXISTS photo_view_viewer ON photo_view(viewer_id);
+CREATE TABLE IF NOT EXISTS reaction (
+  photo_id TEXT NOT NULL REFERENCES photo(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  laugh INT NOT NULL DEFAULT 0,
+  heart INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (photo_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS reply (
+  id TEXT PRIMARY KEY,
+  on_kind TEXT NOT NULL,
+  on_id TEXT NOT NULL,
+  sender_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  recipient_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  lang TEXT,
+  read_at TEXT,
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS reply_recipient ON reply(recipient_id, read_at);
+CREATE TABLE IF NOT EXISTS plant_share (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_id, local_date, user_id)
+);
+CREATE TABLE IF NOT EXISTS plant_day (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  drops INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (group_id, local_date)
+);
+CREATE TABLE IF NOT EXISTS plant_seen (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  drops INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS task_day (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  slot INT NOT NULL,
+  task_id TEXT NOT NULL,
+  PRIMARY KEY (group_id, local_date, slot)
+);
+CREATE TABLE IF NOT EXISTS task_done (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  slot INT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_id, local_date, slot, user_id)
+);
+CREATE TABLE IF NOT EXISTS circle (
+  owner_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  level TEXT NOT NULL,
+  PRIMARY KEY (owner_id, person_id)
+);
+CREATE TABLE IF NOT EXISTS story (
+  id TEXT PRIMARY KEY,
+  author_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  week TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'all',
+  closer_to TEXT,
+  text TEXT NOT NULL,
+  lang TEXT,
+  created_at TEXT,
+  UNIQUE (author_id, week, scope)
+);
+CREATE TABLE IF NOT EXISTS story_delivery (
+  story_id TEXT NOT NULL REFERENCES story(id) ON DELETE CASCADE,
+  author_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  viewer_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  week TEXT NOT NULL,
+  loved INT NOT NULL DEFAULT 0,
+  seen_at TEXT,
+  UNIQUE (author_id, viewer_id, week)
+);
+CREATE TABLE IF NOT EXISTS live_call (
+  group_id TEXT PRIMARY KEY REFERENCES grp(id) ON DELETE CASCADE,
+  room TEXT,
+  opened_at TEXT
+);
+CREATE TABLE IF NOT EXISTS live_presence (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  first_at TEXT,
+  beat_at TEXT,
+  PRIMARY KEY (group_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS wrapped (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  week_start TEXT NOT NULL,
+  slides_json TEXT NOT NULL DEFAULT '[]',
+  pinned INT NOT NULL DEFAULT 0,
+  built_at TEXT,
+  PRIMARY KEY (group_id, week_start)
+);
+CREATE TABLE IF NOT EXISTS wrapped_viewer (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  week_start TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_id, week_start, user_id)
+);
+CREATE TABLE IF NOT EXISTS elder (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL UNIQUE REFERENCES grp(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone_enc TEXT,
+  phone_hash TEXT UNIQUE,
+  lang TEXT NOT NULL DEFAULT 'kn',
+  added_by TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  consent TEXT NOT NULL DEFAULT 'pending',
+  consent_tries INT NOT NULL DEFAULT 0,
+  next_due TEXT,
+  news_cursor INT NOT NULL DEFAULT 0,
+  wants_call INT NOT NULL DEFAULT 0,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS elder_call (
+  id TEXT PRIMARY KEY,
+  elder_id TEXT NOT NULL REFERENCES elder(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'news',
+  due_on TEXT,
+  try INT NOT NULL DEFAULT 1,
+  mode TEXT NOT NULL DEFAULT 'fake',
+  state TEXT NOT NULL DEFAULT 'created',
+  hook_hash TEXT,
+  attempt_id TEXT UNIQUE,
+  upto_event INT NOT NULL DEFAULT 0,
+  started_by TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  placed_at TEXT,
+  final_at TEXT,
+  UNIQUE (elder_id, due_on, try)
+);
+CREATE TABLE IF NOT EXISTS elder_note (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  elder_id TEXT NOT NULL,
+  text TEXT NOT NULL,
+  lang TEXT,
+  via_user TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS push_sub (
+  endpoint TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  keys_json TEXT NOT NULL DEFAULT '{}',
+  dead_at TEXT
+);
+CREATE TABLE IF NOT EXISTS push_pref (
+  user_id TEXT PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  prefs_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS push_item (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  variant TEXT,
+  group_id TEXT REFERENCES grp(id) ON DELETE CASCADE,
+  vars_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT,
+  state TEXT NOT NULL DEFAULT 'queued',
+  send_after TEXT,
+  sent_at TEXT,
+  opened_at TEXT,
+  dedupe TEXT,
+  UNIQUE (user_id, dedupe)
+);
+CREATE TABLE IF NOT EXISTS job (
+  key TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  world_id TEXT REFERENCES world(id) ON DELETE CASCADE,
+  run_at TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'pending',
+  tries INT NOT NULL DEFAULT 0,
+  payload_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS job_due ON job(state, run_at);
+CREATE TABLE IF NOT EXISTS rate (
+  name TEXT NOT NULL,
+  who TEXT NOT NULL,
+  window_start TEXT NOT NULL,
+  n INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (name, who, window_start)
+);
+CREATE TABLE IF NOT EXISTS ai_cache (
+  key TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  value_or_file TEXT,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS ai_spend (
+  id TEXT PRIMARY KEY,
+  feature TEXT NOT NULL,
+  user_id TEXT,
+  world_id TEXT,
+  micro_inr INT NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT 'held',
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS block (
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  blocked_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, blocked_id)
+);
+CREATE TABLE IF NOT EXISTS report (
+  id TEXT PRIMARY KEY,
+  reporter_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  ref_id TEXT NOT NULL,
+  reason TEXT,
+  created_at TEXT
+);
+
+CREATE TRIGGER IF NOT EXISTS forget_user AFTER DELETE ON app_user BEGIN
+  DELETE FROM rate WHERE who = old.id;
+  UPDATE ai_spend SET user_id = NULL, world_id = NULL
+    WHERE user_id = old.id AND old.world_id IS NOT NULL;
+  UPDATE ai_spend SET user_id = NULL WHERE user_id = old.id;
+END;
+CREATE TRIGGER IF NOT EXISTS forget_group AFTER DELETE ON grp BEGIN
+  DELETE FROM rate WHERE who = old.id;
+END;
+CREATE TRIGGER IF NOT EXISTS forget_world AFTER DELETE ON world BEGIN
+  UPDATE ai_spend SET user_id = NULL, world_id = NULL WHERE world_id = old.id;
+END;
+"""
