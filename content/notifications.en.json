@@ -1,0 +1,66 @@
+{
+  "_note": "Source bank. {name} = sender, {group} = group name, {elder} = grandparent's name, {n} = number. 'plain' variants are the only ones used in set B languages. Rules: SPEC.md, Notification rules.",
+  "chai": [
+    {"id": "chai.1", "plain": true, "title": "Chai time!", "body": "Show your people what you're up to."},
+    {"id": "chai.2", "plain": true, "title": "It's 4 o'clock", "body": "One photo. No need to tidy the table."},
+    {"id": "chai.3", "title": "The kettle has opinions", "body": "It thinks your family should see your face."},
+    {"id": "chai.4", "title": "Breaking news from your desk", "body": "Nothing is happening there. Send it anyway."},
+    {"id": "chai.5", "title": "Biscuit check", "body": "Dunked, or safe on the plate? Show your people."},
+    {"id": "chai.6", "title": "The tulsi is up", "body": "It has been standing in the sun all day. What about you?"},
+    {"id": "chai.7", "title": "Quality of light: excellent", "body": "Quality of subject: also excellent. Take the photo."},
+    {"id": "chai.8", "title": "Someone's amma will zoom in", "body": "Send the photo. Hide the laundry first."},
+    {"id": "chai.9", "title": "4 pm, says the tulsi", "body": "It cannot read a clock. It just knows."},
+    {"id": "chai.10", "title": "Today's exhibition", "body": "Your cup, your window, your left slipper. All are art."},
+    {"id": "chai.11", "plain": true, "title": "A small hello", "body": "One tap reaches everyone in your groups."},
+    {"id": "chai.12", "title": "Meeting running long?", "body": "A photo of the ceiling also counts as news."}
+  ],
+  "snap": [
+    {"id": "snap.1", "plain": true, "title": "{name} sent a snap", "body": "Just for {group}. You can open it once."},
+    {"id": "snap.2", "title": "Fresh from {name}", "body": "One look only, so put your glasses on."},
+    {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The tulsi has seen it. It is saying nothing."},
+    {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a moment."},
+    {"id": "snap.5", "title": "Exhibit A, from {name}", "body": "Opens once. Laugh responsibly."}
+  ],
+  "snap_many": [
+    {"id": "snap_many.1", "plain": true, "title": "{n} new snaps in {group}", "body": "Open them whenever you like."},
+    {"id": "snap_many.2", "title": "{group} is chatty today", "body": "{n} snaps, and not one is a good-morning flower."},
+    {"id": "snap_many.3", "title": "Things are happening in {group}", "body": "{n} snaps. Bring a snack."}
+  ],
+  "call": [
+    {"id": "call.1", "plain": true, "title": "{group} is on a call", "body": "Join in any time while it's open."},
+    {"id": "call.2", "title": "{group} is talking", "body": "Everyone at once, probably. Come in."},
+    {"id": "call.3", "plain": true, "title": "Your people are on the line", "body": "Tap to join {group}."}
+  ],
+  "elder_message": [
+    {"id": "elder_message.1", "plain": true, "title": "{elder} sent word", "body": "There's a message for {group}."},
+    {"id": "elder_message.2", "title": "Official statement from {elder}", "body": "Delivered by phone. No app was harmed."},
+    {"id": "elder_message.3", "title": "{elder} heard the news", "body": "And, naturally, has a reply."}
+  ],
+  "elder_call_me": [
+    {"id": "elder_call_me.1", "plain": true, "title": "{elder} would like a call", "body": "Whoever is free first."},
+    {"id": "elder_call_me.2", "title": "{elder} would like to talk", "body": "Eat first, or you'll be asked."}
+  ],
+  "wrapped": [
+    {"id": "wrapped.1", "plain": true, "title": "{group}'s week is ready", "body": "Your weekly wrapped is here."},
+    {"id": "wrapped.2", "title": "And the award goes to…", "body": "{group}'s weekly wrapped is out. Speeches optional."},
+    {"id": "wrapped.3", "title": "Saturday night cinema", "body": "Starring {group}. Runs about a minute."},
+    {"id": "wrapped.4", "title": "{group}: the week in photos", "body": "Some of you will want a word with the photographer."}
+  ],
+  "stage": [
+    {"id": "stage.1", "plain": true, "title": "{group}'s tulsi has grown", "body": "Come and see it."},
+    {"id": "stage.2", "title": "New leaves, who dis", "body": "{group}'s tulsi is showing off."},
+    {"id": "stage.3", "title": "The tulsi went up a size", "body": "{group} did that. No fertiliser involved."}
+  ],
+  "question": [
+    {"id": "question.1", "plain": true, "title": "A new story question", "body": "One question, in your own words."},
+    {"id": "question.2", "title": "This week's question is a good one", "body": "Short answers welcome. So are long ones with side characters."},
+    {"id": "question.3", "title": "Everyone has a story about this", "body": "Tell yours and read theirs."}
+  ],
+  "spark": [
+    {"id": "spark.1", "plain": true, "title": "A small idea for today", "body": "There are three new ones in {group}."},
+    {"id": "spark.2", "title": "The tulsi has a suggestion", "body": "It is free, and takes less time than finding your keys."},
+    {"id": "spark.3", "title": "Two-minute mission", "body": "Pick one in {group}. No cape needed."},
+    {"id": "spark.4", "title": "Good excuse to say hello", "body": "{group} has three of them today."},
+    {"id": "spark.5", "plain": true, "title": "Something nice to do", "body": "Today's tasks for {group} are ready."}
+  ]
+}

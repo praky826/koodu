@@ -1,0 +1,17 @@
+{
+  "_note": "One question for everyone each week, in this order. Each must work as a light answer or a deep one, so it never hints at a circle.",
+  "questions": [
+    {"id": "q1", "text": "Tell us about a time you felt at home."},
+    {"id": "q2", "text": "Which day would you happily live again?"},
+    {"id": "q3", "text": "What smell takes you straight back to childhood?"},
+    {"id": "q4", "text": "Tell us about a meal you still think about."},
+    {"id": "q5", "text": "What did someone teach you that you still use?"},
+    {"id": "q6", "text": "Tell us about a journey that went wrong in a good way."},
+    {"id": "q7", "text": "What were you like at ten years old?"},
+    {"id": "q8", "text": "Which song belongs to a person for you, and who?"},
+    {"id": "q9", "text": "Tell us about a time someone was kind to you."},
+    {"id": "q10", "text": "What do you keep that nobody else would?"},
+    {"id": "q11", "text": "What made you laugh when you should not have?"},
+    {"id": "q12", "text": "What would you like to be remembered for this year?"}
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "_note": "Three a day per group: drawn from its type plus 'any'. No repeat within 7 days, so each type plus 'any' must hold at least 24.",
+  "any": [
+    {"id": "a1", "icon": "☕", "title": "Share your chai break", "hint": "One photo is enough"},
+    {"id": "a2", "icon": "🎵", "title": "Send the song in your head", "hint": "Hum it if you must"},
+    {"id": "a3", "icon": "🌳", "title": "Find the oldest tree near you", "hint": "Say hello from the group"},
+    {"id": "a4", "icon": "🌅", "title": "Catch today's sky", "hint": "Any colour counts"},
+    {"id": "a5", "icon": "🍲", "title": "Find out what someone is eating", "hint": "Guess before you ask"},
+    {"id": "a6", "icon": "🚶", "title": "Walk while you call someone", "hint": "Ten minutes is plenty"},
+    {"id": "a7", "icon": "🌸", "title": "Spot a pink flower", "hint": "Don't pick it"},
+    {"id": "a8", "icon": "📖", "title": "Share a line you liked", "hint": "From a book, a bus or a wall"},
+    {"id": "a9", "icon": "🐕", "title": "Greet a street dog politely", "hint": "Let it decide"},
+    {"id": "a10", "icon": "💧", "title": "Water a real plant", "hint": "The tulsi will be jealous"},
+    {"id": "a11", "icon": "🙏", "title": "Thank someone for a small thing", "hint": "Be specific"},
+    {"id": "a12", "icon": "😂", "title": "Tell your worst joke", "hint": "Groans are applause"}
+  ],
+  "family": [
+    {"id": "f1", "icon": "📞", "title": "Ask an elder for a childhood story", "hint": "Call and just listen"},
+    {"id": "f2", "icon": "🖼️", "title": "Share one old family photo", "hint": "Say who is in it"},
+    {"id": "f3", "icon": "🍛", "title": "Ask for a family recipe", "hint": "Write down the 'little bit of' amounts"},
+    {"id": "f4", "icon": "👵", "title": "Learn how your grandparents met", "hint": "Ask two people, compare"},
+    {"id": "f5", "icon": "🏠", "title": "Ask about the house someone grew up in", "hint": "How many people, how many mangoes"},
+    {"id": "f6", "icon": "🗣️", "title": "Learn one word only your family uses", "hint": "Find out who started it"},
+    {"id": "f7", "icon": "🎂", "title": "Check whose birthday is next", "hint": "Put it in your phone"},
+    {"id": "f8", "icon": "🧵", "title": "Ask about something old at home", "hint": "Where did it come from?"},
+    {"id": "f9", "icon": "🎬", "title": "Ask which film they saw first", "hint": "And who paid"},
+    {"id": "f10", "icon": "👓", "title": "Help someone with their phone", "hint": "Patience is the task"},
+    {"id": "f11", "icon": "💼", "title": "Ask about someone's first job", "hint": "And the first thing they bought"},
+    {"id": "f12", "icon": "🌶️", "title": "Settle a family food argument", "hint": "Evidence welcome"}
+  ],
+  "friends": [
+    {"id": "r1", "icon": "💻", "title": "Find something to build together", "hint": "Send it to the group"},
+    {"id": "r2", "icon": "🏃", "title": "Run or walk 3 km", "hint": "At your own pace"},
+    {"id": "r3", "icon": "📸", "title": "Dig out a photo from first year", "hint": "Yes, that haircut"},
+    {"id": "r4", "icon": "🍜", "title": "Name your best late-night food", "hint": "Defend it"},
+    {"id": "r5", "icon": "🎯", "title": "Say one thing you want to finish", "hint": "Say it out loud, it helps"},
+    {"id": "r6", "icon": "🗓️", "title": "Suggest one date to meet", "hint": "One real date, not 'soon'"},
+    {"id": "r7", "icon": "🎧", "title": "Recommend one episode", "hint": "Of anything"},
+    {"id": "r8", "icon": "🏏", "title": "Invite someone to play something", "hint": "Any game, any level"},
+    {"id": "r9", "icon": "💬", "title": "Message a friend who moved away", "hint": "Two lines will do"},
+    {"id": "r10", "icon": "🧠", "title": "Teach one thing in one minute", "hint": "A trick, a shortcut, a knot"},
+    {"id": "r11", "icon": "🥇", "title": "Celebrate someone's small win", "hint": "Loudly"},
+    {"id": "r12", "icon": "🛵", "title": "Share your most Bangalore moment", "hint": "Or your own city's"}
+  ],
+  "cousins": [
+    {"id": "c1", "icon": "🐶", "title": "Pet a puppy", "hint": "Ask its owner first"},
+    {"id": "c2", "icon": "🎤", "title": "Hum a song for others to guess", "hint": "No lyrics"},
+    {"id": "c3", "icon": "👶", "title": "Share your funniest childhood photo", "hint": "Only your own"},
+    {"id": "c4", "icon": "🏡", "title": "Name the best summer holiday", "hint": "At whose house?"},
+    {"id": "c5", "icon": "🤫", "title": "Confess an old prank", "hint": "Enough years have passed"},
+    {"id": "c6", "icon": "🍬", "title": "Find a sweet from childhood", "hint": "Bonus if it's still one rupee"},
+    {"id": "c7", "icon": "🎲", "title": "Pick a game for the next wedding", "hint": "Nothing with glass"},
+    {"id": "c8", "icon": "🧑‍🍳", "title": "Ask an aunt or uncle for one tip", "hint": "Cooking, money or life"},
+    {"id": "c9", "icon": "📏", "title": "Settle who is tallest now", "hint": "Shoes off"},
+    {"id": "c10", "icon": "🎨", "title": "Draw another cousin in 30 seconds", "hint": "Ask forgiveness later"},
+    {"id": "c11", "icon": "🚂", "title": "Plan a trip you may never take", "hint": "Dates make it real"},
+    {"id": "c12", "icon": "📣", "title": "Revive a childhood nickname", "hint": "With permission"}
+  ]
+}
