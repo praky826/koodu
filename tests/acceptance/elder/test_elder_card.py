@@ -5,6 +5,8 @@ import json
 import pytest
 from conftest import settings_for
 from helpers import (
+    add_elder,
+    agent_env,
     let_go,
     local,
     mentions,
@@ -13,11 +15,9 @@ from helpers import (
     rows,
     run,
     sent_photo,
-    use_env,
 )
 from koodu import config, db, events, i18n
 
-NUMBER = "+91 55500 00001"
 CARD = {"name", "lang", "phone_masked", "status", "news_ready", "wants_call", "mode"}
 OUTCOME = {
     "connected": True,
@@ -39,11 +39,6 @@ def family(make_user, make_group):
         group = make_group(amma, members=[appa, ravi])
 
     return Family
-
-
-def add(user, group, **changes):
-    body = {"name": "Ajji", "phone": NUMBER, "lang": "en", "asked": True} | changes
-    return user.client.post(f"/api/groups/{group['id']}/elder", json=body)
 
 
 def card(user, group) -> dict:
@@ -71,7 +66,7 @@ def greeting(key, group, adder="Amma"):
 @pytest.mark.covers("R18")
 def test_adding_a_grandparent(family, make_user):
     assert card(family.amma, family.group)["status"] == "none"
-    response = add(family.amma, family.group)
+    response = add_elder(family.amma, family.group)
     assert response.status_code == 200, f"POST /elder -> {response.status_code}"
     mine, theirs = card(family.amma, family.group), card(family.appa, family.group)
     assert set(mine) <= CARD and set(theirs) <= CARD
@@ -89,37 +84,37 @@ def test_adding_a_grandparent(family, make_user):
     assert stranger.client.get(path).status_code == 404
     assert stranger.client.delete(path).status_code == 404
     assert stranger.client.post(f"{path}/play").status_code == 404
-    assert add(stranger, family.group).status_code == 404
+    assert add_elder(stranger, family.group).status_code == 404
 
 
 @pytest.mark.covers("R18")
 def test_what_is_refused(family):
-    assert add(family.amma, family.group, asked=False).status_code == 400
-    assert add(family.amma, family.group, phone="12345").status_code == 400
-    assert add(family.amma, family.group, phone="ring Ajji").status_code == 400
-    assert add(family.amma, family.group, name=" ").status_code == 400
-    assert add(family.amma, family.group, lang="ur").status_code == 400  # not a call language
+    assert add_elder(family.amma, family.group, asked=False).status_code == 400
+    assert add_elder(family.amma, family.group, phone="12345").status_code == 400
+    assert add_elder(family.amma, family.group, phone="ring Ajji").status_code == 400
+    assert add_elder(family.amma, family.group, name=" ").status_code == 400
+    assert add_elder(family.amma, family.group, lang="ur").status_code == 400  # not a call language
     assert rows("SELECT * FROM elder") == []
-    assert add(family.amma, family.group, lang="as").status_code == 200
-    assert add(family.appa, family.group, phone="+91 55500 00002").status_code == 409
+    assert add_elder(family.amma, family.group, lang="as").status_code == 200
+    assert add_elder(family.appa, family.group, phone="+91 55500 00002").status_code == 409
     assert len(rows("SELECT * FROM elder")) == 1
 
 
 @pytest.mark.covers("R18")
 def test_removing_the_grandparent(family):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     path = f"/api/groups/{family.group['id']}/elder"
     assert family.amma.client.delete(path).status_code < 300
     assert rows("SELECT * FROM elder") == []
     assert card(family.amma, family.group)["status"] == "none"
-    assert add(family.amma, family.group).status_code == 200  # and the number is free again
+    assert add_elder(family.amma, family.group).status_code == 200  # and the number is free again
 
 
 @pytest.mark.covers("R21", "R19", "R20", "R26")
 def test_playing_it_in_the_app(family, fake_clock, tick):
     sent_photo(family.appa, "snap", family.group, caption="Hot dosa")
     let_go(fake_clock, tick)
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     due = rows("SELECT next_due FROM elder")
     assert card(family.ravi, family.group)["news_ready"] is True
     call = play(family.ravi, family.group)
@@ -154,7 +149,7 @@ def test_playing_it_in_the_app(family, fake_clock, tick):
 
 @pytest.mark.covers("R21")
 def test_the_second_play_only_brings_the_news(family, fake_clock, tick):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     sent_photo(family.appa, "snap", family.group, caption="One")
     let_go(fake_clock, tick)
     call = play(family.ravi, family.group)
@@ -169,7 +164,7 @@ def test_the_second_play_only_brings_the_news(family, fake_clock, tick):
 
 @pytest.mark.covers("R21")
 def test_only_who_started_it_can_finish_it(family, make_user):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     call = play(family.ravi, family.group)
     words = {"message": "Made up", "message_confirmed": True}
     for other in (family.amma, make_user("Stranger")):
@@ -182,7 +177,7 @@ def test_only_who_started_it_can_finish_it(family, make_user):
 
 @pytest.mark.covers("R20")
 def test_a_message_needs_a_clear_yes(family):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     call = play(family.ravi, family.group)
     done = finish(family.ravi, call, message="Half a thought", message_confirmed=False)
     assert done.status_code == 204
@@ -191,7 +186,7 @@ def test_a_message_needs_a_clear_yes(family):
 
 @pytest.mark.covers("R20")
 def test_would_like_a_call_until_the_family_calls(family):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     call = play(family.ravi, family.group)
     assert finish(family.ravi, call, wants_call=True).status_code == 204
     assert card(family.appa, family.group)["wants_call"] is True
@@ -206,7 +201,7 @@ def test_would_like_a_call_until_the_family_calls(family):
 
 @pytest.mark.covers("R18")
 def test_stop_and_no_in_the_app(family, make_group):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     call = play(family.ravi, family.group)
     assert finish(family.ravi, call, stop=True).status_code == 204
     (stopped,) = rows("SELECT * FROM elder")
@@ -215,7 +210,7 @@ def test_stop_and_no_in_the_app(family, make_group):
     assert card(family.amma, family.group)["status"] == "off"
 
     other = make_group(family.amma, "Cousins", "cousins")
-    assert add(family.amma, other).status_code == 200  # the number is free again
+    assert add_elder(family.amma, other).status_code == 200  # the number is free again
     call = play(family.amma, other)
     assert finish(family.amma, call, consent_given=False, heard_news=False).status_code == 204
     (said_no,) = rows("SELECT * FROM elder WHERE group_id = ?", other["id"])
@@ -224,24 +219,9 @@ def test_stop_and_no_in_the_app(family, make_group):
     assert card(family.amma, other)["status"] == "off"
 
 
-def agent_env(monkeypatch, mode) -> dict:
-    return use_env(
-        monkeypatch,
-        VOICE_MODE=mode,
-        SARVAM_AGENT_KEY="made-up-agent",
-        SARVAM_AGENT_ORG="org",
-        SARVAM_AGENT_WORKSPACE="space",
-        SARVAM_AGENT_APP="app",
-        SARVAM_AGENT_APP_VERSION="1",
-        SARVAM_AGENT_CONNECTION="line",
-        SARVAM_AGENT_NUMBER="+915550000099",
-        ELDER_DIAL_ALLOWLIST="+915550000001",
-    )
-
-
 @pytest.mark.covers("R18", "R21")
 def test_a_yes_in_the_app_is_no_yes_to_phone_calls(family, settings, monkeypatch, fake_clock, tick):
-    assert add(family.amma, family.group).status_code == 200
+    assert add_elder(family.amma, family.group).status_code == 200
     call = play(family.ravi, family.group)
     assert finish(family.ravi, call).status_code == 204
     # Phones are switched on later, on the same data.
@@ -266,7 +246,7 @@ class TestWeb:
 
     @pytest.mark.covers("R21")
     def test_the_key_stays_here_and_nothing_else_is_proxied(self, family, new_client):
-        assert add(family.amma, family.group).status_code == 200
+        assert add_elder(family.amma, family.group).status_code == 200
         with pretend_sarvam() as sarvam:
             answer = family.ravi.client.post(f"/api/groups/{family.group['id']}/elder/play")
             assert answer.status_code == 200

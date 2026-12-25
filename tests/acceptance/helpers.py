@@ -215,6 +215,29 @@ def needs_live(client) -> None:
     assert client.get("/api/health").json()["ai"] == "live", "live mode is not built (T5)"
 
 
+# --- the grandparent --------------------------------------------------------------------
+
+
+def add_elder(user, group, **changes):
+    body = {"name": "Ajji", "phone": "+91 55500 00001", "lang": "en", "asked": True} | changes
+    return user.client.post(f"/api/groups/{group['id']}/elder", json=body)
+
+
+def agent_env(monkeypatch, mode) -> dict:
+    return use_env(
+        monkeypatch,
+        VOICE_MODE=mode,
+        SARVAM_AGENT_KEY="made-up-agent",
+        SARVAM_AGENT_ORG="org",
+        SARVAM_AGENT_WORKSPACE="space",
+        SARVAM_AGENT_APP="app",
+        SARVAM_AGENT_APP_VERSION="1",
+        SARVAM_AGENT_CONNECTION="line",
+        SARVAM_AGENT_NUMBER="+915550000099",
+        ELDER_DIAL_ALLOWLIST="+915550000001",
+    )
+
+
 # --- Sarvam, pretended ------------------------------------------------------------------
 
 

@@ -7,6 +7,8 @@ import re
 import pytest
 from conftest import settings_for
 from helpers import (
+    add_elder,
+    agent_env,
     let_go,
     live_settings,
     local,
@@ -21,7 +23,6 @@ from helpers import (
     without_time,
 )
 from koodu import clock, db, events, scheduler
-from test_elder_card import add, agent_env, card
 
 DAY = "2026-12-23"
 HOOK = re.compile(r"/api/hooks/elder/[^/\"\\]+/[^/\"\\]+")
@@ -36,6 +37,12 @@ def settings(tmp_path, monkeypatch):
 def sarvam():
     with pretend_sarvam() as fake:
         yield fake
+
+
+def card(user, group) -> dict:
+    response = user.client.get(f"/api/groups/{group['id']}/elder")
+    assert response.status_code == 200, f"GET /elder -> {response.status_code}"
+    return response.json()
 
 
 class Line:
@@ -125,7 +132,7 @@ def line(family, sarvam, fake_clock, tick, new_client):
 
 def due(line, consent="yes"):
     """Ajji is added, has said yes unless told otherwise, and is due today at 18:00."""
-    added = add(line.family.amma, line.family.group)
+    added = add_elder(line.family.amma, line.family.group)
     assert added.status_code == 200, f"POST /elder -> {added.status_code}"
     run("UPDATE elder SET next_due = ?, consent = ?", DAY, consent)
 
@@ -644,7 +651,7 @@ def test_a_restart_never_dials_again(line, state):
 @pytest.mark.covers("R21")
 def test_only_numbers_on_the_list(line):
     line.photo(line.family.appa, "Dosa")
-    added = add(line.family.amma, line.family.group, phone="+91 55500 00002")
+    added = add_elder(line.family.amma, line.family.group, phone="+91 55500 00002")
     assert added.status_code == 200
     for consent in ("pending", "yes"):
         run("UPDATE elder SET next_due = ?, consent = ?", DAY, consent)
@@ -657,7 +664,7 @@ def test_a_sandbox_never_dials(line, make_user, make_group, make_world):
     world = make_world(offset_s=0)
     guest = make_user("Guest", world=world)
     group = make_group(guest)
-    assert add(guest, group).status_code == 200
+    assert add_elder(guest, group).status_code == 200
     for consent in ("pending", "yes"):
         sent_photo(guest, "snap", group, caption="Dosa")
         run("UPDATE elder SET next_due = ?, consent = ?", DAY, consent)
