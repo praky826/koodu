@@ -13,7 +13,6 @@
 - Report human checks as NEEDS HUMAN. Never mark them passed.
 - Read reused code before building on it, including `reference/prototype.html`.
 - Never write secrets, phone numbers or real photos into files, tests or logs.
-- Two people build this (TEAM.md). Commit only on your task's branch and push it after every commit. Never push `main`, force-push, delete a branch, use `--no-verify`, or resolve a conflict in a file outside your card.
 - Testers run checks and report. They never edit.
 
 # Sarvam

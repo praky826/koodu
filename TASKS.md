@@ -1,94 +1,111 @@
 # Tasks
 
 ## How phases run
-Two people build at once, each with their own card list, computer and orchestrating session. TEAM.md says who takes which card, how many builders to run, and holds every git command.
+A phase is one wave of the table below.
 
-- A card starts when its "Start after" tasks are merged into `main`, even if its phase has other cards open. It is finished only when its "Finish after" tasks are merged too and its check passes.
-- Each task is built by a Sonnet builder agent, except T2, which a stronger model writes. Each is tested by a Haiku tester agent.
-- A tester tests only the task it is given: it runs `./check.sh NAME` and follows the "Tester steps" on its card. It does not run `./check.sh all` or test other phases.
+- Each task is built by a Sonnet builder agent, except T2, which a stronger model writes. Each phase is tested by Haiku tester agents.
+- Phases 1, 2 and 7 are solo. Other phases run up to 3 builders at once, each in its own worktree.
+- A tester tests only the current phase: it runs `./check.sh NAME` for that phase's tasks and follows the "Tester steps" on their cards. It does not run `./check.sh all` or test other phases.
 - A tester reports pass or fail with the command output. It never edits code, tests or checks.
 - On a fail, send the output back to the same Sonnet builder that wrote the code. That builder fixes it, then a Haiku tester tests again.
-- Keep each builder alive until the tester passes its task. Never stop, close or replace it while its tests fail. The one exception is a hand-off at a usage limit (TEAM.md 4).
+- Keep each builder alive until the tester passes its task. Never stop, close or replace it while its tests fail.
 - After 3 failed rounds, keep the builder alive and ask the user how to proceed.
-- A phase ends when all its tasks are merged and its checks pass on `main`; then it is tagged (TEAM.md 2).
+- The next phase starts only when every task in the current phase has passed and is merged, one branch at a time.
 - Checks and acceptance tests are written by T1, T2 or a stronger model, never by a tester. A builder who thinks a test is wrong stops and says so.
 - `./check.sh all` belongs to T15 only.
+- Repo is public with commits every day (hackathon scoring). Never commit keys, phone numbers or real family photos.
 
-## Running a card, step by step
-For the orchestrating session. Start it with plain `claude` in the main folder, on `main`. Example: T3.
+## Running a parallel phase, step by step
+For the orchestrating session. Start it with plain `claude` in the main checkout, on `main`, and keep that one session for the whole phase. Example: phase 3.
 
-**1. Make the worktree:** TEAM.md 6, "Start a task". Do not use `claude -w` or the Agent option `isolation: "worktree"`; we need the branch name and place to match TEAM.md. Worktrees get no `.env`; building and testing need no keys.
+**1. Check the start.** `git status --short` prints nothing, and the previous phase's checks pass on `main`.
 
-**2. Start the builder:** an Agent call with `model: "sonnet"`, `run_in_background: true`, no `isolation`. If you run two builders, start both in one message. Note each agent's id. Prompt:
-
-> You build T3 only. Work only in `<absolute path>/.worktrees/T3`: start every shell command with `cd` to it and use absolute paths under it in file tools. Never touch the main folder or another worktree. Read CLAUDE.md, then your card and "Rules on every card" in TASKS.md, then the parts of SPEC.md and CONTRACTS.md it names. Edit only what the card allows. Commit every working piece on branch `T3` and run `git push origin T3` after each commit; never push another branch, never force. Run `./check.sh photos` until it passes. Reply with the check output, or with the Stop condition you met.
-
-If T2 is not merged yet, add: "The acceptance tests do not exist yet. Build from 'Must prove', put scratch tests in `web/.tmp/`, and stop when they pass." When T2 is merged, have the same builder merge `origin/main` and run the check.
-
-Permission prompts from the builder appear in this session; answer them, or the builder waits.
-
-**3. When the builder replies**, check it stayed in its paths, then start its tester.
+**2. Make one worktree per task.**
 ```bash
-git status --short                          # main folder: must print nothing
-git fetch origin
-git diff --name-only origin/main...T3       # only paths the card allows
-git -C .worktrees/T3 status --short         # nothing uncommitted
+for T in T3 T4 T5; do
+  git worktree add -b "$T" ".worktrees/$T" main
+  (cd ".worktrees/$T" && uv sync --locked && npm --prefix web ci) || echo "SETUP FAILED $T"
+done
+```
+Do not use `claude -w` or the Agent option `isolation: "worktree"`: once the repo has a remote they branch from `origin`'s copy, so they miss merges that are not pushed yet. Worktrees get no `.env`; building and testing need no keys.
+
+**3. Start all builders in one message**, so they run at the same time: one Agent call per task, `model: "sonnet"`, `run_in_background: true`, no `isolation`. Write each agent's id in the Status column. Prompt:
+
+> You build T3 only. Work only in `<absolute path>/.worktrees/T3`: start every shell command with `cd` to it and use absolute paths under it in file tools. Never touch the main checkout or another worktree. Read CLAUDE.md, then your card and "Rules on every card" in TASKS.md, then the parts of SPEC.md and CONTRACTS.md it names. Edit only what the card allows. Run `./check.sh photos` until it passes, commit on branch `T3`, never push. Reply with the check output, or with the Stop condition you met.
+
+Permission prompts from the builders appear in this session; answer them, or the builder waits.
+
+**4. When a builder replies**, check it stayed in its paths, then start its tester. Do not wait for the other builders.
+```bash
+git status --short                 # main checkout: must print nothing except TASKS.md
+git diff --name-only main...T3     # only paths the card allows
+git -C .worktrees/T3 status --short   # nothing uncommitted
 ```
 Tester: Agent call with `model: "haiku"`, no `isolation`. The builder must be idle, because both would use the same `web/dist` and `data/`. Prompt:
 
 > Test T3 only, in `<absolute path>/.worktrees/T3`. Run `./check.sh photos`, then the "Tester steps" on the T3 card, with the app started by `KOODU_TEST=1 KOODU_PORT=8003 ./dev.sh`. Move time with POST `/api/test/clock`. Use a separate browser context per person. Scratch scripts go only in `web/.tmp/`. Change nothing else. Stop the app you started. Reply PASS or FAIL with the full output.
 
-**4. On FAIL**, use `SendMessage` to the same builder id with the full output. A finished builder wakes with its memory intact; one stopped by `TaskStop` or from `/tasks` cannot be woken, so never stop one. Then step 3 again.
+**5. On FAIL**, use `SendMessage` to the same builder id with the full output. A finished builder wakes with its memory intact; one stopped by `TaskStop` or from `/tasks` cannot be woken, so never stop one. Then step 4 again.
 
-**5. On PASS, merge:** TEAM.md 6, "Merge a task". It runs the check on exactly what `main` will become. If that fails, send it to the builder. If there is a conflict, see "A conflict" there.
+**6. On PASS, merge**, one at a time:
+```bash
+git merge --no-ff T3 -m "Merge T3"
+uv sync --locked && npm --prefix web ci
+./check.sh photos                  # and the checks of tasks already merged in this phase
+```
+A merge conflict means someone left their paths: `git merge --abort` and find out who. If a check fails on `main`, send it to that task's builder, which fixes it on its branch; merge again before merging anyone else. After each merge, ask every unfinished builder to commit and run `git merge main` in its own worktree. Do not do it for them while they work.
 
-**6. Tidy up** after the merge: `git worktree remove .worktrees/T3`. If git refuses, there is uncommitted work: look, never force. Keep the branch.
+**7. End the phase** when all its checks pass on `main`:
+```bash
+for T in T3 T4 T5; do git worktree remove ".worktrees/$T" && git branch -d "$T"; done
+```
+If git refuses, there is unmerged work: look, never force. Update Status, commit.
 
 **Special cases**
-- **A contract, test, shared file or dependency must change:** the builder stops. TEAM.md 3 says who changes it and how the others update.
-- **A bug in a task that is already merged:** its owner makes a worktree from `origin/main` on a branch `fix-T3`, and sends it to that task's builder with the new path. It is tested and merged by the same steps. To take the task out of `main` meanwhile: TEAM.md 6, "Undo a bad merge".
-- **T14's check runs alone**, after T9 to T13 are merged and with no other agent running on that computer: its load test measures speed. Everything else in T14 can be built earlier. If R28 fails because of feature code, use the line above.
-- **T16** edits files of T5, T6 and T11, so each step runs only after the tasks it touches are merged, and never while T15 is open.
+- **A contract, test, shared file or dependency must change:** the builder stops. Let the others reach a commit, change it on `main` (a stronger model or the user, never the builder), commit, then have every builder run `git merge main`, `uv sync --locked` and `npm --prefix web ci`.
+- **A bug in a task that is already merged:** make a worktree from `main` for it, and send it to that task's builder with the new path. It is tested and merged by the same steps.
+- **T14's check runs alone**, after T12 and T13 are merged and with no other agent running: its load test measures speed. Its builder may see only the speed part fail before then. If R28 fails because of feature code, use the line above.
+- **T16** edits files of T5, T6 and T11, so it runs only between phases, and each step only after the tasks it touches are merged.
 
 ## Phases
 
-| Phase | Tasks | Gate |
-|---|---|---|
-| 1 | T1, T2 | `foundation`, `tests` |
-| 2 | T3, T4, T5 | `photos`, `plant`, `ai` |
-| 3 | T6 to T11 | `setup`, `stories`, `calls`, `notify`, `wrapped`, `elder` |
-| 4 | T12, T13, T14 | `demo`, `account`, `deploy` |
-| 5 | T15 | `all`, human checks listed |
-| 6 | T16, when keys arrive | `live` |
+| Phase | Tasks, run together | Target | Gate to the next phase |
+|---|---|---|---|
+| 1 | T1 | 25 Dec | `foundation` |
+| 2 | T2 | 26 Dec morning | `tests` |
+| 3 | T3, T4, T5 | 26 Dec | `photos`, `plant`, `ai` |
+| 4 | T6, T7, T8 | 27 Dec | `setup`, `stories`, `calls` |
+| 5 | T9, T10, T11 | 28 Dec | `notify`, `wrapped`, `elder` |
+| 6 | T12, T13, T14 | 29 Dec, midday | `demo`, `account`, `deploy` |
+| 7 | T15 | 29 Dec, freeze 20:00 | `all`, human checks listed |
+| 8 | T16 | When keys arrive, between phases | `live` |
 
 30 Dec is for the demo video, fixes and submission only.
 
-"Start after" and "Finish after" mean merged into `main`. What is done is on GitHub, not here, so two people never edit the same table: `gh pr list --state all`.
-
-| Task | Check | Start after | Finish after | Phase |
+| Task | Check | Depends on | Phase | Status |
 |---|---|---|---|---|
-| T1 Foundation | `foundation` | none | none | 1 |
-| T2 Acceptance tests | `tests` | none; acceptance tests need T1's fixtures | T1 | 1 |
-| T3 Camera, snaps, instants, inbox | `photos` | T1 | T2 | 2 |
-| T4 Plant and daily tasks | `plant` | T1 | T2 | 2 |
-| T5 Sarvam gateway and spend guard | `ai` | T1 | T2 | 2 |
-| T6 Language, puppet, translation | `setup` | T5 | T3, T4 | 3 |
-| T7 Stories | `stories` | T3, T5 | | 3 |
-| T8 Group call | `calls` | T3, T4 | | 3 |
-| T9 Notifications and 4 pm | `notify` | T3, T6 | | 3 |
-| T10 Weekly wrapped | `wrapped` | T3, T4, T5 | | 3 |
-| T11 Grandparent call | `elder` | T3, T4, T5 | T6 | 3 |
-| T12 Demo sandbox | `demo` | T7, T8, T9, T10, T11 | | 4 |
-| T13 Leaving, safety, settings | `account` | T3, T6, T7, T8, T10, T11 | | 4 |
-| T14 Hosting and load | `deploy` | T1 | T9 to T13 | 4 |
-| T15 Integration | `all` | all above | | 5 |
-| T16 Go live | `live` | accounts, and the tasks each step touches | T15 for full pass | 6 |
+| T1 Foundation | `foundation` | none | 1 | todo |
+| T2 Acceptance tests | `tests` | T1 | 2 | todo |
+| T3 Camera, snaps, instants, inbox | `photos` | T2 | 3 | todo |
+| T4 Plant and daily tasks | `plant` | T2 | 3 | todo |
+| T5 Sarvam gateway and spend guard | `ai` | T2 | 3 | todo |
+| T6 Language, puppet, translation | `setup` | T5 | 4 | todo |
+| T7 Stories | `stories` | T3, T5 | 4 | todo |
+| T8 Group call | `calls` | T3, T4 | 4 | todo |
+| T9 Notifications and 4 pm | `notify` | T3, T6 | 5 | todo |
+| T10 Weekly wrapped | `wrapped` | T3, T4, T5 | 5 | todo |
+| T11 Grandparent call | `elder` | T3, T4, T5 | 5 | todo |
+| T12 Demo sandbox | `demo` | T7, T8, T9, T10, T11 | 6 | todo |
+| T13 Leaving, safety, settings | `account` | T3, T6, T7, T8, T10, T11 | 6 | todo |
+| T14 Hosting and load | `deploy` | T9, T10, T11 | 6 | todo |
+| T15 Integration | `all` | all above | 7 | todo |
+| T16 Go live | `live` | T15 for full pass, and accounts | 8 | blocked: needs accounts |
 
 ## Rules on every card
 - **Always read** CONTRACTS 1, 4 and 11 besides the sections the card names.
 - **May edit** also includes the task's own `strings.en.json`.
-- **Must not edit:** SPEC.md, CONTRACTS.md, TASKS.md, TEAM.md, CLAUDE.md, README, `check.sh`, `.githooks/`, `content/`, dependency files and lockfiles, `tests/acceptance/`, `web/e2e/`, anything of another task, unless the card says so.
-- **Tasks not in your row** ("Start after", "Finish after", and what those need) may not be there yet. Use what CONTRACTS 1 and 4 give you (slots, shared parts, stubs, shared functions) and prove your side only: a push is a `push_item` row, plant growth is a call to `plant.add`. The joined-up behaviour is tested in T2's integration tests.
+- **Must not edit:** SPEC.md, CONTRACTS.md, TASKS.md, CLAUDE.md, README, `check.sh`, `content/`, dependency files and lockfiles, `tests/acceptance/`, `web/e2e/`, anything of another task, unless the card says so.
+- **Same-phase tasks** are not there yet. Use what CONTRACTS 1 and 4 give you (slots, shared parts, stubs, shared functions) and prove your side only: a push is a `push_item` row, plant growth is a call to `plant.add`. The joined-up behaviour is tested in T2's integration tests.
 - **World time:** where the feature uses time, it also works for a seeded sandbox world with an offset.
 - **English length**, characters in `strings.en.json`, so the total stays under the SPEC Budget limit: core 1000, photos 500, plant 100, tasks 100, setup 900, stories 500, calls 250, notify 350, wrapped 200, elder 650, demo 200, account 1000.
 - **Match** the prototype screen in `reference/prototype.html` for layout and flow, except where SPEC differs.
@@ -98,8 +115,7 @@ Tester: Agent call with `model: "haiku"`, no `isolation`. The builder must be id
 
 ## T1: foundation
 - Covers: R3, R4, R26, R29
-- May edit: everything except SPEC.md, CONTRACTS.md, TASKS.md, TEAM.md, `.githooks/`, `content/`, `tests/content/`, `tools/coverage.py`
-- Order: Python project, schema and shared fixtures (items 2 and 6) first; push them as soon as they work, because T2 waits for them.
+- May edit: everything except SPEC.md, CONTRACTS.md, TASKS.md, `content/`
 - Build:
   1. Python project with uv, Vite app, `dev.sh` that opens one port only (web build in watch mode, served by the server; reload watches `server/` only), Dockerfile and `.dockerignore` (leaves out `.env`, `data/`, `.worktrees/`, `.claude/`) with a data volume, MIT licence, README with how to run it and which Sarvam products are used.
   2. The whole schema, all shared functions (CONTRACTS 4), scheduler, stream, config, and gateway **fakes** (CONTRACTS 5). Stubs only where CONTRACTS says T1 stubs. All later dependencies, because later tasks cannot add any: `fastapi uvicorn python-multipart tzdata sarvamai cryptography pywebpush livekit-api pillow httpx respx pytest ruff` and an async test plugin; `livekit-client`, `@sarvam/voice-agents-sdk`, a font per script, `@playwright/test`, `@axe-core/playwright`, `typescript`. Look up current versions.
@@ -118,8 +134,7 @@ Tester: Agent call with `model: "haiku"`, no `isolation`. The builder must be id
 ## T2: acceptance tests
 - Builder: a stronger model than Sonnet. Covers: tests for every requirement
 - May edit: `tests/acceptance/`, `tests/content/` and `web/e2e/`, except the foundation's files; `tools/coverage.py`
-- Build tests for every check from T3 to T15, against CONTRACTS only, never guessing at inner code. A check may use only its own task and the tasks in its row of the table (with what those need); other rows it needs are seeded, and behaviour that joins other tasks goes in `integration.spec.ts`: a photo grows the plant, undo does not, See translation on a caption, reply and story, a spoken story, a call and a snap reach push, the wrapped pin, report from a photo. Every bullet under "Must prove" on the cards needs at least one test. `tools/coverage.py` fails if any R number in SPEC has no test.
-- Write against CONTRACTS even if feature code is already on a branch: do not read it.
+- Build tests for every check from T3 to T15, against CONTRACTS only, never guessing at inner code. A check may use only its own task and tasks from earlier phases; other rows it needs are seeded, and behaviour that joins tasks of one phase goes in `integration.spec.ts`: a photo grows the plant, undo does not, See translation on a caption, reply and story, a spoken story, a call and a snap reach push, the wrapped pin, report from a photo. Every bullet under "Must prove" on the cards needs at least one test. `tools/coverage.py` fails if any R number in SPEC has no test.
 - Tests for unbuilt features must fail now because the feature is missing (404 or element absent), not from a syntax or fixture error.
 - Add `web/e2e/integration.spec.ts` (the SPEC demo, end to end) and wording tests for `content/` in `tests/content/` (rule 1, whole words), ids unique, every kind has a `plain` variant, English source at most 12,000 characters, and each `strings.en.json` within its length in "Rules on every card".
 - Done when: `./check.sh tests` passes
@@ -161,7 +176,7 @@ Tester: Agent call with `model: "haiku"`, no `isolation`. The builder must be id
 - Input and output: CONTRACTS 2 (T6 rows), 10; SPEC Languages
 - Language list, puppet from the prototype, language in Settings, the working `SeeTranslation` (CONTRACTS 1), one font per script loaded on demand, right-to-left layout. `i18n_build.py` prints the expected cost and needs `--yes` to spend; it translates only new or changed strings, because the budget covers one full run.
 - Write Hindi and Kannada catalogues now, marked `draft`.
-- Must prove: 23 languages listed; changing language changes every visible string on the screens of T1, T3, T4 and T6; missing strings show English; placeholder damage is caught; set B hides voice and offers "Listen in…"; each puppet step can be skipped and works when speech returns `None`; the third answer is in no response; translate refuses content the caller cannot see.
+- Must prove: 23 languages listed; changing language changes every visible string on the screens merged by phase 3; missing strings show English; placeholder damage is caught; set B hides voice and offers "Listen in…"; each puppet step can be skipped and works when speech returns `None`; the third answer is in no response; translate refuses content the caller cannot see.
 - Done when: `./check.sh setup` passes
 - Tester steps: complete setup in Kannada, then in Urdu
 - Human check: Hindi and Kannada wording
@@ -212,7 +227,7 @@ Tester: Agent call with `model: "haiku"`, no `isolation`. The builder must be id
 - Order: state machine and `apply_outcome` with tests; `fake` handset from the prototype; `web`; `phone`. For `web` and `phone` first read `voice-agents/api/instant-outbound/create.md`, `api-reference/instant-outbound/webhook-payload.md`, `api-reference/analytics/attempts.md` and `voice-agents/deploy/sdks/web.md` on docs.sarvam.ai.
 - Must prove: every row of the `apply_outcome` table; two workers at the same minute make one call; a webhook sent twice, late, or before our POST returns; a wrong secret; a lost webhook, with each lookup result; a POST timeout is not resent; restart in each state; nothing new means no call; retry happens once and only before 20:30; no private reply, reaction, story or caller name in the news; `no_reuse` respected; a caption with instructions stays data; a number not on the allowlist is never dialled; a sandbox never dials; budget refused; "stop" deletes the number; no response reveals an unanswered call; an in-app play does not grant phone consent.
 - Done when: `./check.sh elder` passes
-- Tester steps (after merging T6, which brings the Kannada text): play the call in Kannada, reply, ask for a call, play again with nothing new
+- Tester steps: play the call in Kannada, reply, ask for a call, play again with nothing new
 - Human check: 20 scripts read by a Kannada speaker
 
 ## T12: demo sandbox

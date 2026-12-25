@@ -1,6 +1,6 @@
 # Contracts
 
-A contract changes only through a pull request of its own (TEAM.md 3), and every worktree on both computers is updated afterwards. Limits, prices and rules live in SPEC.md; words live in `content/`.
+A contract changes only on `main`, with parallel work paused, and every worktree is updated afterwards. Limits, prices and rules live in SPEC.md; words live in `content/`.
 
 ## 1. Modules
 - Server feature: `server/koodu/features/<name>/` exporting `router` (FastAPI) and optionally `jobs` (section 8); `notify` also exports `on_push` (section 4). The app discovers them, so no shared file is edited.
