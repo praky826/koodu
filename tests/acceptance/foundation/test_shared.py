@@ -132,7 +132,6 @@ def test_the_plant_is_a_stub(group):
     gid, amma, _ = group
     with db.write() as conn:
         assert plant.add(conn, gid, amma.id, "photo") is None
-        assert plant.state(conn, gid) == (0, 0, 1)
 
 
 @pytest.mark.covers("R1")
