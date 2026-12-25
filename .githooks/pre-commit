@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Stops the mistakes a public repo cannot take back. Turn on once per clone: git config core.hooksPath .githooks
+# Never use --no-verify. If this is wrong about a file, ask a person.
+set -u
+bad=0
+stop() { echo "COMMIT BLOCKED: $1" >&2; bad=1; }
+
+while IFS= read -r -d '' f; do
+  case "$f" in
+    .env.example) ;;
+    .env|.env.*|*/.env|*/.env.*|data/*|*.pem|*.key|*.db|*.sqlite|*.sqlite3) stop "$f must never be in git" ;;
+  esac
+  case "${f,,}" in
+    web/public/*|content/demo/*) ;;
+    *.jpg|*.jpeg|*.heic|*.mp4|*.mov) stop "$f looks like a real photo or video" ;;
+  esac
+  added="$(git diff --cached -U0 -- "$f" | grep -a '^+' | grep -av '^+++')"
+  # Never print the match: it would copy the secret into logs.
+  grep -aqE '\+91[ -]?[6-9][0-9]{4}[ -]?[0-9]{5}' <<<"$added" && stop "$f has a phone number (tests: use +91 55500 000xx)"
+  grep -aqE '(API_KEY|AGENT_KEY|API_SECRET|KOODU_SECRET|PRIVATE_KEY)["'"'"']?[ ]*[=:][ ]*["'"'"']?[A-Za-z0-9_-]{20,}' <<<"$added" && stop "$f has what looks like a key"
+  grep -aqE 'BEGIN [A-Z ]*PRIVATE KEY|(^|[^A-Za-z0-9_])(sk_[A-Za-z0-9_]{16,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{20,})' <<<"$added" && stop "$f has what looks like a key"
+  grep -aqE '^\+(<<<<<<< |>>>>>>> )' <<<"$added" && stop "$f still has conflict markers"
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+exit $bad
