@@ -85,7 +85,7 @@ If git refuses, there is unmerged work: look, never force. Update Status, commit
 | Task | Check | Depends on | Phase | Status |
 |---|---|---|---|---|
 | T1 Foundation | `foundation` | none | 1 | done |
-| T2 Acceptance tests | `tests` | T1 | 2 | todo |
+| T2 Acceptance tests | `tests` | T1 | 2 | done |
 | T3 Camera, snaps, instants, inbox | `photos` | T2 | 3 | todo |
 | T4 Plant and daily tasks | `plant` | T2 | 3 | todo |
 | T5 Sarvam gateway and spend guard | `ai` | T2 | 3 | todo |
