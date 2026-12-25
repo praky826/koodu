@@ -68,7 +68,7 @@ case "${1:-all}" in
     done
     [ -f web/e2e/integration.spec.ts ] || not_ready "integration browser test"
     uv run pytest tests/acceptance --collect-only -q
-    (cd web && npx playwright test --config e2e/playwright.config.ts --list)
+    (cd web && isolated npx playwright test --config e2e/playwright.config.ts --list)
     uv run python tools/coverage.py
     [ -d tests/content ] || not_ready "tests for content/"
     run_pytest tests/content ;;
