@@ -1,0 +1,19 @@
+{
+  "notify.title": "Notifications",
+  "notify.chai": "4 pm chai",
+  "notify.snap": "Snaps",
+  "notify.call": "Group calls",
+  "notify.elder": "Grandparents",
+  "notify.wrapped": "Weekly wrapped",
+  "notify.stage": "Tulsi grows",
+  "notify.question": "Story question",
+  "notify.spark": "Task ideas",
+  "notify.calls_from": "Calls from {group}",
+  "notify.ask_title": "Hear from your people?",
+  "notify.ask": "We'll send a few gentle nudges.",
+  "notify.ios": "To get these, tap Share, then Add to Home Screen, and open Koodu from there.",
+  "notify.allow": "Turn on",
+  "notify.later": "Not now",
+  "notify.blocked": "Blocked. Allow them in browser settings.",
+  "notify.failed": "Couldn't turn on. Try again."
+}
