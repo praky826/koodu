@@ -1,0 +1,11 @@
+{
+  "demo.try": "Try the demo",
+  "demo.label": "Sample data",
+  "demo.controls": "Demo controls",
+  "demo.four_pm": "4 pm",
+  "demo.next_day": "Next day",
+  "demo.saturday": "Jump to Saturday",
+  "demo.now": "Sample time: {time}",
+  "demo.tap": "Tap to open",
+  "demo.close": "Close"
+}
