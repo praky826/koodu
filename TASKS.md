@@ -97,7 +97,7 @@ If git refuses, there is unmerged work: look, never force. Update Status, commit
 | T11 Grandparent call | `elder` | T3, T4, T5 | 5 | done |
 | T12 Demo sandbox | `demo` | T7, T8, T9, T10, T11 | 6 | done |
 | T13 Leaving, safety, settings | `account` | T3, T6, T7, T8, T10, T11 | 6 | done |
-| T14 Hosting and load | `deploy` | T9, T10, T11 | 6 | building |
+| T14 Hosting and load | `deploy` | T9, T10, T11 | 6 | done |
 | T15 Integration | `all` | all above | 7 | todo |
 | T16 Go live | `live` | T15 for full pass, and accounts | 8 | blocked: needs accounts |
 
