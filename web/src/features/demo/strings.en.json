@@ -7,5 +7,6 @@
   "demo.saturday": "Jump to Saturday",
   "demo.now": "Sample time: {time}",
   "demo.tap": "Tap to open",
+  "demo.pin": "Demo PIN: {pin}",
   "demo.close": "Close"
 }

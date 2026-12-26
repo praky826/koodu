@@ -13,7 +13,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from koodu import auth, clock, config, db
+from koodu import auth, clock, config, db, policy
 from koodu.db import Conn
 from koodu.features.demo import sample
 from koodu.features.demo.seed import LASTS
@@ -235,12 +235,15 @@ def due(world_id: str) -> list[Step]:
         guest, people = _cast(conn, world_id)
         if guest is None:
             return []
+        # Someone the guest has blocked can't answer them, and would be asked for ever.
+        blocked = policy.hidden(conn, guest["id"])
+        friends = {key: id for key, id in people.items() if id not in blocked}
         return [
             *_stories(conn, people, now),
             *_calls(conn, world_id, guest["id"], people, now),
             *_four_pm(conn, guest, people, now),
-            *_answers(conn, guest["id"], people, now),
-            *_story_answers(conn, guest["id"], people, now),
+            *_answers(conn, guest["id"], friends, now),
+            *_story_answers(conn, guest["id"], friends, now),
         ]
 
 

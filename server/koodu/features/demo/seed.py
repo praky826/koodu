@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from koodu import clock, config, db
+from koodu import auth, clock, config, db
 from koodu.db import Conn
 from koodu.features.demo import sample
 from koodu.features.plant.rule import plant_state
@@ -17,6 +17,8 @@ from koodu.ids import new_id
 
 LASTS = timedelta(hours=48)
 UNDO = timedelta(seconds=5)
+# Shown on Settings, so the sandbox account can be deleted there. Its handle is random.
+PIN = "000000"
 LIFE = {"instant": timedelta(hours=24), "snap": timedelta(days=7)}
 
 
@@ -97,6 +99,7 @@ def create() -> tuple[str, str]:
     last_saturday = sample.next_saturday(now) - timedelta(days=7)
     world = new_id()
     files: list[tuple[str, str]] = []
+    pin_hash = auth.hash_pin(PIN)  # slow on purpose, so outside the transaction
     with db.write() as conn:
         conn.execute(
             "INSERT INTO world(id, offset_s, expires_at) VALUES (?, 0, ?)",
@@ -113,6 +116,7 @@ def create() -> tuple[str, str]:
             return user_id
 
         guest = person(f"guest.{world[:12]}", content["guest"], 0)
+        conn.execute("UPDATE app_user SET pin_hash = ? WHERE id = ?", (pin_hash, guest))
         people = {
             key: person(f"~{key}.{world[:12]}", who["name"], 1)
             for key, who in content["people"].items()
