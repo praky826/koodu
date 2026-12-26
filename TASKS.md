@@ -89,9 +89,9 @@ If git refuses, there is unmerged work: look, never force. Update Status, commit
 | T3 Camera, snaps, instants, inbox | `photos` | T2 | 3 | done |
 | T4 Plant and daily tasks | `plant` | T2 | 3 | done |
 | T5 Sarvam gateway and spend guard | `ai` | T2 | 3 | done |
-| T6 Language, puppet, translation | `setup` | T5 | 4 | todo |
-| T7 Stories | `stories` | T3, T5 | 4 | todo |
-| T8 Group call | `calls` | T3, T4 | 4 | todo |
+| T6 Language, puppet, translation | `setup` | T5 | 4 | done |
+| T7 Stories | `stories` | T3, T5 | 4 | done |
+| T8 Group call | `calls` | T3, T4 | 4 | done |
 | T9 Notifications and 4 pm | `notify` | T3, T6 | 5 | todo |
 | T10 Weekly wrapped | `wrapped` | T3, T4, T5 | 5 | todo |
 | T11 Grandparent call | `elder` | T3, T4, T5 | 5 | todo |
