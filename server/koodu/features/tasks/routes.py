@@ -61,8 +61,7 @@ def run(db, payload):
     """Delete who did what once the day has passed in the group's own timezone."""
     with db.tx():
         groups = db.execute(
-            "SELECT id, tz FROM grp WHERE world_id IS ?"
-            " AND id IN (SELECT group_id FROM task_done)",
+            "SELECT id, tz FROM grp WHERE world_id IS ? AND id IN (SELECT group_id FROM task_done)",
             (db.world_id,),
         ).fetchall()
         for group in groups:

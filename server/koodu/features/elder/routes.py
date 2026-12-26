@@ -67,8 +67,7 @@ def _card(conn: Conn, user: User, group) -> dict:
         }
     state = store.status(conn, elder, group)
     ready = state != "off" and (
-        elder["consent"] == "pending"
-        or bool(news.collect(conn, group["id"], elder["news_cursor"]))
+        elder["consent"] == "pending" or bool(news.collect(conn, group["id"], elder["news_cursor"]))
     )
     card = {
         "name": elder["name"],
