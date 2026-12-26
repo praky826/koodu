@@ -28,6 +28,7 @@ from koodu.features.elder.outcome import (
     keep_hold,
     settle_hold,
 )
+from koodu.features.elder.phone import LONGEST_S
 from koodu.ids import new_id
 from koodu.languages import LANGUAGES
 
@@ -36,7 +37,6 @@ router = APIRouter()
 
 NAME_MAX = 40
 NEWS_BEFORE = timedelta(days=2)
-LONGEST_S = 240  # the agent's own limit (content/elder-agent.md)
 START_WITHIN = timedelta(minutes=10)
 # The browser's SDK builds this path from made-up ids; the real ones stay here.
 SIGNED_PATH = "orgs/koodu/workspaces/koodu/apps/koodu/url"

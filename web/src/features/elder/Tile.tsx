@@ -50,6 +50,7 @@ export function Tile({ group }: { group: Group }) {
     <section className="card wide stack" data-testid="elder.card">
       <h2 className="elder-name"><span aria-hidden="true">👵 </span>{card.name}</h2>
       <p className="hint">{t(`elder.${card.status}`)}</p>
+      {card.mode !== 'phone' && card.status !== 'off' && <p>{t('elder.no_phones')}</p>}
       {card.phone_masked && <p className="hint">{card.phone_masked}</p>}
       {card.wants_call && (
         <>
