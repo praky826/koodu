@@ -1,0 +1,13 @@
+{
+  "calls.title": "Call",
+  "calls.start": "Call the whole group",
+  "calls.join": "Join the call",
+  "calls.dismiss": "Not now",
+  "calls.ring": "A call is open",
+  "calls.open": "Call is on",
+  "calls.leave": "Leave call",
+  "calls.fake": "No sound here. This only shows who is in the call.",
+  "calls.hint": "Nothing about the call is saved.",
+  "calls.unavailable": "Calls are not available right now",
+  "calls.sound": "Turn on sound"
+}
