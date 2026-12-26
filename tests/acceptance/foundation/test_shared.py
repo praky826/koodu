@@ -146,11 +146,11 @@ def test_languages_are_the_specs_23():
 
 @pytest.mark.covers("R1")
 def test_missing_and_damaged_strings_show_english(monkeypatch):
-    assert i18n.text("hi", "notif.snap.1.title", {"name": "Amma"}) == "Amma sent a snap"
     monkeypatch.setattr(
         i18n, "catalogue", lambda lang: {"notif.snap.1.title": "{nam} broke", "core.join": "Aao"}
     )
     assert i18n.text("hi", "notif.snap.1.title", {"name": "Amma"}) == "Amma sent a snap"
+    assert i18n.text("hi", "notif.snap.2.title", {"name": "Amma"}) == "Fresh from Amma"
     assert i18n.text("hi", "core.join") == "Aao"
     assert i18n.text("hi", "core.close") == "Close"
     for key in ("task.f1.title", "question.q1", "elder.bye", "wrapped_title.1", "errors.gone"):
