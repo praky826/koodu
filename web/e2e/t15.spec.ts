@@ -2,10 +2,11 @@
  * T15: R29 on every screen of a sandbox, in English and Kannada. Targets, text size, contrast
  * and labels (helpers' `accessible`), and at 200% text: nothing sideways, the floating buttons
  * apart and never over something that cannot be scrolled clear, "Sample data" over no words.
+ * Also R4: the "yes" given by signing up from an invite link outlives a lost answer.
  */
 import type { Page } from '@playwright/test'
-import { newBrowser, send } from './fixtures'
-import { accessible, expect, get, test } from './helpers'
+import { newBrowser, newHandle, PIN, send } from './fixtures'
+import { accessible, expect, get, groupOf, test } from './helpers'
 
 async function enter(page: Page, lang: string) {
   await page.goto('/')
@@ -105,5 +106,41 @@ for (const lang of ['en', 'kn'])
       if (type === 'summary') break
       await id('wrapped.next').click()
     }
+    await context.close()
+  })
+
+for (const [how, lose] of [['the page is reloaded', 'hang'], ['the connection drops', 'drop']] as const)
+  test(`R4 someone invited still joins when ${how} mid-way`, async ({ browser, people }) => {
+    const [asha] = people
+    const group = await groupOf([asha])
+    const { url } = await send(asha.page, 'post', `/groups/${group.id}/invites`)
+    const { context, page } = await newBrowser(browser)
+    // Every try to accept is lost until the network is "back".
+    let lost = true
+    let tries = 0
+    await page.route('**/api/invites/*/accept', (route) => {
+      tries++
+      if (!lost) return route.continue()
+      if (lose === 'drop') return route.abort('failed')
+    })
+    await page.goto(url)
+    await page.locator('input[name=handle]').fill(newHandle())
+    await page.locator('input[name=pin]').fill(PIN)
+    await page.locator('input[name=adult]').check()
+    await page.locator('form button[type=submit]').click()
+    await expect(page).toHaveURL(/\/setup$/)
+    const before = tries
+    for (let step = 0; step < 3; step++) {
+      const question = await page.getByTestId('setup.question').innerText()
+      await page.getByTestId('setup.skip').click()
+      if (step < 2) await expect(page.getByTestId('setup.question')).not.toHaveText(question)
+    }
+    await expect.poll(() => tries).toBeGreaterThan(before) // the join after setup, lost too
+    if (lose === 'drop') await expect(page.getByRole('alert')).toBeVisible()
+    lost = false
+    await page.reload()
+    await expect(page).toHaveURL(new RegExp(`/g/${group.id}$`))
+    await expect(page.getByTestId('core.count')).toHaveText('People: 2')
+    expect(await page.evaluate(() => sessionStorage.getItem('koodu_join'))).toBeNull()
     await context.close()
   })

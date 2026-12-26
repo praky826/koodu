@@ -14,19 +14,27 @@ export function Join() {
   const [invite, setInvite] = useState<Invite>()
   const [error, setError] = useState('')
 
-  const accept = useCallback(
-    () =>
-      api<Group>('POST', `/invites/${token}/accept`).then(
-        (group) => navigate(`/g/${group.id}`, { replace: true }),
-        (problem: ApiError) => setError(problem.messageKey),
-      ),
-    [token, navigate],
-  )
+  const accept = useCallback(() => {
+    // The "yes" is kept until the server has answered it, so a reload or a lost
+    // connection does not lose it. Accepting twice is harmless.
+    const answered = () => {
+      if (sessionStorage.getItem('koodu_join') === token) sessionStorage.removeItem('koodu_join')
+    }
+    return api<Group>('POST', `/invites/${token}/accept`).then(
+      (group) => {
+        answered()
+        navigate(`/g/${group.id}`, { replace: true })
+      },
+      (problem: ApiError) => {
+        if (problem.status >= 400 && problem.status < 500) answered() // refused for good
+        setError(problem.messageKey)
+      },
+    )
+  }, [token, navigate])
 
   useEffect(() => {
     // Signing up from this link already said yes to it.
     if (sessionStorage.getItem('koodu_join') === token) {
-      sessionStorage.removeItem('koodu_join')
       void accept()
       return
     }

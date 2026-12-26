@@ -28,6 +28,7 @@ export function Welcome() {
     const pin = String(form.get('pin'))
     setBusy(true)
     setError('')
+    sessionStorage.removeItem('koodu_join') // only this sign-up can say yes
     try {
       if (mode === 'signin') await api('POST', '/auth/signin', { handle, pin })
       else {

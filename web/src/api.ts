@@ -48,6 +48,12 @@ export function onMe(listener: MeListener) {
   meListener = listener
 }
 
+/** A "yes" to an invite that has not reached the server is not for whoever signs in next. */
+function signedOut() {
+  sessionStorage.removeItem('koodu_join')
+  meListener(null)
+}
+
 export async function api<T = void>(method: string, path: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData
   let response: Response
@@ -63,7 +69,7 @@ export async function api<T = void>(method: string, path: string, body?: unknown
   }
   if (!response.ok) {
     const error = (await response.json().catch(() => null))?.error
-    if (response.status === 401 && error?.message_key === 'errors.signed_out') meListener(null)
+    if (response.status === 401 && error?.message_key === 'errors.signed_out') signedOut()
     throw new ApiError(
       response.status,
       error?.code ?? 'unavailable',
@@ -73,6 +79,6 @@ export async function api<T = void>(method: string, path: string, body?: unknown
   const data = response.status === 204 ? undefined : await response.json()
   if (path === '/me' || path === '/auth/signup' || path === '/auth/signin' || path === '/demo/start')
     meListener(data as Me)
-  if (path === '/auth/signout') meListener(null)
+  if (path === '/auth/signout') signedOut()
   return data as T
 }
