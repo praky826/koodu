@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import { useAuth } from '../../auth'
 import { getLang } from '../../i18n'
+import { hush, speak } from '../../ui/speak'
 
 export function useVoice(groupId: string, n: number, line: string) {
   const { me } = useAuth()
@@ -32,11 +33,8 @@ export function useVoice(groupId: string, n: number, line: string) {
       const health = await api<{ ai: string }>('GET', '/health')
       if (gone) return
       if (health.ai !== 'fake' || !window.speechSynthesis) return giveUp()
-      const words = new SpeechSynthesisUtterance(latest.current)
-      words.lang = getLang()
-      words.onend = words.onerror = finished
       setPhone(true)
-      window.speechSynthesis.speak(words)
+      speak(latest.current, getLang(), { done: finished })
     }
     // One player for the whole week: a phone that allowed it once keeps allowing it.
     const audio = (player.current ??= new Audio())
@@ -50,7 +48,7 @@ export function useVoice(groupId: string, n: number, line: string) {
     return () => {
       gone = true
       audio.pause()
-      window.speechSynthesis?.cancel()
+      hush()
     }
   }, [on, groupId, n, lang])
 
