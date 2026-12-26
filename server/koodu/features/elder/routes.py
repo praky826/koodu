@@ -5,25 +5,41 @@ No answer says how a call went: not the state, the tries, busy or how long it to
 
 from __future__ import annotations
 
+import logging
 from datetime import timedelta
+from typing import Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
+from starlette.concurrency import run_in_threadpool
 
 from koodu import ai, clock, config, db, i18n, policy, stream
+from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
-from koodu.features.elder import news, store
-from koodu.features.elder.outcome import MESSAGE_MAX, Outcome, apply_outcome
+from koodu.features.elder import news, sarvam, store, transcript
+from koodu.features.elder.outcome import (
+    MESSAGE_MAX,
+    Outcome,
+    apply_outcome,
+    cost,
+    keep_hold,
+    settle_hold,
+)
 from koodu.ids import new_id
 from koodu.languages import LANGUAGES
 
+log = logging.getLogger("koodu.elder")
 router = APIRouter()
 
 NAME_MAX = 40
 NEWS_BEFORE = timedelta(days=2)
+LONGEST_S = 240  # the agent's own limit (content/elder-agent.md)
+START_WITHIN = timedelta(minutes=10)
+# The browser's SDK builds this path from made-up ids; the real ones stay here.
+SIGNED_PATH = "orgs/koodu/workspaces/koodu/apps/koodu/url"
 
 
 class NewElder(BaseModel):
@@ -197,6 +213,7 @@ async def play(g: str, user: User = Depends(current_user)):
     }
     if mode == "web":
         answer["language_name"] = LANGUAGES[lang].english_name
+        answer["elder_name"] = elder["name"]
     return answer
 
 
@@ -212,11 +229,21 @@ class Finished(BaseModel):
     message_lang: str = Field(max_length=8)
 
 
+class Turn(BaseModel):
+    role: Literal["user", "bot"]
+    text: str = Field(max_length=2000)
+
+
+class Heard(BaseModel):
+    transcript: list[Turn] = Field(max_length=300)
+
+
 @router.post("/elder-calls/{c}/finish", status_code=204)
 def finish(c: str, body: dict, user: User = Depends(current_user)):
+    """The transcript of a `web` call is read once and never stored."""
     with db.write() as conn:
         call = conn.execute(
-            "SELECT c.*, e.group_id FROM elder_call c JOIN elder e ON e.id = c.elder_id"
+            "SELECT c.*, e.group_id, e.lang FROM elder_call c JOIN elder e ON e.id = c.elder_id"
             " WHERE c.id = ? AND c.due_on IS NULL AND c.started_by = ?",
             (c, user.id),
         ).fetchone()
@@ -224,8 +251,51 @@ def finish(c: str, body: dict, user: User = Depends(current_user)):
             raise ApiError(404)
         policy.require_group(conn, user.id, call["group_id"])
         try:
-            outcome = Outcome(**Finished.model_validate(body).model_dump())
+            if call["mode"] == "web":
+                turns = [(t.role, t.text) for t in Heard.model_validate(body).transcript]
+                outcome = transcript.read(turns, call["lang"], call["kind"])
+            else:
+                outcome = Outcome(**Finished.model_validate(body).model_dump())
         except ValidationError:
             raise ApiError(400) from None
         apply_outcome(c, outcome)
     return Response(status_code=204)
+
+
+def _claim(user: User) -> str:
+    """One signed address for each web call this person has just started, paid ahead."""
+    with db.write() as conn:
+        since = clock.iso(clock.now(user.world_id) - START_WITHIN)
+        call = conn.execute(
+            "SELECT c.id, e.group_id FROM elder_call c JOIN elder e ON e.id = c.elder_id"
+            " WHERE c.started_by = ? AND c.mode = 'web' AND c.state = 'created'"
+            " AND c.attempt_id IS NULL AND c.placed_at > ? ORDER BY c.placed_at DESC",
+            (user.id, since),
+        ).fetchone()
+        if call is None:
+            raise ApiError(404)
+        policy.require_group(conn, user.id, call["group_id"])
+        conn.execute(
+            "UPDATE elder_call SET attempt_id = ? WHERE id = ?", (f"web:{call['id']}", call["id"])
+        )
+    return call["id"]
+
+
+@router.get("/voice/{path:path}")
+async def voice(path: str, user: User = Depends(current_user)):
+    """The only thing the web SDK may ask of Sarvam through us; we add the key."""
+    if config.settings().voice_mode != "web" or path != SIGNED_PATH:
+        raise ApiError(404)
+    call_id = await run_in_threadpool(_claim, user)
+    hold = spend.hold("agent", cost(LONGEST_S), ai.Ctx("agent", user.id, user.world_id))
+    if hold is None:
+        log.error("ALERT agent budget")
+        raise ApiError(503)
+    with db.write() as conn:
+        keep_hold(conn, call_id, hold, user.world_id)
+    found = await sarvam.signed_url()
+    if found is None:
+        with db.write() as conn:
+            settle_hold(conn, call_id, 0)
+        raise ApiError(503)
+    return found

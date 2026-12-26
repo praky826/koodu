@@ -1,14 +1,15 @@
 /**
  * The call inside the app (R21): a basic phone on this screen, always labelled.
- * `fake` mode reads fixed lines and offers a sample reply.
+ * `fake` mode reads fixed lines and offers a sample reply; `web` mode talks to the agent.
  */
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { Button, toast } from '../../ui'
 import type { Play } from './types'
+import { start, type Session, type Turn } from './web'
 
-type Step = 'ring' | 'consent' | 'news' | 'confirm' | 'done'
+type Step = 'ring' | 'live' | 'consent' | 'news' | 'confirm' | 'done'
 type Said = { consent_given?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
 
 /** The browser's own voice, when it has one. */
@@ -31,15 +32,24 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
   const started = useRef(0)
   const heard = useRef(false)
   const { lines } = call
+  const web = call.mode === 'web'
+  const [turn, setTurn] = useState('')
+  const turns = useRef<Turn[]>([])
+  const session = useRef<Session>(undefined)
+  const ending = useRef(false)
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
-    return () => window.speechSynthesis?.cancel()
+    return () => {
+      window.speechSynthesis?.cancel()
+      void session.current?.stop().catch(() => {})
+    }
   }, [])
 
   const news = [call.news, lines.ask_message].filter(Boolean).join(' ')
   const screen = {
     ring: t('elder.ringing'),
+    live: turn || call.first_message,
     consent: call.first_message,
     news: call.kind === 'news' ? `${call.first_message} ${news}` : news,
     confirm: lines.read_back.replace('{message}', () => lines.sample_reply),
@@ -47,16 +57,54 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
   }[step]
 
   useEffect(() => {
-    if (step !== 'ring') speak(screen, call.lang)
-  }, [step, screen, call.lang])
+    if (step !== 'ring' && !web) speak(screen, call.lang)
+  }, [step, screen, call.lang, web])
 
   const show = (next: Step) => {
     if (next === 'news') heard.current = true
     setStep(next)
   }
+  /** The agent ended the call, or the member did. Said once, and the transcript goes once. */
+  const hangUp = () => {
+    if (ending.current) return
+    ending.current = true
+    setBusy(true)
+    void session.current?.stop().catch(() => {})
+    api('POST', `/elder-calls/${call.call_id}/finish`, { transcript: turns.current.slice(-300) }).then(
+      () => {
+        setLast(lines.bye)
+        setStep('done')
+        setBusy(false)
+      },
+      (problem: ApiError) => {
+        ending.current = false
+        toast(t(problem.messageKey))
+        setBusy(false)
+      },
+    )
+  }
+
   const answer = () => {
     started.current = Date.now()
-    show(call.kind)
+    if (!web) return show(call.kind)
+    setStep('live')
+    setBusy(true)
+    const hear = (said: Turn) => {
+      turns.current.push({ role: said.role, text: said.text.slice(0, 2000) })
+      setTurn(said.text)
+    }
+    start(call, hear, hangUp).then(
+      (opened) => {
+        session.current = opened
+        setBusy(false)
+        // The screen was closed while the call was opening.
+        if (!dialog.current?.isConnected || ending.current) void opened.stop().catch(() => {})
+      },
+      () => {
+        toast(t('errors.unavailable'))
+        onClose()
+      },
+    )
   }
 
   /** Hanging up and every ending come here: what was said, then the last line. */
@@ -90,6 +138,7 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
   /** Closing the screen during a call hangs it up. */
   const close = () => {
     if (step === 'ring' || step === 'done') return onClose()
+    if (step === 'live') return hangUp()
     end({}, lines.bye)
   }
 
@@ -101,7 +150,7 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
     <dialog ref={dialog} className="elder-full" aria-label={t('elder.play')}
       onCancel={(event) => { event.preventDefault(); close() }}>
       <div className="elder-phone">
-        <p className="elder-label" data-testid="elder.simulated">{t('elder.simulated')}</p>
+        <p className="elder-label" data-testid="elder.simulated">{t(web ? 'elder.here' : 'elder.simulated')}</p>
         <p className="elder-screen" data-testid="elder.screen" lang={step === 'ring' ? undefined : call.lang}
           aria-live="polite">{screen}</p>
         {step === 'ring' && (
@@ -134,7 +183,8 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
             {button('elder.stop', 'elder.stop_calls', () => end({ stop: true }, lines.bye), 'ghost')}
           </>
         )}
-        {step !== 'ring' && step !== 'done' && button('elder.hangup', 'elder.hangup', () => end({}, lines.bye), 'cta')}
+        {step !== 'ring' && step !== 'done' &&
+          button('elder.hangup', 'elder.hangup', () => (step === 'live' ? hangUp() : end({}, lines.bye)), 'cta')}
         {step === 'done' && button('elder.back', 'elder.back', onClose)}
       </div>
     </dialog>

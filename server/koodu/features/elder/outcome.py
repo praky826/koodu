@@ -128,7 +128,8 @@ def apply_outcome(
         group = conn.execute("SELECT * FROM grp WHERE id = ?", (elder["group_id"],)).fetchone()
         if not outcome.connected:
             _finish(conn, call_id, "failed" if failed else "no_answer", group["world_id"])
-            settle_hold(conn, call_id, 0)
+            if call["mode"] == "phone":  # an opened web session may be billed: it stays held
+                settle_hold(conn, call_id, 0)
             call = conn.execute("SELECT * FROM elder_call WHERE id = ?", (call_id,)).fetchone()
             if store.status(conn, elder, group) == "off":  # asked on three dates
                 stream.hint(policy.active_members(conn, group["id"]), "elder", group["id"])

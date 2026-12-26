@@ -28,5 +28,6 @@
   "elder.stop_calls": "Stop calling me",
   "elder.hangup": "Hang up",
   "elder.back": "Back to the app",
-  "elder.simulated": "Simulated call. No phone is called."
+  "elder.simulated": "Simulated call. No phone is called.",
+  "elder.here": "Played here. No phone is called."
 }

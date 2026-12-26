@@ -16,6 +16,7 @@ export type Play = {
   lang: string
   sample_lang: string
   language_name?: string
+  elder_name?: string
   first_message: string
   news: string
   lines: Record<'consent_no' | 'ask_message' | 'read_back' | 'sent' | 'bye' | 'sample_reply', string>
