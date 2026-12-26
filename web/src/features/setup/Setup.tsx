@@ -72,7 +72,9 @@ export function Setup() {
     try {
       if (Object.keys(changes).length) await api('PATCH', '/me', changes)
       setAnswer('')
-      setStep(step + 1)
+      // Invited: straight on to the group, with no goodbye screen in between (R4).
+      if (changes.setup_done && sessionStorage.getItem('koodu_join')) navigate('/')
+      else setStep(step + 1)
     } catch (problem) {
       toast(t((problem as ApiError).messageKey))
     }
