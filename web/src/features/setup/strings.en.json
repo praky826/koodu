@@ -1,0 +1,21 @@
+{
+  "setup.title": "Getting to know you",
+  "setup.puppet": "A talking puppet",
+  "setup.q_name": "Hi! What's your name?",
+  "setup.q_hobby": "What do you like doing in your free time?",
+  "setup.q_talk_to": "Who do you wish you talked to more?",
+  "setup.hobbies": "Cooking, Gardening, Cricket, Music, Walking",
+  "setup.answer": "Type here",
+  "setup.send": "Send",
+  "setup.skip": "Skip",
+  "setup.simulated": "Simulated: the voice and mic are samples",
+  "setup.done": "Thanks! Let's see your groups.",
+  "setup.go": "See my groups",
+  "setup.choose": "Choose your language",
+  "setup.language": "Language: {name}",
+  "setup.listen_in": "Listen in…",
+  "setup.text_only": "Text only",
+  "setup.learning": "Koodu is still learning this language. Showing English.",
+  "setup.see_translation": "See translation",
+  "setup.sample": "Simulated translation"
+}
