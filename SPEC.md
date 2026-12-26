@@ -68,7 +68,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R24: Captions, replies, stories and grandparent messages written in another language show "See translation" in the reader's language.
 - R25: Total Sarvam spend can never pass the hard cap in Budget, even with parallel requests. When any cap is hit the feature falls back and still works.
 - R26: Everything builds, runs, tests and demos with no keys. Anything simulated is labelled on screen.
-- R27: A person can leave a group, block, report, and delete their account and all their content. A group's creator can remove a member and revoke links. There is a short privacy page.
+- R27: A person can leave a group, block, report, and delete their account and all their content. A group's creator can remove a member and revoke links; if the creator leaves or deletes their account, that role passes to whoever has been in the group longest. There is a short privacy page.
 - R28: 100 people active at once: reads under 500 ms at p95, no 5xx errors.
 - R29: Tap targets at least 56 px, body text at least 18 px, contrast at least 4.5:1, works at 200% text size. Any main action is at most 2 taps from My groups.
 - R30: **Try the demo** gives a private sandbox with 4 weeks of sample history, "4 pm", "Next day" and "Jump to Saturday". Real groups never see these controls. Sandboxes are deleted after 48 hours.

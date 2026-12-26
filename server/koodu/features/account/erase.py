@@ -49,6 +49,18 @@ def _end_group(conn: Conn, group_id: str) -> None:
     conn.execute("DELETE FROM grp WHERE id = ?", (group_id,))
 
 
+def _pass_on_creator(conn: Conn, group_id: str, leaving: str) -> None:
+    """If the creator goes, whoever has been in the group longest takes over (R27).
+    Call it once they are no longer an active member."""
+    conn.execute(
+        "UPDATE grp SET creator_id = (SELECT user_id FROM member"
+        "  WHERE group_id = grp.id AND left_at IS NULL AND removed = 0"
+        "  ORDER BY joined_at, rowid LIMIT 1)"
+        " WHERE id = ? AND creator_id = ?",
+        (group_id, leaving),
+    )
+
+
 def depart(conn: Conn, group_id: str, user_id: str, *, removed: bool) -> None:
     """Leave, or be removed. Nothing is recorded or pushed to anyone."""
     conn.execute(
@@ -105,6 +117,7 @@ def depart(conn: Conn, group_id: str, user_id: str, *, removed: bool) -> None:
 
     _leave_call(conn, group_id, user_id)
     if remaining:
+        _pass_on_creator(conn, group_id, user_id)
         stream.hint(remaining, "snaps", group_id)
         stream.hint(remaining, "wrapped", group_id)
     else:
@@ -222,6 +235,7 @@ def delete_account(conn: Conn, user_id: str) -> None:
         if not remaining:
             _end_group(conn, group_id)
             continue
+        _pass_on_creator(conn, group_id, user_id)
         for hint in ("plant", "snaps", "wrapped", "elder"):
             stream.hint(remaining, hint, group_id)
         stream.hint(remaining, "pile")
