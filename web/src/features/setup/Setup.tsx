@@ -39,6 +39,13 @@ export function Setup() {
   // While Sarvam is faked the browser reads the question, if the words are in that voice.
   const readAloud = health?.ai === 'fake' && voice?.set === 'A' && (voice.code === 'en' || voice.code === getLang())
 
+  // Someone who signed up from an invite link goes on to that group after these
+  // questions. The join screen takes them in without asking again (R4).
+  useEffect(() => {
+    const token = sessionStorage.getItem('koodu_next')?.match(/^\/join\/([\w-]+)/)?.[1]
+    if (token) sessionStorage.setItem('koodu_join', token)
+  }, [])
+
   useEffect(() => {
     if (again) return
     setTalking(true)
