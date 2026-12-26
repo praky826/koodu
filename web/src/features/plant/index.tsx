@@ -5,7 +5,8 @@ import type { SlotDef } from '../../features'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Sheet } from '../../ui'
-import { Plant } from './Plant'
+import { Plant } from '../../ui/plant/Plant'
+import './plant.css'
 
 type PlantState = { stage: number; drops: number; next_at: number | null; grew: boolean }
 

@@ -5,6 +5,7 @@ import { api, ApiError, type Group } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, Header, toast } from '../../ui'
+import { Plant } from '../../ui/plant/Plant'
 import type { Moment, Slide, Wrapped } from './types'
 import { useVoice } from './voice'
 
@@ -143,7 +144,9 @@ function Body({ group, slide }: { group: Group; slide: Slide }) {
     return (
       <>
         <h1>{t('wrapped.plant')}</h1>
-        <span className="wrapped-leaf" aria-hidden="true">🌱</span>
+        <span className="wrapped-leaf">
+          <Plant stage={slide.to_stage!} unfurl />
+        </span>
         <p className="wrapped-huge">
           {slide.from_stage === slide.to_stage
             ? stage(slide.to_stage!)

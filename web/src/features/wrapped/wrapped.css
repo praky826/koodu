@@ -10,7 +10,8 @@
 .wrapped-slide { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); animation: wrapped-in 0.3s ease-out; }
 @keyframes wrapped-in { from { transform: translateY(0.75rem); } }
 .wrapped-huge { font-family: var(--head-font); font-size: 2.25rem; line-height: 1.15; color: var(--green); }
-.wrapped-leaf { font-size: 5rem; }
+.wrapped-leaf { width: 11rem; max-width: 100%; aspect-ratio: 1; }
+.wrapped-leaf .plant { width: 100%; height: 100%; }
 .wrapped-photo { width: min(100%, 18rem); background: var(--card); border-radius: 0.75rem; box-shadow: var(--shadow); padding: 0.75rem; rotate: -2deg; }
 .wrapped-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.5rem; }
 .wrapped-photo figcaption { display: flex; flex-direction: column; padding-top: 0.5rem; }
