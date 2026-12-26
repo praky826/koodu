@@ -22,12 +22,12 @@ def service(new_client):
 def push(new_client):
     """notify_queue.push, as another feature calls it. {group} is always filled in."""
 
-    def send(kind, *users, group=None, dedupe=None, **vars):
-        if group:
-            vars["group"] = group["name"]
+    def send(kind, *users, about=None, dedupe=None, **vars):
+        if about:
+            vars["group"] = about["name"]
         with db.write() as conn:
             notify_queue.push(
-                conn, kind, [u.id for u in users], group and group["id"], vars, dedupe
+                conn, kind, [u.id for u in users], about and about["id"], vars, dedupe
             )
 
     return send
@@ -64,7 +64,7 @@ def got(user, kind, **vars) -> list[str]:
 def test_a_queued_push_is_delivered_at_the_next_tick(person, make_group, push, tick):
     asha = person()
     group = make_group(asha)
-    push("snap", asha, group=group, name="Ravi")
+    push("snap", asha, about=group, name="Ravi")
     tick()
     tick()
     (message,) = asha.phone.messages
@@ -128,7 +128,7 @@ def test_ninety_minutes_apart_and_three_a_day(person, make_group, push, tick, fa
 
     def at(time, name):
         fake_clock.set(local(f"2026-12-23 {time}"))
-        push("elder_message", asha, group=group, elder=name)
+        push("elder_message", asha, about=group, elder=name)
         tick()
         return len(asha.phone.messages)
 
@@ -141,7 +141,7 @@ def test_ninety_minutes_apart_and_three_a_day(person, make_group, push, tick, fa
     tick()
     assert len(asha.phone.messages) == 3  # dropped ones never come later
     fake_clock.set(local("2026-12-24 12:00"))
-    push("elder_message", asha, group=group, elder="Seven")
+    push("elder_message", asha, about=group, elder="Seven")
     tick()
     assert len(asha.phone.messages) == 4  # a new day
 
@@ -150,10 +150,10 @@ def test_ninety_minutes_apart_and_three_a_day(person, make_group, push, tick, fa
 def test_calls_are_exempt_from_both(person, make_group, push, tick):
     asha = person()
     group = make_group(asha)
-    push("snap", asha, group=group, name="Ravi")
+    push("snap", asha, about=group, name="Ravi")
     tick()
     for n in range(4):
-        push("call", asha, group=group)
+        push("call", asha, about=group)
         asha.phone.wait(n + 2)
     assert len(asha.phone.messages) == 5
 
@@ -190,7 +190,7 @@ def test_quiet_hours_follow_the_person(person, make_group, push, tick, fake_cloc
 
     def snap_at(when):
         fake_clock.set(local(when, tz))
-        push("snap", asha, group=group, name="Ravi")
+        push("snap", asha, about=group, name="Ravi")
         tick()
         return len(asha.phone.messages)
 
@@ -210,7 +210,7 @@ def test_three_kinds_wait_until_nine(person, make_group, push, tick, fake_clock,
     group = make_group(asha)
     vars = {"group": "Family", "elder": "Ajji"}
     fake_clock.set(local("2026-12-23 22:00"))
-    push(kind, asha, group=group, **vars)
+    push(kind, asha, about=group, **vars)
     tick()
     for when in ("2026-12-24 08:05", "2026-12-24 08:59"):
         fake_clock.set(local(when))
@@ -227,7 +227,7 @@ def test_only_a_live_call_gets_through_at_night(person, make_group, push, tick, 
     group = make_group(asha, members=[ravi])
     prefer(ravi, muted_groups=[group["id"]])
     fake_clock.set(local("2026-12-23 23:30"))
-    push("call", asha, ravi, group=group)
+    push("call", asha, ravi, about=group)
     asha.phone.wait(1)
     tick()
     assert len(got(asha, "call", group="Family")) == 1
@@ -242,12 +242,12 @@ def test_snaps_of_an_hour_become_one_push(person, make_group, push, tick, fake_c
     asha = person()
     group = make_group(asha)
     for name in ("Ravi", "Divya", "Appa"):
-        push("snap", asha, group=group, name=name)
+        push("snap", asha, about=group, name=name)
     tick()
     (message,) = asha.phone.messages
     assert which(message, "snap_many", vars={"group": "Family", "n": 3})
     fake_clock.advance(minutes=50)
-    push("snap", asha, group=group, name="Ravi")
+    push("snap", asha, about=group, name="Ravi")
     tick()
     assert len(asha.phone.messages) == 1
 
@@ -284,7 +284,7 @@ def test_spark_only_on_days_with_no_other_push(person, make_group, push, tick, f
     for day in range(28, 35):
         base = local("2026-12-01 08:30") + timedelta(days=day - 1)
         fake_clock.set(base)
-        push("stage", asha, group=group)
+        push("stage", asha, about=group)
         tick()
         fake_clock.set(base.replace(hour=11, minute=0))
         tick()
@@ -374,7 +374,7 @@ def test_backing_off_and_coming_back(chai, make_group, tick, fake_clock):
 def test_opened_is_only_for_your_own(person, make_group, push, tick):
     asha, ravi = person(), person("Ravi")
     group = make_group(asha, members=[ravi])
-    push("stage", asha, group=group)
+    push("stage", asha, about=group)
     tick()
     (item,) = pushes("stage")
     ravi.client.post("/api/push/opened", json={"push_id": item["id"]})
@@ -398,7 +398,7 @@ def test_a_variant_returns_only_after_all_others(person, make_group, push, tick,
     usable = {v["id"] for v in bank if lang == "en" or v.get("plain")}  # Urdu is in set B
     for day in range(2 * len(usable)):
         fake_clock.set(local("2027-01-04 12:00") + timedelta(days=day))
-        push("snap", asha, group=group, **vars)
+        push("snap", asha, about=group, **vars)
         tick()
     seen = got(asha, "snap", **vars)
     assert len(seen) == 2 * len(usable)
@@ -410,7 +410,7 @@ def test_language_follows_the_person(person, make_group, push, tick, fake_clock)
     asha, amma = person(), person("Amma", lang="kn")
     group = make_group(asha, members=[amma])
     vars = {"name": "Ravi", "group": "Family"}
-    push("snap", asha, amma, group=group, **vars)
+    push("snap", asha, amma, about=group, **vars)
     tick()
     assert which(asha.phone.messages[0], "snap", "en", vars)
     assert which(amma.phone.messages[0], "snap", "kn", vars)
@@ -418,7 +418,7 @@ def test_language_follows_the_person(person, make_group, push, tick, fake_clock)
     assert all(kannada[id] != english[id] for id in english)
     assert asha.client.patch("/api/me", json={"lang": "kn"}).status_code == 200
     fake_clock.advance(hours=3)
-    push("snap", asha, group=group, **vars)
+    push("snap", asha, about=group, **vars)
     tick()
     assert which(asha.phone.messages[1], "snap", "kn", vars)
 
@@ -430,7 +430,7 @@ def test_language_follows_the_person(person, make_group, push, tick, fake_clock)
 def test_a_call_goes_out_without_a_tick(person, make_group, push):
     asha = person()
     group = make_group(asha)
-    push("call", asha, group=group)
+    push("call", asha, about=group)
     asha.phone.wait(1)
     assert len(got(asha, "call", group="Family")) == 1
 
@@ -445,7 +445,7 @@ def test_a_dead_subscription_is_not_tried_again(
     old, new = asha.phone, service.subscribe(asha)
     old.status = status
     for _ in range(2):
-        push("stage", asha, group=group)
+        push("stage", asha, about=group)
         tick()
         fake_clock.advance(hours=2)
     assert len(old.requests) == 1
@@ -457,8 +457,8 @@ def test_a_sandbox_sends_nothing(person, make_group, make_world, push, tick, fak
     world = make_world(offset_s=0)
     guest = person("Guest", quiet=False, world=world)
     group = make_group(guest)
-    push("call", guest, group=group)
-    push("elder_message", guest, group=group, elder="Ajji")
+    push("call", guest, about=group)
+    push("elder_message", guest, about=group, elder="Ajji")
     fake_clock.set(local("2026-12-24 16:00"))
     tick(world)
     tick()
@@ -473,7 +473,7 @@ def test_no_message_text_even_if_a_feature_hands_it_over(person, make_group, pus
     push(
         "snap",
         asha,
-        group=group,
+        about=group,
         name="Ravi",
         caption="Secret birthday",
         text="Secret reply",
@@ -511,12 +511,12 @@ def test_each_kind_has_its_switch(person, make_group, push, tick, switch, kind):
     group = make_group(asha)
     vars = {"name": "Ravi", "group": "Family", "elder": "Ajji"}
     prefer(asha, **{switch: False})
-    push(kind, asha, group=group, **vars)
+    push(kind, asha, about=group, **vars)
     tick()
     asha.phone.wait(1, seconds=0.5)
     assert asha.phone.messages == []
     prefer(asha, **{switch: True})
-    push(kind, asha, group=group, **vars)
+    push(kind, asha, about=group, **vars)
     tick()
     asha.phone.wait(1)
     assert len(asha.phone.messages) == 1
@@ -550,7 +550,7 @@ def test_subscribing(person, make_group, push, tick, settings, new_client):
     # The same browser subscribing twice still gets one push.
     twice = asha.client.post("/api/push/subscription", json=asha.phone.subscription)
     assert twice.status_code < 300
-    push("stage", asha, group=group)
+    push("stage", asha, about=group)
     tick()
     assert len(asha.phone.messages) == 1
     gone = asha.client.request("DELETE", "/api/push/subscription", json=asha.phone.subscription)
