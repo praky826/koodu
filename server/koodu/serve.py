@@ -33,6 +33,9 @@ def main() -> None:
         workers=1,
         access_log=False,  # it would log invite tokens; koodu.middleware logs instead
         timeout_graceful_shutdown=20,
+        # Longer than a proxy keeps an idle connection (Caddy: 2 minutes), so that a request
+        # is never sent just as we close it, which would lose the request.
+        timeout_keep_alive=150,
     )
     print(f"Koodu on {settings.origin}", flush=True)
     if args.reload:
