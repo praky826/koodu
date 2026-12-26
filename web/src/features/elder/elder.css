@@ -1,0 +1,9 @@
+.elder-mark { font-size: 2.25rem; line-height: 1; }
+.elder-name { margin-top: 0; }
+.elder-full { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
+.elder-phone { max-width: 22rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); padding: 1.25rem; border-radius: 2.5rem; background: #2b2328; color: #fff; }
+.elder-label { text-align: center; font-weight: 700; }
+.elder-screen { min-height: 12rem; display: flex; flex-direction: column; justify-content: safe center; padding: 1rem; border-radius: 1.25rem; background: #d3e4b6; color: #1c2a12; font-size: 1.25rem; }
+.elder-phone .btn-ghost { border-color: #fff; color: #fff; }
+.elder-phone .btn-primary { background: #fff; color: var(--ink); }
+.elder-phone :focus-visible { outline-color: #fff; }
