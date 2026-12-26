@@ -36,16 +36,20 @@ class Found:
         return bool(self.photos or self.tasks or self.call or self.stage)
 
 
-def collect(conn: Conn, group_id: str, cursor: int) -> Found:
+def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset()) -> Found:
+    """`hidden` is for a play inside the app: the member holding the phone hears nothing of
+    someone blocked either way, and the news stops being "told" before the first such photo,
+    so the grandparent still hears of it."""
     upto = conn.execute(
         "SELECT COALESCE(MAX(id), 0) FROM event WHERE group_id = ?", (group_id,)
     ).fetchone()[0]
     events = conn.execute(
-        "SELECT kind, n, ref_id FROM event WHERE group_id = ? AND id > ? AND id <= ? ORDER BY id",
+        "SELECT id, kind, n, ref_id FROM event"
+        " WHERE group_id = ? AND id > ? AND id <= ? ORDER BY id",
         (group_id, cursor, upto),
     ).fetchall()
     members = policy.active_members(conn, group_id)
-    photos = []
+    photos, held = [], []
     for event in events:
         if event["kind"] != "photo":
             continue
@@ -55,10 +59,12 @@ def collect(conn: Conn, group_id: str, cursor: int) -> Found:
             " WHERE p.id = ? AND p.no_reuse = 0",
             (event["ref_id"],),
         ).fetchone()
-        if row and row["owner_id"] in members:
+        if row and row["owner_id"] in hidden:
+            held.append(event["id"] - 1)
+        elif row and row["owner_id"] in members:
             photos.append(dict(row) | {"name": row["name"] or row["handle"]})
     return Found(
-        upto=max(upto, cursor),
+        upto=max(min(held, default=upto), cursor),
         photos=photos,
         tasks=sum(e["n"] for e in events if e["kind"] == "task"),
         call=any(e["kind"] == "call" for e in events),
@@ -68,7 +74,7 @@ def collect(conn: Conn, group_id: str, cursor: int) -> Found:
 
 def _clean(text: str | None) -> str:
     """People's words as they may be read aloud: no links, cut short."""
-    return " ".join(_LINK.sub(" ", text or "").split())[:CAPTION_MAX].rstrip(" .")
+    return " ".join(_LINK.sub(" ", text or "").split())[:CAPTION_MAX].rstrip(" .।")
 
 
 def _jpeg(file: str) -> bytes | None:

@@ -120,7 +120,13 @@ export type Open = { queue: string[]; laugh: boolean; heart: boolean }
 
 const remembered = (): Open | null => {
   try {
-    return JSON.parse(sessionStorage.getItem(OPEN) ?? 'null')
+    const open: Open | null = JSON.parse(sessionStorage.getItem(OPEN) ?? 'null')
+    // Only a reload brings it back. Going to another address is moving on (R8).
+    const [page] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+    if (!open || page?.type !== 'navigate') return open
+    sessionStorage.removeItem(OPEN)
+    void api('POST', `/photos/${open.queue[0]}/close`).catch(() => {})
+    return null
   } catch {
     return null
   }

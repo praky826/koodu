@@ -6,22 +6,12 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { Button, toast } from '../../ui'
+import { hush, speak } from '../../ui/speak'
 import type { Play } from './types'
 import { start, type Session, type Turn } from './web'
 
 type Step = 'ring' | 'live' | 'consent' | 'news' | 'confirm' | 'done'
 type Said = { consent_given?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
-
-/** The browser's own voice, when it has one. */
-function speak(text: string, lang: string) {
-  const synth = window.speechSynthesis
-  if (!synth) return
-  synth.cancel()
-  const line = new SpeechSynthesisUtterance(text)
-  line.lang = lang === 'od' ? 'or-IN' : `${lang}-IN`
-  line.rate = 0.9
-  synth.speak(line)
-}
 
 export function Handset({ call, onClose }: { call: Play; onClose: () => void }) {
   const t = useT()
@@ -41,7 +31,7 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
     return () => {
-      window.speechSynthesis?.cancel()
+      hush()
       void session.current?.stop().catch(() => {})
     }
   }, [])
@@ -52,12 +42,13 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
     live: turn || call.first_message,
     consent: call.first_message,
     news: call.kind === 'news' ? `${call.first_message} ${news}` : news,
-    confirm: lines.read_back.replace('{message}', () => lines.sample_reply),
+    // The line around it ends the sentence itself.
+    confirm: lines.read_back.replace('{message}', () => lines.sample_reply.replace(/[.।]+$/, '')),
     done: last,
   }[step]
 
   useEffect(() => {
-    if (step !== 'ring' && !web) speak(screen, call.lang)
+    if (step !== 'ring' && !web) speak(screen, call.lang, { rate: 0.9 })
   }, [step, screen, call.lang, web])
 
   const show = (next: Step) => {
@@ -179,7 +170,7 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
         )}
         {(step === 'consent' || step === 'news') && (
           <>
-            {button('elder.again', 'elder.again', () => speak(screen, call.lang), 'ghost')}
+            {button('elder.again', 'elder.again', () => speak(screen, call.lang, { rate: 0.9 }), 'ghost')}
             {button('elder.stop', 'elder.stop_calls', () => end({ stop: true }, lines.bye), 'ghost')}
           </>
         )}

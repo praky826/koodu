@@ -66,9 +66,10 @@ def _card(conn: Conn, user: User, group) -> dict:
             "mode": mode,
         }
     state = store.status(conn, elder, group)
+    hidden = policy.hidden(conn, user.id)
     ready = state != "off" and (
         elder["consent"] == "pending"
-        or bool(news.collect(conn, group["id"], elder["news_cursor"]))
+        or bool(news.collect(conn, group["id"], elder["news_cursor"], hidden))
     )
     card = {
         "name": elder["name"],
@@ -163,7 +164,8 @@ async def play(g: str, user: User = Depends(current_user)):
         if elder["consent"] in ("no", "stopped"):
             raise ApiError(409)
         kind = "consent" if elder["consent"] == "pending" else "news"
-        found = news.collect(conn, g, elder["news_cursor"])
+        hidden = policy.hidden(conn, user.id)
+        found = news.collect(conn, g, elder["news_cursor"], hidden)
         adder = conn.execute(
             "SELECT name, handle FROM app_user WHERE id = ?", (elder["added_by"],)
         ).fetchone()
@@ -174,7 +176,9 @@ async def play(g: str, user: User = Depends(current_user)):
     told = await news.script(found, lang, ai.Ctx("elder", user.id, group["world_id"]))
     values = {
         "elder": elder["name"],
-        "adder": (adder["name"] or adder["handle"]) if adder else group["name"],
+        "adder": (adder["name"] or adder["handle"])
+        if adder and elder["added_by"] not in hidden
+        else group["name"],
         "group": group["name"],
     }
     mode = "web" if config.settings().voice_mode == "web" else "fake"

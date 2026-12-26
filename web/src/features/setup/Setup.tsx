@@ -10,8 +10,8 @@ import { getLang, useT } from '../../i18n'
 import { useHealth, useLanguages } from '../../i18n/server'
 import { Button, Header, toast } from '../../ui'
 import { HearIt } from '../../ui/HearIt'
+import { hush, speak } from '../../ui/speak'
 import { TapToTalk } from '../../ui/TapToTalk'
-import { tag } from './Language'
 import { Puppet } from './Puppet'
 import { Learning, ListenIn } from './voice'
 
@@ -55,10 +55,8 @@ export function Setup() {
 
   useEffect(() => {
     if (again || !readAloud || !window.speechSynthesis) return
-    const line = new SpeechSynthesisUtterance(words)
-    line.lang = `${tag(me.voice_lang)}-IN`
-    speechSynthesis.speak(line)
-    return () => speechSynthesis.cancel()
+    speak(words, me.voice_lang)
+    return hush
   }, [words, readAloud, again, me.voice_lang])
 
   if (again) return <Navigate to="/" replace />
@@ -72,7 +70,9 @@ export function Setup() {
     try {
       if (Object.keys(changes).length) await api('PATCH', '/me', changes)
       setAnswer('')
-      setStep(step + 1)
+      // Invited: straight on to the group, with no goodbye screen in between (R4).
+      if (changes.setup_done && sessionStorage.getItem('koodu_join')) navigate('/')
+      else setStep(step + 1)
     } catch (problem) {
       toast(t((problem as ApiError).messageKey))
     }

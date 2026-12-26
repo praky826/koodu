@@ -102,9 +102,7 @@ def _week(conn: Conn, user: User) -> dict:
         (user.id, start),
     ).fetchall()
     cards = []
-    for row in sorted(
-        rows, key=lambda r: ((r["name"] or r["handle"]).casefold(), r["author_id"])
-    ):
+    for row in sorted(rows, key=lambda r: ((r["name"] or r["handle"]).casefold(), r["author_id"])):
         if row["author_id"] in hidden:
             continue
         card = {
