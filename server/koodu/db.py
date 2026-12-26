@@ -90,6 +90,7 @@ def connect() -> Conn:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA synchronous = NORMAL")
+    conn.execute("PRAGMA secure_delete = ON")  # what is deleted or replaced leaves no bytes behind
     return conn
 
 
