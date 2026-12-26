@@ -68,6 +68,9 @@ docker build -t koodu .
 docker run -p 8000:8000 -v koodu-data:/data koodu
 ```
 
+Open it at exactly `http://localhost:8000`. For any other address or port, add
+`-e KOODU_ORIGIN=http://localhost:PORT`, or signing up is refused.
+
 Run exactly one copy: a second one on the same volume refuses to start.
 
 ### On one server with Docker and Caddy
