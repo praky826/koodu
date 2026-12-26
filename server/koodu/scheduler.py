@@ -88,9 +88,11 @@ async def tick(world_id: str | None = None) -> None:
                 continue
             with conn.tx():
                 for key, run_at, payload in planned:
+                    # A sandbox can be cleaned away while this pass over it is still running.
                     conn.execute(
                         "INSERT OR IGNORE INTO job(key, kind, world_id, run_at, payload_json)"
-                        " VALUES (?, ?, ?, ?, ?)",
+                        " SELECT ?1, ?2, ?3, ?4, ?5 WHERE ?3 IS NULL"
+                        " OR EXISTS (SELECT 1 FROM world WHERE id = ?3)",
                         (key, job.kind, world_id, clock.iso(run_at), json.dumps(payload)),
                     )
         await _run_due(conn, world_id)
