@@ -52,7 +52,8 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
     live: turn || call.first_message,
     consent: call.first_message,
     news: call.kind === 'news' ? `${call.first_message} ${news}` : news,
-    confirm: lines.read_back.replace('{message}', () => lines.sample_reply),
+    // The line around it ends the sentence itself.
+    confirm: lines.read_back.replace('{message}', () => lines.sample_reply.replace(/[.।]+$/, '')),
     done: last,
   }[step]
 
