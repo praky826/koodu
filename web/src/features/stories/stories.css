@@ -1,0 +1,13 @@
+.stories-question { display: flex; flex-direction: column; gap: var(--gap); background: var(--green-soft); }
+.stories-question h2 { margin: 0; }
+.stories-words { white-space: pre-wrap; }
+.stories-from { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
+.stories-new { background: var(--terracotta); color: #fff; border-radius: 1rem; padding: 0 0.75rem; font-weight: 700; }
+.stories-actions { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.stories-action { flex: 1; min-height: var(--tap); min-width: var(--tap); border-radius: var(--radius); border: 3px solid var(--line); background: var(--card); font-weight: 700; }
+.stories-action[aria-pressed='true'] { background: var(--green-soft); border-color: var(--green); }
+.stories-reply { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.stories-reply input:not([type='checkbox']):not([type='radio']) { flex: 1 1 10rem; min-width: 0; width: auto; }
+.stories-reply .btn { width: auto; }
+.stories-person { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
+.stories-person select { width: auto; flex: 1 1 8rem; }
