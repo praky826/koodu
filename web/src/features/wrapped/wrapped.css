@@ -1,0 +1,24 @@
+/* Full screen over the app. Colours are pairs from the shared tokens, so contrast holds. */
+.wrapped { position: fixed; inset: 0; z-index: 40; overflow-y: auto; display: flex; flex-direction: column; gap: var(--gap); padding: 1rem max(1rem, calc(50% - 15rem)); text-align: center; background: var(--paper); color: var(--ink); }
+.wrapped-intro, .wrapped-summary { background: var(--green-soft); }
+.wrapped-bars { display: flex; gap: 0.25rem; }
+.wrapped-bars i { flex: 1; min-width: 0; height: 0.25rem; border-radius: 0.25rem; background: var(--line); }
+.wrapped-bars i.full { background: var(--green); }
+.wrapped-top { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); }
+.wrapped-top b { min-width: 0; }
+.wrapped-top .round { flex: none; }
+.wrapped-slide { flex: 1 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--gap); animation: wrapped-in 0.3s ease-out; }
+@keyframes wrapped-in { from { transform: translateY(0.75rem); } }
+.wrapped-huge { font-family: var(--head-font); font-size: 2.25rem; line-height: 1.15; color: var(--green); }
+.wrapped-leaf { font-size: 5rem; }
+.wrapped-photo { width: min(100%, 18rem); background: var(--card); border-radius: 0.75rem; box-shadow: var(--shadow); padding: 0.75rem; rotate: -2deg; }
+.wrapped-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.5rem; }
+.wrapped-photo figcaption { display: flex; flex-direction: column; padding-top: 0.5rem; }
+.wrapped-counts { font-weight: 700; }
+.wrapped-rows { width: 100%; text-align: start; }
+.wrapped-rows img { width: 3.5rem; height: 3.5rem; flex: none; object-fit: cover; border-radius: 0.75rem; }
+.wrapped-foot { display: flex; flex-direction: column; gap: var(--gap); }
+.wrapped-foot [aria-pressed='true'] { background: var(--green); color: #fff; }
+.wrapped-moves { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.wrapped-moves .btn { flex: 1; width: auto; }
+@media (prefers-reduced-motion: reduce) { .wrapped-slide { animation: none; } }
