@@ -1,0 +1,37 @@
+# Koodu with HTTPS in front, on one always-on host. Steps: "Hosting" in ../README.md.
+# Settings come from deploy/.env (copy example.env; never commit it).
+services:
+  koodu:
+    build: ..
+    image: koodu
+    container_name: koodu # the backup cron line uses this name
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      KOODU_ORIGIN: https://${KOODU_DOMAIN:?set KOODU_DOMAIN in deploy/.env}
+      # Believe Caddy about the visitor's address. Safe only while port 8000 is not published.
+      FORWARDED_ALLOW_IPS: "*"
+    volumes:
+      - data:/data
+    stop_grace_period: 60s # running jobs finish first
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      KOODU_DOMAIN: ${KOODU_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # certificates
+      - caddy-config:/config
+    depends_on:
+      - koodu
+
+volumes:
+  data:
+    name: koodu-data
+  caddy-data:
+  caddy-config:

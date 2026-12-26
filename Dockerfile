@@ -20,11 +20,14 @@ RUN uv sync --locked --no-dev
 COPY content/ content/
 COPY web/src/ web/src/
 COPY --from=web /app/web/dist/ web/dist/
+COPY tools/backup.sh tools/
 
 RUN useradd --system --uid 10001 koodu && mkdir /data && chown koodu /data
 USER koodu
 ENV KOODU_DATA=/data KOODU_HOST=0.0.0.0 KOODU_PORT=8000 PYTHONUNBUFFERED=1
 VOLUME /data
 EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+    CMD ["/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]
 # Exec form, so a stop signal reaches the server and running jobs finish.
 CMD ["/app/.venv/bin/python", "-m", "koodu.serve"]
