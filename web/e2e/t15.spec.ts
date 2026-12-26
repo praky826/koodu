@@ -156,3 +156,39 @@ for (const [how, lose] of [['the page is reloaded', 'hang'], ['the connection dr
     expect(await page.evaluate(() => sessionStorage.getItem('koodu_join'))).toBeNull()
     await context.close()
   })
+
+test('R4 the join answered while the puppet is up still leads to the group', async ({ browser, people }) => {
+  const [asha] = people
+  const group = await groupOf([asha])
+  const { url } = await send(asha.page, 'post', `/groups/${group.id}/invites`)
+  const { context, page } = await newBrowser(browser)
+  let answer = () => {}
+  const puppetUp = new Promise<void>((go) => (answer = go))
+  await page.route('**/api/invites/*/accept', async (route) => {
+    await puppetUp
+    await route.continue()
+  })
+  await page.goto(url)
+  await page.locator('input[name=handle]').fill(newHandle())
+  await page.locator('input[name=pin]').fill(PIN)
+  await page.locator('input[name=adult]').check()
+  await page.locator('form button[type=submit]').click()
+  await expect(page.getByTestId('setup.question')).toBeVisible()
+  // Watch for the yes being dropped: a reload just then would leave them on the invite.
+  await page.evaluate(() => {
+    const remove = sessionStorage.removeItem.bind(sessionStorage)
+    Storage.prototype.removeItem = (key: string) => {
+      if (key === 'koodu_join') document.documentElement.dataset.dropped = 'yes'
+      remove(key)
+    }
+  })
+  const joined = page.waitForResponse('**/api/invites/*/accept')
+  answer()
+  await (await joined).finished()
+  await page.waitForTimeout(500) // the app has handled the answer by now
+  await expect(page.locator('html')).not.toHaveAttribute('data-dropped')
+  await send(page, 'patch', '/me', { setup_done: true }) // finished somewhere else
+  await page.goto(url)
+  await expect(page).toHaveURL(new RegExp(`/g/${group.id}$`))
+  await context.close()
+})

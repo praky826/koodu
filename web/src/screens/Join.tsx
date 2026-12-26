@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type Group } from '../api'
+import { useMe } from '../auth'
 import { useT } from '../i18n'
 import { Button, Header } from '../ui'
 
@@ -11,6 +12,7 @@ export function Join() {
   const t = useT()
   const navigate = useNavigate()
   const { token = '' } = useParams()
+  const setupDone = useMe().setup_done
   const [invite, setInvite] = useState<Invite>()
   const [error, setError] = useState('')
 
@@ -20,9 +22,15 @@ export function Join() {
     const answered = () => {
       if (sessionStorage.getItem('koodu_join') === token) sessionStorage.removeItem('koodu_join')
     }
+    const joined = () => {
+      // Before setup is finished the puppet still has to bring them back here.
+      if (!setupDone) return
+      answered()
+      if (sessionStorage.getItem('koodu_next') === `/join/${token}`) sessionStorage.removeItem('koodu_next')
+    }
     return api<Group>('POST', `/invites/${token}/accept`).then(
       (group) => {
-        answered()
+        joined()
         navigate(`/g/${group.id}`, { replace: true })
       },
       (problem: ApiError) => {
@@ -30,7 +38,7 @@ export function Join() {
         setError(problem.messageKey)
       },
     )
-  }, [token, navigate])
+  }, [token, navigate, setupDone])
 
   useEffect(() => {
     // Signing up from this link already said yes to it.
