@@ -1,0 +1,7 @@
+# Caddy gets and renews the certificate itself. No access log is switched on, on purpose:
+# invite tokens are part of the address.
+{$KOODU_DOMAIN} {
+	reverse_proxy koodu:8000 {
+		flush_interval -1 # live updates (server-sent events) go out at once
+	}
+}

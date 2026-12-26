@@ -59,14 +59,76 @@ Set them in the shell or in `.env` (see [.env.example](.env.example); never comm
 
 Exactly one server process may use a data folder; a second one refuses to start.
 
-## Docker
+## Hosting
+
+One container, one process, one volume at `/data`, HTTPS in front. To try the container:
 
 ```sh
 docker build -t koodu .
 docker run -p 8000:8000 -v koodu-data:/data koodu
 ```
 
-When hosted, also set `KOODU_ORIGIN` (HTTPS) and `KOODU_SECRET`.
+Run exactly one copy: a second one on the same volume refuses to start.
+
+### On one server with Docker and Caddy
+
+You need an always-on Linux server with a public address (2 CPUs and 2 GB of memory are a
+sensible start), ports 80 and 443 open, and a host name whose DNS A record points at it.
+
+1. Install Docker Engine with the Compose plugin: <https://docs.docker.com/engine/install/>.
+2. Get the code: `git clone https://github.com/praky826/koodu && cd koodu`
+3. `cp deploy/example.env deploy/.env`, then fill in `KOODU_DOMAIN` and `KOODU_SECRET`
+   (`openssl rand -base64 32`). Keep a copy of the secret somewhere safe.
+4. `docker compose -f deploy/compose.yaml up -d --build`
+5. Check: `curl https://YOUR-DOMAIN/api/health` answers `{"ok":true,...}`. Caddy gets the
+   certificate on first start; if it cannot, `docker compose -f deploy/compose.yaml logs caddy`
+   says why.
+6. Add the daily backup to root's crontab (`sudo crontab -e`):
+
+   ```cron
+   17 3 * * * docker exec koodu bash /app/tools/backup.sh >> /var/log/koodu-backup.log 2>&1
+   ```
+
+To update: `git pull`, then step 4 again. Running jobs finish before the old server stops.
+
+Another host works too if it runs this `Dockerfile` as **one** instance with a lasting disk
+at `/data`, serves it over HTTPS without buffering `/api/stream`, and sets `KOODU_ORIGIN`
+(the exact public `https://` address) and `KOODU_SECRET`. No such host has been tried.
+
+### Backups
+
+`tools/backup.sh` writes `/data/backups/koodu-YYYY-MM-DD.db` (UTC date). It is safe while
+the server runs. Three days are kept, so what people delete is gone from the backups within
+three days. Old copies are removed only when the script runs, so look at its log now and then.
+
+- The copies sit on the same disk as the database. They undo mistakes, not a lost disk. If
+  you copy them elsewhere, or your host takes disk snapshots, delete those after 3 days too.
+- Photos (`/data/photos`) and audio are not backed up, on purpose: they are short-lived and
+  should not outlive their deletion. After a restore, a photo removed since the backup will
+  not load.
+- If you did not set `VAPID_PRIVATE_KEY`, also save the file `/data/vapid` once. Without it,
+  existing push subscriptions stop working.
+
+To restore (this also brings back anything, accounts included, deleted since that day):
+
+```sh
+docker compose -f deploy/compose.yaml stop koodu
+docker run --rm -v koodu-data:/data --entrypoint sh koodu -c \
+  'cd /data && cp backups/koodu-YYYY-MM-DD.db koodu.db && rm -f koodu.db-wal koodu.db-shm'
+docker compose -f deploy/compose.yaml start koodu
+```
+
+### Load check
+
+R28 is 100 people at once, reads under 500 ms at p95 and no 5xx. `tools/load.py` signs up its
+own people and leaves them behind, so **never point it at the real app**. Run it against a
+throwaway container, with `--url` equal to that container's `KOODU_ORIGIN`:
+
+```sh
+docker run -d --rm --name koodu-load -p 8000:8000 koodu
+uv run python tools/load.py --url http://localhost:8000 --people 100 --seconds 180
+docker stop koodu-load
+```
 
 ## Check it
 
