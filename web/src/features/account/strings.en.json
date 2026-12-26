@@ -1,0 +1,23 @@
+{
+  "account.options": "Options for {name}",
+  "account.block": "Block",
+  "account.report": "Report",
+  "account.remove": "Remove",
+  "account.leave": "Leave",
+  "account.yes": "Yes, do it",
+  "account.block_ask": "Stop seeing each other in Koodu?",
+  "account.remove_ask": "Remove {name}? They cannot rejoin.",
+  "account.leave_ask": "Leave {group}?",
+  "account.reason": "What is wrong?",
+  "account.send": "Send report",
+  "account.sent": "Report sent",
+  "account.blocked": "Blocked people",
+  "account.unblock": "Unblock {name}",
+  "account.privacy": "Privacy",
+  "account.delete": "Delete account",
+  "account.delete_ask": "All you shared goes. There is no undo.",
+  "account.p_photos": "A photo opens once, but Saturday's wrapped may show it again for 7 days. Unopened: instants end in a day, snaps in a week. Picture files go within 16 days. Screenshots cannot be stopped.",
+  "account.p_kept": "Your account, captions, replies, stories and reports stay until you delete your account. Grandparent messages stay until the grandparent is removed. Translations and read-aloud audio last about a week, notification records 90 days, backups 3 days.",
+  "account.p_ai": "Sarvam's AI gets speech you record, text to translate, captions and names. For a grandparent's news, its Gemma model sees photos with no caption. Sarvam records grandparent calls.",
+  "account.p_more": "Koodu does not say who opened a photo. People may see different versions of a story. You can delete your account in Settings."
+}
