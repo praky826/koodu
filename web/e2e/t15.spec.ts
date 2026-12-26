@@ -1,7 +1,8 @@
 /**
  * T15: R29 on every screen of a sandbox, in English and Kannada. Targets, text size, contrast
  * and labels (helpers' `accessible`), and at 200% text: nothing sideways, the floating buttons
- * apart and never over something that cannot be scrolled clear, "Sample data" over no words.
+ * apart and never over something that cannot be scrolled clear, "Sample data" over no words,
+ * and no word of a wrapped button, name or title broken across two lines.
  * Also R4: the "yes" given by signing up from an invite link outlives a lost answer.
  */
 import type { Page } from '@playwright/test'
@@ -28,6 +29,17 @@ const layout = (page: Page) =>
       if (layer.scrollWidth > layer.clientWidth + 1) out.push(`sideways ${layer.className}`)
     const buttons = boxes('.photos-fab')
     buttons.forEach((a, i) => buttons.slice(i + 1).forEach((b) => meet(a.b, b.b) && out.push('buttons overlap')))
+    for (const { e } of boxes('.wrapped :is(button, h1, h2, b, .wrapped-huge, .wrapped-rows span)')) {
+      const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT)
+      for (let node = walk.nextNode(); node; node = walk.nextNode())
+        for (const word of node.textContent!.matchAll(/\S+/g)) {
+          const range = document.createRange()
+          range.setStart(node, word.index)
+          range.setEnd(node, word.index + word[0].length)
+          const lines = [...range.getClientRects()].filter((r) => r.width > 1)
+          if (lines.some((r) => r.top > lines[0].top + lines[0].height / 2)) out.push(`word split: ${word[0]}`)
+        }
+    }
     const [label] = boxes('.demo-label')
     if (!label) return [...out, 'no label']
     for (const { e, b } of boxes('.calls-full, .elder-full, .wrapped, .photos-viewer[open]'))
