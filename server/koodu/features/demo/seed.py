@@ -7,12 +7,13 @@ and grows no plant today.
 
 from __future__ import annotations
 
+import json
 from datetime import timedelta
 
-from koodu import auth, clock, config, db
+from koodu import auth, clock, config, db, plant
 from koodu.db import Conn
 from koodu.features.demo import sample
-from koodu.features.plant.rule import plant_state
+from koodu.features.plant import rule
 from koodu.ids import new_id
 
 LASTS = timedelta(hours=48)
@@ -38,20 +39,22 @@ def _event(conn: Conn, group_id: str, kind: str, at, actor=None, ref=None, n=1) 
     )
 
 
-def _plant(conn: Conn, group_id: str, days: list, now) -> None:
-    """Days of the past four weeks, with an event for every stage reached."""
-    so_far: dict = {}
-    for ago, drops in days:
+def _plant(conn: Conn, group_id: str, days: list, now) -> dict:
+    """The past weeks, played through the real rule, with an event for every stage
+    reached. A kind named twice on a day came from two people. The family has none: its
+    tulsi is a seed, for the visitor to grow from day 1."""
+    state = rule.new_state()
+    for ago, kinds in days:
         at = now - timedelta(days=ago)
         day = at.astimezone(sample.ZONE).date()
-        before = plant_state(so_far)[0]
-        so_far[day] = drops
-        conn.execute(
-            "INSERT INTO plant_day(group_id, local_date, drops) VALUES (?, ?, ?)",
-            (group_id, day.isoformat(), drops),
-        )
-        if plant_state(so_far)[0] > before:
+        before = rule.stage(state)
+        for n, kind in enumerate(kinds.split()):
+            state = rule.apply(state, day, kind, str(n))
+        if rule.stage(state) > before:
             _event(conn, group_id, "stage", at)
+    state["today"] = None  # those senders are made up, and that day is over
+    plant.save(conn, group_id, state)
+    return state
 
 
 def _photo(conn: Conn, world: str, spec: dict, at, owner: str, groups: list) -> tuple[str, str]:
@@ -140,10 +143,10 @@ def create() -> tuple[str, str]:
                 "INSERT INTO member(group_id, user_id, joined_at) VALUES (?, ?, ?)",
                 [(group_id, member, clock.iso(past)) for member in members],
             )
-            _plant(conn, group_id, spec["plant"], now)
+            state = _plant(conn, group_id, spec["plant"], now)
             conn.execute(
-                "INSERT INTO plant_seen(group_id, user_id, drops) VALUES (?, ?, ?)",
-                (group_id, guest, sum(drops for _, drops in spec["plant"])),
+                "INSERT INTO plant_seen(group_id, user_id, pots_json) VALUES (?, ?, ?)",
+                (group_id, guest, json.dumps(state["pots"])),
             )
 
         def when(spec: dict):

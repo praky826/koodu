@@ -131,7 +131,7 @@ def test_limits_count_and_refuse(new_client, fake_clock):
 def test_the_plant_is_a_stub(group):
     gid, amma, _ = group
     with db.write() as conn:
-        assert plant.add(conn, gid, amma.id, "photo") is None
+        assert plant.add(conn, gid, amma.id, "snap") is None
 
 
 @pytest.mark.covers("R1")

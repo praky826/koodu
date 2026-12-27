@@ -9,6 +9,8 @@ export type SlotDef = { order: number; Component: ComponentType<any> }
 export type SlotName =
   | 'welcome'
   | 'home'
+  | 'group_top'
+  | 'group_menu'
   | 'group'
   | 'snaps'
   | 'member'
@@ -26,9 +28,6 @@ const features = Object.entries(modules).map(([path, module]) => ({
 export const featureRoutes: RouteDef[] = features.flatMap((feature) => feature.routes ?? [])
 
 export const hasRoute = (path: string) => featureRoutes.some((route) => route.path === path)
-
-export const fills = (feature: string, slot: SlotName) =>
-  features.some((f) => f.name === feature && f.slots?.[slot])
 
 /** Draws every feature's part for this slot, in order. An unfilled slot renders nothing. */
 export function Slot({ name, ...props }: { name: SlotName; [prop: string]: unknown }) {

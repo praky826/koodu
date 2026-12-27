@@ -1,21 +1,14 @@
 /**
- * One group. Features fill the `group` slot; the grid has two columns and an item with
- * class "wide" takes both. A tile with class "tile" matches the placeholders.
+ * One group: the plant (`group_top`), then the cards of the `group` slot, with the menu bar
+ * (`group_menu`, each item with class "menu-item") fixed at the bottom.
  */
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers } from '../api'
-import { fills, Slot } from '../features'
+import { Slot } from '../features'
 import { useT } from '../i18n'
 import { useLoad } from '../live'
 import { Button, Header, Sheet, toast } from '../ui'
-
-const PLACEHOLDERS = [
-  ['plant', 'core.plant'],
-  ['calls', 'core.call'],
-  ['tasks', 'core.tasks'],
-  ['photos', 'core.snaps'],
-] as const
 
 export function Group() {
   const t = useT()
@@ -47,14 +40,11 @@ export function Group() {
   return (
     <>
       <Header title={group.name} back="/" />
-      <div className="group-grid">
-        <Slot name="group" group={group} />
-        {PLACEHOLDERS.filter(([feature]) => !fills(feature, 'group')).map(([feature, key]) => (
-          <div key={feature} className="tile" data-testid={`core.tile-${feature}`}>
-            {t(key)}
-          </div>
-        ))}
-      </div>
+      <Slot name="group_top" group={group} />
+      <nav className="menu" data-testid="core.menu">
+        <Slot name="group_menu" group={group} />
+      </nav>
+      <Slot name="group" group={group} />
       <Button variant="ghost" onClick={() => setInvite(true)}>{t('core.invite')}</Button>
       <h2>{t('core.members')}</h2>
       <p data-testid="core.count">{t('core.people', { n: group.count })}</p>

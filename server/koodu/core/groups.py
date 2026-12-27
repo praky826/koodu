@@ -23,7 +23,7 @@ WRAPPED_DAYS = 7
 
 class NewGroup(BaseModel):
     name: str = Field(max_length=40)
-    type: Literal["family", "friends", "cousins"]
+    type: Literal["family", "friends"]
 
 
 def changed(user_ids, group_id: str) -> None:
@@ -57,7 +57,7 @@ def shape(conn: Conn, group, viewer: User) -> dict:
         "name": group["name"],
         "type": group["type"],
         "count": len(members),
-        "stage": plant.state(conn, gid)[0],
+        "stage": plant.stage(conn, gid),
         "is_creator": group["creator_id"] == viewer.id,
         "wrapped_ready": ready is not None,
         "has_elder": elder is not None,

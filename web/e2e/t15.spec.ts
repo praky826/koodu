@@ -16,7 +16,7 @@ async function enter(page: Page, lang: string) {
   await expect.poll(async () => (await page.request.get('/api/me')).status(), { timeout: 30000 }).toBe(200)
   await send(page, 'patch', '/me', { setup_done: true, name: 'Meena', lang })
   await page.goto('/')
-  await expect(page.getByTestId('core.group')).toHaveCount(3)
+  await expect(page.getByTestId('core.group')).toHaveCount(2)
 }
 
 /** What is wrong with the layout as it stands. */

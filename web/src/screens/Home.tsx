@@ -6,6 +6,7 @@ import { Slot } from '../features'
 import { useT } from '../i18n'
 import { useLoad } from '../live'
 import { Button, Header, Sheet, toast } from '../ui'
+import { kindOf, stageKey } from '../ui/plant/kind'
 import { Tabs } from './Tabs'
 
 export function Home() {
@@ -58,7 +59,7 @@ export function Home() {
               <span className="grow">
                 <b>{group.name}</b>
                 <span data-testid="core.count">{t('core.people', { n: group.count })}</span>
-                <span>{t(`core.stage.${group.stage}`)}</span>
+                <span>{t(stageKey(kindOf(group), group.stage))}</span>
               </span>
               <span aria-hidden="true" className="flip">›</span>
             </Link>
@@ -76,7 +77,7 @@ export function Home() {
               <input name="name" required maxLength={40} autoComplete="off" />
             </label>
             <fieldset>
-              {(['family', 'friends', 'cousins'] as const).map((type, n) => (
+              {(['family', 'friends'] as const).map((type, n) => (
                 <label key={type} className="tick">
                   <input type="radio" name="type" value={type} defaultChecked={n === 0} />
                   <span>{t(`core.${type}`)}</span>

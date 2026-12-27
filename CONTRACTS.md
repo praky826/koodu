@@ -15,7 +15,9 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 |---|---|---|---|
 | `welcome` | T1, on every signed-out screen | none | T12 "Try the demo" |
 | `home` | T1, one per group row | `group` | T4 plant 10 |
-| `group` | T1 | `group` | T4 plant 10, T8 call 20, T4 tasks 30, T3 snaps 40, T11 elder 50, T10 wrapped 60 |
+| `group_top` | T1, under the group's name | `group` | T4 plant 10 |
+| `group_menu` | T1, the menu bar fixed at the bottom; the camera button is its round middle | `group` | T8 call 20, T3 snaps 30, T4 tasks 40 |
+| `group` | T1, under the menu bar | `group` | T11 elder 50, T10 wrapped 60 |
 | `snaps` | T3, top of the Snaps screen | `group` | T10 pinned wrapped |
 | `member` | T1, each row of the member list | `group, person` | T13 remove, block, report |
 | `content_menu` | T3 on an open photo and a reply; T7 on a story | `kind, id` | T13 report |
@@ -77,7 +79,7 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | GET `/groups/{g}/wrapped` | → `Wrapped`, or 404 | T10 |
 | GET `/groups/{g}/wrapped/image/{p}`, `/wrapped/audio/{n}?lang=` | bytes | T10 |
 | POST `/groups/{g}/wrapped/pin` | 204 | T10 |
-| GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}` | T11 |
+| GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}`; POST is 404 in a friends group | T11 |
 | POST `/groups/{g}/elder/play` | start an in-app call → `{call_id,mode,first_message,news,lines}`; 409 `nothing_new` | T11 |
 | POST `/elder-calls/{c}/finish` | `Outcome`, or `{transcript}` in `web` mode → 204; only the member who started it | T11 |
 | any `/voice/*` | proxy for the Sarvam web SDK, adds the key; allowed paths only | T11 |
@@ -94,11 +96,14 @@ Shapes:
 ```ts
 Person    = {id,name}                                                         // every `from` is a Person
 Me        = {id,handle,name,hobby,lang,voice_lang,tz,is_demo,setup_done}      // talk_to is never returned
-Group     = {id,name,type:"family"|"friends"|"cousins",count,stage,is_creator,wrapped_ready,has_elder}
+Group     = {id,name,type:"family"|"friends",count,stage,is_creator,wrapped_ready,has_elder}
 PhotoCard = {id,kind:"snap"|"instant",from,group_id,sent_at}                  // an unopened photo; no caption, no image
 SentCard  = {id,kind:"sent",sent_at,laughs,hearts}                            // your own; never an image or a viewer
 ElderNote = {id,kind:"elder",elder_name,text,lang,via?:string,sent_at}        // via = member whose phone was used
-PlantState= {stage:0|1|2|3|4,drops,next_at:int|null,grew:boolean}             // grew: since this viewer last looked
+Pot       = {g,stem,leaf,branch,wood}                                         // points: all of them, and those that lean each way
+PlantState= {seed:int,stage:0|1|2|3|4,pots:Pot[],today:{light,dew,wet:boolean},seen:Pot[]|null,trouble:"thirst"|"sun"|"pests"|"wind"|"cold"|null}
+            // trouble: a tulsi's last quiet day, until someone does something. Always null for friends
+            // pots: oldest first, the last one is growing. seen: pots when this viewer last looked. Never who or when
 StoryCard = {id,from,locked,text?,lang?,loved?,is_new}                        // never a level, version or hint
 ElderCard = {name,lang,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode}
             // phone_masked only for the member who added them; "off" covers no, stopped and never reached
@@ -123,9 +128,9 @@ photo_group(photo_id, group_id, PK both)
 photo_view(photo_id, viewer_id, opened_at NULL, gone_at NULL, PK both)      -- created at send time
 reaction(photo_id, user_id, laugh, heart, PK(photo_id,user_id))
 reply(id PK, on_kind, on_id, sender_id, recipient_id, text, lang, read_at NULL, created_at)
-plant_share(group_id, local_date, user_id, PK all)        -- deleted once the date has passed
-plant_day(group_id, local_date, drops, PK both)           -- only ever goes up
-plant_seen(group_id, user_id, drops, PK(group_id,user_id))
+plant_share(group_id, local_date, user_id, PK all)        -- friends: the day's first photo sender. Family: everyone who shared or did a task. Never what they did; deleted once the day is over and judged
+plant(group_id PK, state_json)                            -- section 6; friends' points only ever go up
+plant_seen(group_id, user_id, pots_json, PK(group_id,user_id))
 task_day(group_id, local_date, slot, task_id, PK(group_id,local_date,slot))
 task_done(group_id, local_date, slot, user_id, PK all)    -- deleted once the date has passed
 circle(owner_id, person_id, level, PK(owner_id,person_id))
@@ -162,8 +167,9 @@ languages.LANGUAGES                                         # SPEC Languages as 
 i18n.text(lang, key, vars={}) -> str                        # catalogue text, English when missing
 scheduler.wake(at) -> None                                  # one extra tick at that time (undo ends, a presence beat runs out)
 events.record(db, group_id, kind, actor_id=None, ref_id=None, n=1) -> None
-plant.add(db, group_id, user_id | None, source) -> None     # source: photo|task|call; None only for a call. T1: does nothing
-plant.state(db, group_id) -> tuple[int, int, int | None]    # for `Group.stage` too. T1: (0, 0, 1)
+plant.add(db, group_id, user_id | None, source) -> None     # source: snap|instant|task|call|elder; a user for photos, tasks and messages taken inside the app; never for a call. Same transaction as the activity
+plant.settle(db, group_id) -> dict                         # judge a tulsi's past days and save them, before their shares go
+plant.stage(db, group_id) -> int                            # for `Group.stage` too
 notify_queue.push(db, kind, user_ids, group_id=None, vars={}, dedupe=None) -> None    # T1 stores; T9 delivers
 stream.hint(user_ids, type, group_id=None) -> None
 ```
@@ -195,10 +201,28 @@ Only `server/koodu/ai/` talks to Sarvam, except Voice Agents, which live in `fea
 
 ## 6. Plant rule
 ```python
-def plant_state(days: dict[date, int]) -> tuple[int, int, int | None]:   # (stage, drops, next_at)
-def day_drops(sharers: int, had_call: bool) -> int:
+def apply(state: dict, day: date, kind: str, actor: str | None = None) -> dict:   # the new state
+def stage(state: dict) -> int
+def showing(state: dict, day: date) -> dict                                       # PlantState.today
+state = {"pots": [Pot], "last": day | None, "today": {"day", "did": [kind], "by", "together"} | None}
 ```
-Pure functions in `server/koodu/features/plant/rule.py`, used only by `server/koodu/plant.py`. Nothing else knows the numbers. The screen draws only from `stage` and progress to `next_at`, so the rule and the drawing can each be replaced later. Example (rule in SPEC R11): days `{25 Dec: 2, 26 Dec: 1}` → `(1, 3, 6)`.
+The above is the friends' rule. A family's tulsi follows `server/koodu/features/plant/month.py`: `apply(state, day, kind)` gives the day's growth, and `judge(state, today, everyone, seed)` judges the days that are over. A reader sees the judged plant at once; `plant.settle` writes it down and records a `stage_down` event for each stage lost, so wrapped can count back.
+
+Pure functions in `server/koodu/features/plant/rule.py`, used by `server/koodu/plant.py`, the demo's sample history and `migrate.py`. No other server code knows the numbers (SPEC R11). `by` is the first photo sender of the day: it is saved in `plant_share`, not in `state_json`, so it goes with the account. `by`, `together`, `did` and `last` are never sent to a client. For an instant there is no `plant` hint.
+
+`web/src/ui/plant/kind.ts` says which plant a group has and the key of each stage's name (`koodu.plant.stage_key` on the server). `web/src/ui/plant/tree.ts` draws the friends' apple tree from the same ages. `web/src/ui/plant/shape.ts` turns a pot into stems, leaves and flowers. `g` = points in the pot, K = 0.0195:
+```
+T = 1.2 + K*min(g,500) + 0.009*max(0,g-500) + jump(stage)      jump = 0, 0, 1, 2.2, 3; age in leaf pairs
+branch age = T + 0.6*K*branch + 0.3*K*wood     stem age = T + 0.4*K*stem
+leaf size  = clamp((0.5g + 1.2*leaf)/450)      wood = clamp((0.4g + 1.6*wood)/420)
+bloom      = 0 before Flowering, then 0.16 + 0.84*(g-500)/300
+pair i on a shoot of age a: leaf = Lmax*ease((a-i+0.4)/2.9), stem piece = len*ease((a-i)/2.6)
+branch from pair i of the main stem: age = 0.56*(branch age - 0.9i - 2 - 0.5r)
+flower spike: clamp((bloom - delay)/0.42), whorls open from the bottom
+```
+r is a hash of the group's seed, the pot and the organ: no random numbers and no clock. Every size only rises with the points. The formulas are ours, tuned by eye. Leaves new since `seen` are bright.
+
+Example: a first day with a snap from Amma, a snap from Appa and a task gives 15 + 8 + 7 + 10 = 40 points, stage 1.
 
 ## 7. Grandparent call
 ```ts

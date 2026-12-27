@@ -96,6 +96,8 @@ def card(g: str, user: User = Depends(current_user)):
 def add(g: str, body: NewElder, user: User = Depends(current_user)):
     with db.write() as conn:
         group = policy.require_group(conn, user.id, g)
+        if group["type"] != "family":
+            raise ApiError(404)  # friends groups have no grandparent
         name = " ".join(body.name.split())
         phone = store.number(body.phone)
         language = LANGUAGES.get(body.lang)

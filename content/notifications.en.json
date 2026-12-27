@@ -17,7 +17,7 @@
   "snap": [
     {"id": "snap.1", "plain": true, "title": "{name} sent a snap", "body": "Just for {group}. You can open it once."},
     {"id": "snap.2", "title": "Fresh from {name}", "body": "One look only, so put your glasses on."},
-    {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The tulsi has seen it. It is saying nothing."},
+    {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The plant has seen it. It is saying nothing."},
     {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a moment."},
     {"id": "snap.5", "title": "Exhibit A, from {name}", "body": "Opens once. Laugh responsibly."}
   ],
@@ -47,9 +47,9 @@
     {"id": "wrapped.4", "title": "{group}: the week in photos", "body": "Some of you will want a word with the photographer."}
   ],
   "stage": [
-    {"id": "stage.1", "plain": true, "title": "{group}'s tulsi has grown", "body": "Come and see it."},
-    {"id": "stage.2", "title": "New leaves, who dis", "body": "{group}'s tulsi is showing off."},
-    {"id": "stage.3", "title": "The tulsi went up a size", "body": "{group} did that. No fertiliser involved."}
+    {"id": "stage.1", "plain": true, "title": "{group}'s plant has grown", "body": "Come and see it."},
+    {"id": "stage.2", "title": "New leaves, who dis", "body": "{group}'s plant is showing off."},
+    {"id": "stage.3", "title": "The plant went up a size", "body": "{group} did that. No fertiliser involved."}
   ],
   "question": [
     {"id": "question.1", "plain": true, "title": "A new story question", "body": "One question, in your own words."},
@@ -58,7 +58,7 @@
   ],
   "spark": [
     {"id": "spark.1", "plain": true, "title": "A small idea for today", "body": "There are three new ones in {group}."},
-    {"id": "spark.2", "title": "The tulsi has a suggestion", "body": "It is free, and takes less time than finding your keys."},
+    {"id": "spark.2", "title": "The plant has a suggestion", "body": "It is free, and takes less time than finding your keys."},
     {"id": "spark.3", "title": "Two-minute mission", "body": "Pick one in {group}. No cape needed."},
     {"id": "spark.4", "title": "Good excuse to say hello", "body": "{group} has three of them today."},
     {"id": "spark.5", "plain": true, "title": "Something nice to do", "body": "Today's tasks for {group} are ready."}

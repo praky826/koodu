@@ -13,7 +13,7 @@ import weakref
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
 
-from koodu import ai, clock, config, db, i18n, policy, stream
+from koodu import ai, clock, config, db, i18n, plant, policy, stream
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -104,7 +104,7 @@ def image(g: str, p: str, user: User = Depends(current_user)):
     return Response(data, media_type="image/webp", headers=NO_STORE)
 
 
-def _line(slide: dict, lang: str) -> str:
+def _line(slide: dict, lang: str, tree: bool) -> str:
     """What is read aloud for a slide."""
     type = slide["type"]
     if type == "intro":
@@ -113,7 +113,7 @@ def _line(slide: dict, lang: str) -> str:
         head = i18n.text(lang, "wrapped.person", {"name": slide["name"]})
         return f"{head}. {slide['title']}"
     if type == "plant":
-        stage = i18n.text(lang, f"core.stage.{slide['to_stage']}")
+        stage = i18n.text(lang, plant.stage_key(slide["to_stage"], tree))
         return f"{i18n.text(lang, 'wrapped.plant')}. {stage}"
     if type == "summary":
         return i18n.text(lang, "wrapped.bye")
@@ -125,9 +125,10 @@ async def audio(g: str, n: int, lang: str = "en", user: User = Depends(current_u
     """n counts the slides of GET /wrapped from 0. Made on the first tap, then cached."""
     with db.read() as conn:
         slides = _slides(conn, user, _latest(conn, user, g), lang)
+        tree = plant.is_tree(conn, g)
     if lang not in LANGUAGES or not 0 <= n < len(slides):
         raise ApiError(404)
-    text = _line(slides[n], lang)
+    text = _line(slides[n], lang, tree)
     lock = _making.setdefault(f"{lang}:{text}", asyncio.Lock())
     async with lock:
         ctx = ai.Ctx("wrapped_audio", user.id, user.world_id)
