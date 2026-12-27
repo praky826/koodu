@@ -6,7 +6,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .plant .sway-0 { animation: plant-sway 5s step-end infinite; --lean: 1px; }
   .plant .sway-1 { animation: plant-sway 5s step-end 0.25s infinite; --lean: 1px; }
-  .plant.unfurl .grow { transform-origin: 48px 111px; animation: plant-grow 0.8s steps(8) backwards; }
+  .plant.unfurl .grow { transform-origin: 48px 111px; animation: plant-grow 0.5s steps(4) backwards; }
 }
 @keyframes plant-sway { 0%, 100% { transform: none; } 30% { transform: translateX(var(--lean)); } 65% { transform: none; } }
-@keyframes plant-grow { from { transform: scale(0.6); } }
+@keyframes plant-grow { from { transform: scale(0.95); } }
