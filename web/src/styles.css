@@ -254,3 +254,9 @@ button.chip { min-height: 48px; padding: 3px 16px !important; }
   .ph .yard > .mini { width: 100% !important; height: 150px !important; min-height: 0; }
   .yard-words { padding: 4px 16px 18px; }
 }
+
+/* Indian scripts stand taller than Latin and their words run longer. */
+html:not([lang^=en]) .ph :is(h1, h2, h3, b) { line-height: 1.32; letter-spacing: 0; }
+html:not([lang^=en]) .ph h1 { font-size: min(1.95rem, 10cqw); }
+html:is([lang^=ta], [lang^=ml]) .ph h1 { font-size: min(1.7rem, 9cqw); }
+@media (max-width: 899px) { html:is([lang^=ta], [lang^=ml], [lang^=kn]) .dk button { font-size: .7rem; letter-spacing: -.03em; } }

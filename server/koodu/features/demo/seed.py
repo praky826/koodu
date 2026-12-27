@@ -202,7 +202,7 @@ def create() -> tuple[str, str]:
             )
             return user_id
 
-        guest = person(f"guest.{world[:12]}", content["guest"], 0)
+        guest = person(f"guest.{world[:12]}", content["guest"], 1)
         conn.execute("UPDATE app_user SET pin_hash = ? WHERE id = ?", (pin_hash, guest))
         people = {
             key: person(f"~{key}.{world[:12]}", who["name"], 1)

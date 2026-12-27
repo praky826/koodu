@@ -6,13 +6,19 @@
 
 | Kept from praky | Changed here | New here |
 | --- | --- | --- |
-| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest courtyard on every screen; five tabs; the plant never dries or shrinks; wraps retold | Collective growth, one daily quest, moments, family memories, Throwback Detective, courtyard timeline, "See translation" and "Listen" everywhere |
+| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never dries or shrinks; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, seven games, courtyard timeline, "See translation" and "Listen" everywhere |
 
-## How a courtyard is laid out
+## How the app is laid out
 
-Name and switcher, the Tulsi, its stage, today's quest (one main button), two small ideas, recent moments and stories, then people. Tabs: Home, Memories, Moments, Wraps, Profile.
+Four tabs: Home, Moments, Memories, You. Weekly wraps and old photos are inside Memories. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, what happened lately, then people and settings. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
-## How the Tulsi grows
+## The six plants
+
+Tulsi, Golden Pothos, Spider Plant, Prayer Plant, Peperomia, Hibiscus. `server/koodu/species.py` lists them and which kind of group each is suggested for. The person who made a courtyard may change its plant at any time; growth, milestones and privacy do not change.
+
+The pictures are our own 3D renders, 144 of them, in `web/public/plants`. `manifest.json` lists exactly what exists. To make them again: `tools/plants/render.py` in Blender's Python, then `tools/plants/finish.py`.
+
+## How a plant grows
 
 `server/koodu/growth.py` holds every number, in `Rule`.
 
@@ -20,7 +26,7 @@ Name and switcher, the Tulsi, its stage, today's quest (one main button), two sm
 - **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, games, the grandparent.
 - **Together, 2 of 10.** Someone did something with someone else.
 
-Doing the same thing again adds nothing. A quiet week takes nothing away. The plant flowers for the week when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
+Doing the same thing again adds nothing. A quiet week takes nothing away. The plant has its best week, in its own way, when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
 
 ## Which Sarvam model does what
 
@@ -56,12 +62,13 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 
 ## Left for later
 
-Real telephone calls, closeness settings on screen, more mini-games, video, translated screens for the new English words (they show in English until the catalogues are built).
+Real telephone calls, closeness settings on screen, live news and match topics, video, the rest of the translations.
 
 ## Known gaps
 
 - Nothing here has run against the real Sarvam yet, nor on a real phone.
-- New English words have no Hindi or Kannada yet, so those screens mix languages (2 tests in `test_setup_languages.py` fail for this).
+- Hindi and Kannada cover 1,340 of 1,718 lines and Tamil 450: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
 - There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
 - The browser tests in `web/e2e` were written for the old screens and have not been updated or run.
+- `node tools/journeys/run.cjs` does the 15 acceptance tasks by itself. It is not a test with people.
 - "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds keeps its sound but is not written down.

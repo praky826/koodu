@@ -64,7 +64,7 @@ def now_of(user):
 @pytest.mark.covers("R30")
 def test_what_a_guest_finds(start):
     guest = start()
-    assert guest.me["is_demo"] is True and guest.me["setup_done"] is False
+    assert guest.me["is_demo"] is True and guest.me["setup_done"] is True
     assert guest.client.get("/api/sync").json()["world"]["is_demo"] is True
     mine = groups(guest)
     assert set(mine) == {"Namma Veedu", "VIT Room 204", "Sunday Cousins", "Shutter Squad"}
