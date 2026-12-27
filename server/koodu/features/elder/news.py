@@ -17,6 +17,7 @@ from PIL import Image
 
 from koodu import ai, config, db, i18n, policy
 from koodu.db import Conn
+from koodu.languages import LANGUAGES
 
 log = logging.getLogger("koodu.elder")
 
@@ -134,6 +135,8 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     if found.stage:
         facts.append({"key": "stage"})
     written = (await ai.news(facts, lang, ctx)).value
-    if written and (await ai.faithful(facts, written, ctx)).value:
+    # A set B script was checked inside news(), before it was translated.
+    checked = LANGUAGES[lang].set == "B"
+    if written and (checked or (await ai.faithful(facts, written, ctx)).value):
         return written
     return " ".join(i18n.text(lang, f"elder.{fact['key']}", fact) for fact in facts)

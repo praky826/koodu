@@ -7,11 +7,10 @@ shown, so a photo or account that is gone leaves nothing to show.
 from __future__ import annotations
 
 import json
-from collections import Counter
 from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from koodu import ai, clock, i18n, notify_queue, plant, policy, stream
+from koodu import clock, i18n, notify_queue, plant, policy, stream
 from koodu.db import Conn
 from koodu.scheduler import Job
 
@@ -76,20 +75,11 @@ def _best_moments(photos: list[dict]) -> list[dict]:
     return [max(own, key=lambda p: p["laughs"] + p["hearts"]) for own in mine.values()]
 
 
-async def _titles(moments: list[dict], lang: str, world_id: str | None) -> list[dict]:
-    """{"title": ...} written from the caption, else {"title_key": ...} from the fixed
-    list, which is put into each reader's own language when shown."""
+def _titles(moments: list[dict]) -> list[dict]:
+    """{"title_key": ...} from the fixed list, which is put into each reader's own language
+    when shown. No screen shows them, so none is written by AI."""
     keys = [key for key in i18n.english() if key.startswith("wrapped_title.")]
-    fixed = {i18n.text(code, key) for code in (lang, "en") for key in keys}
-    out = [{"title_key": keys[n % len(keys)]} for n in range(len(moments))]
-    captioned = [n for n, photo in enumerate(moments) if photo["caption"]]
-    if captioned:
-        captions = [moments[n]["caption"] for n in captioned]
-        result = await ai.titles(captions, lang, ai.Ctx("text", None, world_id))
-        for n, title in zip(captioned, result.value, strict=False):
-            if title not in fixed:
-                out[n] = {"title": title}
-    return out
+    return [{"title_key": keys[n % len(keys)]} for n in range(len(moments))]
 
 
 def _plant(db: Conn, group_id: str, start: str, end: str) -> dict:
@@ -162,14 +152,7 @@ async def run_build(db: Conn, payload: dict) -> None:
         return
 
     moments = _best_moments(_photos(db, group_id, start, end))
-    langs = Counter(
-        row["lang"]
-        for user_id in sorted(_viewers(db, group_id, end))
-        for row in db.execute("SELECT lang FROM app_user WHERE id = ?", (user_id,))
-    )
-    lang = langs.most_common(1)[0][0] if langs else "en"
-    # No transaction is open while the titles are written.
-    titles = await _titles(moments, lang, group["world_id"])
+    titles = _titles(moments)
     title_of = {photo["id"]: title for photo, title in zip(moments, titles, strict=True)}
 
     with db.tx():

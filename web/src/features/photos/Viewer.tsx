@@ -6,7 +6,7 @@ import { SeeTranslation } from '../../i18n/SeeTranslation'
 import { useSync } from '../../live'
 import { toast } from '../../ui'
 import { I } from '../../ui/icons'
-import { hush, speak } from '../../ui/speak'
+import { useWordAudio } from '../../ui/Words'
 import { show, viewing, type Open } from './store'
 
 type Opened = {
@@ -29,12 +29,12 @@ function OpenPhoto({ open }: { open: Open }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const sound = useRef<HTMLAudioElement>(null)
   const [photo, setPhoto] = useState<Opened>()
+  const voice = useWordAudio('caption', id)
 
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
     return () => {
       sound.current?.pause()
-      hush()
     }
   }, [])
 
@@ -61,7 +61,7 @@ function OpenPhoto({ open }: { open: Open }) {
     api('PUT', `/photos/${id}/reactions`, { laugh: chosen.laugh, heart: chosen.heart }).catch(() => show(open))
   }
 
-  /** The sender's voice if there is one, else the words read by the browser. */
+  /** The sender's voice if there is one, else the words read aloud. */
   const hear = () => {
     if (photo?.voice_url) {
       const audio = (sound.current ??= new Audio(photo.voice_url))
@@ -69,10 +69,7 @@ function OpenPhoto({ open }: { open: Open }) {
       else audio.pause()
       return
     }
-    const synth = window.speechSynthesis
-    if (!synth) return toast(t('ui.common.no_read_aloud'))
-    if (synth.speaking) return synth.cancel()
-    speak(photo!.caption!, photo!.caption_lang ?? getLang(), { rate: 0.92 })
+    voice.play(photo!.caption!, photo!.caption_lang ?? getLang())
   }
 
   const hours = Math.floor((Date.parse(now ?? '') - Date.parse(open.sent[id])) / 3600000)

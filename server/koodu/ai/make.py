@@ -7,17 +7,25 @@ data, and every answer is checked for shape before it is used. A result whose so
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import math
 import random
 from functools import cache
+
+import httpx
+from sarvamai.core.api_error import ApiError
 
 from koodu import ai, config
 from koodu.ai import AiResult, Ctx, spend
 from koodu.ai.client import run
 from koodu.languages import LANGUAGES
 
-DICTATE_MAX_S = 30  # one clip; longer recordings need Sarvam's job API
+DICTATE_CLIP_S = 30  # one request; a longer recording goes to a job
+DICTATE_MAX_S = 180  # the longest recording the app takes
+JOB_POLL_S = 5  # Sarvam asks for 5 s or more
+JOB_WAIT_S = 120  # under store.WRITING_FOR, so the screen is still waiting
 ACTIONS = ("moment", "memory", "call", "game", "done")
 VISION = ai.VISION_MODEL
 
@@ -36,6 +44,29 @@ def _text(value, most: int) -> str | None:
 # --- Dictate: speech to text ---------------------------------------------------------------
 
 
+async def _job(sdk, options: dict, file: tuple, code: str):
+    """One long recording: start a job, wait for it, then remove it from Sarvam."""
+    created = await sdk.dictate.jobs.create(file=file, language_code=code, request_options=options)
+    # From here the job is billed, so no error may look like a refusal (which costs nothing).
+    try:
+        async with asyncio.timeout(JOB_WAIT_S):
+            while True:
+                await asyncio.sleep(JOB_POLL_S)
+                try:
+                    job = await sdk.dictate.jobs.get(job_id=created.job_id, request_options=options)
+                except (ApiError, httpx.HTTPError):
+                    continue  # reading is free; ask again
+                if job.job_state in ("Completed", "Failed"):
+                    break
+    except TimeoutError:
+        raise RuntimeError("dictate job did not finish") from None
+    with contextlib.suppress(Exception):  # it expires by itself in 7 days
+        await sdk.dictate.jobs.delete(job_id=created.job_id, request_options=options)
+    if job.job_state != "Completed" or job.result is None:
+        raise RuntimeError("dictate job failed")
+    return job.result
+
+
 async def dictate(audio: bytes, lang: str, seconds: float, ctx: Ctx) -> AiResult:
     """{"heard": the words as spoken, "text": the tidied words, "lang": code}."""
     if not ai._live():
@@ -44,22 +75,35 @@ async def dictate(audio: bytes, lang: str, seconds: float, ctx: Ctx) -> AiResult
     if language is None or not audio or seconds > DICTATE_MAX_S + 1:
         return ai._fallback()
     name, kind, _ = ai._clip(audio)
+    file = (name, audio, kind)
     code = "or-IN" if lang == "od" else language.sarvam  # Dictate differs from the other APIs
-    cost = math.ceil(max(seconds, 1) * spend.PRICES["dictate"] / 60)
+    price = spend.PRICES["dictate"]
+    worst = math.ceil(max(seconds, 1) * price / 60)
 
     async def send(sdk, options):
-        answer = await sdk.dictate.transcribe(
-            file=(name, audio, kind), language_code=code, request_options=options
-        )
-        return answer, cost
+        if seconds > DICTATE_CLIP_S + 1:
+            answer = await _job(sdk, options, file, code)
+        else:
+            answer = await sdk.dictate.transcribe(
+                file=file, language_code=code, request_options=options
+            )
+        heard_s = getattr(getattr(answer, "usage", None), "audio_duration_s", None)
+        if isinstance(heard_s, int | float) and heard_s > 0:
+            return answer, math.ceil(heard_s * price / 60)
+        return answer, worst
 
-    answers = await run(ai._feature(ctx, "stt"), ctx, [(cost, send)])
+    answers = await run(ai._feature(ctx, "stt"), ctx, [(worst, send)])
     if answers is None:
         return ai._fallback()
     heard, text = answers[0].transcript, answers[0].text
     if not isinstance(heard, str) or not (text or heard).strip():
         return ai._fallback()
     return AiResult({"heard": heard, "text": text or heard, "lang": lang}, "sarvam")
+
+
+async def tidy_speech(audio: bytes, lang: str, ctx: Ctx) -> AiResult:
+    """Dictate for a short clip whose length is not known. The guess is high, never long."""
+    return await dictate(audio, lang, ai._clip(audio)[2], ctx)
 
 
 # --- quests: 105B suggests, Prism picks ----------------------------------------------------

@@ -26,8 +26,7 @@ from koodu.languages import LANGUAGES
 router = APIRouter()
 
 TEXT_MAX = 4000
-VOICE_MAX_S = 180  # the recorder's limit; only the first kind below is written down
-WRITE_MAX_S = make.DICTATE_MAX_S
+VOICE_MAX_S = 180  # the recorder's limit
 TITLE_MAX = 120
 OPENS_AT = (0, 2, 3)  # the plant stage that opens each depth of question
 
@@ -66,7 +65,13 @@ async def question(
         told[:10] + [s[:300] for s in (skip or [])[-10:]],
         ai.Ctx("text", user.id, user.world_id),
     )
-    return {"question": found.value, "source": found.source, "depth": depth, "open": is_open}
+    return {
+        "id": store.asked(user, found.value),
+        "question": found.value,
+        "source": found.source,
+        "depth": depth,
+        "open": is_open,
+    }
 
 
 # --- telling ----------------------------------------------------------------------------
@@ -217,14 +222,11 @@ async def _write_down(id: str, clip: bytes | None, user: User) -> None:
     heard, said = memory["text"], None
     title, summary, source = "", "", ""
     if clip is not None:
-        if memory["len_s"] > WRITE_MAX_S + 1:
-            source = "long"
-        else:
-            ctx = ai.Ctx("stt", user.id, user.world_id)
-            result = await make.dictate(clip, memory["lang"], memory["len_s"], ctx)
-            source = result.source
-            if result.value:
-                heard, said = result.value["heard"], result.value["text"]
+        ctx = ai.Ctx("stt", user.id, user.world_id)
+        result = await make.dictate(clip, memory["lang"], memory["len_s"], ctx)
+        source = result.source
+        if result.value:
+            heard, said = result.value["heard"], result.value["text"]
     # A sample transcript is not their story, so nothing is made from it.
     if (said or heard) and not (clip is not None and source == "fake"):
         ctx = ai.Ctx("text", user.id, user.world_id)

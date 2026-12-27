@@ -94,7 +94,7 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
 - The browser tests in `web/e2e` were written for the old screens and have not been updated or run.
 - `node tools/journeys/run.cjs` does the 15 acceptance tasks by itself. It is not a test with people.
-- "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds keeps its sound but is not written down.
+- "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds is written down by a Dictate job (up to 3 minutes).
 
 ## Words on screen
 - Less explaining, more showing: a heading of 2 to 5 words, one short line only if it is needed, buttons of 2 to 4 words.

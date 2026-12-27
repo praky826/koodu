@@ -12,7 +12,8 @@ from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from koodu import ai, clock, config, db, i18n, policy
+from koodu import ai, clock, config, db, i18n, policy, words
+from koodu.ai import make
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -53,8 +54,10 @@ def languages():
 async def transcribe(
     audio: UploadFile = File(),
     lang: str = Form(),
+    tidy: bool = Form(False),
     user: User = Depends(current_user),
 ):
+    """`tidy` is for writing a person can send; without it, the exact words (a name)."""
     if lang not in LANGUAGES:
         raise ApiError(400)
     clip = await audio.read(MAX_AUDIO + 1)
@@ -64,9 +67,15 @@ async def transcribe(
     # in…"), while the person still speaks their own.
     if LANGUAGES[user.lang].set == "B":
         lang = user.lang
-    result = await ai.transcribe(clip, lang, ai.Ctx("stt", user.id, user.world_id))
+    ctx = ai.Ctx("stt", user.id, user.world_id)
+    if tidy:
+        result = await make.tidy_speech(clip, lang, ctx)
+    else:
+        result = await ai.transcribe(clip, lang, ctx)
     if result.value is None:
         raise ApiError(503)
+    if tidy:
+        return {"text": result.value["text"], "source": result.source}
     return {"text": result.value}
 
 
@@ -133,3 +142,8 @@ async def translate(body: Translate, user: User = Depends(current_user)):
     if result.value is None:
         raise ApiError(503)
     return {"text": result.value}
+
+
+# Read aloud under the same rules as translation.
+words.register("caption", lambda conn, user, id: _original(user, "photo", id))
+words.register("elder_note", lambda conn, user, id: _original(user, "elder", id))
