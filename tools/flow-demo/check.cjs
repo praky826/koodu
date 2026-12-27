@@ -1,6 +1,6 @@
 /**
  * Clicks through koodu-interactive-flow-demo.html, opened as a file with the network off.
- *   node tools/flow-demo/check.cjs [WIDTHxHEIGHT] [walk|explore] [wide]
+ *   node tools/flow-demo/check.cjs [WIDTHxHEIGHT] [walk|explore|story] [wide]
  * It uses only what a person can press, and fails on any page error or request.
  */
 const { chromium } = require('playwright')
@@ -38,8 +38,8 @@ const faults = []
   const as = (who) => tools((box) => tap(`${box} [data-do="as|${who}"]`))
   const jump = (n) => tools((box) => tap(`${box} [data-do="jump|${n - 1}"]`))
 
-  if (part !== 'explore') {
-    await check('1 Opens from the file, with the network off', async () => { await p.goto(FILE); await see('Experience Koodu.'); await see('made up'); await id('play-full') })
+  if (part === 'all' || part === 'walk') {
+    await check('1 Opens from the file, with the network off', async () => { await p.goto(FILE); await see('Experience Koodu.'); await see('made up'); await p.locator('#watch').waitFor(); await p.locator('#explore-all').waitFor(); await id('start-full') })
     await check('2 Welcome, and its four ways in', async () => {
       await see('Your people. Your courtyard. Your memories.')
       await id('w-signin'); await see('Welcome back'); await id('sign-paati'); await see('Vanakkam, Paati')
@@ -70,11 +70,11 @@ const faults = []
       await at('courtyards')
     })
     await check('9 Shared interests are worked out', async () => {
-      await next(); await id('who-thatha'); await see('Meera and Thatha both enjoy cricket.'); await id('who-paati'); await see('Meera and Paati both enjoy music.'); await id('who-karthik'); await see('Nothing the same yet')
-      await jump(3); await id('c-like-Football'); await jump(7); await id('who-karthik'); await see('Meera and Karthik both enjoy football.'); await id('who-thatha'); await next()
+      await next(); await id('who-thatha'); await see('Meera and Thatha both enjoy cricket'); await id('who-paati'); await see('Meera and Paati both enjoy music'); await id('who-karthik'); await see('Nothing the same yet')
+      await jump(3); await id('c-like-Football'); await jump(7); await id('who-karthik'); await see('Meera and Karthik both enjoy football'); await id('who-thatha'); await next()
     })
     await check('10 Koodu Connect: topic, other topic, listen, save', async () => {
-      await at('connect'); await id('with-thatha'); await see('most memorable cricket match he has watched'); await see('important India cricket match'); await id('play-starter'); await p.waitForTimeout(400); ok(await p.locator('.wave i.on').count() > 0, 'the player does not move'); await id('play-starter')
+      await at('connect'); await id('with-thatha'); await see('Which cricket match do you still remember watching?'); await id('talk-follow'); await p.locator('#the-follow').waitFor(); await tap('#why summary'); await see('Sample event, 27 December'); await id('play-starter'); await p.waitForTimeout(400); ok(await p.locator('.wave i.on').count() > 0, 'the player does not move'); await id('play-starter')
       const was = await p.locator('.starter h2').innerText(); await id('talk-other'); ok(was !== await p.locator('.starter h2').innerText(), 'same topic'); await id('talk-save'); await see('Saved for later')
       await id('with-paati'); await see('You both enjoy music'); await id('with-thatha'); await id('talk-share'); await at('respond')
     })
@@ -86,7 +86,7 @@ const faults = []
       await id('switch-yard'); await id('to-yard-family'); await id('to-plant'); await at('details'); await jump(10); await id('switch-yard'); await id('to-yard-family'); await id('to-quest'); await at('quest'); await jump(10); await id('switch-yard'); await id('to-yard-family'); await id('see-all'); await at('journal'); await jump(11)
     })
     await check('17 Quests: offline, a guess, and the plant grows', async () => {
-      const was = await p.evaluate(() => S.yards.family.points); await id('quest-offline'); await see('time well spent'); ok(await p.evaluate(() => S.yards.family.points) > was, 'nothing grew'); ok((await src('yard-family')) === 'tulsi-4', 'the Tulsi did not flourish'); await id('tell'); await see('knows you did it')
+      const was = await p.evaluate(() => S.yards.family.points); await id('quest-offline'); await see('Tell the courtyard'); ok(await p.evaluate(() => S.yards.family.points) > was, 'nothing grew'); ok((await src('yard-family')) === 'tulsi-4', 'the Tulsi did not flourish'); await id('tell'); await see('The courtyard knows')
       await id('q-cousins'); await id('year-1996'); await id('quest-main'); await see('Yes, 1996.'); await next()
     })
     await check('13 Moments: piles one at a time, take, caption, voice, share', async () => {
@@ -97,7 +97,7 @@ const faults = []
     })
     await check('Memories: open, listen, English, reply, answer, find, old photos', async () => {
       await at('memories'); await id('sub-voice'); await id('sub-written'); await id('sub-replies'); await id('sub-all'); await id('mem-f2'); await id('play-f2'); await p.waitForTimeout(300); await id('play-f2'); await id('english'); await see('At five every morning'); await id('rep-f2'); await p.fill('#say-f2', 'Play it for us on Sunday'); await p.keyboard.press('Enter'); await see('Play it for us on Sunday'); await see('replied', '#note')
-      await tap('.back'); await id('finding'); await p.fill('#find', 'scooter'); await see('A second-hand scooter'); ok(await p.locator('#stories .line').count() === 1, 'finds too much'); await p.fill('#find', ''); await id('tab-old'); await see('The house with the long verandah'); await id('tab-wraps'); await see('This week is still unfolding.'); await see('ready on Saturday evening'); await id('tab-stories'); await next()
+      await tap('.back'); await id('finding'); await p.fill('#find', 'scooter'); await see('A second-hand scooter'); ok(await p.locator('#stories .line').count() === 1, 'finds too much'); await p.fill('#find', ''); await id('tab-old'); await see('The house with the long verandah'); await id('tab-wraps'); await see('This week is still unfolding.'); await see('Ready on Saturday evening'); await id('tab-stories'); await next()
     })
     await check('14 Record a memory: record, words, edit, for whom, share', async () => {
       await at('record'); await id('rec'); await p.waitForTimeout(1300); ok((await p.locator('.clock').innerText()) !== '0:00', 'the clock stands'); await id('rec'); await p.fill('#rec-text', 'Thatha hid the last laddu in the rice tin.'); await id('rec-share'); await see('It’s with them now.'); await id('rec-journal'); await see('rice tin')
@@ -106,7 +106,7 @@ const faults = []
       await jump(15); await id('p-journal-family'); await see('You recorded a memory'); await see('Four of you played'); await id('k-moments'); ok(await p.locator('#feed .ent.light').count() === 0, 'activities among moments'); await see('My dosa became a map'); await id('k-memories'); await see('காலை வானொலி'); await id('k-activities'); await see('completed a quest'); ok(!(await p.locator('#feed .shot').count()), 'photos among activities')
       await id('k-all'); await id('love-f1'); ok(await p.locator('#love-f1').getAttribute('aria-pressed') === 'true', 'no heart'); await id('open-f4'); await see('A pressure cooker'); await tap('.back'); await at('journal'); await next()
     })
-    await check('Plant details: stages, other plants, history', async () => { await at('details'); await id('stage-1'); await see('two small leaves'); await id('peek-spider'); await see('does not flower like a Tulsi'); await id('peek-pothos'); await see('vines grow longer'); await id('p-plant-of-club'); await see('Growth so far'); await next() })
+    await check('Plant details: stages, other plants, history', async () => { await at('details'); await id('stage-1'); await see('Two small leaves'); await id('peek-spider'); await see('It does not flower'); await id('peek-pothos'); await see('Its vines grow longer'); await id('p-plant-of-club'); await see('Growth so far'); await next() })
     await check('18 Vitality: every state changes the plant, never its stage', async () => {
       await at('vitality'); await id('vy-family'); const n = (await src('vit')).split('-')[1]; const looks = []
       for (const k of ['active', 'quiet', 'sleeping']) { await id(`v-${k}`); looks.push(await src('vit')) }
@@ -126,8 +126,8 @@ const faults = []
     await check('Closing it and opening it again goes on from there', async () => { await p.goto('about:blank'); await p.goto(FILE); await id('resume'); ok(await p.evaluate(() => S.step) === 14 && await p.evaluate(() => S.made), 'forgot') })
     await check('24 Reset and start over', async () => { await tools((box) => tap(`${box} [data-do="ask-reset"]`)); await id('reset-yes'); await see('Experience Koodu.'); ok(!(await p.evaluate(() => S.made)), 'kept things'); await id('start-full'); await next(); await next(); await next(); ok(await p.locator('#guide-next').getAttribute('aria-disabled') === 'true', 'gate'); await tap('[data-do="skip"]'); await at('plant') })
   }
-  if (part !== 'walk') {
-    await check('Explore opens every part', async () => { await p.goto('about:blank'); await p.goto(FILE); await id('explore-koodu'); for (const x of ['home', 'courtyards', 'moments', 'memories', 'journal', 'details', 'vitality', 'connect', 'match', 'quest', 'games', 'wrap', 'call', 'profile', 'start', 'plant']) { await id(`x-${x}`); await at(x); await p.goBack(); await at('explore') } })
+  if (part === 'all' || part === 'explore') {
+    await check('Explore opens every part', async () => { await p.goto('about:blank'); await p.goto(FILE); await id('explore-all'); for (const x of ['home', 'courtyards', 'moments', 'memories', 'journal', 'details', 'vitality', 'connect', 'match', 'quest', 'games', 'wrap', 'call', 'profile', 'start', 'plant']) { await id(`x-${x}`); await at(x); await p.goBack(); await at('explore') } })
     await check('Paati tells a Tamil story, the family sees it, the hostel does not', async () => {
       await id('x-home'); await as('paati'); await see('Vanakkam, Paati'); ok(await p.locator('.yard').count() === 1, 'Paati sees too much'); await jump(14); await as('paati'); await id('rec'); await p.waitForTimeout(1100); await id('rec'); await p.locator('#rec-text').waitFor(); await id('rec-share'); await see('மொட்டை மாடி அப்பளம்'); await as('meera'); await jump(15); await see('மொட்டை மாடி அப்பளம்')
       const it = await p.evaluate(() => S.items.at(-1).id); await as('rohit'); await p.evaluate((x) => go('item', { open: x }), it); await see('There is nothing here')
@@ -145,6 +145,30 @@ const faults = []
       await p.evaluate(() => { go('home'); show('yards') }); const [a, b] = await p.evaluate(() => ['#stage', '#dlg'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.right] })); ok(b[0] >= a[0] && b[1] <= a[1], 'the dialog leaves the phone'); await p.evaluate(() => hide())
     })
     await check('The keyboard alone can begin, choose and close a dialog', async () => { await p.evaluate(() => { DO.reset() }); await p.locator('#start-full').focus(); await p.keyboard.press('Enter'); await at('welcome'); await p.locator('#w-start').focus(); await p.keyboard.press('Enter'); await p.locator('#lang-ta').focus(); await p.keyboard.press('Space'); await see('உங்கள் மொழியைத்'); ok(await p.evaluate(() => document.activeElement.id) === 'lang-ta', 'lost the focus'); await p.evaluate(() => show('tools')); await p.keyboard.press('Escape'); ok(!(await p.evaluate(() => document.querySelector('#dlg').open)), 'still open') })
+  }
+  if (part === 'all' || part === 'story') {
+    stop = false
+    const film = () => p.evaluate(() => ({ n: film.n, done: film.done, words: film.words, vt, on: document.querySelector('#stage2').checkVisibility({ visibilityProperty: true }), one: document.querySelector('#stage').checkVisibility({ visibilityProperty: true }) }))
+    const until = (n, ms = 40000) => p.waitForFunction((k) => film.done || (film.n >= k && film.rush === false), n, { timeout: ms, polling: 50 })
+    const faster = () => p.evaluate(() => { film.pace = 8; rate = 8 })
+    await check('Story: Start plays by itself, on two phones', async () => {
+      await p.goto('about:blank'); await p.goto(FILE); await p.evaluate(() => { DO.reset() }); await id('watch'); await p.locator('#tale .words', { hasText: /./ }).waitFor()
+      const now = await film(); ok(width >= 900 ? now.on && now.one : now.on !== now.one, 'the wrong number of phones'); ok(await p.locator('#main').evaluate((el) => el.closest('[inert]') !== null), 'the phones can be pressed')
+    })
+    await check('Story: Pause stops it, Play goes on, and speed changes', async () => {
+      await id('film-play'); const was = await film(); await p.waitForTimeout(900); const now = await film(); ok(was.vt === now.vt && was.words === now.words, 'it went on'); await id('film-play'); await p.waitForTimeout(500); ok((await film()).vt > now.vt, 'it did not go on')
+      for (const x of ['1.5×', '2×', '1×']) { await id('film-speed'); ok((await p.locator('#film-speed').innerText()) === x, `not ${x}`) }
+    })
+    await check('Story: next part, a later part, the one before, and one seen already', async () => {
+      await id('film-next'); await until(1); ok((await film()).n === 1, 'next'); await id('part-4'); await until(4); ok((await film()).n === 4, 'jump'); await id('film-play'); await id('film-back'); ok([3, 4].includes((await film()).n), 'back'); await id('part-0'); await p.waitForTimeout(300); ok((await film()).n === 0, 'first')
+    })
+    await check('Story: Try it yourself leaves two people behind and one phone that works', async () => { await id('film-out'); await at('home'); ok(await p.evaluate(() => !film && !document.querySelector('#stage').inert && !document.querySelector('#stage2').offsetWidth), 'still playing'); await id('yard-family').catch(() => tap('.yard')); await at('yard') })
+    await check('Story: all ten parts to the end, with what both people did', async () => {
+      await p.goto('about:blank'); await p.goto(FILE); await id('watch'); await faster(); await p.waitForFunction(() => film.done, null, { timeout: 100000, polling: 200 }); await p.getByText('That is Koodu.').waitFor()
+      const kept = await p.evaluate(() => { const all = S.items.filter((x) => x.g === 'mine'); return { kinds: [...new Set(all.map((x) => x.kind))], by: [...new Set(all.flatMap((x) => [x.by, ...(x.replies || []).map((y) => y.by)]))], grown: stageOf(S.yards.mine) } })
+      for (const k of ['talk', 'moment', 'memory']) ok(kept.kinds.includes(k), `no ${k}`); for (const w of ['meera', 'thatha']) ok(kept.by.includes(w), `${w} did nothing`); ok(kept.grown === 4, 'the plant did not grow')
+      await id('film-again'); ok((await film()).n === 0 && !(await film()).done, 'does not begin again')
+    })
   }
   for (const [name, good, why] of rows) console.log(`${good ? 'ok  ' : 'FAIL'} ${name}${good ? '' : `: ${why}`}`)
   console.log(`${size}: ${rows.filter((r) => r[1]).length} of ${rows.length}. Page errors: ${faults.length ? [...new Set(faults)].join('; ') : 'none'}`)

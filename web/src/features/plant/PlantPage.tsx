@@ -20,6 +20,9 @@ const RULES: [string, ReactNode][] = [
   ['never', <I.pot />],
 ]
 
+/** The three ways its leaves can look. What has grown is the same in each. */
+const LOOKS = [['active', 'active'], ['quiet', 'sleeping'], ['back', 'quiet']] as const
+
 export function PlantPage() {
   const t = useT()
   const { id = '' } = useParams()
@@ -31,6 +34,7 @@ export function PlantPage() {
   if (!group || !plant) return <Hd title={t('plant.title')} back={`/g/${id}`} />
   const kind = t(`plant.${plant.species}.name`)
   const full = plant.pots.length - 1
+  const now = plant.recovering ? 'back' : plant.vitality === 'active' ? 'active' : 'quiet'
   return (
     <>
       <PlantStage plant={plant} mood="dawn" height="42%" floor={0.86} clear={0.22} />
@@ -39,8 +43,7 @@ export function PlantPage() {
         <div className="sheet" style={{ paddingBottom: 130 }}>
           <div className="z" data-testid="plant.view">
             <h1>{kind}</h1>
-            <p style={{ fontStyle: 'italic', marginTop: 4 }} lang="la">{BOTANICAL[plant.species]}</p>
-            <p style={{ color: 'var(--ink)', margin: '12px 0 16px' }}>{t(`plant.${plant.species}.growth`)}</p>
+            <p style={{ margin: '6px 0 18px' }}>{t(`plant.${plant.species}.why`)}</p>
             <ol className="pick-stages" aria-label={t('plant.five')} style={{ listStyle: 'none', padding: 0 }}>
               {[0, 1, 2, 3, 4].map((n) => (
                 <li key={n} aria-current={n === plant.stage ? 'step' : undefined} className={`plant-step ${n === plant.stage ? 'on' : ''} ${n > plant.stage ? 'later' : ''}`}>
@@ -50,22 +53,28 @@ export function PlantPage() {
               ))}
             </ol>
             {full > 0 && <p className="sm" style={{ marginTop: 12 }}>{t(full === 1 ? 'plant.pots_one' : 'plant.pots', { n: full })}</p>}
-            <div className="rw" style={{ marginTop: 20 }}>
-              <span className="tl"><I.pot /></span>
-              <span className="g">
-                <span className="mu sm">{t('plant.fresh')}</span>
-                <b style={{ display: 'block' }}>{t(`plant.v_${plant.recovering ? 'back' : plant.vitality}`)}</b>
-              </span>
+            <div className="sec"><h2>{t('plant.fresh')}</h2></div>
+            <div className="looks" data-testid="plant.looks">
+              {LOOKS.map(([key, vitality]) => (
+                <span key={key} className={key === now ? 'on' : ''} aria-current={key === now ? 'true' : undefined}>
+                  <Mini plant={{ species: plant.species, stage: Math.max(1, plant.stage), vitality }} w="100%" h={104} bare />
+                  <b>{t(`plant.look_${key}`)}</b>
+                  <span className="mu sm">{t(`plant.look_${key}_text`)}</span>
+                </span>
+              ))}
             </div>
-            <div className="rw" style={{ marginTop: 14 }}>
+            <p className="ct" style={{ marginTop: 14 }}>{t('plant.rule')}</p>
+            <div className="rw" style={{ marginTop: 22 }}>
               <span className="tl bloom"><I.leaf /></span>
               <span className="g">
                 <span className="mu sm">{t('plant.signature')}</span>
                 <b style={{ display: 'block' }}>{t(`plant.${plant.species}.milestone`)}</b>
               </span>
             </div>
-            <div className="sec"><h2>{t('plant.title')}</h2></div>
-            <p style={{ marginBottom: 14 }}>{t('plant.lead', { group: group.name })}</p>
+            <details className="more" data-testid="plant.how">
+              <summary>{t('plant.title')}</summary>
+            <p className="sm"><i lang="la">{BOTANICAL[plant.species]}</i></p>
+            <p style={{ margin: '6px 0 16px' }}>{t(`plant.${plant.species}.growth`)}</p>
             <div className="cols">
               {RULES.map(([key, icon]) => (
                 <div key={key} className="rw" style={{ alignItems: 'flex-start' }}>
@@ -77,7 +86,8 @@ export function PlantPage() {
                 </div>
               ))}
             </div>
-            <p className="ct" style={{ margin: '18px 0' }}>{t('plant.nobody')}</p>
+            <p style={{ margin: '18px 0' }}>{t('plant.nobody')}</p>
+            </details>
             {choice?.may_choose && (
               <>
                 <Button variant="ghost" data-testid="plant.change" onClick={() => navigate(`/g/${id}/choose`)}><I.leaf />{t('plant.change')}</Button>

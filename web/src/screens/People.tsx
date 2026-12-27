@@ -102,7 +102,7 @@ export function People() {
         </div>
         <div style={{ marginTop: 18 }}>
           <Li icon={<I.leaf />} title={t('courtyard.our_plant')} sub={t(`plant.${group.species}.name`)} to={`/g/${id}/plant`} />
-          <Li icon={<I.heart />} title={t('courtyard.about')} sub={t('courtyard.about_text')} to={`/g/${id}/about`} />
+          <Li icon={<I.heart />} title={t('courtyard.about')} to={`/g/${id}/about`} />
         </div>
         <p className="sm ct" style={{ marginTop: 18 }} data-testid="core.count">{t('core.people', { n: group.count })}</p>
         {group.is_creator && (

@@ -41,7 +41,7 @@ const useBegin = () => {
 
 function Why({ topic }: { topic: Topic }) {
   const t = useT()
-  const what = t(`connect.${topic.category}`)
+  const what = t(`connect.${topic.category}`).toLocaleLowerCase()
   return <>{topic.with ? t('connect.both', { name: topic.with, what }) : topic.mine ? t('connect.yours', { what }) : t('connect.from_group')}</>
 }
 
@@ -59,19 +59,23 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
     )
   return (
     <>
-      {topic.body && <p>{topic.body}</p>}
-      <div className="cd" style={{ background: 'var(--c2)' }}>
-        <span className="mu sm">{t('connect.ask')}</span>
-        <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ fontSize: 19, fontWeight: 500, color: 'var(--ink)', marginTop: 4 }} />
-      </div>
-      <p className="sm">{t('connect.then')}</p>
-      <ul style={{ paddingInlineStart: 22, margin: 0 }}>
-        {topic.follow.map((one) => <li key={one} style={{ padding: '3px 0' }}>{one}</li>)}
-      </ul>
-      {topic.reference && (
-        <p className="sm"><a href={topic.reference.url} target="_blank" rel="noopener noreferrer">{t('connect.source', { source: topic.reference.source })}</a></p>
-      )}
+      <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ font: '400 1.5rem/1.3 var(--serif)', color: 'var(--ink)' }} />
       <Button onClick={() => begin(topic)}>{t(`connect.do_${topic.action}`)}</Button>
+      <details className="more">
+        <summary>{t('connect.then')}</summary>
+        <ul style={{ paddingInlineStart: 22, margin: 0 }}>
+          {topic.follow.map((one) => <li key={one} style={{ padding: '3px 0' }}>{one}</li>)}
+        </ul>
+      </details>
+      {(topic.body || topic.reference) && (
+        <details className="more">
+          <summary>{t('connect.about')}</summary>
+          {topic.body && <p>{topic.body}</p>}
+          {topic.reference && (
+            <p className="sm"><a href={topic.reference.url} target="_blank" rel="noopener noreferrer">{t('connect.source', { source: topic.reference.source })}</a></p>
+          )}
+        </details>
+      )}
       {topic.mine && (
         <div className="two">
           <Button variant="ghost" data-testid="connect.share-topic" onClick={() => void act(topic.shared ? 'unshare' : 'share', topic.shared ? 'connect.unshared' : 'connect.shared')}>
@@ -102,7 +106,7 @@ export function Talk({ groupId }: { groupId: string }) {
         {head}
         <button type="button" className="cd rw" data-testid="connect.start" onClick={() => navigate('/interests')}>
           <span className="tl bloom"><I.chat /></span>
-          <span className="g"><b>{t('connect.start')}</b><span className="mu sm">{t('connect.start_text')}</span></span>
+          <b className="g">{t('connect.start')}</b>
           <I.go />
         </button>
       </>
@@ -127,17 +131,13 @@ export function Talk({ groupId }: { groupId: string }) {
     <>
       {head}
       <div data-testid="connect.card">
-        <div className="rw" style={{ gap: 8, flexWrap: 'wrap' }}>
-          <span className="chip">{t(`connect.${first.category}`)}</span>
-          <span className="g"><Sample source={data.live ? first.source : 'fake'}>{t('connect.sample')}</Sample></span>
+        <div className="rw" style={{ gap: 8 }}>
+          <span className="g chips" style={{ gap: 8 }}><span className="chip"><Why topic={first} /></span><Sample source={data.live ? first.source : 'fake'}>{t('connect.sample')}</Sample></span>
           <button type="button" className="rd" style={{ background: 'none', boxShadow: 'none' }} aria-label={t('connect.dismiss')} onClick={() => void dismiss(first)}><I.x /></button>
         </div>
-        <h3 style={{ marginTop: 6 }}>{first.title}</h3>
-        <p style={{ marginTop: 4 }}><Why topic={first} /></p>
-        <div className="two" style={{ marginTop: 14 }}>
-          <Button variant="ghost" data-testid="connect.open" onClick={() => setOpen(first.id)}><I.chat />{t('connect.open')}</Button>
-          <Button variant="quiet" disabled={busy} data-testid="connect.another" onClick={() => void another()}>{t('connect.another')}</Button>
-        </div>
+        <h3 className="talk-ask" style={{ margin: '12px 0 16px' }}>{first.starter}</h3>
+        <Button variant="ghost" data-testid="connect.open" onClick={() => setOpen(first.id)}><I.chat />{t('connect.open')}</Button>
+        <div className="ct"><button type="button" className="quest-link" disabled={busy} data-testid="connect.another" onClick={() => void another()}>{t('connect.another')}</button></div>
         {more && rest.map((topic) => (
           <button key={topic.id} type="button" className="li" onClick={() => setOpen(topic.id)}>
             <span className="g"><b>{topic.title}</b><span className="mu sm">{t(`connect.${topic.category}`)}</span></span>

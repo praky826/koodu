@@ -137,8 +137,9 @@ export function Ajji() {
           </div>
         )}
 
-        <h2 style={{ margin: '28px 0 4px' }}>{t('ui.ajji.hears', { name })}</h2>
-        <p className="sm">{t('ui.ajji.how', { time })}</p>
+        <p className="sm" style={{ marginTop: 22 }}>{t('ui.ajji.how', { time })}</p>
+        <details className="more">
+          <summary>{t('ui.ajji.hears', { name })}</summary>
         {SAMPLE.map((line) => {
           const english = t(line.key, { name: line.key === 'ui.ajji.sample_photo' ? 'Amma' : name })
           return (
@@ -155,6 +156,7 @@ export function Ajji() {
             </div>
           )
         })}
+        </details>
         <p className="sm" style={{ marginTop: 14 }}>{t('ui.ajji.private')}</p>
 
         <section data-testid="elder.card" style={{ marginTop: 28 }}>

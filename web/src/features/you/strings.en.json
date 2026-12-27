@@ -22,10 +22,7 @@
   "you.photo_change": "Change your photo",
   "you.photo_drop": "Remove photo",
   "you.photo_bad": "That photo could not be used. Try another one.",
-  "you.photo_optional": "Add a photo if you like. Only people in your courtyards see it.",
-  "you.enjoy_text": "Used to suggest things to talk about",
-  "you.saved_text": "Topics you kept",
+  "you.photo_optional": "Only people in your courtyards see it.",
   "you.how": "How Koodu works",
-  "you.how_text": "Every place in a sentence or two",
   "you.largest": "Largest"
 }

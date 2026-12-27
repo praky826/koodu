@@ -102,22 +102,22 @@ const SCENES = ['carrom', 'coffee', 'rangoli', 'maggi', 'kites', 'sunset', 'trai
 
 /** A sample happening, a question and a follow-up for each interest. */
 const TOPICS = {
-  Cricket: [['An important India cricket match is coming up.', 'Ask {full} about the most memorable cricket match they have watched.', 'Where were you, and who was shouting the loudest?'], ['A sample local tournament starts this weekend.', 'Ask {full} who taught them to hold a bat.', 'What did you use when there was no bat?']],
-  Football: [['A sample five-a-side match is on this Sunday.', 'Ask {full} about the best goal they have ever seen up close.', 'Was it on purpose?']],
-  Music: [['The December music season is on in Chennai.', 'Ask {full} which song they can sing from beginning to end.', 'Who did you first hear it from?'], ['An old favourite was on the radio this morning.', 'Ask {full} for the song that means home.', 'Will you hum the first line?']],
-  Movies: [['A sample re-release of an old film is in theatres.', 'Ask {full} which film they have watched the most times.', 'Which dialogue do you still say at home?']],
-  Cooking: [['It is the season for fresh green peas.', 'Ask {full} for the one dish they never measure.', 'How do you know when it is done?']],
-  Photography: [['The evening light is good this week.', 'Ask {full} about a photo they wish had been taken.', 'What was just outside the frame?']],
-  Travel: [['A long weekend is on the way.', 'Ask {full} about a journey that went wrong in a good way.', 'Would you do it again?']],
-  Technology: [['A sample gadget sale begins today.', 'Ask {full} what the first computer they used was like.', 'What did you do on it first?']],
-  Fitness: [['A sample morning run is planned at the beach.', 'Ask {full} what gets them out of bed on a cold morning.', 'Who would you take along?']],
-  History: [['A museum near you has a sample evening open to all.', 'Ask {full} what the street looked like when they were ten.', 'What is still there?']],
-  Gardening: [['It is a good week to repot plants.', 'Ask {full} which plant they have kept alive the longest.', 'What is the secret?']],
-  Festivals: [['Pongal is less than three weeks away.', 'Ask {full} what Pongal morning smelled like at home.', 'What was your job that day?']],
-  'Family stories': [['An old photo album came out of the cupboard.', 'Ask {full} for the family story they tell best.', 'Who tells it differently?']],
-  Art: [['A sample kolam contest is on in the neighbourhood.', 'Ask {full} what they liked to draw as a child.', 'Do you still have one?']],
-  Gaming: [['A sample game night is planned for Friday.', 'Ask {full} which game they always win.', 'Will you teach me?']],
-  Radio: [['An old radio programme is being played again.', 'Ask {full} what the whole street listened to together.', 'Whose radio was it?']],
+  Cricket: [['An important India cricket match is coming up.', 'Which cricket match do you still remember watching?', 'Where were you, and who was shouting the loudest?'], ['A sample local tournament starts this weekend.', 'Who taught you to hold a bat?', 'What did you use when there was no bat?']],
+  Football: [['A sample five-a-side match is on this Sunday.', 'What is the best goal you have seen up close?', 'Was it on purpose?']],
+  Music: [['The December music season is on in Chennai.', 'Which song can you sing from beginning to end?', 'Who did you first hear it from?'], ['An old favourite was on the radio this morning.', 'Which song means home to you?', 'Will you hum the first line?']],
+  Movies: [['A sample re-release of an old film is in theatres.', 'Which film have you watched the most times?', 'Which dialogue do you still say at home?']],
+  Cooking: [['It is the season for fresh green peas.', 'Which dish do you never measure?', 'How do you know when it is done?']],
+  Photography: [['The evening light is good this week.', 'Which photo do you wish someone had taken?', 'What was just outside the frame?']],
+  Travel: [['A long weekend is on the way.', 'Which journey went wrong in a good way?', 'Would you do it again?']],
+  Technology: [['A sample gadget sale begins today.', 'What was your first computer like?', 'What did you do on it first?']],
+  Fitness: [['A sample morning run is planned at the beach.', 'What gets you out of bed on a cold morning?', 'Who would you take along?']],
+  History: [['A museum near you has a sample evening open to all.', 'What did your street look like when you were ten?', 'What is still there?']],
+  Gardening: [['It is a good week to repot plants.', 'Which plant have you kept alive the longest?', 'What is the secret?']],
+  Festivals: [['Pongal is less than three weeks away.', 'What did Pongal morning smell like at home?', 'What was your job that day?']],
+  'Family stories': [['An old photo album came out of the cupboard.', 'Which family story do you tell best?', 'Who tells it differently?']],
+  Art: [['A sample kolam contest is on in the neighbourhood.', 'What did you like to draw as a child?', 'Do you still have one?']],
+  Gaming: [['A sample game night is planned for Friday.', 'Which game do you always win?', 'Will you teach me?']],
+  Radio: [['An old radio programme is being played again.', 'What did the whole street listen to together?', 'Whose radio was it?']],
 }
 /** What people say back, in the sample. */
 const ANSWERS = {

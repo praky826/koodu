@@ -8,8 +8,22 @@ const STEPS = [
 ]
 const OPTIONAL = ['start', 'match', 'respond', 'record', 'vitality', 'games', 'call']
 const KEY = 'koodu_flow_demo_1'
-const $ = (q, from = document) => from.querySelector(q)
-const $$ = (q, from = document) => [...from.querySelectorAll(q)]
+/* While the story plays there are two phones. `seat` is the one being drawn or touched: 0 is Meera's, 1 the other. */
+let film = null
+let seat = 0
+const stageEl = () => document.getElementById(seat ? 'stage2' : 'stage')
+const $ = (q, from) => {
+  if (from) return from.querySelector(q)
+  if (/^#(stage|top|main|foot|note)$/.test(q)) return document.getElementById(q.slice(1) + (seat ? '2' : ''))
+  return (film && stageEl().querySelector(q)) || document.querySelector(q)
+}
+const $$ = (q, from = stageEl()) => [...from.querySelectorAll(q)]
+/** What belongs to one phone. Everything else in S is shared by both. */
+const VIEW = ['at', 'trail', 'me', 'lang', 'g', 'who', 'topic', 'answer', 'shoot', 'kind', 'tab', 'sub', 'find', 'finding', 'open', 'shown', 'rec', 'peek', 'stageAt', 'vit', 'back', 'small', 'smallPick', 'slide', 'custom', 'guess', 'way', 'done', 'told', 'ping']
+const seats = [{}, {}]
+const viewOf = (from) => Object.fromEntries(VIEW.map((k) => [k, from[k]]))
+function sit(n) { if (n === seat) return; seats[seat] = viewOf(S); Object.assign(S, seats[n]); seat = n }
+function inSeat(n, fn) { const was = seat; if (film) sit(n); try { return fn() } finally { if (film) sit(was) } }
 
 /* --- pictures: plain data made into addresses once, so that no screen repeats them --- */
 const urls = {}
@@ -51,7 +65,7 @@ try {
 } catch { /* Some browsers keep nothing for a page opened from a file. It then starts anew. */ }
 if (S.rec.stage === 'on') S.rec.stage = 'idle'
 if (S.ring.line >= 0 && !S.ring.sent) S.ring.line = -1
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { /* as above */ } }
+const save = () => { if (film) return; try { localStorage.setItem(KEY, JSON.stringify(S)) } catch { /* as above */ } }
 
 /* --- words --- */
 const h = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -97,18 +111,19 @@ const plant = (key, src) => `<span class="plant" data-plant="${key}" data-src="$
 const mini = (src, style = '') => `<span class="mini" style="${style}"><span class="plant"><img src="${pic(src)}" alt="" loading="lazy"></span></span>`
 const FRESH = { active: 'Fresh', quiet: 'A little quiet', sleeping: 'Resting' }
 const LATELY = {
-  active: 'It has been good company lately.',
-  quiet: 'Your courtyard has been a little quiet lately.',
-  sleeping: 'It is resting. Perhaps it’s time for another little moment together.',
+  active: '',
+  quiet: 'A little quiet lately.',
+  sleeping: 'Resting. Time for a little moment together?',
 }
 const last = {}
 function dressPlants() {
   for (const box of $$('[data-plant]')) {
     const { plant: key, src } = box.dataset
-    const before = last[key]
+    const at = `${seat}${key}`
+    const before = last[at]
     box.innerHTML = (before && before !== src ? `<img src="${pic(before)}" alt="">` : '') + `<img src="${pic(src)}" alt=""${before && before !== src ? ' class="new"' : ''}>`
     if (before && before !== src) setTimeout(() => box.children.length > 1 && box.firstChild.remove(), 1700)
-    last[key] = src
+    last[at] = src
   }
 }
 
@@ -134,15 +149,30 @@ function add(it) {
 }
 
 /* --- time passing, voices, notes --- */
+/* One clock for everything that takes time, so that the story can be paused, sped up or skipped. */
+let vt = 0
+let rate = 1
+let held = false
+let lastTick = performance.now()
 let timers = []
-const later = (ms, fn) => { const id = setTimeout(() => { timers = timers.filter((x) => x !== id); fn() }, ms); timers.push(id); return id }
-function hush() { timers.forEach(clearTimeout); timers = []; stopPlaying(); clearInterval(recording) }
-let noteOff
+const later = (ms, fn) => { timers.push({ due: vt + ms, fn, seat }) }
+setInterval(() => {
+  const t1 = performance.now()
+  const gone = Math.min(t1 - lastTick, 1200)
+  lastTick = t1
+  if (held) return
+  vt += gone * rate
+  for (const x of timers.filter((y) => y.due <= vt).sort((p, q) => p.due - q.due)) { if (!timers.includes(x)) continue; timers = timers.filter((y) => y !== x); inSeat(x.seat, x.fn) }
+}, 30)
+function hush() { timers = []; stopPlaying(); clearInterval(recording) }
+const noteOff = []
 function pop(html, face) {
   const mark = PEOPLE[face] ? `<img class="face" src="${pic(`face-${face}`)}" alt="">` : face ? `<span class="tile" style="width:36px;height:36px">${i(face)}</span>` : ''
-  $('#note').innerHTML = `<div class="pop">${mark}<div>${html}</div></div>`
-  clearTimeout(noteOff)
-  noteOff = setTimeout(() => ($('#note').innerHTML = ''), 4600)
+  if (rate > 8) return
+  const box = $('#note')
+  box.innerHTML = `<div class="pop">${mark}<div>${html}</div></div>`
+  clearTimeout(noteOff[seat])
+  noteOff[seat] = setTimeout(() => (box.innerHTML = ''), film ? 3400 : 4600)
 }
 const i = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] ?? ''}</svg>`
 
@@ -160,10 +190,10 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 function stopPlaying() {
   if (!playing) return
   clearInterval(playing.timer)
-  const { id } = playing
+  const { id, seat: on } = playing
   playing = null
   try { speechSynthesis.cancel() } catch { /* no voices here */ }
-  paint(id, 0)
+  inSeat(on, () => paint(id, 0))
 }
 function paint(id, part) {
   const box = $(`[data-player="${id}"]`)
@@ -181,15 +211,16 @@ function play(id) {
   stopPlaying()
   if (same) return
   const { text, lang, secs } = VOICE[id]
-  const began = Date.now()
-  playing = { id }
+  const began = vt
+  const mine = seat
+  playing = { id, seat }
   playing.timer = setInterval(() => {
-    const part = (Date.now() - began) / 1000 / secs
+    const part = (vt - began) / 1000 / secs
     if (part >= 1) stopPlaying()
-    else paint(id, part)
+    else inSeat(mine, () => paint(id, part))
   }, 120)
   paint(id, 0.001)
-  if (!S.sound) return
+  if (!S.sound || rate > 1.3) return
   try {
     const voice = speechSynthesis.getVoices().find((v) => v.localService && v.lang.toLowerCase().startsWith(lang))
     if (voice) {
@@ -207,15 +238,17 @@ let recording
 /** The pretend recorder: the clock is real, the sound is not, and no microphone is asked for. */
 function record(tickTo, done) {
   clearInterval(recording)
-  const began = Date.now()
-  recording = setInterval(() => {
-    const secs = (Date.now() - began) / 1000
+  const began = vt
+  const mine = seat
+  recording = setInterval(() => inSeat(mine, () => {
+    if (held) return
+    const secs = (vt - began) / 1000
     tickTo(secs)
     const clockAt = $('.clock')
     if (clockAt) clockAt.textContent = mmss(secs)
     $$('.live i').forEach((bar, n) => (bar.style.height = `${14 + 80 * Math.abs(Math.sin(Date.now() / 170 + n * 0.9) * Math.cos(Date.now() / 460 + n * 0.35))}%`))
     if (secs >= 90) done()
-  }, 110)
+  }), 110)
 }
 const liveBars = `<div class="live" aria-hidden="true">${'<i></i>'.repeat(26)}</div>`
 
@@ -233,10 +266,9 @@ function go(at, more = {}, { keep = false } = {}) {
 }
 /** Leaving a screen ends its sounds, but not the answers people are still "typing". */
 function hushSmall() {
-  stopPlaying()
-  clearInterval(recording)
-  if (S.rec.stage === 'on') S.rec.stage = 'idle'
-  S.ringing = false
+  if (playing?.seat === seat) stopPlaying()
+  if (S.rec.stage === 'on') { clearInterval(recording); S.rec.stage = 'idle' }
+  if (S.at === 'call') S.ringing = false
 }
 function back() {
   const to = S.trail.pop()
@@ -257,14 +289,25 @@ function begin(n) {
 const onStep = () => STEPS[S.step][0] === S.at
 /** What still has to happen before the walkthrough goes on, or nothing. */
 function missing() {
+  if (film) return ''
   if (S.at === 'interests' && !S.likes.meera.length) return 'Choose at least one thing you enjoy.'
-  if (S.at === 'start' && !S.made && !S.joined) return S.way === 'create' ? 'Give the courtyard a name and create it.' : 'Create a courtyard or join one. You can also skip this.'
+  if (S.at === 'start' && !S.made && !S.joined) return S.way === 'create' ? 'Give the courtyard a name and create it.' : 'Create or join a courtyard first.'
   if (S.at === 'respond' && S.talk && S.talk.state !== 'answered') return 'Answer first, to see how it comes back.'
   return ''
 }
 
 /* --- drawing --- */
-let screenNow
+const screenNow = []
+const drawn = []
+let mirroring = false
+/** The other phone follows, but is only touched where something on it really changed. */
+function mirror() {
+  if (!film || mirroring) return
+  mirroring = true
+  inSeat(1 - seat, () => draw())
+  mirroring = false
+  S.rain = ''
+}
 function draw(moved = false) {
   save()
   const main = $('#main')
@@ -272,23 +315,31 @@ function draw(moved = false) {
   const [focus, from, to] = [active?.id, active?.selectionStart, active?.selectionEnd]
   const scroll = main.scrollTop
   const bodyScroll = $('.yard-body')?.scrollTop
-  document.documentElement.lang = S.lang
-  document.body.classList.toggle('bare', S.at === 'landing')
-  main.innerHTML = SCREENS[S.at]()
-  $('#top').innerHTML = S.at === 'landing' ? '' : topBar()
-  $('#rail').innerHTML = S.at === 'landing' ? '' : rail()
-  $('#foot').innerHTML = S.at === 'landing' ? '' : foot()
-  dressPlants()
+  const html = (SCREENS[S.at] ?? STORY_SCREENS[S.at])()
+  if (!film) document.documentElement.lang = S.lang
+  main.lang = S.lang
+  document.body.classList.toggle('bare', S.at === 'landing' || !!film)
+  if (!film || moved || drawn[seat] !== S.me + html) {
+    main.classList.remove('arrived')
+    main.innerHTML = html
+    if (moved || screenNow[seat] !== S.at) { void main.offsetWidth; main.classList.add('arrived') }
+    drawn[seat] = S.me + html
+    $('#top').innerHTML = S.at === 'landing' ? '' : topBar()
+    if (!film) $('#rail').innerHTML = S.at === 'landing' ? '' : rail()
+    $('#foot').innerHTML = S.at === 'landing' ? '' : foot()
+    dressPlants()
+  }
   if (S.rain && $(`[data-rain="${S.rain}"]`)) {
     const drops = Array.from({ length: 6 }, (_, n) => `<i style="left:${34 + n * 6}%;animation-delay:${n * 0.14}s"></i>`).join('')
     $(`[data-rain="${S.rain}"]`).insertAdjacentHTML('beforeend', `<span class="rain" aria-hidden="true">${drops}</span>`)
-    S.rain = ''
+    if (!film) S.rain = ''
   }
-  if (playing) paint(playing.id, 0.01)
-  const same = screenNow === S.at && !moved
-  screenNow = S.at
+  if (playing?.seat === seat) paint(playing.id, 0.01)
+  const same = screenNow[seat] === S.at && !moved
+  screenNow[seat] = S.at
   main.scrollTop = same ? scroll : 0
   if (same && bodyScroll) $('.yard-body').scrollTop = bodyScroll
+  if (film) return mirror()
   if (moved) {
     const head = $('h1', main)
     if (head) { head.tabIndex = -1; head.focus({ preventScroll: true }) }
@@ -318,6 +369,7 @@ function rail() {
     <div class="foot"><button class="txt" data-do="explore">Explore</button><button class="txt" data-do="ask-reset">Reset demo</button></div>`
 }
 function foot() {
+  if (STORY_SCREENS[S.at]) return ''
   if (!S.guided) {
     const here = UNDER[S.at] ?? S.at
     return early() || S.at === 'explore' ? '' : `<nav class="dock" aria-label="App">${NAV.map(([id, word, icon]) => `<button data-do="go|${id}" ${here === id ? 'aria-current="page"' : ''}>${i(icon)}${t(word)}</button>`).join('')}</nav>`
@@ -337,7 +389,14 @@ function show(name, arg) {
   const box = $('#dlg')
   box.innerHTML = DIALOGS[name](arg)
   dressPlants()
-  if (!box.open) box.showModal()
+  if (film) {
+    const was = document.activeElement
+    if (!box.open) box.show()
+    const on = stageEl().getBoundingClientRect()
+    Object.assign(box.style, { position: 'fixed', margin: '0', left: `${on.left + 10}px`, width: `${on.width - 20}px`, top: 'auto', bottom: `${innerHeight - on.bottom + 10}px`, maxHeight: `${on.height - 60}px` })
+    stageEl().classList.add('dim')
+    was?.focus?.()
+  } else if (!box.open) box.showModal()
   else $('button, input', box)?.focus()
 }
 const redraw = () => { if (dlg) { const box = $('#dlg'); const y = box.scrollTop; const id = document.activeElement?.id; box.innerHTML = DIALOGS[dlg.name](dlg.arg); box.scrollTop = y; if (id) document.getElementById(id)?.focus() } }
@@ -346,14 +405,17 @@ function hide() {
   dlg = null
   stopPlaying()
   if ($('#dlg').open) $('#dlg').close()
+  $('#dlg').removeAttribute('style')
+  document.querySelectorAll('.dim').forEach((el) => el.classList.remove('dim'))
   if (was && was.name !== 'snap') draw()
-  if (was?.name === 'snap') { S.snap[S.me] = [...(S.snap[S.me] ?? []), was.arg]; draw(); pop('The snap is gone. It opens only once.', 'lock') }
+  if (was?.name === 'snap') { S.snap[S.me] = [...(S.snap[S.me] ?? []), was.arg]; draw(); pop('The snap is gone.', 'lock') }
 }
 const dlgTop = (title) => `<div class="dlg-top"><h2 id="dlg-h">${title}</h2><button class="rnd" data-do="hide" aria-label="Close">${i('x')}</button></div>`
 
 /* --- what buttons do --- */
 /** Somebody in the courtyard answers a little later, as people do. Sample words only. */
 function answerLater(it, kind, from) {
+  if (film) return // in the story, the other phone answers
   const others = (it.only ? [...it.only, it.by] : S.yards[it.g].members).filter((p) => p !== S.me && p !== from)
   if (!others.length) return
   const one = others[S.tick % others.length]
@@ -444,14 +506,15 @@ const DO = {
     }
     Object.assign(S, { me: 'meera', made: true, target: 'mine', g: 'mine', pickedPlant: '' })
     draw(true)
-    pop(`<b>${h(name)} is ready.</b><small>Now it needs a plant.</small>`, 'pot')
+    pop(`<b>${h(name)} is ready.</b>`, 'pot')
   },
   invite: () => show('invite'),
   'invite-one'(id) {
+    if (film && id === 'thatha') { S.asked = id; draw(); redraw(); return }
     if (!S.yards.mine.members.includes(id)) {
       S.yards.mine.members.push(id)
       add({ g: 'mine', kind: 'joined', by: id })
-      pop(`<b>${h(full(id))} joined ${h(S.yards.mine.name)}.</b><small>In the app they would get a link and choose for themselves.</small>`, id)
+      pop(`<b>${h(full(id))} joined ${h(S.yards.mine.name)}.</b>`, id)
     }
     draw(); redraw()
   },
@@ -460,9 +523,9 @@ const DO = {
     add({ g: 'family', kind: 'joined', by: 'rohit' })
     Object.assign(S, { joined: true, target: 'family', g: 'family', pickedPlant: 'keep' })
     draw(true)
-    pop('<b>Rohit is in Namma Veedu.</b><small>Everyone there sees that he joined.</small>', 'rohit')
+    pop('<b>Rohit is in Namma Veedu.</b>', 'rohit')
   },
-  decline() { S.way = ''; draw(true); pop('Nothing was joined, and nobody is told.', 'lock') },
+  decline() { S.way = ''; draw(true); pop('Nobody is told.', 'lock') },
   species(k) { S.pickedPlant = k; if (k !== 'keep') S.yards[S.target].species = k; else S.yards[S.target].species = YARDS[S.target]?.species ?? S.yards[S.target].species; draw() },
   surprise() { const all = Object.keys(SPECIES).filter((k) => k !== S.yards[S.target].species); const k = all[(S.tick++ * 3 + 2) % all.length]; DO.species(k); pop(`<b>${SPECIES[k].name}</b><small>${SPECIES[k].why}</small>`, 'leaf') },
   target(g) { S.target = g; S.pickedPlant = ''; draw() },
@@ -474,11 +537,12 @@ const DO = {
   /* talking */
   person(id) { S.who = id; S.topic = 0; draw() },
   connect: (id) => go('connect', { who: id || S.who, topic: 0 }),
-  topic() { S.topic += 1; draw() },
+  topic() { S.topic += 1; S.shown.follow = false; draw() },
+  follow() { S.shown.follow = !S.shown.follow; draw() },
   keep() {
     const x = topicNow()
     if (!S.saved.some((s) => s.ask === x.ask)) S.saved.push({ ...x, me: S.me, who: S.who })
-    draw(); pop('Saved for later, for you alone.', 'save')
+    draw(); pop('Saved, just for you.', 'save')
   },
   unkeep(n) { S.saved.splice(+n, 1); draw() },
   'use-kept'(n) { const x = S.saved[+n]; S.saved.splice(+n, 1); startTalk(x, true) },
@@ -495,7 +559,7 @@ const DO = {
   },
   'answer-send'() {
     const words = S.answer.trim()
-    if (!words) return pop(S.answerBy === 'text' ? 'Write an answer first, or use the sample one.' : 'Record an answer first.', 'info')
+    if (!words) return pop(S.answerBy === 'text' ? 'Write an answer first.' : 'Record an answer first.', 'info')
     const talk = S.talk
     talk.reply = { by: talk.who, text: words, voice: S.answerBy === 'voice' ? length(words) : 0, at: now() }
     talk.state = 'sent'
@@ -528,18 +592,18 @@ const DO = {
     S.done[g] = how
     contribute(g, 6)
     draw(true)
-    pop(`<b>That counts for today.</b><small>The ${SPECIES[S.yards[g].species].name} noticed.</small>`, 'leaf')
+    pop(`<b>That counts for today.</b>`, 'leaf')
   },
   'quest-record': () => { S.rec = { ...fresh().rec, for: S.g }; go('record') },
   'quest-photo': () => { S.shoot = { at: 'finder', n: 0, text: '', voice: 0, to: [S.g], kind: 'moment', for: S.g }; go('moments') },
   tell() {
     S.told[S.g] = true
     add({ g: S.g, kind: 'quest', by: S.me, text: QUESTS[S.g].title, note: '' })
-    draw(); pop('It is in the journal now, with your name.', 'chk')
+    draw(); pop('It’s in the journal now.', 'chk')
   },
 
   /* moments */
-  camera: () => { S.shoot = { at: 'finder', n: S.tick % SCENES.length, text: '', voice: 0, to: [], kind: 'moment' }; S.at === 'moments' ? draw(true) : go('moments') },
+  camera: () => { S.shoot = { at: 'finder', n: film ? 0 : S.tick % SCENES.length, text: '', voice: 0, to: [], kind: 'moment' }; S.at === 'moments' ? draw(true) : go('moments') },
   scene(by) { S.shoot.n = (S.shoot.n + +by + SCENES.length) % SCENES.length; draw() },
   snapit() { S.shoot.at = 'look'; draw(true) },
   again() { S.shoot.at = 'finder'; draw(true) },
@@ -573,7 +637,7 @@ const DO = {
   snap: (g) => show('snap', g),
 
   react(id, how) { const it = S.items.find((x) => x.id === id); it[how] = it[how].includes(S.me) ? it[how].filter((p) => p !== S.me) : [...it[how], S.me]; draw(); redraw() },
-  replying(id) { S.shown.reply = S.shown.reply === id ? '' : id; draw(); redraw(); sayBox(id)?.focus() },
+  replying(id) { S.shown.reply = S.shown.reply === id ? '' : id; draw(); redraw(); if (!film) sayBox(id)?.focus() },
   reply(id) {
     const box = sayBox(id); const words = box.value.trim()
     if (!words) return box.focus()
@@ -660,7 +724,7 @@ const DO = {
       if (!S.ringing || S.at !== 'call') return
       S.ring.line += 1; draw()
       $('.talk')?.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-      if (S.ring.line < CALLS[S.ring.lang].length - 1) later(1500, step)
+      if (S.ring.line < CALLS[S.ring.lang].length - 1) later(film ? 2400 : 1500, step)
       else later(900, finishCall)
     }
     later(1300, step)
@@ -685,7 +749,8 @@ function finishCall() {
   pop(`<b>${h(full(S.ring.who))} sent word</b><small>Namma Veedu · from a simulated call</small>`, S.ring.who)
 }
 function startTalk(x, alone) {
-  const g = common(S.me, x.who ?? S.who)[0]
+  const both = common(S.me, x.who ?? S.who)
+  const g = both.includes(S.g) ? S.g : both[0]
   const other = x.who ?? S.who
   S.talk = { by: S.me, who: other, ask: x.ask, like: x.like, follow: x.follow, g, state: 'shared', alone }
   if (!alone) S.talk.item = add({ g, kind: 'talk', by: S.me, to: other, like: x.like, text: x.ask }).id
@@ -697,12 +762,9 @@ function startTalk(x, alone) {
 function topicNow() {
   const both = shared(S.me, S.who)
   const theirs = likesOf(S.who).filter((x) => !both.includes(x))
-  const all = [...both, ...theirs].flatMap((like) => (TOPICS[like] ?? [['', `Ask {full} how they first got into ${like.toLowerCase()}.`, 'What would you tell a beginner?']]).map((x) => ({ like, x, both: both.includes(like) })))
+  const all = [...both, ...theirs].flatMap((like) => (TOPICS[like] ?? [['', `How did you first get into ${like.toLowerCase()}?`, 'What would you tell a beginner?']]).map((x) => ({ like, x, both: both.includes(like) })))
   const { like, x, both: mutual } = all[S.topic % all.length] ?? { like: 'Family stories', x: TOPICS['Family stories'][0], both: false }
-  let ask = x[1].replace('{full}', full(S.who))
-  // The best known pair of the sample.
-  if (S.who === 'thatha' && x === TOPICS.Cricket[0]) ask = 'Ask Thatha Raghavan about the most memorable cricket match he has watched.'
-  return { like, mutual, event: x[0], ask, follow: x[2] }
+  return { like, mutual, event: x[0], ask: x[1], follow: x[2] }
 }
 const recLang = () => (S.rec.for ? 'en' : PEOPLE[S.me][2] === 'ta' ? 'ta' : 'en')
 function script() {

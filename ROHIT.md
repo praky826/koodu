@@ -11,7 +11,7 @@
 ## Two separate things
 
 - **The app** is `web/` and `server/`. Run it with `./dev.sh`.
-- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. On a laptop it opens inside a phone, with a button for full width. Double-click it: no install, no server, no internet. It shows the whole idea in 21 screens with made-up people, and shares no code path, data or route with the app. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
+- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. On a laptop it opens inside a phone, with a button for full width. Double-click it: no install, no server, no internet. **Start** plays a four-minute story by itself, with two people on two phones (one phone at a time on a small screen); it can be paused, sped up and skipped by part. **Try it yourself** opens every part, and **Step by step** is the guided tour of 21 screens. The people are made up, and it shares no code path, data or route with the app. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
 
 ## How the app is laid out
 
@@ -95,3 +95,8 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - The browser tests in `web/e2e` were written for the old screens and have not been updated or run.
 - `node tools/journeys/run.cjs` does the 15 acceptance tasks by itself. It is not a test with people.
 - "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds keeps its sound but is not written down.
+
+## Words on screen
+- Less explaining, more showing: a heading of 2 to 5 words, one short line only if it is needed, buttons of 2 to 4 words.
+- Explanations go behind a tap (`.more` in `web/src/styles.css`). Privacy, consent and quest steps stay in view.
+- Never shorten what people wrote. A changed English line changes in Hindi, Kannada and Tamil too, or it says so.

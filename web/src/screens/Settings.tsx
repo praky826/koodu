@@ -92,9 +92,9 @@ export function Settings() {
           <button type="button" className="you-yard add" onClick={() => navigate('/new')}><I.plus /><b>{t('courtyard.create')}</b></button>
         </div>
         <div style={{ marginTop: 14 }}>
-          <Li icon={<I.heart />} title={t('connect.enjoy')} sub={t('you.enjoy_text')} to="/interests" testid="you.interests" />
-          <Li icon={<I.save />} title={t('connect.saved_title')} sub={t('you.saved_text')} to="/topics" />
-          <Li icon={<I.info />} title={t('you.how')} sub={t('you.how_text')} to="/help" testid="you.help" />
+          <Li icon={<I.heart />} title={t('connect.enjoy')} to="/interests" testid="you.interests" />
+          <Li icon={<I.save />} title={t('connect.saved_title')} to="/topics" />
+          <Li icon={<I.info />} title={t('you.how')} to="/help" testid="you.help" />
         </div>
         <div className="sec"><h2>{t('ui.settings.text_size')}</h2></div>
         <div className="three">

@@ -10,7 +10,6 @@ import { Button, Sheet } from '../../ui'
 import { I } from '../../ui/icons'
 import { useCalled } from '../../ui/people'
 import { Av, Scr } from '../../ui/screen'
-import { Tip } from '../../ui/Tip'
 import type { Play } from '../throwback/types'
 import { WrapList } from '../wrapped/Wraps'
 import { day, useTitle, type Memory } from './memory'
@@ -43,15 +42,14 @@ export function Memories() {
   return (
     <Scr top={0} pad="calc(var(--sb) + 18px) 20px 120px" style={{ '--col': '860px' } as React.CSSProperties}>
       <h1>{t('memories.title')}</h1>
-      <p style={{ margin: '8px 0 20px' }}>{t('memories.intro')}</p>
-      <div className="two">
+      <div className="two" style={{ marginTop: 18 }}>
         <button type="button" className="big-choice" data-testid="memories.new" onClick={() => navigate(`/memories/new${g ? `?g=${g}` : ''}`)}>
           <span className="tl"><I.mic /></span>
-          <span><b>{t('memories.tell')}</b><span className="mu sm">{t('memories.tell_text')}</span></span>
+          <b>{t('memories.tell')}</b>
         </button>
         <button type="button" className="big-choice" data-testid="memories.find" onClick={() => setFinding(true)}>
           <span className="tl"><I.find /></span>
-          <span><b>{t('memories.find')}</b><span className="mu sm">{narrowed ? t('memories.narrowed') : t('memories.find_text')}</span></span>
+          <b>{t('memories.find')}</b>
         </button>
       </div>
       <div className="tabs" role="group" aria-label={t('memories.kinds')}>
@@ -70,7 +68,6 @@ export function Memories() {
           ))}
         </div>
       )}
-      {told && <Tip id="memories" />}
       {narrowed > 0 && (
         <button type="button" className="chip on" style={{ marginBottom: 12 }} onClick={() => set({ g: '', who: '', words: '', old: '' })}>
           {t('memories.show_all')}<I.x />

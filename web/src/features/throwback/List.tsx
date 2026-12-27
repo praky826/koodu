@@ -49,7 +49,6 @@ export function List() {
         <Tip id="games" />
         <Hub g={g} />
         <div className="sec"><h2>{t('play.title')}</h2></div>
-        <p>{t('play.sub')}</p>
         {!data && !error && <div className="skel" style={{ marginTop: 20 }} role="status" aria-label={t('play.loading')} />}
         {(error || data?.length === 0) && (
           <div className="cd empty" style={{ marginTop: 20 }}>

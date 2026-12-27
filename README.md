@@ -13,7 +13,7 @@ models below are planned uses and are faked until then. Nothing needs a key.
 
 ## See it without installing anything
 
-Open `koodu-interactive-flow-demo.html` in a browser (double-click it). It is a click-through walkthrough of the idea with made-up people: one file, no server, no npm, no internet. **It is not the app.** It has its own sample data, calls nothing, and nothing in `web/` or `server/` uses it.
+Open `koodu-interactive-flow-demo.html` in a browser (double-click it) and press Start: two people use Koodu by themselves for about four minutes. Then try it yourself. It is a walkthrough of the idea with made-up people: one file, no server, no npm, no internet. **It is not the app.** It has its own sample data, calls nothing, and nothing in `web/` or `server/` uses it.
 
 The app itself is what the rest of this page is about.
 

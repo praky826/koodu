@@ -269,3 +269,13 @@ html:not([lang^=en]) .ph :is(h1, h2, h3, b) { line-height: 1.32; letter-spacing:
 html:not([lang^=en]) .ph h1 { font-size: min(1.75rem, 10cqw); }
 html:is([lang^=ta], [lang^=ml]) .ph h1 { font-size: min(1.5625rem, 9cqw); }
 @media (max-width: 899px) { html:is([lang^=ta], [lang^=ml], [lang^=kn]) .dk button { font-size: .7rem; letter-spacing: -.03em; } }
+
+/* Good to know, but not needed at once. */
+.more > summary { display: inline-flex; align-items: center; min-height: 48px; color: var(--go); font-weight: 500; cursor: pointer; list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: '+'; margin-inline-start: 8px; font-weight: 400; }
+.more[open] > summary::after { content: '–'; }
+h3.talk-ask, .talk-ask { font: 400 1.5rem/1.3 var(--serif); color: var(--ink); }
+.looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
+.looks > span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px 12px; border-radius: 18px; line-height: 1.3; }
+.looks .on { background: var(--c2); }

@@ -207,7 +207,6 @@ function Courtyard({ id }: { id: string }) {
                   <span className="tl clay"><I.vid /></span>
                   <span className="g">
                     <b>{t('courtyard.call_open')}</b>
-                    <span className="mu sm" style={{ display: 'block' }}>{t('courtyard.call_open_text')}</span>
                   </span>
                   <I.go />
                 </button>
@@ -217,7 +216,6 @@ function Courtyard({ id }: { id: string }) {
                   <span className="tl clay"><I.link /></span>
                   <span className="g">
                     <b>{t('courtyard.invite')}</b>
-                    <span className="mu sm" style={{ display: 'block' }}>{t('courtyard.invite_text')}</span>
                   </span>
                   <I.go />
                 </button>
@@ -260,7 +258,7 @@ function Courtyard({ id }: { id: string }) {
                 <Li icon={<I.call />} testid="elder.tile" title={t('ui.ajji.add')} to={`/g/${id}/ajji`} />
               )
             )}
-            <Li icon={<I.heart />} title={t('courtyard.about')} sub={t('courtyard.about_text')} to={`/g/${id}/about`} />
+            <Li icon={<I.heart />} title={t('courtyard.about')} to={`/g/${id}/about`} />
           </div>
         </div>
       </div>

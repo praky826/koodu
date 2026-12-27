@@ -98,33 +98,34 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-type News = { fresh: number; calling: boolean; quest?: { title: string; lang: string } }
+type News = { fresh: number; calling: boolean }
 
-/** The most useful true thing about this courtyard now, and never the same filler on each. */
-function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, quest }: News) {
+/** Something new or changed in this courtyard, or nothing at all. */
+function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling }: News) {
   if (calling) return t('courtyard.call_open')
   if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
   if (plant.vitality !== 'active') return t(`plant.v_${plant.recovering ? 'back' : plant.vitality}`)
-  if (quest) return t('courtyard.line_quest', { title: quest.title })
   if (plant.pots.length <= 1 && !plant.pots[0]?.g) return t('courtyard.line_new')
-  return plant.quiet === 0 ? t('courtyard.line_today') : t(`plant.now_${plant.stage}`)
+  return ''
 }
 
 function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) {
   const t = useT()
   const navigate = useNavigate()
   const fresh = news.fresh > 0 || news.calling
+  const said = line(t, plant, news)
   return (
     <button type="button" className="yard in" style={{ '--d': d } as React.CSSProperties} data-testid="core.group" data-species={plant.species}
       onClick={() => navigate(`/g/${plant.group_id}`)}>
       <Mini plant={plant} w="42%" h="100%" bare testid="plant.mini" />
       <span className="yard-words">
-        <span className="mu sm">{t(`core.${plant.type}`)} · {plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })}</span>
         <b>{plant.name}</b>
-        <span className="yard-plant">{t('courtyard.stage_line', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${plant.stage}`) })}</span>
-        <span className={`home-line ${fresh ? 'on' : ''}`}>
-          {fresh && <i className="new-dot" />} {line(t, plant, news)}
-        </span>
+        <span className="yard-plant">{plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })} · {t('courtyard.stage_line', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${plant.stage}`).toLocaleLowerCase() })}</span>
+        {said && (
+          <span className={`home-line ${fresh ? 'on' : ''}`}>
+            {fresh && <i className="new-dot" />} {said}
+          </span>
+        )}
       </span>
     </button>
   )
@@ -213,7 +214,6 @@ export function Home() {
   const newsOf = (id: string): News => ({
     fresh: moments?.find((m) => m.id === id)?.new ?? 0,
     calling: calls?.includes(id) ?? false,
-    quest: quests?.find((q) => q.group_id === id && (q.state === 'open' || q.state === 'doing')),
   })
   // Someone who tapped "Create" or "Join" before signing up lands here to do it.
   const [params, setParams] = useSearchParams()
@@ -226,11 +226,11 @@ export function Home() {
     <div className="two">
       <button type="button" className="big-choice" data-testid="home.create" onClick={() => navigate('/new')}>
         <span className="tl"><I.plus /></span>
-        <span><b>{t('courtyard.create')}</b><span className="mu sm">{t('courtyard.create_text')}</span></span>
+        <b>{t('courtyard.create')}</b>
       </button>
       <button type="button" className="big-choice" data-testid="home.join" onClick={() => setOpen('join')}>
         <span className="tl"><I.link /></span>
-        <span><b>{t('courtyard.join')}</b><span className="mu sm">{t('courtyard.join_text')}</span></span>
+        <b>{t('courtyard.join')}</b>
       </button>
     </div>
   )
@@ -241,7 +241,7 @@ export function Home() {
           <div className="rw" style={{ marginBottom: 18 }}>
             <span className="g">
               <h1>{me.name ? t('courtyard.hello', { name: me.name }) : t('courtyard.hello_plain')}</h1>
-              <p style={{ marginTop: 8 }}>{t(plants?.length ? 'courtyard.hello_text' : 'courtyard.empty')}</p>
+              {plants?.length === 0 && <p style={{ marginTop: 8 }}>{t('courtyard.empty')}</p>}
             </span>
             {!!plants?.length && (
               <button type="button" className="home-add" aria-label={t('courtyard.add')} data-testid="home.add" onClick={() => setOpen('add')}>

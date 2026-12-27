@@ -63,7 +63,7 @@ function QuestPage() {
             {quest.why}
           </p>
         )}
-        <p className="sm" style={{ marginTop: 12 }}>{t('quest.only_you')}</p>
+        {!finished && <p className="sm" style={{ marginTop: 12 }}>{t('quest.only_you')}</p>}
       </Scr>
       <Foot>
         {finished ? (

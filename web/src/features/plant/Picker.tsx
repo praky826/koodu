@@ -63,8 +63,7 @@ export function Picker() {
     <>
       <Hd title="" back={fresh ? undefined : () => navigate(-1)} />
       <Scr pad="0 18px 210px">
-        <h1>{t('plant.pick')}</h1>
-        <p style={{ margin: '8px 0 18px' }}>{t('plant.pick_hint')}</p>
+        <h1 style={{ marginBottom: 18 }}>{t('plant.pick')}</h1>
         <button type="button" className="pick-main" data-testid="plant.recommended" data-species={on} onClick={() => setLooking(on)}>
           <PlantStage plant={{ species: on, stage: 4 }} floor={0.84} clear={0.1} />
           <span className="pick-words">
@@ -83,7 +82,6 @@ export function Picker() {
               <button type="button" aria-pressed={s === on} data-testid={`plant.pick-${s}`} onClick={() => setPicked(s)}>
                 <Mini plant={{ species: s, stage: 4 }} w="100%" h={150} />
                 <b>{name(s)}</b>
-                <span className="mu sm">{t(`plant.${s}.short`)}</span>
                 {s === on && <span className="pick-on"><I.chk /></span>}
               </button>
               <button type="button" className="pick-more" aria-label={t('plant.see_named', { plant: name(s) })} onClick={() => setLooking(s)}>

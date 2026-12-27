@@ -52,7 +52,7 @@ const id = (name) => `[data-testid="${name}"]`
     await tap(p.getByText('Room 204', { exact: true }))
     await tap(p.getByText('Continue', { exact: true }))
     await tap(text(p, 'Skip for now'))
-    await tap(text(p, 'Make this your courtyard plant'))
+    await tap(text(p, 'Grow this one'))
     await see(p.locator(id('core.invite-url')))
   })
   const link = await fresh.locator(id('core.invite-url')).inputValue().catch(() => '')

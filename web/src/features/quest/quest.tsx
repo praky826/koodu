@@ -8,7 +8,6 @@ import { useLoad } from '../../live'
 import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Sample } from '../../ui/screen'
-import { Words } from '../../ui/Words'
 
 export type Action = 'moment' | 'memory' | 'call' | 'game' | 'done'
 export type Quest = {
@@ -107,7 +106,6 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
         </>
       ) : (
         <>
-          <Words kind="quest" id={quest.id} text={quest.body} lang={quest.lang} listen={false} style={{ color: 'var(--mute)', marginTop: 6 }} />
           {quest.group_did && <p className="sm" style={{ marginTop: 6 }}>{t('quest.group_did')}</p>}
           <Button style={{ marginTop: 14 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
           <div className="rw" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>

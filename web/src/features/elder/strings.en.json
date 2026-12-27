@@ -9,7 +9,7 @@
   "elder.asking": "They are asked on the first call",
   "elder.on": "Every 2 days, when there is news",
   "elder.off": "Calls are off",
-  "elder.no_phones": "Phone calls are not switched on yet. Play it here instead.",
+  "elder.no_phones": "Calls are not switched on. Play it here.",
   "elder.play": "Play the call",
   "elder.nothing_new": "No new news, so no call",
   "elder.wants_call": "{name} would like a call",
