@@ -1,31 +1,66 @@
 """The plant, as the rest of the server sees it (CONTRACTS 4).
 
-A day's drops only ever go up, so a photo undone or an account deleted takes nothing
-back. Who shared is kept for that day alone.
+Points only ever go up, so a photo undone or an account deleted takes nothing back. The
+first photo sender of a day is kept for that day alone, in `plant_share`, so that the row
+goes when the account does.
 """
 
 from __future__ import annotations
 
-from datetime import date
+import json
+import zlib
 
 from koodu import clock, events, notify_queue, policy, stream
-from koodu.features.plant.rule import day_drops, plant_state
+from koodu.features.plant import rule
 
 
-def state(db, group_id: str) -> tuple[int, int, int | None]:
-    """(stage, drops, next_at)."""
-    rows = db.execute("SELECT local_date, drops FROM plant_day WHERE group_id = ?", (group_id,))
-    return plant_state({date.fromisoformat(r["local_date"]): r["drops"] for r in rows})
+def _load(db, group_id: str) -> dict:
+    row = db.execute("SELECT state_json FROM plant WHERE group_id = ?", (group_id,)).fetchone()
+    if row is None:
+        return rule.new_state()
+    state = json.loads(row["state_json"])
+    if state["today"]:
+        first = db.execute(
+            "SELECT user_id FROM plant_share WHERE group_id = ? AND local_date = ?",
+            (group_id, state["today"]["day"]),
+        ).fetchone()
+        state["today"]["by"] = first and first["user_id"]
+    return state
+
+
+def save(db, group_id: str, state: dict) -> None:
+    today = state["today"]
+    if today and today["by"]:
+        db.execute(
+            "INSERT OR IGNORE INTO plant_share(group_id, local_date, user_id) VALUES (?, ?, ?)",
+            (group_id, today["day"], today["by"]),
+        )
+        state = state | {"today": today | {"by": None}}
+    db.execute(
+        "INSERT INTO plant(group_id, state_json) VALUES (?, ?)"
+        " ON CONFLICT(group_id) DO UPDATE SET state_json = excluded.state_json",
+        (group_id, json.dumps(state)),
+    )
+
+
+def stage(db, group_id: str) -> int:
+    return rule.stage(_load(db, group_id))
 
 
 def view(db, group_id: str, user_id: str) -> dict:
-    """The `PlantState` shape. `grew` compares with what this viewer last looked at."""
-    stage, drops, next_at = state(db, group_id)
+    """The `PlantState` shape. `seen` is the pots when this viewer last looked."""
+    state = _load(db, group_id)
+    group = db.execute("SELECT world_id, tz FROM grp WHERE id = ?", (group_id,)).fetchone()
     seen = db.execute(
-        "SELECT drops FROM plant_seen WHERE group_id = ? AND user_id = ?", (group_id, user_id)
+        "SELECT pots_json FROM plant_seen WHERE group_id = ? AND user_id = ?", (group_id, user_id)
     ).fetchone()
-    grew = seen is not None and drops > seen["drops"]
-    return {"stage": stage, "drops": drops, "next_at": next_at, "grew": grew}
+    return {
+        "seed": zlib.crc32(group_id.encode()),  # the same plant for everyone, for ever
+        "stage": rule.stage(state),
+        "pots": state["pots"],
+        "today": rule.showing(state, clock.local_date(group["world_id"], group["tz"])),
+        "seen": json.loads(seen["pots_json"]) if seen else None,
+    }
 
 
 def look(db, group_id: str, user_id: str) -> dict:
@@ -33,44 +68,32 @@ def look(db, group_id: str, user_id: str) -> dict:
     with db.tx():
         result = view(db, group_id, user_id)
         db.execute(
-            "INSERT INTO plant_seen(group_id, user_id, drops) VALUES (?, ?, ?)"
-            " ON CONFLICT(group_id, user_id) DO UPDATE SET drops = excluded.drops",
-            (group_id, user_id, result["drops"]),
+            "INSERT INTO plant_seen(group_id, user_id, pots_json) VALUES (?, ?, ?)"
+            " ON CONFLICT(group_id, user_id) DO UPDATE SET pots_json = excluded.pots_json",
+            (group_id, user_id, json.dumps(result["pots"])),
         )
     return result
 
 
 def add(db, group_id: str, user_id: str | None, source: str) -> None:
-    """source: photo | task | call. user_id is None only for a call."""
+    """source: snap | instant | task | call | elder. user_id is given for photos only."""
     with db.tx():
         group = db.execute(
             "SELECT name, world_id, tz FROM grp WHERE id = ?", (group_id,)
         ).fetchone()
-        today = clock.local_date(group["world_id"], group["tz"]).isoformat()
-        if user_id is not None:
-            db.execute(
-                "INSERT OR IGNORE INTO plant_share(group_id, local_date, user_id) VALUES (?, ?, ?)",
-                (group_id, today, user_id),
-            )
-        sharers = db.execute(
-            "SELECT COUNT(*) AS n FROM plant_share WHERE group_id = ? AND local_date = ?",
-            (group_id, today),
-        ).fetchone()["n"]
-        drops = day_drops(sharers, source == "call")
-        old_stage, old_drops, _ = state(db, group_id)
-        db.execute(
-            "INSERT INTO plant_day(group_id, local_date, drops) VALUES (?, ?, ?)"
-            " ON CONFLICT(group_id, local_date) DO UPDATE SET drops = max(drops, excluded.drops)",
-            (group_id, today, drops),
-        )
-        stage, total, _ = state(db, group_id)
-        if total == old_drops:
+        old = _load(db, group_id)
+        new = rule.apply(old, clock.local_date(group["world_id"], group["tz"]), source, user_id)
+        if new == old:
+            return
+        save(db, group_id, new)
+        if new["pots"] == old["pots"]:
             return
         members = policy.active_members(db, group_id)
-        # A photo gets no hint: for an instant the only one allowed is `pile`.
-        if source != "photo":
+        # For an instant the only hint allowed is `pile`.
+        if source != "instant":
             stream.hint(members, "plant", group_id)
-        if stage > old_stage:
+        reached = rule.stage(new)
+        if reached > rule.stage(old):
             events.record(db, group_id, "stage")
             notify_queue.push(
                 db,
@@ -78,5 +101,5 @@ def add(db, group_id: str, user_id: str | None, source: str) -> None:
                 members,
                 group_id,
                 vars={"group": group["name"]},
-                dedupe=f"stage:{group_id}:{stage}",
+                dedupe=f"stage:{group_id}:{reached}",
             )

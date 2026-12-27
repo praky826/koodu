@@ -2,16 +2,24 @@
 .plant { display: block; overflow: visible; }
 .plant:not(.thumb) image { image-rendering: pixelated; }
 
-/* Specks of light that rise once when the plant has grown. */
-.plant .motes rect { opacity: 0; }
+/* What just happened, for 3 seconds. Without motion there is only the plant itself. */
+.plant :is(.motes, .fx-drops, .fx-glow) rect, .plant :is(.fx-water, .fx-sun) { opacity: 0; }
 
 /* Pixel art moves in whole pixels: the crown leans first and furthest, the foot never. */
 @media (prefers-reduced-motion: no-preference) {
-  .plant .sway-0 { animation: plant-sway 5s step-end infinite; --lean: 1px; }
-  .plant .sway-1 { animation: plant-sway 5s step-end 0.25s infinite; --lean: 1px; }
+  .plant .sway-0 { animation: plant-sway 5s step-end infinite; }
+  .plant .sway-1 { animation: plant-sway 5s step-end 0.25s infinite; }
+  .plant.stir :is(.sway-0, .sway-1) { animation-duration: 0.6s; }
   .plant.unfurl .grow { transform-origin: 48px 111px; animation: plant-grow 0.5s steps(4) backwards; }
   .plant .motes rect { animation: plant-mote 1.8s steps(12); }
+  .plant .fx-glow rect { animation: plant-mote 1.8s steps(12); }
+  .plant .fx-drops rect { animation: plant-drop 0.7s steps(8) 3; }
+  .plant .fx-water { animation: plant-pour 2.9s steps(10); }
+  .plant .fx-sun { animation: plant-sun 2.9s steps(30); }
 }
-@keyframes plant-sway { 0%, 100% { transform: none; } 30% { transform: translateX(var(--lean)); } 65% { transform: none; } }
+@keyframes plant-sway { 0%, 100% { transform: none; } 30% { transform: translateX(1px); } 65% { transform: none; } }
 @keyframes plant-grow { from { transform: scale(0.95); } }
 @keyframes plant-mote { 0% { opacity: 0; } 15%, 60% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px); } }
+@keyframes plant-drop { 0% { opacity: 1; transform: translateY(-14px); } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+@keyframes plant-pour { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+@keyframes plant-sun { 0% { opacity: 0; transform: translateX(-60px); } 20%, 75% { opacity: 0.4; } 100% { opacity: 0; transform: translateX(110px); } }

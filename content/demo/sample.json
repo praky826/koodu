@@ -3,11 +3,13 @@
   "guest": "Guest",
   "groups": [
     {"key": "family", "name": "Family", "type": "family", "members": ["amma", "appa", "anna"],
-     "plant": [[28, 1], [24, 1], [20, 2], [16, 1], [12, 1], [9, 2], [6, 2], [4, 1], [3, 2], [2, 1]]},
+     "plant": [[28, "snap"], [25, "task snap"], [23, "snap snap call"], [20, "task"], [18, "snap elder"], [16, "snap instant"],
+               [14, "call"], [12, "snap task"], [10, "snap snap"], [9, "instant call"], [7, "snap task"], [6, "snap call elder"], [2, "snap task"]]},
     {"key": "college", "name": "College friends", "type": "friends", "members": ["rahul", "sneha", "arjun", "meghana"],
-     "plant": [[27, 1], [20, 2], [13, 1], [8, 2], [5, 1], [2, 1]]},
+     "plant": [[32, "snap snap instant task call"], [30, "snap snap instant task call"], [28, "snap snap instant task call"], [26, "snap snap instant task call"], [24, "snap snap instant task call"], [22, "snap snap instant task call"], [20, "snap snap instant task call"],
+               [18, "snap snap instant task call"], [16, "snap snap instant task call"], [14, "snap snap instant task call"], [12, "snap snap instant task call"], [10, "snap snap instant task call"], [8, "snap snap instant task call"], [6, "snap snap instant"], [4, "snap snap instant"], [2, "task"]]},
     {"key": "cousins", "name": "Cousins", "type": "cousins", "members": ["divya", "karthik", "nisha", "varun"],
-     "plant": [[23, 1], [10, 1], [3, 1]]}
+     "plant": [[10, "snap"], [3, "snap snap"]]}
   ],
   "people": {
     "amma": {"name": "Amma", "circle": "closest", "story": "When my mother stroked my hair at night."},

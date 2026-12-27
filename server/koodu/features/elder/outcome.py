@@ -12,7 +12,7 @@ import logging
 import math
 from dataclasses import dataclass
 
-from koodu import clock, db, events, notify_queue, policy, stream
+from koodu import clock, db, events, notify_queue, plant, policy, stream
 from koodu.ai import spend
 from koodu.db import Conn
 from koodu.features.elder import store
@@ -97,6 +97,7 @@ def _post_message(conn: Conn, elder, group, call, outcome: Outcome) -> bool:
         ),
     )
     events.record(conn, group["id"], "elder_note", ref_id=note_id)
+    plant.add(conn, group["id"], None, "elder")
     members = policy.active_members(conn, group["id"])
     notify_queue.push(
         conn,

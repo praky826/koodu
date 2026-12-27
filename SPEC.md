@@ -25,7 +25,7 @@ Runs with no keys. Open the app, tap **Try the demo**: this makes a private sand
 The features in Requirements, a sandbox demo, and hosting for 100 users. Every Sarvam model has a fake that works offline.
 
 ## Out of scope
-Native apps, video snaps, public profiles, search, group chat, photo upload from gallery (except when the camera is unavailable), email or SMS, payments, admin dashboard, plants other than tulsi, final visual polish, and the final plant growth algorithm.
+Native apps, video snaps, public profiles, search, group chat, photo upload from gallery (except when the camera is unavailable), email or SMS, payments, admin dashboard, plants other than tulsi, and final visual polish.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R10: The one exception to R8 is wrapped. The camera says "Seen once. May return in Saturday's wrapped", with a per-photo switch **Don't use this again** that keeps it out of wrapped and the grandparent call.
 
 **Group life**
-- R11: Each group has one tulsi with stages Seed, Sprout, Young plant, Full plant, Flowering. It never shrinks. The rule sits behind one function (CONTRACTS 6). Rule for now: a day gives 1 drop if one person shared (photo or task), 2 if two or more did or there was a group call; stages start at 0, 1, 6, 15 and 30 drops. No names or per-person counts.
+- R11: Each group has one tulsi with stages Seed, Sprout, Young plant, Full plant, Flowering. Activity gives points, each kind once a day: snap 8, instant 5, task 10, counted group call 15, grandparent message 10, photos from two people 7 more, the first activity of a day 15 more, and 4 more for each quiet day before it (at most 5). Stages start at 0, 1, 90, 250 and 500 points in a pot. At 800 the pot is full: it stays in bloom and the next active day starts a seedling beside it. The plant never shrinks, earlier pots included, and the stage is the highest ever reached. A snap leans the plant to bigger leaves, a task to height, a call to branches, a grandparent message to a thicker trunk. For the rest of the day a snap leaves warm light, an instant dew, a task wet soil; a call and a message leave nothing. A second person doing a task changes nothing. No names or per-person counts. The rule sits behind one function (CONTRACTS 6).
 - R12: Three tasks a day per group, the same for all members, not repeated within 7 days, suited to the group type. Only the person who did a task sees "Done".
 - R13: **Call the whole group** rings every other member (R22). Anyone can join while it is open. It counts for the plant when two different accounts are in it together for 30 seconds, once a day. Afterwards nothing about who rang, joined or did not is stored or shown.
 - R14: Weekly wrapped is built for each group on Saturday 20:00 group time from the week's snaps and instants: most laughs, most loved, each contributor's best moment with a kind title, plant growth, summary. People with no photos are not mentioned. No photos means a short plant-only version and no push. "Hear it" reads slides aloud. Playable for 7 days.
@@ -218,8 +218,9 @@ Made without asking; each is easy to change.
 - Wrapped drops the prototype's "Got people talking" slide: in a small group it reveals private repliers.
 - "Someone sent an instant" toasts in the prototype are not copied; instants are silent.
 - "Shared once" and "wrapped" conflict; R10 is the resolution.
+- Existing plants from the first rule (drops) are converted once and keep their stage.
 - Real growth is slower than the prototype's 14 points. The sandbox starts near a stage change so it still shows.
-- A task counts for the plant but shows no name. After flowering the plant stays in flower.
+- A task counts for the plant but shows no name.
 - One grandparent belongs to one group. Members and grandparents default to `Asia/Kolkata`.
 - "Send to group" on wrapped pins it to the group's Snaps screen; no push.
 - Adults only, because India's data law adds duties for children (UNVERIFIED).

@@ -1,10 +1,16 @@
-"""The plant (R11). Photos and calls arrive here only as plant.add (CONTRACTS 4)."""
+"""The plant (R11). Photos, calls and grandparent messages arrive only as plant.add
+(CONTRACTS 4)."""
 
+import json
+import sqlite3
 from datetime import date, timedelta
 
 import pytest
 from helpers import listening, local, pushes, rows, run
-from koodu import db, plant
+from koodu import db, migrate, plant
+from koodu.features.plant import rule
+
+DAY = date(2026, 1, 1)
 
 
 def state(user, group):
@@ -13,109 +19,171 @@ def state(user, group):
     return response.json()
 
 
-def add(group, user, source="photo"):
+def points(user, group):
+    return sum(pot["g"] for pot in state(user, group)["pots"])
+
+
+def add(group, user, source="snap"):
     with db.write() as conn:
         plant.add(conn, group["id"], user and user.id, source)
 
 
-def grown(group, drops):
-    """Past days that add up to this many drops."""
-    for n in range(drops):
-        run(
-            "INSERT INTO plant_day(group_id, local_date, drops) VALUES (?, ?, 1)",
-            group["id"],
-            (date(2026, 1, 1) + timedelta(days=n)).isoformat(),
-        )
+def grown(group, g):
+    """A plant that has this many points from days gone by."""
+    past = rule.new_state()
+    past["pots"][0]["g"] = g
+    with db.write() as conn:
+        plant.save(conn, group["id"], past)
 
 
-def rule():
-    try:
-        from koodu.features.plant import rule
-    except ModuleNotFoundError:
-        pytest.fail("server/koodu/features/plant/rule.py is not built")
-    return rule
+def play(*days, start=None):
+    """Each day is (days since the first, "kind:actor kind ...")."""
+    now = start or rule.new_state()
+    for n, kinds in days:
+        for one in kinds.split():
+            kind, _, actor = one.partition(":")
+            now = rule.apply(now, DAY + timedelta(days=n), kind, actor or None)
+    return now
+
+
+def total(played):
+    return sum(pot["g"] for pot in played["pots"])
+
+
+# --- the rule ------------------------------------------------------------------------
 
 
 @pytest.mark.covers("R11")
 @pytest.mark.parametrize(
-    ("drops", "expected"),
+    ("kind", "gives", "lean"),
     [
-        (0, (0, 0, 1)),
-        (1, (1, 1, 6)),
-        (5, (1, 5, 6)),
-        (6, (2, 6, 15)),
-        (14, (2, 14, 15)),
-        (15, (3, 15, 30)),
-        (29, (3, 29, 30)),
-        (30, (4, 30, None)),
-        (90, (4, 90, None)),
+        ("snap", 8, "leaf"),
+        ("instant", 5, "leaf"),
+        ("task", 10, "stem"),
+        ("call", 15, "branch"),
+        ("elder", 10, "wood"),
     ],
 )
-def test_stages_start_at_1_6_15_and_30(drops, expected):
-    days = {date(2026, 1, 1) + timedelta(days=n): 1 for n in range(drops)}
-    assert tuple(rule().plant_state(days)) == expected
+def test_each_kind_counts_once_a_day(kind, gives, lean):
+    once = play((0, kind))
+    assert total(once) == 15 + gives and once["pots"][0][lean] == gives
+    assert sum(once["pots"][0].values()) == 15 + 2 * gives  # no other way
+    assert play((0, f"{kind} {kind} {kind}")) == once
+    assert total(play((0, kind), (1, kind))) == 2 * total(once)
 
 
 @pytest.mark.covers("R11")
-def test_the_example_in_the_contract():
-    days = {date(2026, 12, 25): 2, date(2026, 12, 26): 1}
-    assert tuple(rule().plant_state(days)) == (1, 3, 6)
+def test_a_day_gives_20_to_70_and_90_after_a_quiet_spell():
+    everything = "snap:a snap:b instant:a task call elder"
+    assert total(play((0, "instant:a"))) == 20
+    assert total(play((0, everything))) == 70
+    assert total(play((0, "snap:a instant:a task"))) == 38  # one person's best
+    first = total(play((0, "task")))
+    for quiet, bonus in [(0, 0), (1, 4), (4, 16), (5, 20), (30, 20)]:
+        assert total(play((0, "task"), (quiet + 1, everything))) == first + 70 + bonus
+
+
+@pytest.mark.covers("R11")
+def test_two_people_count_for_photos_only():
+    alone = total(play((0, "snap:a instant:a")))
+    assert total(play((0, "snap:a instant:b"))) == alone + 7
+    assert total(play((0, "snap:a instant:b snap:c"))) == alone + 7  # once
+    # A task gives the same whoever did it, so nobody can work out who did not.
+    assert play((0, "task:a task:b")) == play((0, "task:a"))
 
 
 @pytest.mark.covers("R11")
 @pytest.mark.parametrize(
-    ("sharers", "call", "drops"),
-    [(0, False, 0), (1, False, 1), (2, False, 2), (9, False, 2), (0, True, 2), (1, True, 2)],
+    ("g", "stage"),
+    [(0, 0), (1, 1), (89, 1), (90, 2), (249, 2), (250, 3), (499, 3), (500, 4), (2000, 4)],
 )
-def test_a_day_gives_0_1_or_2_drops(sharers, call, drops):
-    assert rule().day_drops(sharers, call) == drops
+def test_where_each_stage_begins(g, stage):
+    plant_now = rule.new_state()
+    plant_now["pots"][0]["g"] = g
+    assert rule.stage(plant_now) == stage
+
+
+@pytest.mark.covers("R11")
+def test_a_full_pot_gets_a_seedling_on_the_next_active_day():
+    full = rule.new_state()
+    full["pots"][0]["g"] = 790
+    same_day = play((0, "task"), (0, "call"), start=full)
+    assert [pot["g"] for pot in same_day["pots"]] == [830]  # that day stays in its pot
+    after = play((1, "snap:a"), start=same_day)
+    assert [pot["g"] for pot in after["pots"]] == [830, 23]
+    assert rule.stage(after) == 4  # the highest ever reached
+
+
+@pytest.mark.covers("R11")
+def test_it_never_shrinks():
+    now, before = rule.new_state(), 0
+    kinds = ["snap:a", "task", "call", "instant:b", "elder", "snap:b"]
+    for n in range(120):
+        now = play((n * 3 // 2, kinds[n % 6]), start=now)
+        assert total(now) >= before
+        before = total(now)
+    assert len(now["pots"]) > 1
+
+
+@pytest.mark.covers("R11", "R13")
+def test_a_call_and_a_message_leave_nothing_to_see_that_day():
+    showing = rule.showing(play((0, "call elder")), DAY)
+    assert showing == {"light": False, "dew": False, "wet": False}
+    busy = play((0, "snap:a instant:a task"))
+    assert rule.showing(busy, DAY) == {"light": True, "dew": True, "wet": True}
+    assert not any(rule.showing(busy, DAY + timedelta(days=1)).values())
+
+
+# --- in the app ----------------------------------------------------------------------
 
 
 @pytest.mark.covers("R11")
 def test_a_day_through_the_real_plant(make_user, make_group, fake_clock):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
-    assert state(amma, group) == {"stage": 0, "drops": 0, "next_at": 1, "grew": False}
+    new = state(amma, group)
+    assert new["stage"] == 0 and new["seen"] is None and points(amma, group) == 0
     add(group, amma)
     add(group, amma)
-    add(group, amma, "task")
-    assert state(amma, group)["drops"] == 1  # one person, however much
-    add(group, appa, "task")
-    assert state(amma, group)["drops"] == 2
+    assert points(amma, group) == 23
+    add(group, appa)
+    assert points(amma, group) == 30
+    add(group, None, "task")
     add(group, None, "call")
-    assert state(amma, group)["drops"] == 2  # two is the most a day gives
+    assert points(amma, group) == 55
+    now = state(amma, group)
+    assert now["today"] == {"light": True, "dew": False, "wet": True}
+    assert now["seed"] == state(appa, group)["seed"]
     fake_clock.advance(days=1)
+    assert state(amma, group)["today"] == {"light": False, "dew": False, "wet": False}
     add(group, None, "call")
-    assert state(amma, group) | {"grew": None} == {
-        "stage": 1,
-        "drops": 4,
-        "next_at": 6,
-        "grew": None,
-    }
+    assert points(amma, group) == 85 and state(amma, group)["stage"] == 1
 
 
 @pytest.mark.covers("R11")
-def test_grew_is_since_this_viewer_last_looked(make_user, make_group):
+def test_seen_is_when_this_viewer_last_looked(make_user, make_group):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
-    assert state(amma, group)["grew"] is False and state(appa, group)["grew"] is False
+    assert state(amma, group)["seen"] is None
     add(group, amma)
-    assert state(amma, group)["grew"] is True
-    assert state(amma, group)["grew"] is False
-    assert state(appa, group)["grew"] is True
+    first = state(amma, group)
+    assert first["seen"][0]["g"] == 0 and first["pots"][0]["g"] == 23
+    assert state(amma, group)["seen"] == first["pots"]
+    assert state(appa, group)["seen"] is None
 
 
 @pytest.mark.covers("R11")
 def test_it_never_shrinks_when_an_account_is_deleted(make_user, make_group):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
-    add(group, amma)
     add(group, appa)
-    assert state(amma, group)["drops"] == 2
+    add(group, amma)
+    before = points(amma, group)
     run("DELETE FROM app_user WHERE id = ?", appa.id)
-    assert state(amma, group)["drops"] == 2
-    add(group, amma, "task")  # the day is worked out again with one person left
-    assert state(amma, group)["drops"] == 2
+    assert points(amma, group) == before
+    assert appa.id not in json.dumps(rows("SELECT * FROM plant"))
+    add(group, amma)
+    assert points(amma, group) == before
 
 
 @pytest.mark.covers("R11")
@@ -128,7 +196,7 @@ def test_a_day_is_the_groups_own_day(make_user, make_group, fake_clock):
     fake_clock.advance(minutes=20)  # past midnight in India, afternoon in New York
     add(india, amma)
     add(york, neil)
-    assert state(amma, india)["drops"] == 2 and state(neil, york)["drops"] == 1
+    assert points(amma, india) == 46 and points(neil, york) == 23
 
 
 @pytest.mark.covers("R11", "R30")
@@ -137,7 +205,7 @@ def test_a_sandbox_plant_uses_sandbox_days(make_user, make_group, make_world):
     amma = make_user("Amma", world=world)
     group = make_group(amma)
     add(group, amma)
-    assert rows("SELECT local_date FROM plant_day") == [{"local_date": "2026-12-25"}]
+    assert rows("SELECT local_date FROM plant_share") == [{"local_date": "2026-12-25"}]
 
 
 @pytest.mark.covers("R11")
@@ -145,10 +213,10 @@ def test_reaching_a_stage_is_an_event_and_a_push(make_user, make_group):
     amma, appa, other = make_user("Amma"), make_user("Appa"), make_user("Other")
     group = make_group(amma, members=[appa])
     make_group(other, "Elsewhere")
-    grown(group, 4)
-    add(group, amma)  # 5 drops
+    grown(group, 60)
+    add(group, amma)  # 83 points
     assert rows("SELECT * FROM event WHERE kind = 'stage'") == [] and pushes("stage") == []
-    add(group, appa)  # 6: Young plant
+    add(group, appa)  # 90: Young plant
     assert state(amma, group)["stage"] == 2
     (event,) = rows("SELECT * FROM event WHERE kind = 'stage'")
     assert event["group_id"] == group["id"] and event["actor_id"] is None
@@ -163,16 +231,17 @@ def test_reaching_a_stage_is_an_event_and_a_push(make_user, make_group):
 
 
 @pytest.mark.covers("R6", "R11")
-def test_growth_from_a_photo_gives_no_hint(make_user, make_group):
-    """plant.add cannot tell an instant from a snap, and the only hint for an instant is
-    `pile` (CONTRACTS 4). A task or a call may say `plant`."""
+def test_only_an_instant_grows_it_without_a_hint(make_user, make_group):
+    """The only hint for an instant is `pile` (CONTRACTS 4)."""
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
-    assert state(appa, group)["drops"] == 0
     with listening(appa) as heard:
-        add(group, amma, "photo")
+        add(group, amma, "instant")
         assert heard.types() == set()
-    assert state(appa, group)["drops"] == 1
+    assert points(appa, group) == 20 and state(appa, group)["today"]["dew"] is True
+    with listening(appa) as heard:
+        add(group, amma, "snap")
+        assert heard.types() == {"plant"}
 
 
 @pytest.mark.covers("R11")
@@ -181,7 +250,10 @@ def test_no_names_and_no_counts_per_person(make_user, make_group):
     stranger = make_user("Stranger")
     group = make_group(amma, members=[appa])
     add(group, amma)
-    assert set(state(appa, group)) == {"stage", "drops", "next_at", "grew"}
+    seen = state(appa, group)
+    assert set(seen) == {"seed", "stage", "pots", "today", "seen"}
+    assert set(seen["today"]) == {"light", "dew", "wet"}
+    assert set(seen["pots"][0]) == {"g", "stem", "leaf", "branch", "wood"}
     assert stranger.client.get(f"/api/groups/{group['id']}/plant").status_code == 404
 
 
@@ -192,8 +264,37 @@ def test_who_shared_is_forgotten_after_the_day(make_user, make_group, fake_clock
     add(group, amma)
     done = amma.client.post(f"/api/groups/{group['id']}/tasks/0/done")
     assert done.status_code == 200
-    assert rows("SELECT * FROM plant_share") and rows("SELECT * FROM task_done")
+    assert len(rows("SELECT * FROM plant_share")) == 1 and rows("SELECT * FROM task_done")
     fake_clock.set(local("2026-12-24 03:01"))
     tick()
     assert rows("SELECT * FROM plant_share") == [] and rows("SELECT * FROM task_done") == []
-    assert state(amma, group)["drops"] == 1
+    assert points(amma, group) == 33
+
+
+@pytest.mark.covers("R11")
+@pytest.mark.parametrize(
+    ("drops", "stage"), [(1, 1), (5, 1), (6, 2), (14, 2), (15, 3), (29, 3), (30, 4), (90, 4)]
+)
+def test_an_older_database_keeps_every_plants_stage(drops, stage):
+    old = sqlite3.connect(":memory:", isolation_level=None)
+    old.executescript(
+        "CREATE TABLE grp(id TEXT PRIMARY KEY);"
+        "CREATE TABLE event(group_id TEXT, kind TEXT);"
+        "CREATE TABLE plant_share(group_id TEXT, local_date TEXT, user_id TEXT);"
+        "CREATE TABLE plant_seen(group_id TEXT, user_id TEXT, drops INT);"
+        "CREATE TABLE plant_day(group_id TEXT, local_date TEXT, drops INT);"
+        "INSERT INTO grp VALUES ('g');"
+        "INSERT INTO event VALUES ('g', 'task'), ('g', 'photo'), ('g', 'call');"
+        "INSERT INTO plant_share VALUES ('g', '2026-12-01', 'u');"
+    )
+    old.execute("INSERT INTO plant_day VALUES ('g', '2026-12-01', ?)", (drops,))
+    migrate.run(old)
+    migrate.run(old)  # a second start changes nothing
+    ((saved,),) = old.execute("SELECT state_json FROM plant").fetchall()
+    moved = json.loads(saved)
+    assert rule.stage(moved) == stage and moved["last"] == "2026-12-01"
+    pot = moved["pots"][0]
+    assert pot["stem"] + pot["leaf"] + pot["branch"] + pot["wood"] <= pot["g"]
+    assert old.execute("SELECT * FROM plant_share").fetchall() == []
+    left = {r[0] for r in old.execute("SELECT name FROM sqlite_master")}
+    assert "plant_day" not in left and "plant_seen" not in left

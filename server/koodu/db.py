@@ -15,7 +15,7 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
 
-from koodu import config, schema
+from koodu import config, migrate, schema
 
 log = logging.getLogger("koodu.db")
 
@@ -99,6 +99,7 @@ def init() -> None:
     conn = connect()
     try:
         conn.execute("PRAGMA journal_mode = WAL")
+        migrate.run(conn)
         conn.executescript(schema.SQL)
     finally:
         conn.close()

@@ -18,7 +18,7 @@ test('R5 R11 a photo grows the plant, an undone one does not', async ({ people }
   await tap(asha.page)
   await asha.page.getByTestId('photos.undo').click()
   await asha.page.waitForTimeout(8000)
-  expect((await get(asha.page, `/groups/${group.id}/plant`)).drops).toBe(0)
+  expect((await get(asha.page, `/groups/${group.id}/plant`)).pots[0].g).toBe(0)
   await asha.page.goto('/camera')
   await tap(asha.page)
   await expect(ravi.page.getByTestId('plant.stage')).toHaveText('Sprout', { timeout: 40000 })
