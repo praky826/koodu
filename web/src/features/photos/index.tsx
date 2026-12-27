@@ -10,8 +10,7 @@ import './photos.css'
 function Tile({ group }: { group: Group }) {
   const t = useT()
   return (
-    <Link to={`/g/${group.id}/snaps`} className="menu-item" data-testid="photos.tile">
-      <span className="menu-mark" aria-hidden="true">🖼️</span>
+    <Link to={`/g/${group.id}/snaps`} className="menu-item photos-tile" data-testid="photos.tile">
       <span>{t('photos.snaps')}</span>
     </Link>
   )

@@ -16,7 +16,7 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | `welcome` | T1, on every signed-out screen | none | T12 "Try the demo" |
 | `home` | T1, one per group row | `group` | T4 plant 10 |
 | `group_top` | T1, under the group's name | `group` | T4 plant 10 |
-| `group_menu` | T1, the menu bar under the plant | `group` | T8 call 20, T3 snaps 30, T4 tasks 40 |
+| `group_menu` | T1, the menu bar fixed at the bottom; the camera button is its round middle | `group` | T8 call 20, T3 snaps 30, T4 tasks 40 |
 | `group` | T1, under the menu bar | `group` | T11 elder 50, T10 wrapped 60 |
 | `snaps` | T3, top of the Snaps screen | `group` | T10 pinned wrapped |
 | `member` | T1, each row of the member list | `group, person` | T13 remove, block, report |

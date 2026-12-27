@@ -178,16 +178,18 @@ function paint(now: Pot, before: Pot | undefined, seed: number, today: Look) {
 const image = (y: number, h: number, url: string, cls = '') =>
   `<image class="${cls}" y="${y}" width="${W}" height="${h}" href="${url}"/>`
 
-/** The bush sways in slices, a whole pixel at a time. Each slice hides the seam below it. */
+/** The bush sways in slices, a whole pixel at a time. Each slice hides the seam below it.
+ * `touch.ts` bends the whole `.bush` from where it leaves the pot. */
 function slices(p: Pixels, stage: number) {
   const cuts = [0, 34, 54, 72]
   const potTop = [89, 88, 84, 81, 81][stage]
-  let html = image(potTop, H - potTop, p.url(potTop))
+  let html = ''
   for (let i = cuts.length - 1; i >= 0; i--) {
     const end = (cuts[i + 1] ?? potTop) + 1
     html += image(cuts[i], end - cuts[i], p.url(cuts[i], end), `sway sway-${i}`)
   }
-  return `<g class="grow">${html}</g>`
+  const pot = image(potTop, H - potTop, p.url(potTop))
+  return `<g class="grow">${pot}<g class="bush" data-foot="${potTop}" style="transform-origin:${MID}px ${potTop}px">${html}</g></g>`
 }
 
 const drawn = new Map<string, string>()

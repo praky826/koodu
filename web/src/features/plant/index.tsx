@@ -37,13 +37,15 @@ function Tile({ group }: { group: Group }) {
   const live = usePlant(group)
   return (
     <>
-      <button type="button" className="plant-tile" data-testid="plant.tile" onClick={() => setOpen(true)}>
-        <span className="plant-scene">
+      <div className="plant-stand">
+        <div className="plant-scene" data-testid="plant.scene">
           {live && <Courtyard {...live} />}
-        </span>
-        <span>{t('plant.title')}</span>
-        <span className="hint">{t(`core.stage.${live?.plant.stage ?? group.stage}`)}</span>
-      </button>
+        </div>
+        <button type="button" className="plant-tile" data-testid="plant.tile" onClick={() => setOpen(true)}>
+          <span>{t('plant.title')}</span>
+          <span className="hint">{t(`core.stage.${live?.plant.stage ?? group.stage}`)}</span>
+        </button>
+      </div>
       {open && live && (
         <Sheet title={t('plant.title')} onClose={() => setOpen(false)}>
           <View live={live} />

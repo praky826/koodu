@@ -58,11 +58,14 @@ li.row { flex-wrap: wrap; }
 li.row > :first-child { min-width: min(8ch, 100%); }
 .grow { flex: 1; min-width: 0; }
 
-/* The group's menu bar: three across, wrapping at large text. */
-.menu { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
-.menu-item { flex: 1 1 5.5rem; min-height: 5.5rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 0.25rem; padding: 0.75rem 0.25rem; border: 0; border-radius: 1rem; background: transparent; color: var(--ink); font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none; }
+/* The group's menu bar, fixed at the bottom. Like the round buttons it stops growing at
+   large text, so it never takes over the screen. */
+:root { --menu-h: min(7rem, 132px); }
+.menu { position: fixed; inset: auto 0 0; z-index: 18; width: 100%; max-width: 32rem; margin: 0 auto; height: calc(var(--menu-h) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: minmax(0, 1fr) min(6rem, 30%) minmax(0, 1fr); padding: 0 0.25rem env(safe-area-inset-bottom); border-radius: var(--radius) var(--radius) 0 0; background: var(--card); box-shadow: 0 -4px 18px #2a211c24; }
+.menu-item { min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: min(0.5rem, 10px) 0.125rem; border: 0; background: transparent; color: var(--ink); font-size: min(1.125rem, 22px); font-weight: 700; line-height: 1.25; text-align: center; text-decoration: none; }
 .menu-item:active { background: var(--green-soft); }
-.menu-mark { font-size: 2rem; line-height: 1; }
+.menu-mark { font-size: min(1.75rem, 32px); line-height: 1.1; }
+main:has(> .menu) { padding-bottom: calc(var(--menu-h) + 6rem); }
 .tile { min-height: 8rem; border-radius: var(--radius); background: var(--green-soft); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; padding: 0.75rem; font-weight: 700; text-align: center; border: 0; color: var(--ink); text-decoration: none; }
 
 .stack { display: flex; flex-direction: column; gap: var(--gap); }

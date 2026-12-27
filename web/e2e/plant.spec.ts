@@ -1,7 +1,8 @@
 /**
  * T4 in the browser. data-testids:
  *   plant.mini    the small plant in a row of My groups
- *   plant.tile    on the group screen, opens plant.view, which shows the drawing (an svg)
+ *   plant.scene   the plant on the group screen (an svg), which moves under a finger
+ *   plant.tile    the plant's name and stage on it, opens plant.view, which shows the drawing (an svg)
  *                 and plant.stage, the name of the stage
  *   tasks.tile    on the group screen, opens three tasks.item, each with
  *                 data-done="true" or "false" and a tasks.done button
@@ -127,22 +128,51 @@ test('R11 a task is seen as water while someone watches, then only as wet soil',
   expect((await get(ravi.page, `/groups/${group.id}/plant`)).today).toEqual({ ...NONE, wet: true })
 })
 
-test('the plant is centered on the group screen, above Call, Snaps and Tasks', async ({ people }) => {
+test('the plant fills the group screen, above a bar with Call, Snaps and Tasks', async ({ people }) => {
   const [{ page }] = people
   const group = await groupOf(people)
   await page.goto(`/g/${group.id}`)
-  await expect(page.getByTestId('plant.tile').locator('svg')).toBeVisible()
+  await expect(page.getByTestId('plant.scene').locator('svg')).toBeVisible()
   await expect(page.getByTestId('tasks.tile')).toContainText('left today')
   const box = async (id: string) => (await page.getByTestId(id).boundingBox())!
-  const plant = await box('plant.tile')
+  const plant = await box('plant.scene')
   expect(plant.x + plant.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0)
   const items = [await box('calls.tile'), await box('photos.tile'), await box('tasks.tile')]
   for (const item of items) {
     expect(item.y).toBeGreaterThanOrEqual(plant.y + plant.height)
-    expect(item.y).toBeCloseTo(items[0].y, 0)
+    expect(item.y + item.height).toBeCloseTo(page.viewportSize()!.height, 0) // one bar, at the bottom
   }
+  // the round camera button is the middle of the bar, right above the word Snaps
+  const camera = await box('photos.shoot')
+  expect(camera.x + camera.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0)
+  expect(camera.y + camera.height).toBeLessThanOrEqual(items[1].y + 1)
+  expect(plant.height).toBeGreaterThan(page.viewportSize()!.height / 2)
   expect(items[0].x).toBeLessThan(items[1].x)
   expect(items[1].x).toBeLessThan(items[2].x)
+})
+
+test('the plant bends under a finger and springs back, and nothing is sent', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  plantOf(group.id, [pot(300)])
+  await page.goto(`/g/${group.id}`)
+  const bush = page.getByTestId('plant.scene').locator('.bush')
+  await expect(bush).toBeVisible()
+  const lean = () => bush.evaluate((el: SVGGElement) => Number(/skewX\((.+)deg/.exec(el.style.transform)?.[1] ?? 0))
+  expect(await lean()).toBe(0)
+  const sent: string[] = []
+  page.on('request', (request) => request.method() !== 'GET' && sent.push(request.url()))
+  const { x, y, width, height } = (await bush.boundingBox())!
+  await page.mouse.move(x + width / 2, y + height / 2)
+  await page.mouse.down()
+  await expect(page.locator('.touch-leaf').first()).toBeAttached()
+  await page.mouse.move(x + width / 2 + 80, y + height / 2, { steps: 8 })
+  await expect.poll(lean).toBeLessThan(-8) // a negative skew leans the top to the right
+  await page.mouse.up()
+  await expect.poll(lean).toBe(0)
+  await expect(page.locator('.touch-leaf')).toHaveCount(0)
+  await expect(page.getByTestId('plant.view')).toHaveCount(0)
+  expect(sent).toEqual([])
 })
 
 test('R12 tomorrow brings three others', async ({ people }) => {

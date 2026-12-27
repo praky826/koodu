@@ -1,6 +1,6 @@
 /**
- * One group: the plant (`group_top`), then the menu bar (`group_menu`, each item with class
- * "menu-item"), then the cards of the `group` slot.
+ * One group: the plant (`group_top`), then the cards of the `group` slot, with the menu bar
+ * (`group_menu`, each item with class "menu-item") fixed at the bottom.
  */
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
