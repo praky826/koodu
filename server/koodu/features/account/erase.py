@@ -249,6 +249,10 @@ def delete_account(conn: Conn, user_id: str) -> None:
     groups = groups_of(conn, user_id)
 
     voices = _voice_files(conn, user_id)
+    voices += [
+        row["file"]
+        for row in conn.execute("SELECT file FROM media_file WHERE owner_id = ?", (user_id,))
+    ]
     pair.forget(conn, user_id)
     _strip_wrapped(conn, user_id, photos)
     _strip_pushes(conn, user_id, {me["name"], me["handle"]} - {""}, photos)

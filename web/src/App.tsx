@@ -18,13 +18,12 @@ import { StoriesSoon } from './screens/Stories'
 import { Welcome, WelcomeSlot } from './screens/Welcome'
 import { clearMarks } from './tulsi'
 import { Toasts } from './ui'
-import { Dock } from './ui/Dock'
+import { Dock, DOCKED } from './ui/Dock'
 import { SignedInBar, StatusBar } from './ui/StatusBar'
 import { useBig } from './ui/screen'
 
 const NEXT = 'koodu_next'
 const ALWAYS_OPEN = ['/language', '/privacy']
-const DOCKED = ['/', '/memories']
 
 const core = [
   { path: '/', Component: Home },
@@ -32,6 +31,7 @@ const core = [
   { path: '/g/:id/people', Component: People },
   { path: '/join/:token', Component: Join },
   { path: '/settings', Component: Settings },
+  { path: '/profile', Component: Settings },
   { path: '/stories', Component: StoriesSoon },
 ]
 const routes = [...core.filter((r) => !hasRoute(r.path)), ...featureRoutes]

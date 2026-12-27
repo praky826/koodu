@@ -30,6 +30,7 @@ PRICES = {
     "translate": 2_000,  # per character
     "tts": 2_000,  # per character
     "stt": 490_000,  # per minute, billed per second
+    "dictate": 500_000,  # per minute, silence included
 }
 
 # Caps from SPEC Budget, in rupees.

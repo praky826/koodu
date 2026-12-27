@@ -80,7 +80,7 @@ export function Scr({
 export function Foot({ plain = false, className = '', style, children }: { plain?: boolean; className?: string; style?: CSSProperties; children: ReactNode }) {
   const box: CSSProperties = plain
     ? { left: 20, right: 20, bottom: 'max(30px, env(safe-area-inset-bottom))' }
-    : { left: 0, right: 0, bottom: 0, padding: '12px 20px max(26px, env(safe-area-inset-bottom))', background: '#fff' }
+    : { left: 0, right: 0, bottom: 0, padding: '12px 20px max(26px, env(safe-area-inset-bottom))', background: 'linear-gradient(#0d181300, #0d1813 18%)' }
   return (
     <div className={`abs ${className}`} style={{ ...box, ...style }}>
       {children}
@@ -122,6 +122,17 @@ export function Li({
   )
 }
 
+const FACES = ['#ee9468', '#d9c08a', '#8fc2d8', '#cfe8a6', '#d3b0ec', '#e6b98a']
+/** One person, one colour, on every screen. */
+export const faceOf = (name: string) => FACES[[...name].reduce((n, c) => (n * 31 + c.codePointAt(0)!) >>> 0, 7) % FACES.length]
+
+/** Says plainly that what is beside it was not made by the real AI. */
+export function Sample({ source, children }: { source?: string | null; children?: ReactNode }) {
+  const t = useT()
+  if (source !== 'fake') return null
+  return <span className="sample">{children ?? t('ui.sample')}</span>
+}
+
 /** Two letters in a circle. Decoration only: write the name beside it. */
 export function Av({ name, size = 48 }: { name: string; size?: number }) {
   const t = useT()
@@ -130,7 +141,7 @@ export function Av({ name, size = 48 }: { name: string; size?: number }) {
       ? t('ui.common.me')
       : [...new Intl.Segmenter().segment(name.trim())].slice(0, 2).map((s) => s.segment).join('')
   return (
-    <span className="av" style={{ width: size, height: size, fontSize: size * 0.4 }} aria-hidden="true">
+    <span className="av" style={{ width: size, height: size, fontSize: size * 0.4, background: faceOf(name) }} aria-hidden="true">
       {letters}
     </span>
   )

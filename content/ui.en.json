@@ -4,19 +4,15 @@
   "ui.join.about_group": "Your group shares one plant. It grows when you keep in touch, and dries when you go quiet.",
   "ui.join.button": "Join {group}",
   "ui.join.no_phone": "No phone number or email needed.",
-
   "ui.lang.title": "Choose your language",
   "ui.lang.hint": "For the screens, the voice and the calls.",
-
   "ui.account.title": "Choose a name to sign in with",
-
   "ui.name.step": "Question 1 of 2",
   "ui.name.title": "What should we call you?",
   "ui.name.hint": "Type it or say it. Only your groups see it.",
   "ui.name.label": "Your name",
   "ui.name.say": "Say it instead",
   "ui.name.heard": "Sample: we heard “{name}”",
-
   "ui.like.step": "Question 2 of 2",
   "ui.like.title": "What do you enjoy?",
   "ui.like.hint": "We use it to pick quests you will like.",
@@ -29,14 +25,12 @@
   "ui.like.skip": "Skip",
   "ui.like.welcome": "Welcome. Start with the one thing below.",
   "ui.like.welcome_name": "Welcome, {name}. Start with the one thing below.",
-
   "ui.home.title": "Today",
   "ui.home.settings": "Settings",
   "ui.home.groups": "Your groups",
   "ui.home.in_touch": "In touch today",
   "ui.home.quiet_for": "Quiet for {days}",
   "ui.home.new_group": "Start or join a group",
-
   "ui.card.other": "Something else",
   "ui.card.quiet_title": "Say hello to {group}",
   "ui.card.quiet_text": "It has been quiet for {days}, and their plant is drying.",
@@ -57,7 +51,6 @@
   "ui.card.week_text": "Your week in {n} pages: the best photos, a voice note and the plant.",
   "ui.card.week_text_no_note": "Your week in {n} pages: the best photos and the plant.",
   "ui.card.week_button": "Open the wrap",
-
   "ui.group.keep": "Keep in touch",
   "ui.group.enough": "Any one of these is enough for today.",
   "ui.group.call": "Call {group}",
@@ -82,7 +75,6 @@
   "ui.group.people_one": "1 person",
   "ui.group.people": "{n} people",
   "ui.group.and_you": "{names} and you",
-
   "ui.state.fresh": "Fresh",
   "ui.state.thirsty": "Thirsty",
   "ui.state.drying": "Drying",
@@ -107,7 +99,6 @@
   "ui.state.said_pot": "The first pot is full. A new seed is in beside it.",
   "ui.state.said_again": "That kind has already counted today. It still gives water.",
   "ui.state.new_day": "A new day. Everything counts again.",
-
   "ui.plant.title_name": "{name}, your tulsi loves hearing from you",
   "ui.plant.title": "Your tulsi loves hearing from you",
   "ui.plant.intro": "It grows when {group} talks. Here is what you can do today.",
@@ -123,12 +114,10 @@
   "ui.plant.done": "Done today. The plant felt that.",
   "ui.plant.nobody": "Nobody is told who was quiet. A small hello is plenty.",
   "ui.plant.button": "Say hello with a photo",
-
   "ui.quest.title": "Today's quest",
   "ui.quest.only_you": "Only you see that you did it.",
   "ui.quest.did": "I did it",
   "ui.quest.another": "Give me a different one",
-
   "ui.camera.close": "Close the camera",
   "ui.camera.switch": "Switch camera",
   "ui.camera.title": "Show what you're doing right now",
@@ -142,7 +131,6 @@
   "ui.camera.choose": "Choose a photo",
   "ui.camera.sent_all": "Photo sent to all your groups",
   "ui.camera.undo": "Undo",
-
   "ui.review.alt": "Your photo",
   "ui.review.again": "Take it again",
   "ui.review.listening_one": "Listening, 1 second left",
@@ -151,7 +139,6 @@
   "ui.review.add_voice": "Add your voice (5 seconds)",
   "ui.review.send_to": "Send this snap to",
   "ui.review.send": "Send snap",
-
   "ui.viewer.just_now": "Just now",
   "ui.viewer.hour_ago": "1 hour ago",
   "ui.viewer.hours_ago": "{n} hours ago",
@@ -160,7 +147,6 @@
   "ui.viewer.only": "Only {name} sees your reply. The photo closes for good after this, and comes back once in Saturday's wrap.",
   "ui.viewer.seen": "You have seen this one. It comes back in Saturday's wrap.",
   "ui.viewer.voice": "{name}'s voice",
-
   "ui.call.ringing": "Ringing",
   "ui.call.cancel_call": "Cancel the call",
   "ui.call.cancel": "Cancel",
@@ -186,7 +172,6 @@
   "ui.call.good": "Good call.",
   "ui.call.incoming": "{name} is calling",
   "ui.call.incoming_group": "Your group is calling",
-
   "ui.ajji.title": "{name}'s phone call",
   "ui.ajji.message": "{name}'s message to {group}",
   "ui.ajji.says": "{name} says, {title}",
@@ -204,7 +189,6 @@
   "ui.ajji.seven_pm": "7 pm",
   "ui.ajji.six_pm": "6 pm",
   "ui.ajji.ten_am": "10 am",
-
   "ui.grow.flowered": "{group}'s tulsi has flowered",
   "ui.grow.title": "{group}'s tulsi is a {stage}",
   "ui.grow.stage_0": "seed",
@@ -215,7 +199,6 @@
   "ui.grow.left_note": "{name} left you a voice note.",
   "ui.grow.all": "You all did this.",
   "ui.grow.listen": "Listen to it",
-
   "ui.note.from": "A voice note from {name}",
   "ui.note.stop": "Stop",
   "ui.note.play": "Play the voice note",
@@ -225,7 +208,6 @@
   "ui.note.sent": "Sent. Only {name} hears it.",
   "ui.note.no_sound": "Sample recording, so there is no sound.",
   "ui.note.heard": "You have heard this one. Call {name} if you want it again.",
-
   "ui.ask.title": "Your story",
   "ui.ask.progress": "Question {n} of 3",
   "ui.ask.asks": "Koodu asks",
@@ -252,7 +234,6 @@
   "ui.ask.food.q1": "Which food takes you straight back home?",
   "ui.ask.food.q2": "Who used to make it for you?",
   "ui.ask.food.q3": "When did you last tell them that?",
-
   "ui.share.title": "Send your story",
   "ui.share.stop": "Stop",
   "ui.share.play": "Play your story",
@@ -268,7 +249,6 @@
   "ui.share.sending": "Sending…",
   "ui.share.failed": "Your voice note did not send.",
   "ui.share.retry": "Try again",
-
   "ui.memories.title": "Memories",
   "ui.memories.notes": "Voice notes",
   "ui.memories.hint": "Tap one to listen. Answer in your own voice.",
@@ -282,7 +262,6 @@
   "ui.memories.wrapped": "Wrapped",
   "ui.memories.play": "Tap to play",
   "ui.memories.not_ready": "Ready on Saturday",
-
   "ui.wrap.page": "Page {n} of {total}",
   "ui.wrap.header": "{group} Wrapped · {title}",
   "ui.wrap.next": "Next",
@@ -315,13 +294,11 @@
   "ui.wrap.hi": "Hi",
   "ui.wrap.roots": "The roots are still alive",
   "ui.wrap.roots_text": "Send one photo and watch it come back.",
-
   "ui.people.title": "People",
   "ui.people.elder": "By phone call, at {time} in {lang}",
   "ui.people.invite": "Copy the invite link",
   "ui.people.anyone": "Anyone with the link can join {group}.",
   "ui.people.copied": "Copied. Send it to someone close.",
-
   "ui.settings.title": "Settings",
   "ui.settings.text_size": "Text size",
   "ui.settings.normal": "Normal",
@@ -339,11 +316,9 @@
   "ui.settings.come_back": "Let my photos come back in Saturday's wrap",
   "ui.settings.close_people": "Who is close to you",
   "ui.settings.account": "Account and privacy",
-
   "ui.dock.home": "Home",
   "ui.dock.photo": "Photo",
   "ui.dock.memories": "Memories",
-
   "ui.common.back": "Back",
   "ui.common.close": "Close",
   "ui.common.done": "Done",
@@ -356,5 +331,16 @@
   "ui.common.koodu": "Koodu",
   "ui.common.day_one": "1 day",
   "ui.common.days": "{n} days",
-  "ui.common.plant_later": "This one opens as the plant grows."
+  "ui.common.plant_later": "This one opens as the plant grows.",
+  "ui.dock.label": "Main",
+  "ui.dock.moments": "Moments",
+  "ui.dock.wraps": "Wraps",
+  "ui.dock.profile": "Profile",
+  "ui.sample": "Sample. Not made by AI yet.",
+  "ui.words.listen": "Listen",
+  "ui.words.stop": "Stop",
+  "ui.words.translate": "See translation",
+  "ui.words.hide": "Hide translation",
+  "ui.words.no_translation": "The translation is not ready. Please try again later.",
+  "ui.words.sample_translation": "Sample translation"
 }

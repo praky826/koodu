@@ -1,12 +1,18 @@
-/* The prototype's colours and measures. `.layer` is for dialogs (showModal). */
+/* The dark forest courtyard's colours and measures. `.layer` is for dialogs (showModal). */
 :root, ::backdrop {
-  --bg: #fff;
-  --soft: #eff3ed;
-  --ink: #15231b;
-  --mute: #52625a;
-  --line: #dde4da;
-  --go: #1d5a3b;
-  --wall: #e3eae0;
+  --bg: #0d1813;
+  --soft: #17271f;
+  --ink: #f3f5ec;
+  --mute: #b2c3b6;
+  --line: #ffffff17;
+  --go: #cfe8a6;
+  --c2: #21382c; /* tiles and quiet buttons */
+  --sprout: #cfe8a6;
+  --dk: #0d1f16; /* words on sprout */
+  --on-clay: #2b0f05;
+  --bloom: #d3b0ec;
+  --night: #0c1712c9; /* round buttons over a picture */
+  --wall: #21382c;
   --font: 'Anek Latin Variable', 'Anek Kannada Variable', 'Anek Devanagari Variable', 'Anek Tamil Variable',
     'Anek Telugu Variable', 'Anek Bangla Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable',
     'Anek Gurmukhi Variable', 'Anek Odia Variable', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
@@ -22,27 +28,27 @@
   --green-soft: var(--soft);
   --terracotta: var(--go);
   --terracotta-deep: var(--go);
-  --paper: #fff;
-  --white: #fff;
-  --card: #fff;
+  --paper: var(--bg);
+  --white: var(--card);
+  --card: #17271f;
   --leaf: var(--soft);
-  --leaf-mid: #2f7d42;
-  --clay: var(--soft);
-  --clay-deep: #8a6647;
+  --leaf-mid: #8fbf6c;
+  --clay: #ee9468;
+  --clay-deep: #ee9468;
   --marigold: var(--soft);
-  --marigold-deep: #c08a1e;
-  --sand: #f3f5f1;
+  --marigold-deep: #e8c26a;
+  --sand: #122a1f;
   --soil: #4a2f22;
   --skin: #b9774f;
   --skin-deep: #8a5534;
   --hair-grey: #cfc6bd;
-  --error: #a5311c;
-  --field-line: #8b9b8f;
-  --scrim: #15231b99;
-  --r-card: 14px;
-  --r-small: 12px;
+  --error: #ffb09c;
+  --field-line: #ffffff3d;
+  --scrim: #000000a6;
+  --r-card: 22px;
+  --r-small: 16px;
   --r-pill: 999px;
-  --radius: 14px;
+  --radius: 18px;
   --s1: 8px;
   --s2: 16px;
   --s3: 24px;
@@ -53,7 +59,7 @@
   --tap: 3.5rem;
   --col: 390px;
   --gutter: 0px;
-  --bar-h: 92px;
+  --bar-h: 104px;
   --float-h: 64px;
   --shadow: none;
   --shadow-bar: none;
@@ -61,7 +67,7 @@
   --head-font: var(--font);
   --fs-body: 18px;
   --fs-card-title: 23px;
-  --fs-title: 32px;
+  --fs-title: 34px;
   --lh-head: 1.2;
   --lh-body: 1.4;
 }

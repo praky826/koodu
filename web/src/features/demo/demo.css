@@ -1,7 +1,7 @@
 /* "Try the demo": Welcome places it itself; on other signed-out screens it sits at the foot. */
 .ph main > .demo-try { position: absolute; left: 20px; right: 20px; width: auto; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 11; }
 .ph main:has(> .demo-try) > .scr { bottom: 100px; }
-.demo-wait { position: fixed; inset: 0; z-index: 70; background: #ffffff99; cursor: progress; }
+.demo-wait { position: fixed; inset: 0; z-index: 70; background: #0d181399; cursor: progress; }
 
 /* "Sample data": small, in the status bar's room, so it covers no button. */
 html[data-demo] { --demo-top: 14px; }
@@ -10,8 +10,8 @@ html[data-demo] { --demo-top: 14px; }
 }
 html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; transform: translateX(-50%); border: 0; border-radius: 9px; padding: 0 8px; overflow: visible; background: #eff3ede6; color: #52625a; font: 600 13px/18px var(--font); white-space: nowrap; pointer-events: none; z-index: 60; }
 
-.demo-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; border: 2px dashed #8b9b8f; border-radius: 14px; padding: 14px; }
-.demo-controls.beside { position: fixed; top: 30px; left: calc(50% + 225px); width: min(250px, calc(50% - 245px)); margin: 0; background: #fff; max-height: calc(100vh - 60px); overflow-y: auto; box-sizing: border-box; }
+.demo-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; border: 2px dashed #ffffff3d; border-radius: 14px; padding: 14px; }
+.demo-controls.beside { position: fixed; top: 30px; left: calc(50% + 225px); width: min(250px, calc(50% - 245px)); margin: 0; background: var(--card); max-height: calc(100vh - 60px); overflow-y: auto; box-sizing: border-box; }
 .demo-controls h2, .demo-controls p { margin: 0; }
 .demo-controls.beside h2 { font-size: 20px; }
 .demo-controls > div { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -20,6 +20,6 @@ html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; tr
 .ph dialog.demo-lock { background: #101713; color: #fff; }
 .demo-lock > div { display: flex; flex-direction: column; gap: 24px; height: 100%; padding: calc(var(--sb) + 40px) 20px 30px; overflow-y: auto; }
 .ph .demo-clock { font-weight: 650; font-size: 96px; line-height: 1.1; text-align: center; color: #fff; }
-.ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: 18px; background: #fff; color: var(--ink); padding: 16px; }
+.ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: 18px; background: var(--card); color: var(--ink); padding: 16px; }
 .demo-nudge .g > * { display: block; }
 .ph .demo-lock .bt.b3 { color: #fff !important; margin-top: auto; }

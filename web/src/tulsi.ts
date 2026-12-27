@@ -1,6 +1,6 @@
 /** The plant every screen draws (GET /tulsi), and the few things kept only in this browser. */
 import { useLoad } from './live'
-import Tulsi, { type PlantPoints, type Pot } from './ui/plant/tulsi.js'
+import { type Pot } from './ui/plant/tulsi.js'
 
 export type { Pot }
 export type TulsiState = {
@@ -15,8 +15,12 @@ export type TulsiState = {
   today: { light: boolean; dew: boolean; wet: boolean }
   mine: { photo: boolean; task: boolean }
   count: number
+  /** The group took part together this week, so the plant is in flower. */
+  blooming: boolean
+  /** How far to the next stage, 0 to 1 in tenths. */
+  progress: number
 }
-export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder'
+export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game'
 
 export const useTulsis = () => useLoad<TulsiState[]>('/tulsi', ['plant', 'snaps', 'pile', 'call_end', 'elder'])
 
@@ -51,34 +55,21 @@ export function clearMarks() {
     .forEach((key) => localStorage.removeItem(key))
 }
 
-/** The prototype's apply() and add(), so that the plant answers at once. The server decides. */
+/**
+ * What can be shown before the server answers: today's light, dew and water. How much the
+ * plant grew is the server's alone to say (growth.py), so it can never jump back.
+ */
 export function applyLocal(state: TulsiState, kind: ContactKind): TulsiState {
-  const did: Record<string, number> = {}
-  if (state.quiet === 0) did.any = 1 // already in touch today: no first-contact points
-  if (state.today.light) did.snap = 1
-  if (state.today.dew) did.instant = 1
-  if (state.today.wet || state.mine.task) did.task = 1
-  if (marked(state.group_id, 'call')) did.call = 1
-  if (marked(state.group_id, 'elder')) did.elder = 1
-  const points: PlantPoints = {
-    pots: state.pots.length ? state.pots.map((p) => ({ ...p })) : [Tulsi.newPot()],
-    stage: state.stage,
-    quiet: state.quiet,
-    today: { did },
-  }
-  Tulsi.apply(points, kind, 'You')
-  const photo = kind === 'snap' || kind === 'instant'
+  const photo = kind === 'snap' || kind === 'instant' || kind === 'moment'
+  const task = kind === 'task' || kind === 'quest'
   return {
     ...state,
-    pots: points.pots,
-    stage: points.stage,
     quiet: 0,
-    water: Math.max(45, Math.min(100, state.water + (kind === 'call' ? 40 : 25))),
     today: {
-      light: state.today.light || kind === 'snap',
-      dew: state.today.dew || kind === 'instant',
-      wet: state.today.wet || kind === 'task',
+      light: state.today.light || kind === 'snap' || kind === 'moment',
+      dew: state.today.dew || kind === 'instant' || kind === 'memory',
+      wet: state.today.wet || task,
     },
-    mine: { photo: state.mine.photo || photo, task: state.mine.task || kind === 'task' },
+    mine: { photo: state.mine.photo || photo, task: state.mine.task || task },
   }
 }

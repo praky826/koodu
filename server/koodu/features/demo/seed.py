@@ -8,11 +8,15 @@ makes no push and grows no plant today.
 from __future__ import annotations
 
 import json
+import pkgutil
 import random
-from datetime import timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from functools import cache
+from importlib import import_module
+from importlib.util import find_spec
 
-from koodu import auth, clock, config, db
+from koodu import auth, clock, config, db, features
 from koodu.db import Conn
 from koodu.features.demo import sample
 from koodu.features.plant.rule import plant_state
@@ -23,6 +27,17 @@ UNDO = timedelta(seconds=5)
 # Shown on Settings, so the sandbox account can be deleted there. Its handle is random.
 PIN = "000000"
 LIFE = {"instant": timedelta(hours=24), "snap": timedelta(days=7)}
+
+
+@dataclass
+class Demo:
+    """What a feature needs to add its samples to a new sandbox."""
+
+    world: str
+    guest: str  # the visitor's user id
+    people: dict  # "amma" -> user id, for every sample person
+    groups: dict  # "family", "college", "cousins", "school" -> {"id", "members", "keys"}
+    now: datetime
 
 
 def _event(conn: Conn, group_id: str, kind: str, at, actor=None, ref=None, n=1) -> None:
@@ -303,6 +318,12 @@ def create() -> tuple[str, str]:
             ),
         )
         conn.execute("UPDATE elder SET wants_call = ? WHERE id = ?", (max(heard, 1), elder_id))
+
+        # Each feature adds its own samples: features/<name>/sample.py, seed(conn, demo).
+        demo = Demo(world, guest, people, groups, now)
+        for info in pkgutil.iter_modules(features.__path__):
+            if info.name != "demo" and find_spec(f"koodu.features.{info.name}.sample"):
+                import_module(f"koodu.features.{info.name}.sample").seed(conn, demo)
 
         folder = config.settings().data
         (folder / "photos").mkdir(parents=True, exist_ok=True)

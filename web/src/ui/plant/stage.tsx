@@ -4,11 +4,11 @@
  */
 import { useEffect, useImperativeHandle, useRef, type RefObject } from 'react'
 import type { TulsiState } from '../../tulsi'
-import { even, newest, plants, type PlantGroup } from './scene'
+import { even, newest, plants, type Mood, type PlantGroup } from './scene'
 import Tulsi, { type Shape } from './tulsi.js'
 
-export type Pose = { h: number; y: number; s: number; live?: boolean | number; week?: boolean | number }
-export type PlantKind = 'snap' | 'instant' | 'task' | 'call' | 'elder'
+export type Pose = { h: number; y: number; s: number; live?: boolean | number; week?: boolean | number; m?: Mood }
+export type PlantKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game'
 export type PlantHandle = { play(kind: PlantKind): void }
 
 /** Drawn where there is no group yet: the prototype's Family. */
@@ -57,15 +57,15 @@ export function PlantStage({
       play(kind: PlantKind) {
         const f = fx.current
         f.amber = f.beam = f.pour = f.motes = undefined
-        if (kind === 'snap') f.beam = f.T
+        if (kind === 'snap' || kind === 'moment') f.beam = f.T
         if (kind === 'instant') f.drops.push(f.T)
-        if (kind === 'task') f.pour = f.T
-        if (kind === 'call') {
+        if (kind === 'task' || kind === 'quest') f.pour = f.T
+        if (kind === 'call' || kind === 'game') {
           f.motes = f.T
           f.pv += 5
           f.timers.push(setTimeout(() => (f.pv -= 4), 500))
         }
-        if (kind === 'elder') {
+        if (kind === 'elder' || kind === 'memory') {
           f.amber = f.T
           f.waves.push(f.T + 0.1)
         }
@@ -108,14 +108,14 @@ export function PlantStage({
         cv.height = ch
       }
       if (cv.style.height !== `${H}px`) cv.style.height = `${H}px`
-      return { g, H, gid: g.group_id, x: (two ? 246 : 195) * sx, y: p.y * sy + 0.41 * (size - S), s: S, hp: g.water / 100, sh, size, soil: p.y * sy }
+      return { g, H, gid: g.group_id, x: (two ? 246 : 195) * sx, y: p.y * sy + 0.41 * (size - S), s: S, hp: 1, sh, size, soil: p.y * sy }
     }
     type Aim = ReturnType<typeof aim>
     const at = (tg: Aim): View => ({ gid: tg.gid, x: tg.x, y: tg.y, s: tg.s, hp: tg.hp, sh: { ...tg.sh }, push: 0, pots: tg.g.pots.length })
     const start = (tg: Aim) => {
       const p = props.current.pose
       // On the week's plant page it grows from 80%.
-      if (p.week) return { ...at(tg), hp: 0.6, sh: Tulsi.shape(even(newest(tg.g).g * 0.8)) }
+      if (p.week) return { ...at(tg), hp: 1, sh: Tulsi.shape(even(newest(tg.g).g * 0.8)) }
       if (memory && memory.view.gid === tg.gid && performance.now() - memory.at < 400) {
         const kept = { ...memory.view, sh: { ...memory.view.sh } }
         if (p.h >= 844) Object.assign(kept, { x: tg.x, y: tg.y, s: tg.s })
@@ -178,7 +178,7 @@ export function PlantStage({
           beam: f.beam,
           pour: f.pour,
           motes: f.motes,
-        }, f.T)
+        }, f.T, props.current.pose.m)
         slow = slow * 0.95 + (performance.now() - before) * 0.05
       }
       if (slow > 15 && res > 1) {
@@ -256,7 +256,7 @@ function drawMini(cv: HTMLCanvasElement, group: PlantGroup, t: number) {
   const two = group.pots.length > 1
   const z = h * (two ? 0.38 : 0.44)
   const S = z * sh.zm
-  plants(q, w, h, group, h * 0.74, z, 1, { x: w * (two ? 0.7 : 0.5), y: h * 0.74 + 0.41 * (z - S), size: S, sh, hp: group.water / 100 }, t)
+  plants(q, w, h, group, h * 0.74, z, 1, { x: w * (two ? 0.7 : 0.5), y: h * 0.74 + 0.41 * (z - S), size: S, sh, hp: 1 }, t, 'night', true)
 }
 
 export function useMiniPlant(canvas: RefObject<HTMLCanvasElement | null>, group: PlantGroup) {

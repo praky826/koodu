@@ -97,7 +97,7 @@ export function Welcome() {
         <div style={{ height: 'calc(var(--ky) * 300px)' }} />
         <div className="z st" style={{ padding: '0 20px 24px' }}>
           <div className="rw" style={{ justifyContent: 'center' }}>
-            <Mark size={48} a="#1d5a3b" b="#1d5a3b" />
+            <Mark size={48} />
             <h1>{t('core.app')}</h1>
           </div>
           <AccountForm />

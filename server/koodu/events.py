@@ -10,7 +10,19 @@ from zoneinfo import ZoneInfo
 from koodu import clock
 from koodu.db import Conn
 
-KINDS = ("photo", "task", "call", "stage", "elder_note")
+KINDS = (
+    "photo",
+    "task",
+    "call",
+    "stage",
+    "elder_note",
+    "moment",
+    "memory",
+    "quest",
+    "game",
+    "game_done",
+    "bloom",
+)
 
 
 def record(
@@ -23,7 +35,7 @@ def record(
 ) -> None:
     if kind not in KINDS:
         raise ValueError(f"unknown event kind {kind!r}")
-    if kind in ("task", "call"):  # who did a task or joined a call is never kept
+    if kind in ("task", "call", "quest"):  # who did a task or joined a call is never kept
         actor_id = None
     if kind == "call":
         ref_id = None

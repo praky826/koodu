@@ -6,14 +6,14 @@
 
 /* The account form. */
 .ph .entry-account label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
-.ph .entry-account input[type=password] { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #fff; border: 1.5px solid #8b9b8f; border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
+.ph .entry-account input[type=password] { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
 .ph .entry-account .entry-tick { flex-direction: row; align-items: center; gap: 12px; min-height: 56px; }
 .ph .entry-account input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--go); }
-.ph .entry-error { color: #a5311c; font-weight: 600; }
+.ph .entry-error { color: var(--error); font-weight: 600; }
 
 /* The welcome slot: Try the demo is a white button on every signed-out screen. */
 .entry-slot > * + *:not(.demo-wait) { margin-top: 12px; }
-.ph .entry-slot .bt.demo-try { background: #fff !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px #a9b9ab; }
+.ph .entry-slot .bt.demo-try { background: #ffffff1f !important; color: var(--ink) !important; }
 /* A public screen that does not place the slot itself gets it at the bottom. */
 .ui > .entry-slot { position: absolute; left: 20px; right: 20px; bottom: max(30px, env(safe-area-inset-bottom)); }
 .ui:has(> .entry-slot) > .scr { bottom: 100px !important; }

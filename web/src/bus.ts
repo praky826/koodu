@@ -7,7 +7,7 @@ export type BusEvents = {
   /** The group screen, if it is showing this group, plays what the contact does to the plant. */
   /** A group call began or ended: the plant waits with its growth until the call is over. */
   plant_hold: { group_id: string; hold: boolean }
-  contact: { group_id: string; kind: 'snap' | 'instant' | 'task' | 'call' | 'elder' }
+  contact: { group_id: string; kind: 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game' }
 }
 
 const listeners: { [K in keyof BusEvents]?: Set<(payload: BusEvents[K]) => void> } = {}

@@ -375,6 +375,149 @@ CREATE TABLE IF NOT EXISTS elder_time (
   hour INT NOT NULL
 );
 
+-- Rohit's version: moments, memories, quests, games, and the collective growth rule.
+CREATE TABLE IF NOT EXISTS group_about (
+  group_id TEXT PRIMARY KEY REFERENCES grp(id) ON DELETE CASCADE,
+  about TEXT NOT NULL DEFAULT '',
+  interests_json TEXT NOT NULL DEFAULT '[]'
+);
+CREATE TABLE IF NOT EXISTS media_file (
+  file TEXT PRIMARY KEY,
+  owner_id TEXT REFERENCES app_user(id) ON DELETE CASCADE,
+  mime TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS growth_day (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  kinds_json TEXT NOT NULL DEFAULT '[]',
+  together INT NOT NULL DEFAULT 0,
+  score REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (group_id, local_date)
+);
+CREATE TABLE IF NOT EXISTS growth_share (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_id, local_date, user_id)
+);
+CREATE TABLE IF NOT EXISTS growth_bloom (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  week TEXT NOT NULL,
+  created_at TEXT,
+  PRIMARY KEY (group_id, week)
+);
+CREATE TABLE IF NOT EXISTS quest (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  why TEXT NOT NULL DEFAULT '',
+  steps_json TEXT NOT NULL DEFAULT '[]',
+  minutes INT NOT NULL DEFAULT 5,
+  action TEXT NOT NULL DEFAULT 'done',
+  lang TEXT NOT NULL DEFAULT 'en',
+  source TEXT NOT NULL DEFAULT 'fake',
+  created_at TEXT,
+  UNIQUE (group_id, local_date)
+);
+CREATE TABLE IF NOT EXISTS quest_part (
+  quest_id TEXT NOT NULL REFERENCES quest(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  state TEXT NOT NULL,
+  at TEXT,
+  PRIMARY KEY (quest_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS moment (
+  id TEXT PRIMARY KEY,
+  client_id TEXT,
+  owner_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  file TEXT NOT NULL,
+  caption TEXT,
+  lang TEXT NOT NULL DEFAULT 'en',
+  voice_file TEXT,
+  voice_len REAL,
+  transcript TEXT,
+  source TEXT,
+  created_at TEXT,
+  UNIQUE (owner_id, client_id)
+);
+CREATE TABLE IF NOT EXISTS moment_group (
+  moment_id TEXT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  PRIMARY KEY (moment_id, group_id)
+);
+CREATE INDEX IF NOT EXISTS moment_group_group ON moment_group(group_id);
+CREATE TABLE IF NOT EXISTS moment_react (
+  moment_id TEXT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  PRIMARY KEY (moment_id, user_id, kind)
+);
+CREATE TABLE IF NOT EXISTS moment_seen (
+  moment_id TEXT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (moment_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS memory (
+  id TEXT PRIMARY KEY,
+  client_id TEXT,
+  author_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  reply_to TEXT REFERENCES memory(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL DEFAULT 'text',
+  question TEXT NOT NULL DEFAULT '',
+  lang TEXT NOT NULL DEFAULT 'en',
+  text TEXT NOT NULL DEFAULT '',
+  transcript TEXT,
+  title TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL DEFAULT 'ready',
+  visibility TEXT NOT NULL DEFAULT 'private',
+  file TEXT,
+  mime TEXT,
+  len_s REAL NOT NULL DEFAULT 0,
+  created_at TEXT,
+  UNIQUE (author_id, client_id)
+);
+CREATE INDEX IF NOT EXISTS memory_group ON memory(group_id);
+CREATE TABLE IF NOT EXISTS memory_to (
+  memory_id TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (memory_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS game (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  owner_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  file TEXT NOT NULL,
+  answer TEXT NOT NULL,
+  story TEXT NOT NULL DEFAULT '',
+  clues_json TEXT NOT NULL DEFAULT '[]',
+  clues_open INT NOT NULL DEFAULT 1,
+  state TEXT NOT NULL DEFAULT 'open',
+  lang TEXT NOT NULL DEFAULT 'en',
+  source TEXT NOT NULL DEFAULT '',
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS game_guess (
+  id TEXT PRIMARY KEY,
+  game_id TEXT NOT NULL REFERENCES game(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  is_right INT NOT NULL DEFAULT 0,
+  created_at TEXT
+);
+CREATE TABLE IF NOT EXISTS wrap_story (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  week_start TEXT NOT NULL,
+  story_json TEXT NOT NULL DEFAULT '{}',
+  source TEXT NOT NULL DEFAULT '',
+  created_at TEXT,
+  PRIMARY KEY (group_id, week_start)
+);
+
 CREATE TRIGGER IF NOT EXISTS forget_user AFTER DELETE ON app_user BEGIN
   DELETE FROM rate WHERE who = old.id;
   UPDATE ai_spend SET user_id = NULL, world_id = NULL

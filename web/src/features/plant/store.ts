@@ -80,7 +80,11 @@ export function playContact(id: string, kind: ContactKind, delay: number) {
   const had = {
     snap: before.today.light,
     instant: before.today.dew,
+    moment: before.today.light,
+    memory: before.today.dew,
     task: before.mine.task,
+    quest: before.mine.task,
+    game: false,
     call: base.call,
     elder: base.elder,
   }[kind]
@@ -88,7 +92,7 @@ export function playContact(id: string, kind: ContactKind, delay: number) {
   // written already, so without an earlier one it is given no group to look under.
   const ownMark = kind === 'call' || kind === 'elder'
   const after = { ...applyLocal({ ...before, group_id: ownMark && had ? id : '' }, kind), group_id: id }
-  const apply = delay + (kind === 'task' ? 1400 : 800)
+  const apply = delay + (kind === 'task' || kind === 'quest' ? 1400 : 800)
   held.set(id, before)
   changed()
   setTimeout(() => {
