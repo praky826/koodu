@@ -6,7 +6,7 @@ import { useLoad } from '../../live'
 import { useTulsis } from '../../tulsi'
 import { I } from '../../ui/icons'
 import { PlantStage } from '../../ui/plant/stage'
-import { Hd, Sample, Scr } from '../../ui/screen'
+import { Av, Hd, Sample, Scr } from '../../ui/screen'
 import { useWordAudio } from '../../ui/Words'
 import { span } from './dates'
 import type { Part, Story, StorySlide } from './types'
@@ -99,12 +99,14 @@ function Show({ story }: { story: Story }) {
   const grew = page.type === 'grew'
   const bar = grew ? { back: '#0d1f1640', on: '#0d1f16' } : { back: '#ffffff47', on: '#fff' }
   const onPlant = page.type === 'end' || page.type === 'quiet' || (page.type === 'title' && !cover)
+  const night = page.type === 'story' || page.type === 'quest'
   const sample = story.source === 'fake' && page.type !== 'end' && page.type !== 'quiet' && page.type !== 'missed' && !grew
 
   return (
     <>
       {onPlant && plant && <PlantStage pose={{ h: 844, y: 520, s: 236, m: 'dawn', live: 1 }} group={plant} />}
-      <div key={page.id} className={`wrap-page ${grew ? 'grew' : ''}`} style={onPlant ? { background: 'none' } : undefined} data-testid="wrapped.slide" data-type={page.type}>
+      {night && plant && <PlantStage pose={{ h: 844, y: 694, s: 140, m: 'night', live: 1 }} group={plant} />}
+      <div key={page.id} className={`wrap-page ${grew ? 'grew' : ''}`} style={onPlant || (night && plant) ? { background: 'none' } : undefined} data-testid="wrapped.slide" data-type={page.type}>
         {image && (
           <>
             <img className="full lk" src={image} alt="" />
@@ -112,6 +114,7 @@ function Show({ story }: { story: Story }) {
           </>
         )}
         {(image || onPlant) && <div className="shade" style={{ background: 'linear-gradient(#0009,#0000 20%,#0000 50%,#000c 72%)' }} />}
+        {night && <div className="wrap-night" />}
         <PageWords page={page} story={story} onOpen={(to) => navigate(to)} sample={sample} />
       </div>
       <button type="button" className="wrap-turn" style={{ left: 0, width: '34%' }} aria-label={t('wrapped.prev')} disabled={n === 0} onClick={() => turn(-1)} />
@@ -202,8 +205,11 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
       return (
         <div className="wrap-top">
           <p className="wrap-kind" style={{ color: 'var(--bloom)' }}>{t('wrapped.kind.story')}</p>
-          <h1 className="in" style={{ fontSize: 42 }}>{page.title}</h1>
-          <p className="in" style={{ ...d(2), marginTop: 8, color: 'var(--mute)' }}>{t('wrapped.by', { name: page.name ?? '' })}</p>
+          <div className="rw in" style={{ margin: '14px 0 18px' }}>
+            <Av name={page.name ?? ''} size={64} />
+            <b className="g" style={{ fontSize: 23 }}>{t('wrapped.by', { name: page.name ?? '' })}</b>
+          </div>
+          <h1 className="in" style={{ ...d(2), fontSize: 46, lineHeight: 1.04 }}>{page.title}</h1>
           <p className="wrap-quote in" style={d(4)}>{page.line}</p>
           {label}
           {page.memory_id && (

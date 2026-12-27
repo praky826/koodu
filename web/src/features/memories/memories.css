@@ -2,14 +2,18 @@
 .mem-filter::-webkit-scrollbar { display: none; }
 .mem-filter .chip { flex: none; white-space: nowrap; }
 .mem-peek { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 12px; color: var(--mute); }
-.mem-ask { margin-top: 14px; }
+/* One question and one microphone. The rest is small, around them. */
+.mem-tell { display: flex; flex-direction: column; justify-content: center; gap: 26px; min-height: calc(100dvh - 250px); }
+.mem-tell.text { justify-content: flex-start; gap: 14px; }
+.mem-ask h1 { font-size: 36px; line-height: 1.1; margin: 10px 0 12px; text-wrap: balance; }
+.mem-tell.text .mem-ask h1 { font-size: 28px; }
+.mem-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 22px; margin-top: 6px; }
+.ph select.mem-pick { width: auto; field-sizing: content; max-width: 180px; min-height: 48px; padding: 0 6px; border: 0; background: none; font-size: inherit; font-weight: 600; color: var(--sprout); }
 .ph .mem-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; color: var(--sprout); }
 .ph .mem-link svg.i { width: 21px; height: 21px; }
-.ph .mem-lock { width: 17px !important; height: 17px !important; margin-inline-start: 5px; vertical-align: -3px; opacity: .8; }
-.mem-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .mem-speak { padding: 6px 0 10px; }
-.ph .mem-mic { width: 92px; height: 92px; border-radius: 50%; background: var(--sprout); color: var(--dk); display: inline-grid; place-items: center; }
-.ph .mem-mic svg.i { width: 36px; height: 36px; }
+.ph .mem-mic { width: 132px; height: 132px; border-radius: 50%; background: var(--sprout); color: var(--dk); display: inline-grid; place-items: center; }
+.ph .mem-mic svg.i { width: 52px; height: 52px; }
 .ph .mem-mic.on { background: var(--clay); }
 .mem-square { width: 28px; height: 28px; border-radius: 7px; background: var(--on-clay); }
 .mem-live { max-width: 260px; margin: 14px auto 0; padding: 8px 18px; background: none; }

@@ -188,7 +188,7 @@ export function Home() {
   })
   // Someone who tapped "Create a courtyard" before signing up lands here to do it.
   const [params, setParams] = useSearchParams()
-  const [open, setOpen] = useState<'create' | 'join' | null>(params.get('account') === 'create' ? 'create' : null)
+  const [open, setOpen] = useState<'add' | 'create' | 'join' | null>(params.get('account') === 'create' ? 'create' : null)
   useEffect(() => {
     if (params.has('account')) setParams({}, { replace: true })
   }, [params, setParams])
@@ -197,7 +197,14 @@ export function Home() {
     <>
       <div className="scr" style={{ padding: 'calc(var(--sb) + 10px) 16px 130px' }}>
         <div className="z">
-          <h1>{t('courtyard.mine')}</h1>
+          <div className="rw">
+            <h1 className="g">{t('courtyard.mine')}</h1>
+            {!!plants?.length && (
+              <button type="button" className="home-add" aria-label={t('courtyard.add')} data-testid="home.add" onClick={() => setOpen('add')}>
+                <I.plus />
+              </button>
+            )}
+          </div>
           <p style={{ margin: '6px 0 18px' }}>{t('courtyard.mine_hint')}</p>
           <Waiting />
           {!plants ? (
@@ -229,6 +236,12 @@ export function Home() {
           )}
         </div>
       </div>
+      {open === 'add' && (
+        <Sheet title={t('courtyard.add')} onClose={() => setOpen(null)}>
+          <Button onClick={() => setOpen('create')}>{t('courtyard.create')}</Button>
+          <Button variant="ghost" onClick={() => setOpen('join')}>{t('courtyard.join')}</Button>
+        </Sheet>
+      )}
       {open === 'create' && <Create onClose={() => setOpen(null)} />}
       {open === 'join' && <JoinSheet onClose={() => setOpen(null)} />}
     </>

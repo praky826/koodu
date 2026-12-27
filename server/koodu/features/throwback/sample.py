@@ -14,10 +14,10 @@ GAMES = (
     {
         "group": "family",
         "by": "amma",
-        "picture": "scooter",
-        "answer": "The day we brought the scooter home",
-        "story": "Your grandfather would not let anyone ride it until it had a garland and a "
-        "lemon under each wheel. Then all four of us got on at once.",
+        "picture": "oldhouse",
+        "answer": "Our first house in Mysuru",
+        "story": "The roof leaked in three places, and we had only two buckets. Your "
+        "grandfather planted that tulsi by the steps on the very first morning.",
         "state": "open",
         "age": 3,
     },

@@ -21,13 +21,11 @@
   "memories.depth_1": "A little deeper",
   "memories.depth_2": "Deep",
   "memories.is_locked": "Opens later",
-  "memories.locked": "These questions open as your Tulsi grows. No hurry.",
   "memories.for_group": "A question for {group}",
   "memories.thinking": "Finding a question…",
   "memories.ask_failed": "The question did not come. You can still tell any story you like.",
   "memories.another": "Another question",
   "memories.sample_question": "Sample question",
-  "memories.how": "How to tell it",
   "memories.speak": "Speak",
   "memories.write": "Write",
   "memories.lang_speak": "I am speaking in",
@@ -99,5 +97,8 @@
   "memories.words_optional": "You can leave this empty",
   "memories.keep": "Looks good",
   "memories.save_change": "Save the change",
-  "memories.reply_add": "Add a reply"
+  "memories.reply_add": "Add a reply",
+  "memories.how": "How to tell it",
+  "memories.speak_instead": "Speak instead",
+  "memories.write_instead": "Write instead"
 }

@@ -104,5 +104,6 @@
   "courtyard.note_chai_text": "What are you up to?",
   "courtyard.line_moment": "1 new moment",
   "courtyard.line_moments": "{n} new moments",
-  "courtyard.line_quest": "Today: {title}"
+  "courtyard.line_quest": "Today: {title}",
+  "courtyard.add": "Add a courtyard"
 }

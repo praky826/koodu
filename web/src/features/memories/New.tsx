@@ -110,12 +110,6 @@ function Story({ group, given }: { group: Group; given: string }) {
     if (!given) void ask(0)
   }, [ask, given])
 
-  const pickDepth = (wanted: number) => {
-    // A question given by a link has not told us yet what is open.
-    if (asked?.open.length && !asked.open[wanted]) return toast(t('memories.locked'))
-    void ask(wanted)
-  }
-
   const ready = how === 'voice' ? !!take && !busy : !!text.trim()
   const canSave = who && (who.visibility !== 'selected' || who.to.length > 0)
 
@@ -180,61 +174,34 @@ function Story({ group, given }: { group: Group; given: string }) {
   return (
     <>
       <Hd title={t('memories.step', { n: 1 })} back="/memories" right={asked && <Listen text={asked.question} />} />
-      <Scr pad="6px 16px 140px">
-        <div className="sg" role="group" aria-label={t('memories.depth')}>
-          {[0, 1, 2].map((n) => {
-            const locked = !!asked?.open.length && !asked.open[n]
-            return (
-              <button key={n} type="button" className={depth === n ? 'on' : ''} aria-pressed={depth === n} disabled={asking === 'yes' || busy} onClick={() => pickDepth(n)}>
-                {t(`memories.depth_${n}`)}
-                {locked && <I.lock className="mem-lock" />}
-                {locked && <span className="mem-only">{t('memories.is_locked')}</span>}
-              </button>
-            )
-          })}
-        </div>
-        <div className="cd mem-ask" aria-live="polite">
-          <p className="sm">{t('memories.for_group', { group: group.name })}</p>
-          {asking === 'failed' && !asked ? (
-            <p style={{ color: 'var(--ink)', margin: '8px 0' }}>{t('memories.ask_failed')}</p>
-          ) : (
-            <h1 style={{ fontSize: 30, marginTop: 6, opacity: asking === 'yes' ? 0.45 : 1, minHeight: 64 }}>{asked?.question ?? t('memories.thinking')}</h1>
-          )}
-          <div className="rw" style={{ marginTop: 8, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-            <button type="button" className="mem-link" disabled={asking === 'yes' || busy} onClick={() => void ask(depth)}>
-              <I.flip />
-              {t(asking === 'failed' ? 'ui.share.retry' : 'memories.another')}
-            </button>
+      <Scr pad="6px 20px 140px">
+        <div className={`mem-tell ${how}`}>
+          <div className="mem-ask ct" aria-live="polite">
+            <p className="sm">{t('memories.for_group', { group: group.name })}</p>
+            {asking === 'failed' && !asked ? (
+              <p style={{ color: 'var(--ink)', margin: '8px 0' }}>{t('memories.ask_failed')}</p>
+            ) : (
+              <h1 style={{ opacity: asking === 'yes' ? 0.45 : 1 }}>{asked?.question ?? t('memories.thinking')}</h1>
+            )}
             <Sample source={asked?.source}>{t('memories.sample_question')}</Sample>
+            <div className="mem-links">
+              <button type="button" className="mem-link" disabled={asking === 'yes' || busy} onClick={() => void ask(depth)}>
+                <I.flip />
+                {t(asking === 'failed' ? 'ui.share.retry' : 'memories.another')}
+              </button>
+              <select className="mem-pick" aria-label={t('memories.depth')} value={depth} disabled={asking === 'yes' || busy} onChange={(event) => void ask(Number(event.target.value))}>
+                {[0, 1, 2].map((n) => {
+                  const locked = !!asked?.open.length && !asked.open[n]
+                  return (
+                    <option key={n} value={n} disabled={locked}>
+                      {t(`memories.depth_${n}`)}
+                      {locked && ` (${t('memories.is_locked')})`}
+                    </option>
+                  )
+                })}
+              </select>
+            </div>
           </div>
-        </div>
-        <div className="sg" role="group" aria-label={t('memories.how')} style={{ marginTop: 14 }}>
-          {(['voice', 'text'] as const).map((kind) => (
-            <button
-              key={kind}
-              type="button"
-              className={how === kind ? 'on' : ''}
-              aria-pressed={how === kind}
-              disabled={busy}
-              onClick={() => {
-                setHow(kind)
-                changed()
-              }}
-            >
-              {t(kind === 'voice' ? 'memories.speak' : 'memories.write')}
-            </button>
-          ))}
-        </div>
-        <label style={{ margin: '16px 0' }}>
-          {t(how === 'voice' ? 'memories.lang_speak' : 'memories.lang_write')}
-          <select value={lang} onChange={(event) => (setLang(event.target.value), changed())}>
-            {(languages ?? [{ code: lang, native_name: lang, english_name: '' }]).map((one) => (
-              <option key={one.code} value={one.code}>
-                {one.native_name === one.english_name || !one.english_name ? one.native_name : `${one.native_name} (${one.english_name})`}
-              </option>
-            ))}
-          </select>
-        </label>
         {how === 'voice' ? (
           <Speak
             take={take}
@@ -256,6 +223,28 @@ function Story({ group, given }: { group: Group; given: string }) {
             onChange={(event) => (setText(event.target.value), changed())}
           />
         )}
+          <div className="mem-links">
+            <button
+              type="button"
+              className="mem-link"
+              disabled={busy}
+              onClick={() => {
+                setHow(how === 'voice' ? 'text' : 'voice')
+                changed()
+              }}
+            >
+              {how === 'voice' ? <I.book /> : <I.mic />}
+              {t(how === 'voice' ? 'memories.write_instead' : 'memories.speak_instead')}
+            </button>
+            <select className="mem-pick" aria-label={t(how === 'voice' ? 'memories.lang_speak' : 'memories.lang_write')} value={lang} disabled={busy} onChange={(event) => (setLang(event.target.value), changed())}>
+              {(languages ?? [{ code: lang, native_name: lang, english_name: '' }]).map((one) => (
+                <option key={one.code} value={one.code}>
+                  {one.native_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </Scr>
       {ready && (
         <Foot>

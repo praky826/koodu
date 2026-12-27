@@ -13,9 +13,13 @@ MOMENTS = (
     ("family", "amma", "dosa", 3, "My dosa became a map", False, ["appa"], ["anna", "appa"]),
     ("family", "appa", "hibiscus", 20, None, False, ["amma"], []),
     ("family", "anna", "scooter", 52, "Appa's old scooter still starts", True, ["amma"], []),
+    ("family", "amma", "train", 100, "Window seat, as always", True, ["anna"], ["appa", "anna"]),
+    ("family", "appa", "festival", 150, "Our street, all lit up", True, ["amma", "anna"], []),
     ("cousins", "divya", "terrace", 8, "Same terrace, ten years later", False, ["nisha"], []),
     ("cousins", "karthik", "puppy", 75, None, True, ["divya", "nisha"], []),
+    ("cousins", "nisha", "kites", 110, "Mine is the green one", True, ["divya"], ["karthik"]),
     ("college", "sneha", "maggi", 28, None, False, [], ["rahul"]),
+    ("college", "rahul", "beach", 120, "One day, no phones. Almost.", True, ["sneha"], ["sneha"]),
 )
 
 
