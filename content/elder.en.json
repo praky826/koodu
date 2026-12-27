@@ -10,6 +10,8 @@
   "call": "The family had a group call.",
   "stage": "The family's plant has grown.",
   "ask_message": "Would you like to tell them anything?",
+  "ask_call": "Do you want someone in the family to phone you?",
+  "ask_time": "What time suits you best?",
   "read_back": "I will tell them: {message}. Shall I send it?",
   "sent": "I will pass it on.",
   "bye": "Take care, {elder}."

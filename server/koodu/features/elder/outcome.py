@@ -21,6 +21,7 @@ from koodu.ids import new_id
 log = logging.getLogger("koodu.elder")
 
 MESSAGE_MAX = 500
+TIME_MAX = 200
 RUPEE = spend.RUPEE
 PER_MINUTE = RUPEE * 7 // 2  # per started minute
 PER_HALF = RUPEE // 5  # and per 30 seconds (SPEC Budget)
@@ -37,6 +38,7 @@ class Outcome:
     stop: bool = False
     duration_s: float = 0
     message_lang: str = ""
+    call_time: str = ""  # their words, never turned into a clock time
 
 
 def cost(seconds: float) -> int:
@@ -111,6 +113,17 @@ def _post_message(conn: Conn, elder, group, call, outcome: Outcome) -> bool:
     return True
 
 
+def _keep_time(conn: Conn, elder, outcome: Outcome) -> None:
+    """The latest request's time; an earlier one must not stay beside a new request."""
+    conn.execute("DELETE FROM elder_call_time WHERE elder_id = ?", (elder["id"],))
+    said = outcome.call_time.strip()[:TIME_MAX]
+    if said:
+        conn.execute(
+            "INSERT INTO elder_call_time(elder_id, said, lang) VALUES (?, ?, ?)",
+            (elder["id"], said, outcome.message_lang or elder["lang"]),
+        )
+
+
 def apply_outcome(
     call_id: str, outcome: Outcome, *, failed: bool = False, consent_known: bool = True
 ) -> bool:
@@ -157,6 +170,7 @@ def apply_outcome(
             )
         _post_message(conn, elder, group, call, outcome)
         if outcome.wants_call and not outcome.stop:
+            _keep_time(conn, elder, outcome)
             conn.execute(
                 "UPDATE elder SET wants_call = ? WHERE id = ?",
                 (store.newest_event(conn) or -1, elder["id"]),

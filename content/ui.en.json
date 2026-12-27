@@ -176,6 +176,7 @@
   "ui.ajji.message": "{name}'s message to {group}",
   "ui.ajji.says": "{name} says, {title}",
   "ui.ajji.call_back": "They also asked for {names} to call them back.",
+  "ui.ajji.call_time": "When asked what time suits:",
   "ui.ajji.hears": "What {name} hears",
   "ui.ajji.how": "Koodu rings their ordinary phone at {time}, the time they chose. No app, nothing to press. This is a sample call.",
   "ui.ajji.sample_hello": "Hello {name}. Shall I tell you the news?",

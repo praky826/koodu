@@ -112,7 +112,7 @@ SentCard  = {id,kind:"sent",sent_at,laughs,hearts}                            //
 ElderNote = {id,kind:"elder",elder_name,text,lang,via?:string,sent_at}        // via = member whose phone was used
 PlantState= {stage:0|1|2|3|4,drops,next_at:int|null,grew:boolean}             // grew: since this viewer last looked
 StoryCard = {id,from,locked,text?,lang?,loved?,is_new}                        // never a level, version or hint
-ElderCard = {name,lang,hour,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode}
+ElderCard = {name,lang,hour,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode,call_time?:{text,lang}}
             // phone_masked only for the member who added them; "off" covers no, stopped and never reached
 TulsiState= {group_id,name,type,water:0..100,quiet:int,stage:0..4,seed:int,
              pots:[{g,stem,leaf,branch,wood}], today:{light,dew,wet}, mine:{photo,task}, count:int}
@@ -151,6 +151,7 @@ live_presence(group_id, user_id, first_at, beat_at, PK(group_id,user_id))   -- d
 wrapped(group_id, week_start, slides_json, pinned, built_at, PK(group_id,week_start))
 wrapped_viewer(group_id, week_start, user_id, PK all)
 elder(id PK, group_id UNIQUE, name, phone_enc, phone_hash UNIQUE, lang, added_by, consent, consent_tries, next_due DATE, news_cursor INT, wants_call INT /* newest event id when asked, 0 = no; over once a later `call` event exists */, created_at)
+elder_call_time(elder_id PK, said, lang)
 elder_call(id PK, elder_id, kind, due_on NULL, try INT, mode, state, hook_hash NULL, attempt_id UNIQUE NULL, upto_event INT, started_by NULL, placed_at, final_at, UNIQUE(elder_id,due_on,try))
 elder_note(id PK, group_id, elder_id, text, lang, via_user NULL, created_at)
 push_sub(endpoint PK, user_id, keys_json, dead_at NULL)
@@ -239,7 +240,7 @@ tulsi.forget_day(db) -> None                            # nightly, with the plan
 
 ## 7. Grandparent call
 ```ts
-Outcome = {connected, consent_given, heard_news, message, message_confirmed, wants_call, stop, duration_s, message_lang}
+Outcome = {connected, consent_given, heard_news, message, message_confirmed, wants_call, stop, duration_s, message_lang, call_time}
 ```
 Phone mode maps the webhook to this: `status=="connected"`, `final_agent_variables` (names in `content/elder-agent.md`, "yes" → true, anything else false), `duration`. All modes end in the same `apply_outcome(call_id, outcome)`.
 
@@ -267,7 +268,7 @@ A `created` call older than 5 minutes (a crash before dialing) becomes `failed`;
 | consent call, connected, no clear yes | consent `no`, number deleted |
 | `heard_news` | `news_cursor = upto_event` |
 | `message` and `message_confirmed` | `elder_note`, event, push `elder_message` |
-| `wants_call` | card shows it until the next counted group call, push `elder_call_me` |
+| `wants_call` | card shows it, with `call_time` as said, until the next counted group call, push `elder_call_me` (no words in the push) |
 | no answer or busy, try 1 | insert try 2, 45 minutes later, only if before 20:30 |
 | no answer, try 2, or failed | news waits. Consent calls stop after 3 due dates and the card turns `off` |
 

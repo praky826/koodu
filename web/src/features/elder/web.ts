@@ -31,6 +31,8 @@ export async function start(call: Play, onTurn: (turn: Turn) => void, onEnd: () 
         news: call.news,
         line_consent_no: call.lines.consent_no,
         line_ask_message: call.lines.ask_message,
+        line_ask_call: call.lines.ask_call,
+        line_ask_time: call.lines.ask_time,
         line_bye: call.lines.bye,
       },
     },

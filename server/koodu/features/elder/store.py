@@ -126,6 +126,14 @@ def status(db: Conn, elder, group) -> str:
     return "asking" if _still_asking(db, elder, group) else "off"
 
 
+def call_time(db: Conn, elder_id: str) -> dict | None:
+    """{"text", "lang"} as said on the call, or None."""
+    row = db.execute(
+        "SELECT said AS text, lang FROM elder_call_time WHERE elder_id = ?", (elder_id,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
 def wants_call(db: Conn, elder) -> bool:
     """Until the next counted group call."""
     if not elder["wants_call"]:

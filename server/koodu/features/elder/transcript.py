@@ -12,7 +12,7 @@ import re
 from difflib import SequenceMatcher
 
 from koodu import i18n
-from koodu.features.elder.outcome import MESSAGE_MAX, Outcome
+from koodu.features.elder.outcome import MESSAGE_MAX, TIME_MAX, Outcome
 
 # Whole words. English is always accepted beside the call's own language.
 YES = {
@@ -108,11 +108,37 @@ def _quotes(said: str, read_back: str) -> bool:
     return sum(w in there for w in words) >= 0.7 * len(words)
 
 
+def _reply(turns: list[tuple[str, str]], line: str) -> int | None:
+    """Where the person answered the agent's line; the last time it was asked wins."""
+    found = None
+    for i, (role, said) in enumerate(turns[:-1]):
+        if role == "bot" and _like(line, said) and turns[i + 1][0] == "user":
+            found = i + 1
+    return found
+
+
+def _call_back(turns: list[tuple[str, str]], lang: str) -> tuple[bool, str]:
+    """Do they want a phone call, and what did they say about when?"""
+    answered = _reply(turns, i18n.text(lang, "elder.ask_call"))
+    timed = _reply(turns, i18n.text(lang, "elder.ask_time"))
+    wants = any(
+        role == "user" and _has(CALL_ME, said) and not _has(STOP, said) for role, said in turns
+    )
+    if answered is not None:
+        answer = turns[answered][1]
+        refused = _is_no(lang, answer)
+        # The agent asks for a time only after taking the answer as a yes.
+        wants = wants or (not refused and (_says(YES, lang, answer) or timed is not None))
+    when = turns[timed][1].strip()[:TIME_MAX] if wants and timed is not None else ""
+    return wants, when
+
+
 def _message(turns: list[tuple[str, str]], lang: str) -> str:
     """The words the agent read back and was then clearly told to send; the last wins."""
     found = ""
+    timed = _reply(turns, i18n.text(lang, "elder.ask_time"))  # a time is not a message
     for i, (role, said) in enumerate(turns):
-        if role != "user" or _is_yes(lang, said):
+        if role != "user" or _is_yes(lang, said) or i == timed:
             continue
         back, answer = turns[i + 1 : i + 2], turns[i + 2 : i + 3]
         if back and answer and back[0][0] == "bot" and answer[0][0] == "user":
@@ -134,13 +160,15 @@ def read(turns: list[tuple[str, str]], lang: str, kind: str) -> Outcome:
     if not consent and not any(_like(refused, said) for said in bots):
         consent = got_past or _is_yes(lang, users[0])
     stop = any(_has(STOP, said) for said in users)
+    wants_call, call_time = _call_back(turns, lang)
     return Outcome(
         connected=True,
         consent_given=consent,
         heard_news=got_past and consent,
         message=_message(turns, lang),
         message_confirmed=bool(_message(turns, lang)),
-        wants_call=any(_has(CALL_ME, said) and not _has(STOP, said) for said in users),
+        wants_call=wants_call,
+        call_time=call_time,
         stop=stop,
         message_lang=lang,
     )
