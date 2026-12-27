@@ -70,6 +70,22 @@ test('R11 each stage has its own drawing', async ({ people }) => {
   expect(drawings.size).toBe(5)
 })
 
+test('R11 every single drop changes the drawing', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  const drawings = new Set<string>()
+  for (let drops = 0; drops <= 30; drops++) {
+    run('DELETE FROM plant_day WHERE group_id = ?', group.id)
+    run('INSERT INTO plant_day (group_id, local_date, drops) VALUES (?, ?, ?)', group.id, '2026-01-01', drops)
+    await page.goto(`/g/${group.id}`)
+    await page.getByTestId('plant.tile').click()
+    const art = page.getByTestId('plant.view').locator('svg .grow')
+    await expect(art).toBeVisible()
+    drawings.add(await art.innerHTML())
+  }
+  expect(drawings.size).toBe(31)
+})
+
 test('R12 tomorrow brings three others', async ({ people }) => {
   const [{ page }] = people
   const group = await groupOf(people)

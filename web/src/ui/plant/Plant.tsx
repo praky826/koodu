@@ -20,7 +20,7 @@ export function Plant({
   unfurl?: boolean
   label?: string
 }) {
-  const { box, html } = drawPlant(stage, progress, { thumb, scene })
+  const { box, html } = drawPlant(stage, progress, { thumb, scene, grew: unfurl })
   return (
     <svg
       className={`plant ${thumb ? 'thumb' : ''} ${unfurl ? 'unfurl' : ''}`}
