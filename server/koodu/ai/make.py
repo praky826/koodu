@@ -103,6 +103,9 @@ async def dictate(audio: bytes, lang: str, seconds: float, ctx: Ctx) -> AiResult
 
 async def tidy_speech(audio: bytes, lang: str, ctx: Ctx) -> AiResult:
     """Dictate for a short clip whose length is not known. The guess is high, never long."""
+    if not ai._live():  # the same sample as the other place speech is typed
+        sample = await ai.transcribe(audio, lang, ctx)
+        return AiResult({"heard": sample.value, "text": sample.value, "lang": "en"}, sample.source)
     return await dictate(audio, lang, ai._clip(audio)[2], ctx)
 
 
