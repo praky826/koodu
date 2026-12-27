@@ -14,7 +14,7 @@ import { mark } from '../../tulsi'
 import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av, Foot, Hd, Li, Scr } from '../../ui/screen'
-import { speak } from '../../ui/speak'
+import { useWordAudio } from '../../ui/Words'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
 import type { ElderCard, Play } from './types'
@@ -45,6 +45,7 @@ export function Ajji() {
   const [removing, setRemoving] = useState(false)
   const [call, setCall] = useState<Play>()
   const [busy, setBusy] = useState(false)
+  const voice = useWordAudio('elder_note', snaps?.items.find((item) => item.kind === 'elder')?.id ?? '')
   const back = `/g/${id}`
 
   if (error)
@@ -89,13 +90,6 @@ export function Ajji() {
       void reload()
     }, report)
 
-  const read = (text: string, lang: string) => {
-    const synth = window.speechSynthesis
-    if (!synth) return toast(t('ui.common.no_read_aloud'))
-    if (synth.speaking) return synth.cancel()
-    speak(text, lang, { rate: 0.92 })
-  }
-
   /** A message of today that was not yet heard here goes to the plant. */
   const effect = () => {
     const day = (when: string | number) => new Date(when).toLocaleDateString('en-CA', { timeZone: me.tz })
@@ -122,7 +116,7 @@ export function Ajji() {
                 <SeeTranslation kind="elder" id={note.id} lang={note.lang} />
               </div>
               <button type="button" className="rd" aria-label={t('ui.common.read_aloud')} style={{ color: 'var(--go)' }}
-                onClick={() => read(note.text, note.lang)}>
+                onClick={() => voice.play(note.text, note.lang)}>
                 <I.snd />
               </button>
             </div>

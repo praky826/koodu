@@ -481,6 +481,9 @@ async def news(facts: list[dict], lang: str, ctx: Ctx) -> AiResult:
         return _fallback(spare)
     script = script.strip()
     if _needs_translating(lang):
+        # Prism does not read set B, so the script is checked while it is still English.
+        if not (await faithful(facts, script, ctx)).value:
+            return _fallback(spare)
         script = await _translate(script, "en", lang, _feature(ctx, "text"), ctx)
         if script is None:
             return _fallback(spare)

@@ -105,7 +105,7 @@ export function Tell() {
     const recording = mic === 'on'
     return (
       <>
-        <Hd title={t('ui.ask.title')} back="/memories" right={<Listen text={question} />} />
+        <Hd title={t('ui.ask.title')} back="/memories" right={<Listen text={question} kind="line" id={`${key}.q${q + 1}`} />} />
         <Scr pad="6px 20px 250px">
           <div className="sgs" role="img" aria-label={t('ui.ask.progress', { n: q + 1 })}>
             {[0, 1, 2].map((i) => (

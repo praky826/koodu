@@ -11,7 +11,19 @@ import { toast } from './index'
 import { Sample } from './screen'
 import { speak } from './speak'
 
-export type WordKind = 'quest' | 'memory' | 'moment' | 'game' | 'wrap' | 'topic' | 'moment_reply'
+export type WordKind =
+  | 'quest'
+  | 'memory'
+  | 'moment'
+  | 'game'
+  | 'wrap'
+  | 'topic'
+  | 'moment_reply'
+  | 'asked'
+  | 'line'
+  | 'caption'
+  | 'elder_note'
+  | 'note'
 type Read = { original: string; lang: string; text: string; to: string; source: string }
 
 /** Plays Bulbul's voice from the server; without one, the browser's own voice reads. */

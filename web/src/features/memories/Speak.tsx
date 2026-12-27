@@ -5,7 +5,6 @@ import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { record, type Recording } from '../../ui/recorder'
 import { NoteBar } from '../../ui/screen'
-import { WRITES_S } from './memory'
 import { playChain, TAKE_MAX_S, time, usePlayer } from './voice'
 
 export type Take = { blob: Blob; seconds: number; url: string }
@@ -75,7 +74,6 @@ export function Speak({ take, onTake, onBusy }: { take?: Take; onTake: (take?: T
           onToggle={() => (playing ? stop() : play('take', (done) => playChain([take.url], done)))}
           label={t(playing ? 'memories.stop' : 'memories.listen_back')}
         />
-        {take.seconds > WRITES_S + 1 && <p className="sm" style={{ marginTop: 10 }}>{t('memories.long_take')}</p>}
         <Button variant="quiet" onClick={again}>
           <I.mic />
           {t('memories.again')}

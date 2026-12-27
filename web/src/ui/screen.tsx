@@ -9,9 +9,8 @@ import stoveMp4 from '../../../content/demo/stove.mp4'
 import stoveWebm from '../../../content/demo/stove.webm'
 import { getLang, useT } from '../i18n'
 import { I } from './icons'
-import { toast } from './index'
 import { usePhoto } from './people'
-import { speak } from './speak'
+import { useWordAudio, type WordKind } from './Words'
 
 // ---- "Larger" text, kept in this browser ----
 const BIG = 'koodu_big'
@@ -152,20 +151,19 @@ export function Av({ name, id, size = 48 }: { name: string; id?: string; size?: 
   )
 }
 
-/** Reads the text aloud with the browser's voice. */
-export function Listen({ text, color = 'var(--go)' }: { text: string; color?: string }) {
+/** Reads the text aloud: Bulbul's voice from the server, else the browser's. */
+export function Listen({ text, kind, id, color = 'var(--go)' }: { text: string; kind: WordKind; id: string; color?: string }) {
   const t = useT()
-  const read = () => {
-    const synth = window.speechSynthesis
-    if (!synth) return toast(t('ui.common.no_read_aloud'))
-    if (synth.speaking) return synth.cancel()
-    speak(text, getLang(), { rate: 0.92 })
-    setTimeout(() => {
-      if (!synth.speaking && !synth.pending) toast(t('ui.common.no_read_aloud'))
-    }, 1200)
-  }
+  const sound = useWordAudio(kind, id)
   return (
-    <button type="button" className="rd" aria-label={t('ui.common.read_aloud')} style={{ color }} onClick={read}>
+    <button
+      type="button"
+      className="rd"
+      aria-label={t('ui.common.read_aloud')}
+      aria-pressed={sound.playing}
+      style={{ color }}
+      onClick={() => sound.play(text, getLang())}
+    >
       <I.snd />
     </button>
   )

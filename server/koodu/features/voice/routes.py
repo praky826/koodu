@@ -13,7 +13,7 @@ import math
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import Response
 
-from koodu import clock, config, db, limits, policy, stream
+from koodu import clock, config, db, limits, policy, stream, words
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -291,3 +291,11 @@ def remove(id: str, user: User = Depends(current_user)):
         conn.execute("DELETE FROM voice_note WHERE id = ?", (id,))
         stream.hint(people, "inbox")
         audio.unlink(files)
+
+
+def _note_words(conn: Conn, user: User, id: str):
+    """Only sample notes have words; a real one is its recording."""
+    return _sent_to_me(conn, user.id, id)["text"], "en"
+
+
+words.register("note", _note_words)

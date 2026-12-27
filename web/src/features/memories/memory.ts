@@ -28,10 +28,8 @@ export type Memory = {
   to?: Person[]
 }
 export type OneMemory = Memory & { replies: Memory[]; can_reply: boolean }
-export type Asked = { question: string; source: string; depth: number; open: boolean[] }
+export type Asked = { id?: string; question: string; source: string; depth: number; open: boolean[] }
 
-/** Dictate takes one clip of this length. A longer story keeps its recording only. */
-export const WRITES_S = 30
 export const TEXT_MAX = 4000
 
 export const day = (at: string) =>

@@ -8,9 +8,11 @@ ever told who was chosen.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from datetime import timedelta
 
-from koodu import clock, policy, words
+from koodu import clock, db, i18n, policy, words
 from koodu.db import Conn
 from koodu.errors import ApiError
 
@@ -144,3 +146,37 @@ def _reader(conn: Conn, user, id: str) -> tuple[str, str]:
 
 
 words.register("memory", _reader)
+
+
+def asked(user, question: str) -> str:
+    """Keep a question this person was asked, so the server can read it to them."""
+    id = hashlib.sha256(f"{user.id}\n{question}".encode()).hexdigest()
+    value = json.dumps({"user": user.id, "text": question}, ensure_ascii=False)
+    with db.write() as conn:
+        conn.execute(
+            "INSERT OR REPLACE INTO ai_cache(key, kind, value_or_file, created_at)"
+            " VALUES (?, 'asked', ?, ?)",
+            (id, value, clock.iso(clock.now(user.world_id))),
+        )
+    return id
+
+
+def _question_words(conn: Conn, user, id: str):
+    row = conn.execute(
+        "SELECT value_or_file FROM ai_cache WHERE key = ? AND kind = 'asked'", (id,)
+    ).fetchone()
+    found = json.loads(row["value_or_file"]) if row else {}
+    if found.get("user") != user.id:
+        raise ApiError(404)
+    return found["text"], "en"  # the questions are written in English
+
+
+def _line_words(conn: Conn, user, id: str):
+    """The fixed questions of "tell your story"."""
+    if not id.startswith("ui.ask.") or id not in i18n.english():
+        raise ApiError(404)
+    return i18n.text(user.lang, id), user.lang if id in i18n.catalogue(user.lang) else "en"
+
+
+words.register("asked", _question_words)
+words.register("line", _line_words)

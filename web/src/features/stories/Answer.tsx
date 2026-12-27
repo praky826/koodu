@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { useHint } from '../../live'
 import { Button, toast } from '../../ui'
+import { Sample } from '../../ui/screen'
 import { TapToTalk } from '../../ui/TapToTalk'
 
 type CloserTo = 'closest' | 'close'
@@ -20,6 +21,7 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
   const [preview, setPreview] = useState<Preview>()
   const [polls, setPolls] = useState(0)
   const [sending, setSending] = useState(false)
+  const [heard, setHeard] = useState<string>()
 
   // Only a written closer version is sent, so only then does the preview split people.
   const to = open && closer.trim() ? closerTo : null
@@ -64,7 +66,14 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
           placeholder={t('stories.answer')}
           onChange={(event) => setText(event.target.value)}
         />
-        <TapToTalk onText={(said) => setText((before) => joined(before, said))} />
+        <TapToTalk
+          tidy
+          onText={(said, source) => {
+            setHeard(source)
+            setText((before) => joined(before, said))
+          }}
+        />
+        <Sample source={heard}>{t('stories.sample_words')}</Sample>
       </div>
       <Button
         variant="ghost"
@@ -85,7 +94,13 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
             placeholder={t('stories.closer_text')}
             onChange={(event) => setCloser(event.target.value)}
           />
-          <TapToTalk onText={(said) => setCloser((before) => joined(before, said))} />
+          <TapToTalk
+            tidy
+            onText={(said, source) => {
+              setHeard(source)
+              setCloser((before) => joined(before, said))
+            }}
+          />
           <label>
             {t('stories.closer_to')}
             <select

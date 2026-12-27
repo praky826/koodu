@@ -8,7 +8,7 @@ import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { fileName, record, type Recording } from '../../ui/recorder'
 import { Av, Foot, Hd, NoteBar, Scr } from '../../ui/screen'
-import { speak, hush } from '../../ui/speak'
+import { useWordAudio } from '../../ui/Words'
 import { newId, playChain, takeUrls, TAKE_MAX_S, usePlayer, type Circle, type Notes, type Received } from './voice'
 
 export function Note() {
@@ -30,7 +30,14 @@ function Open({ note }: { note: Received }) {
   const t = useT()
   const navigate = useNavigate()
   const { data: circles } = useLoad<Circle[]>('/stories/circles')
-  const { playing, play, stop } = usePlayer()
+  const player = usePlayer()
+  const words = useWordAudio('note', note.id)
+  const playing = player.playing || (words.playing ? 'note' : undefined)
+  const play = player.play
+  const stop = () => {
+    player.stop()
+    words.stop()
+  }
   const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'sending' | 'failed'>('idle')
   const recorder = useRef<Recording>(undefined)
   const failed = useRef<Reply>(undefined)
@@ -47,16 +54,14 @@ function Open({ note }: { note: Received }) {
 
   const toggle = () => {
     if (playing) return stop()
-    play('note', (done) => {
-      if (note.takes) return playChain(takeUrls(note.id, note.takes), done)
-      if (note.text && window.speechSynthesis) {
-        speak(note.text, 'en', { rate: 0.92, done })
-        return hush
-      }
-      toast(t('ui.note.no_sound'))
-      const timer = setTimeout(done, 3000)
-      return () => clearTimeout(timer)
-    })
+    if (!note.takes && note.text) words.play(note.text, 'en')
+    else
+      play('note', (done) => {
+        if (note.takes) return playChain(takeUrls(note.id, note.takes), done)
+        toast(t('ui.note.no_sound'))
+        const timer = setTimeout(done, 3000)
+        return () => clearTimeout(timer)
+      })
     void api('POST', `/voice/${note.id}/heard`).catch(() => {})
   }
 

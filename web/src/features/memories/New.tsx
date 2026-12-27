@@ -173,7 +173,7 @@ function Story({ group, given }: { group: Group; given: string }) {
 
   return (
     <>
-      <Hd title={t('memories.step', { n: 1 })} back="/memories" right={asked && <Listen text={asked.question} />} />
+      <Hd title={t('memories.step', { n: 1 })} back="/memories" right={asked && <Listen text={asked.question} kind="asked" id={asked.id ?? ''} />} />
       <Scr pad="6px 20px 140px">
         <div className={`mem-tell ${how}`}>
           <div className="mem-ask ct" aria-live="polite">
