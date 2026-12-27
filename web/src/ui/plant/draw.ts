@@ -133,16 +133,17 @@ function bush(p: Pixels, soil: number, tall: number, half: number, count: number
     p.line(MID, foot - tall * 0.12, ex, ey, TWIG)
   }
   const leaves = LEAVES.slice(0, count).map((l, i) => {
+    const fresh = i >= count - 7 // the newest leaves are pale and in front, so a day's growth shows
     const out = i % 23 === 7 ? 1.18 : 1 // a few shoots stick out, so the outline is not a ball
-    return { ...l, at: place(l.x * out, l.y * out) }
+    return { ...l, fresh, back: l.back && !fresh, at: place(l.x * out, l.y * out) }
   })
-  leaves.sort((a, b) => Number(b.back) - Number(a.back) || a.at[1] + a.tilt * 14 - b.at[1] - b.tilt * 14)
+  leaves.sort((a, b) => Number(b.back) - Number(a.back) || Number(a.fresh) - Number(b.fresh) || a.at[1] + a.tilt * 14 - b.at[1] - b.tilt * 14)
   for (const l of leaves) {
     const [x, y] = l.at
     const a = Math.atan2(l.x, -l.y + 0.75) * 1.05 + l.tilt * 1.5
     const len = size * (0.8 + l.size * 0.45)
     const sun = 2.9 - l.x * 1.3 - l.y * 1.6 + l.tone * 2 + young * 1.2
-    leaf(p, x - Math.sin(a) * len * 0.4, y + Math.cos(a) * len * 0.4, a, len, len * 0.3, l.back ? sun - 2 : sun)
+    leaf(p, x - Math.sin(a) * len * 0.4, y + Math.cos(a) * len * 0.4, a, len, len * 0.3, l.fresh ? 5.6 : l.back ? sun - 2 : sun)
   }
   return place
 }
@@ -169,7 +170,9 @@ const SPIKES = [
 ]
 
 function paint(stage: number, progress: number) {
-  const k = progress
+  // A big plant is well on its way to the next stage when it enters one, so it spends its
+  // growing on the progress that is left. Otherwise each day would be too little to see.
+  const k = stage < 2 ? progress : Math.max(0, (progress - 0.35) / 0.65)
   const p = new Pixels(W, H)
   if (stage === 0) {
     const soil = pot(p, 14, 20, 0)
@@ -183,8 +186,11 @@ function paint(stage: number, progress: number) {
     bush(p, pot(p, 17, 25, 1), 25 + k * 21, 14 + k * 8, Math.round(26 + k * 74), 7 + k, 1 - k)
   } else {
     const grown = stage === 4 ? 1 : k
-    const place = bush(p, pot(p, 19, 28, 3), 48 + grown * 15, 24 + grown * 8, Math.round(110 + grown * 160), 8.3)
-    if (stage === 4) {
+    const place = bush(p, pot(p, 19, 28, 3), 44 + grown * 19, 22 + grown * 10, Math.round(80 + grown * 190), 8.3)
+    if (stage === 3) {
+      // buds come one after another, the promise of the next stage
+      for (const [x, y, a] of SPIKES.slice(SPIKES.length - Math.round(k * 9))) spike(p, ...place(x, y), a, 5, 1.8)
+    } else {
       for (const [x, y, a, len, half] of SPIKES) spike(p, ...place(x, y), a, len, half)
       for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
     }
@@ -196,11 +202,18 @@ const BOX = { full: `0 0 ${W} ${H}`, mid: '14 32 68 82', small: '23 63 50 52' }
 const image = (y: number, h: number, url: string, cls = '') =>
   `<image class="${cls}" y="${y}" width="${W}" height="${h}" href="${url}"/>`
 
+const MOTES = (() => {
+  const r = dice(7)
+  const one = (_: unknown, i: number) =>
+    `<rect x="${Math.round(14 + r() * 68)}" y="${Math.round(44 + r() * 50)}" width="2" height="2" fill="${['#fff3b8', '#eef29a', '#ffffff'][i % 3]}" style="animation-delay:${(r() * 0.9).toFixed(2)}s"/>`
+  return `<g class="motes">${Array.from({ length: 16 }, one).join('')}</g>`
+})()
+
 const drawn = new Map<string, string>()
 
 /** The SVG's view box and its inside. Without the scene it is cropped closer while the plant is small. */
-export function drawPlant(stage: number, progress: number, { thumb = false, scene = false } = {}) {
-  const k = stage === 4 ? 1 : Math.round(Math.max(0, Math.min(1, progress)) * 20) / 20
+export function drawPlant(stage: number, progress: number, { thumb = false, scene = false, grew = false } = {}) {
+  const k = stage === 4 ? 1 : Math.max(0, Math.min(1, progress))
   const key = `${stage} ${k} ${thumb}`
   let html = drawn.get(key)
   if (!html) {
@@ -219,6 +232,7 @@ export function drawPlant(stage: number, progress: number, { thumb = false, scen
     }
     drawn.set(key, html)
   }
+  if (grew) html += MOTES
   if (scene) return { box: SCENE.box, html: sceneUrl() + html }
   return { box: stage < 2 ? BOX.small : stage === 2 ? BOX.mid : BOX.full, html }
 }
