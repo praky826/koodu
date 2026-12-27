@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from koodu import ai, clock, config, db, i18n, policy, stream
+from koodu import ai, clock, config, db, i18n, policy, stream, words
 from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
@@ -22,6 +22,7 @@ from koodu.errors import ApiError
 from koodu.features.elder import news, sarvam, store, transcript
 from koodu.features.elder.outcome import (
     MESSAGE_MAX,
+    TIME_MAX,
     Outcome,
     apply_outcome,
     cost,
@@ -89,6 +90,9 @@ def _card(conn: Conn, user: User, group) -> dict:
     phone = store.masked(elder["phone_enc"]) if elder["added_by"] == user.id else None
     if phone:
         card["phone_masked"] = phone
+    said = store.call_time(conn, elder["id"]) if card["wants_call"] else None
+    if said:
+        card["call_time"] = said
     return card
 
 
@@ -223,7 +227,7 @@ async def play(g: str, user: User = Depends(current_user)):
             ),
         )
 
-    keys = ("consent_no", "ask_message", "read_back", "sent", "bye")
+    keys = ("consent_no", "ask_message", "ask_call", "ask_time", "read_back", "sent", "bye")
     lines = {key: i18n.text(lang, f"elder.{key}", values) for key in keys}
     sample = "elder.sample_reply"
     lines["sample_reply"] = i18n.text(lang, sample)
@@ -253,6 +257,7 @@ class Finished(BaseModel):
     stop: StrictBool
     duration_s: float = Field(ge=0, le=3600)
     message_lang: str = Field(max_length=8)
+    call_time: str = Field("", max_length=TIME_MAX)
 
 
 class Turn(BaseModel):
@@ -326,3 +331,18 @@ async def voice(user: User = Depends(current_user)):
             settle_hold(conn, call_id, 0)
         raise ApiError(503)
     return found
+
+
+def _time_words(conn: Conn, user: User, group_id: str):
+    """For "See translation" and "Listen" under a request to be phoned."""
+    policy.require_group(conn, user.id, group_id)
+    elder = _elder(conn, group_id)
+    if elder is None or not store.wants_call(conn, elder):
+        raise ApiError(404)
+    said = store.call_time(conn, elder["id"])
+    if said is None:
+        raise ApiError(404)
+    return said["text"], said["lang"] or elder["lang"]
+
+
+words.register("call_time", _time_words)

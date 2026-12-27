@@ -149,6 +149,7 @@ def test_the_first_call_asks(line):
     body = line.sarvam.dialled[0]
     assert line.vars["call_kind"] == "consent" and line.vars["elder_name"] == "Ajji"
     names = {"call_kind", "elder_name", "news", "line_consent_no", "line_ask_message", "line_bye"}
+    names |= {"line_ask_call", "line_ask_time"}
     assert set(line.vars) == names
     assert body["user_config"]["user_phone_number"] == "+915550000001"
     greeting = body["app_config"]["app_overrides"]["initial_bot_message"]

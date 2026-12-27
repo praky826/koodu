@@ -14,7 +14,7 @@ import { mark } from '../../tulsi'
 import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av, Foot, Hd, Li, Scr } from '../../ui/screen'
-import { useWordAudio } from '../../ui/Words'
+import { useWordAudio, Words } from '../../ui/Words'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
 import type { ElderCard, Play } from './types'
@@ -128,6 +128,12 @@ export function Ajji() {
           <div className="rw" style={{ background: 'var(--soft)', borderRadius: 14, padding: '14px 16px', marginTop: 14 }}>
             <I.call />
             <span className="g">{t('ui.ajji.call_back', { names: group.name })}</span>
+          </div>
+        )}
+        {card.call_time && (
+          <div style={{ marginTop: 10 }}>
+            <p className="sm">{t('ui.ajji.call_time')}</p>
+            <Words kind="call_time" id={id} text={card.call_time.text} lang={card.call_time.lang} />
           </div>
         )}
 

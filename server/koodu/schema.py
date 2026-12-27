@@ -213,6 +213,12 @@ CREATE TABLE IF NOT EXISTS elder (
   wants_call INT NOT NULL DEFAULT 0,
   created_at TEXT
 );
+-- What the grandparent said about when to phone, beside elder.wants_call.
+CREATE TABLE IF NOT EXISTS elder_call_time (
+  elder_id TEXT PRIMARY KEY REFERENCES elder(id) ON DELETE CASCADE,
+  said TEXT NOT NULL,
+  lang TEXT
+);
 CREATE TABLE IF NOT EXISTS elder_call (
   id TEXT PRIMARY KEY,
   elder_id TEXT NOT NULL REFERENCES elder(id) ON DELETE CASCADE,

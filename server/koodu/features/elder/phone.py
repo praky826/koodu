@@ -195,7 +195,7 @@ async def run_call(conn: Conn, payload: dict) -> None:
     told = await news.script(found, lang, ai.Ctx("elder"))
     lines = {
         key: i18n.text(lang, f"elder.{key}", values)
-        for key in ("consent_no", "ask_message", "bye", f"greet_{kind}")
+        for key in ("consent_no", "ask_message", "ask_call", "ask_time", "bye", f"greet_{kind}")
     }
     hold = spend.hold("agent", cost(LONGEST_S), ai.Ctx("agent"))
     if hold is None:
@@ -215,6 +215,8 @@ async def run_call(conn: Conn, payload: dict) -> None:
         "news": told,
         "line_consent_no": lines["consent_no"],
         "line_ask_message": lines["ask_message"],
+        "line_ask_call": lines["ask_call"],
+        "line_ask_time": lines["ask_time"],
         "line_bye": lines["bye"],
     }
     hook = f"{config.settings().origin}/api/hooks/elder/{call_id}/{secret}"
@@ -252,6 +254,7 @@ def _from_payload(body: dict) -> Outcome:
         return str(said.get(name)).strip().lower() == "yes"
 
     message = said.get("message")
+    when = said.get("call_time")
     return Outcome(
         connected=True,
         consent_given=yes("consent_given"),
@@ -259,6 +262,7 @@ def _from_payload(body: dict) -> Outcome:
         message=message if isinstance(message, str) else "",
         message_confirmed=yes("message_confirmed"),
         wants_call=yes("wants_call"),
+        call_time=when if isinstance(when, str) else "",
         stop=yes("stop"),
         duration_s=_seconds(body.get("duration")),
     )
