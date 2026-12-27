@@ -291,3 +291,50 @@ test('on a laptop the app is inside a phone, pop-ups too, and a phone still gets
   expect(await page.locator('body').evaluate((body) => body.getBoundingClientRect().width)).toBe(390)
   expect((await page.getByTestId('core.menu').boundingBox())!.x).toBe(0)
 })
+
+test('R11 the tulsi looks different on each of its 30 days, and bigger', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  const drawings = new Set<string>()
+  let before = 0
+  for (let day = 1; day <= 30; day++) {
+    const now = pot(Math.min(800, day * 27))
+    plantOf(group.id, [now])
+    await page.goto(`/g/${group.id}`)
+    const art = page.getByTestId('plant.scene').locator('svg .grow')
+    await expect(art).toBeVisible()
+    drawings.add(await art.innerHTML())
+    const { leaves, spikes } = shape(now, 1, 0, 0)
+    const size = [...leaves, ...spikes].reduce((sum, part) => sum + part.len, 0)
+    expect(size).toBeGreaterThan(before * 1.01)
+    before = size
+  }
+  expect(drawings.size).toBe(30)
+})
+
+test('R11 a quiet day shows one cause, in words and in the drawing, until someone does something', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  const words = { thirst: 'went dry', sun: 'scorched', pests: 'Beetles', wind: 'wind', cold: 'frost' }
+  const today = (await get(page, '/sync')).world.now.slice(0, 10)
+  const drawings = new Set<string>()
+  const art = page.getByTestId('plant.scene').locator('svg .grow')
+  for (const [cause, word] of Object.entries(words)) {
+    plantOf(group.id, [pot(400)])
+    const state = { pots: [pot(400)], last: null, today: null, checked: today, trouble: { cause, day: today } }
+    run('UPDATE plant SET state_json = ? WHERE group_id = ?', JSON.stringify(state), group.id)
+    await page.goto(`/g/${group.id}`)
+    await expect(page.getByTestId('plant.trouble')).toContainText(word)
+    drawings.add(await art.innerHTML())
+  }
+  await page.getByTestId('plant.tile').click()
+  await expect(page.getByTestId('plant.why')).toContainText('slipped back')
+  await accessible(page)
+  await page.keyboard.press('Escape')
+  await send(page, 'post', `/groups/${group.id}/tasks/0/done`)
+  await page.reload()
+  await expect(art).toBeVisible()
+  await expect(page.getByTestId('plant.trouble')).toHaveCount(0)
+  drawings.add(await art.innerHTML())
+  expect(drawings.size).toBe(6)
+})

@@ -164,7 +164,7 @@ def test_two_people_for_thirty_seconds_count_once_a_day(family, fake_clock, tick
         assert "plant" in ravi.types()
     (event,) = counted(family.group)
     assert (event["actor_id"], event["ref_id"]) == (None, None)
-    assert growth(family.group) == 15
+    assert growth(family.group) == 6
     talk(fake_clock, tick, 60, amma, appa)
     amma.leave()
     appa.leave()
@@ -174,13 +174,13 @@ def test_two_people_for_thirty_seconds_count_once_a_day(family, fake_clock, tick
     talk(fake_clock, tick, 40, amma, appa)
     amma.leave()
     appa.leave()
-    assert len(counted(family.group)) == 1 and growth(family.group) == 15
+    assert len(counted(family.group)) == 1 and growth(family.group) == 6
     # The next day counts again.
     fake_clock.advance(days=1)
     amma.join()
     appa.join()
     talk(fake_clock, tick, 40, amma, appa)
-    assert len(counted(family.group)) == 2 and growth(family.group) == 30
+    assert len(counted(family.group)) == 2 and growth(family.group) == 12
 
 
 @pytest.mark.covers("R13")

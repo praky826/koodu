@@ -10,3 +10,5 @@
 .plant-scene .plant { width: 100%; height: 100%; }
 .plant-stage { text-align: center; font-family: var(--head-font); font-size: 1.5rem; font-weight: 700; }
 .plant-hint { text-align: center; }
+.plant-trouble { flex-basis: 100%; font-weight: 400; text-align: center; }
+.plant-why { text-align: center; }

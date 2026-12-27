@@ -66,8 +66,8 @@ def test_done_is_repeatable_and_counts_once(make_user, make_group):
     group = make_group(amma)
     first = finish(amma, group, 1)
     assert first.status_code == 200, f"POST /tasks/1/done -> {first.status_code}"
-    assert set(first.json()) == {"seed", "stage", "pots", "today", "seen"}
-    assert first.json()["pots"][0]["g"] == 25 and first.json()["stage"] == 1
+    assert set(first.json()) == {"seed", "stage", "pots", "today", "seen", "trouble"}
+    assert first.json()["pots"][0]["g"] == 27 and first.json()["stage"] == 1
     assert finish(amma, group, 1).json()["pots"] == first.json()["pots"]
     assert [t["done"] for t in tasks(amma, group)] == [False, True, False]
     (event,) = rows("SELECT * FROM event WHERE kind = 'task'")

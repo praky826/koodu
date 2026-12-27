@@ -47,7 +47,7 @@ def finish(g: str, slot: int, user: User = Depends(current_user)):
         ).rowcount
         if first:
             events.record(conn, g, "task")
-            plant.add(conn, g, None, "task")
+            plant.add(conn, g, user.id, "task")
         return plant.view(conn, g, user.id)
 
 

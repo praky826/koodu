@@ -14,7 +14,9 @@ export type { Pot } from './shape'
 export type Look = { light: boolean; dew: boolean; wet: boolean }
 /** What just happened while someone was watching: 3 seconds, then only `Look` is left. */
 export type Effect = 'sun' | 'water' | 'stir' | 'glow'
-export type Growing = { seed: number; pots: Pot[]; today: Look }
+/** Why a family's tulsi slipped back last night: one a day, until someone looks after it. */
+export type Trouble = 'thirst' | 'sun' | 'pests' | 'wind' | 'cold'
+export type Growing = { seed: number; pots: Pot[]; today: Look; trouble?: Trouble | null }
 
 const W = 96
 const H = 116
@@ -34,6 +36,13 @@ const SOIL = ['#43231a', '#5f3524', '#80492d'].map(hex)
 const WET = ['#24130f', '#351c15', '#4a2a1f'].map(hex)
 const DEW = ['#ffffff', '#a6e3f7'].map(hex)
 const CREAM = hex('#ffe3c4')
+// leaves that suffer, dark to light like GREEN
+const DRY = ['#4a3018', '#6b4a20', '#8a6528', '#a98436', '#c4a24a', '#d8bd6a', '#e8d590', '#f3e8bd'].map(hex)
+const SCORCHED = ['#6b2f14', '#8f4a1c', '#b5702a', '#d39a3e', '#e6bf5e', '#f2dc8c', '#f9eeb8', '#fffbe6'].map(hex)
+const FROSTED = ['#1f3f5c', '#2f5a78', '#45788f', '#6497a6', '#8bb6bf', '#b4d5da', '#dcf0f3', '#ffffff'].map(hex)
+const CRACKED = ['#8a5a3a', '#b07c52', '#cfa074'].map(hex)
+const BUG = ['#2a1512', '#c23a22'].map(hex)
+const FROST = hex('#eefaff')
 const TWIG = hex('#7a4a35')
 const SHADE = hex('#4a2a20')
 const PUDDLE = hex('#7fb4cc')
@@ -41,8 +50,8 @@ const PUDDLE = hex('#7fb4cc')
 const pick = (list: RGB[], i: number) => list[Math.max(0, Math.min(list.length - 1, Math.round(i)))]
 
 /** Half-width and height of the pot, how many cream bands are painted on it, and its colours. */
-function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean, clay: RGB[]) {
-  const soil = wet ? WET : SOIL
+function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean, clay: RGB[], trouble?: Trouble | null) {
+  const soil = wet ? WET : trouble === 'thirst' ? CRACKED : SOIL
   const top = GROUND - tall
   const lip = tall > 24 ? 6 : 5
   for (let i = 0; i < 4; i++) p.row(MID - half * 0.6, MID + half * 1.25 - i * 2, GROUND - 1 + i, SHADE, 0.28)
@@ -83,6 +92,9 @@ function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean,
   p.row(MID - half + 4, MID + half - 4, top, soil[0])
   p.row(MID - half + 6, MID + half - 7, top - 1, soil[1])
   p.row(MID - half * 0.4, MID + half * 0.3, top - 2, soil[1])
+  if (trouble === 'thirst') for (const x of [-0.45, -0.1, 0.3]) p.line(MID + half * x, top - 1, MID + half * x + 1, top + 1, SOIL[0])
+  if (trouble === 'cold')
+    for (let x = MID - half + 1; x < MID + half; x++) if ((x * 7) % 5 < 3) p.set(x, top + ((x * 3) % 7 === 0 ? 1 : 0), FROST)
   if (wet) {
     for (const [x, n] of [[-0.55, 5], [0.1, 3], [0.62, 7]]) p.line(MID + half * x, top + lip, MID + half * x, top + lip + n, clay[1])
     p.row(MID - half * 0.7, MID - half * 0.1, GROUND + 2, PUDDLE, 0.7)
@@ -92,7 +104,7 @@ function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean,
 }
 
 /** One pointed leaf from its stalk at x, y. `a` is its heading in radians, 0 is up. */
-function leaf(p: Pixels, x: number, y: number, a: number, len: number, half: number, tone: number) {
+function leaf(p: Pixels, x: number, y: number, a: number, len: number, half: number, tone: number, colours = GREEN) {
   const dx = Math.sin(a)
   const dy = -Math.cos(a)
   const lit = dy - dx > 0 ? 1 : -1 // which side of the vein faces the sun
@@ -106,8 +118,20 @@ function leaf(p: Pixels, x: number, y: number, a: number, len: number, half: num
       let c = tone + (s < -0.4 ? -0.6 : s > 0.4 ? 1 : 0.4)
       if (s < -w + 0.9 || t < 0.12) c = tone - 1.6
       if (t > 0.8) c += 0.5
-      p.set(px, py, pick(GREEN, c))
+      p.set(px, py, pick(colours, c))
     }
+}
+
+type Ill = { colours: RGB[]; tone: number; a: number }
+const WELL = { colours: GREEN, tone: 0, a: 0 }
+/** How one leaf suffers. `high` is 0 at the soil and 1 at the top; `r` is the leaf's own chance. */
+function suffer(trouble: Trouble | null | undefined, l: Leaf, high: number, r: number): Ill | null {
+  if (trouble === 'thirst') return { colours: r < 0.62 ? DRY : GREEN, tone: r < 0.62 ? 0.4 : -0.6, a: (Math.sin(l.a) < 0 ? -1 : 1) * 0.75 } // hangs
+  if (trouble === 'sun') return r < 0.25 + 0.7 * high ? { colours: SCORCHED, tone: 0.8, a: 0 } : WELL // the top burns first
+  if (trouble === 'pests') return r < 0.16 ? null : r < 0.36 ? { colours: DRY, tone: 1, a: 0 } : WELL // some are eaten
+  if (trouble === 'wind') return r < 0.34 ? null : { ...WELL, a: 0.7 } // torn off, or blown to the right
+  if (trouble === 'cold') return r < 0.3 + 0.55 * high ? { colours: FROSTED, tone: 0.2, a: 0 } : { ...WELL, tone: -1 }
+  return WELL
 }
 
 /** A flower spike: whorls wide at the foot, pointed at the tip, open from the bottom. */
@@ -161,12 +185,12 @@ function limb(p: Pixels, x: number, y: number, ex: number, ey: number, half: num
 const POTS = [[14, 20, 0], [15, 21, 0], [17, 25, 1], [19, 28, 3], [19, 28, 3]]
 
 /** `before` is this pot when the viewer last looked: what is new since then is bright. */
-function paint(kind: Kind, now: Pot, before: Pot | undefined, seed: number, today: Look) {
+function paint(kind: Kind, now: Pot, before: Pot | undefined, seed: number, today: Look, trouble?: Trouble | null) {
   const grow = kind === 'apple' ? tree : shape
   const p = new Pixels(W, H)
   const stage = stageOf(now.g)
   const [half, tall, bands] = POTS[stage]
-  const soil = pot(p, half, tall, bands, today.wet, kind === 'apple' ? GLAZE : TERRACOTTA)
+  const soil = pot(p, half, tall, bands, today.wet, kind === 'apple' ? GLAZE : TERRACOTTA, trouble)
   if (stage === 0) {
     p.row(MID - 4, MID + 4, soil, SOIL[2])
     p.row(MID - 2, MID + 2, soil - 1, SOIL[2])
@@ -178,10 +202,14 @@ function paint(kind: Kind, now: Pot, before: Pot | undefined, seed: number, toda
   const fresh = (l: Leaf) => l.len > 2.2 && (had.get(l.id) ?? 0) < 1.6
   const top = Math.min(...plant.leaves.map((l) => l.y - l.len / 2))
   const middle = (soil + top) / 2
+  // wind leans the whole plant over, more the higher it is
+  const blown = (x: number, y: number) => (trouble === 'wind' ? x + 11 * (Math.max(0, soil - y) / 60) ** 1.4 : x)
   const paintLeaf = (l: Leaf) => {
+    const ill = suffer(trouble, l, (soil - l.y) / Math.max(8, soil - top), hash(seed, `${l.id}ill`))
+    if (!ill) return
     const up = (middle - l.y) / Math.max(8, soil - middle)
     const sun = 3 - ((l.x - MID) / 26) * 1.2 + up * 1.4 + l.front * 0.9 + (hash(seed, l.id) - 0.5) * 2 + (stage < 3 ? 1.6 - stage * 0.5 : 0)
-    leaf(p, l.x, l.y, l.a, l.len, l.len * (l.tone === undefined ? 0.31 : 0.4), fresh(l) ? 6 : (l.tone ?? sun))
+    leaf(p, blown(l.x, l.y), l.y, l.a + ill.a, l.len, l.len * (l.tone === undefined ? 0.31 : 0.4), (fresh(l) ? 6 : (l.tone ?? sun)) + ill.tone, ill.colours)
   }
   const grown = plant.leaves.filter((l) => l.len > 1.2)
   const order = (a: Leaf, b: Leaf) => a.front - b.front || a.y - b.y
@@ -194,17 +222,34 @@ function paint(kind: Kind, now: Pot, before: Pot | undefined, seed: number, toda
       continue
     }
     const bark = plant.wood > [0.12, 0.3, 0.7][s.order]
-    p.line(s.x, s.y, s.ex, s.ey, bark ? TWIG : GREEN[3])
+    p.line(blown(s.x, s.y), s.y, blown(s.ex, s.ey), s.ey, bark ? TWIG : GREEN[3])
     if (s.order > 0) continue
-    for (let n = 1; n <= Math.round(plant.wood * 2.4); n++) p.line(s.x + n, s.y, s.ex + n, s.ey, SHADE)
+    for (let n = 1; n <= Math.round(plant.wood * 2.4); n++) p.line(blown(s.x, s.y) + n, s.y, blown(s.ex, s.ey) + n, s.ey, SHADE)
   }
   front.forEach(paintLeaf)
-  for (const s of plant.spikes) spike(p, s.x, s.y, s.a, s.len, s.half, s.open)
+  for (const s of plant.spikes) spike(p, blown(s.x, s.y), s.y, s.a, s.len, s.half, s.open)
   for (const f of plant.fruits) fruit(p, f)
   if (kind === 'apple') {
     // two have fallen once some are ripe
     if (plant.fruits.some((f) => f.ripe > 0.9)) for (const [x, y] of [[24, 111], [75, 113]]) fruit(p, { x, y, ripe: 0.8 })
   } else if (stage === 4) for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
+  if (trouble === 'pests') {
+    // little red beetles, on leaves that are there
+    const homes = grown.filter((l) => l.len > 3).sort((a, b) => hash(seed, `${a.id}bug`) - hash(seed, `${b.id}bug`))
+    for (const l of homes.slice(0, stage < 2 ? 1 : 7)) {
+      p.row(l.x - 1, l.x + 1, l.y - 1, BUG[1])
+      p.row(l.x - 1, l.x + 1, l.y, BUG[1])
+      p.set(l.x, l.y - 1, BUG[0])
+      p.set(l.x + 2, l.y, BUG[0])
+    }
+  }
+  if (trouble === 'cold') for (const l of grown) if (hash(seed, `${l.id}frost`) < 0.3) p.set(l.x + Math.sin(l.a) * l.len, l.y - Math.cos(l.a) * l.len, FROST)
+  if (trouble) {
+    // what has withered and dropped lies around the pot; wind carries more of it, to the right
+    const colours = trouble === 'cold' ? FROSTED : trouble === 'wind' ? GREEN : trouble === 'sun' ? SCORCHED : DRY
+    const places = trouble === 'wind' ? [[72, 113], [79, 110], [86, 113], [91, 109], [68, 109], [82, 115]] : [[22, 113], [29, 110], [70, 113], [77, 110], [35, 115]]
+    for (const [n, [x, y]] of places.slice(0, stage < 2 ? 2 : 6).entries()) leaf(p, x, y, n % 2 ? 1.9 : -1.3, 5, 1.6, 3.5, colours)
+  }
   if (today.dew)
     for (const l of grown) {
       if (hash(seed, `${l.id}dew`) > 14 / grown.length) continue
@@ -260,20 +305,28 @@ const EFFECTS: Record<Effect, () => string> = {
   glow: () => specks('fx-glow', ['#ffb347', '#ffd98a', '#ff9a3c'], 5, 34),
 }
 
+/** Around the plant while a trouble lasts. It sits still for people who want less motion. */
+const WEATHER: Partial<Record<Trouble, () => string>> = {
+  sun: () => '<rect class="heat" x="-400" y="-300" width="900" height="600" fill="#ff9a3c" opacity=".2"/>',
+  cold: () => `<rect class="chill" x="-400" y="-300" width="900" height="600" fill="#3a5f9a" opacity=".32"/>${specks('flakes', ['#ffffff', '#d8efff'], 44, 80)}`,
+  wind: () => `<g class="gusts">${[[-30, 14, 34], [20, 30, 44], [-12, 52, 30], [52, 66, 36]].map(([x, y, w], i) => `<path d="M${x} ${y}h${w}v2h-${w}zM${x + w} ${y - 2}h6v2h-6z" fill="#ffffff" opacity=".75" style="animation-delay:${i * 0.5}s"/>`).join('')}</g>`,
+}
+
 // Where earlier pots stand: the one before the newest at its left, then in turns.
 const PLACES = [[0, 0], [-62, -3], [62, -3], [-122, -1], [122, -1]]
 const CROP = ['23 63 50 52', '23 63 50 52', '16 44 64 71', `0 0 ${W} ${H}`, `0 0 ${W} ${H}`]
 
 /** The rooftop with every pot. `seen` is the pots when the viewer last looked. */
-export function drawCourtyard(kind: Kind, { seed, pots, today }: Growing, seen: Pot[], effect: Effect | null) {
+export function drawCourtyard(kind: Kind, { seed, pots, today, trouble }: Growing, seen: Pot[], effect: Effect | null) {
   let html = sceneUrl()
   if (today.light) html += '<rect class="warm" x="-400" y="-300" width="900" height="600" fill="#ffc65c" opacity=".17"/>'
+  if (trouble) html += WEATHER[trouble]?.() ?? ''
   const shown = PLACES.slice(0, pots.length)
   for (let n = shown.length - 1; n >= 0; n--) {
     const i = pots.length - 1 - n
     const look = { ...today, wet: today.wet && n === 0 }
-    const key = JSON.stringify([kind, seed, i, pots[i], seen[i], look])
-    html += `<g transform="translate(${shown[n].join(' ')})">${once(key, () => slices(paint(kind, pots[i], seen[i], seed + i, look), stageOf(pots[i].g)))}</g>`
+    const key = JSON.stringify([kind, seed, i, pots[i], seen[i], look, n === 0 && trouble])
+    html += `<g transform="translate(${shown[n].join(' ')})">${once(key, () => slices(paint(kind, pots[i], seen[i], seed + i, look, n === 0 ? trouble : null), stageOf(pots[i].g)))}</g>`
   }
   if (effect) html += EFFECTS[effect]()
   return { box: sceneBox(shown.length), html }

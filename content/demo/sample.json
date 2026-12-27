@@ -1,10 +1,9 @@
 {
-  "_note": "Sample data of the demo sandbox (R30). Pictures are drawn by draw.py. Ages are hours before the visit; a 'seen' one the guest has already opened; a 'week' photo is from before the last Saturday 20:00.",
+  "_note": "Sample data of the demo sandbox (R30). Pictures are drawn by draw.py. Ages are hours before the visit; a 'seen' one the guest has already opened; a 'week' photo is from before the last Saturday 20:00. In a family's plant, a day that is missing had someone quiet in it.",
   "guest": "Guest",
   "groups": [
     {"key": "family", "name": "Family", "type": "family", "members": ["amma", "appa", "anna"],
-     "plant": [[28, "snap"], [25, "task snap"], [23, "snap snap call"], [20, "task"], [18, "snap elder"], [16, "snap instant"],
-               [14, "call"], [12, "snap task"], [10, "snap snap"], [9, "instant call"], [7, "snap task"], [6, "snap call elder"], [2, "snap task"]]},
+     "plant": [[27, "call task"], [26, "task snap instant"], [25, "snap elder"], [23, "snap call"], [22, "snap instant"], [21, "snap task"], [19, "task snap instant"], [18, "snap elder"], [16, "snap call"], [15, "snap instant"], [14, "snap task"], [13, "call task"], [11, "snap elder"], [10, "task instant"], [9, "snap call"], [7, "snap task"], [6, "call task"], [5, "task snap instant"], [3, "task instant"], [2, "snap call"], [1, "snap instant"]]},
     {"key": "college", "name": "College friends", "type": "friends", "members": ["rahul", "sneha", "arjun", "meghana"],
      "plant": [[32, "snap snap instant task call"], [30, "snap snap instant task call"], [28, "snap snap instant task call"], [26, "snap snap instant task call"], [24, "snap snap instant task call"], [22, "snap snap instant task call"], [20, "snap snap instant task call"],
                [18, "snap snap instant task call"], [16, "snap snap instant task call"], [14, "snap snap instant task call"], [12, "snap snap instant task call"], [10, "snap snap instant task call"], [8, "snap snap instant task call"], [6, "snap snap instant"], [4, "snap snap instant"], [2, "task"]]}

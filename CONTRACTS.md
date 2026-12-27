@@ -101,7 +101,8 @@ PhotoCard = {id,kind:"snap"|"instant",from,group_id,sent_at}                  //
 SentCard  = {id,kind:"sent",sent_at,laughs,hearts}                            // your own; never an image or a viewer
 ElderNote = {id,kind:"elder",elder_name,text,lang,via?:string,sent_at}        // via = member whose phone was used
 Pot       = {g,stem,leaf,branch,wood}                                         // points: all of them, and those that lean each way
-PlantState= {seed:int,stage:0|1|2|3|4,pots:Pot[],today:{light,dew,wet:boolean},seen:Pot[]|null}
+PlantState= {seed:int,stage:0|1|2|3|4,pots:Pot[],today:{light,dew,wet:boolean},seen:Pot[]|null,trouble:"thirst"|"sun"|"pests"|"wind"|"cold"|null}
+            // trouble: a tulsi's last quiet day, until someone does something. Always null for friends
             // pots: oldest first, the last one is growing. seen: pots when this viewer last looked. Never who or when
 StoryCard = {id,from,locked,text?,lang?,loved?,is_new}                        // never a level, version or hint
 ElderCard = {name,lang,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode}
@@ -127,8 +128,8 @@ photo_group(photo_id, group_id, PK both)
 photo_view(photo_id, viewer_id, opened_at NULL, gone_at NULL, PK both)      -- created at send time
 reaction(photo_id, user_id, laugh, heart, PK(photo_id,user_id))
 reply(id PK, on_kind, on_id, sender_id, recipient_id, text, lang, read_at NULL, created_at)
-plant_share(group_id, local_date, user_id, PK all)        -- the day's first photo sender only; deleted once the date has passed
-plant(group_id PK, state_json)                            -- section 6; points only ever go up
+plant_share(group_id, local_date, user_id, PK all)        -- friends: the day's first photo sender. Family: everyone who shared or did a task. Never what they did; deleted once the day is over and judged
+plant(group_id PK, state_json)                            -- section 6; friends' points only ever go up
 plant_seen(group_id, user_id, pots_json, PK(group_id,user_id))
 task_day(group_id, local_date, slot, task_id, PK(group_id,local_date,slot))
 task_done(group_id, local_date, slot, user_id, PK all)    -- deleted once the date has passed
@@ -166,7 +167,8 @@ languages.LANGUAGES                                         # SPEC Languages as 
 i18n.text(lang, key, vars={}) -> str                        # catalogue text, English when missing
 scheduler.wake(at) -> None                                  # one extra tick at that time (undo ends, a presence beat runs out)
 events.record(db, group_id, kind, actor_id=None, ref_id=None, n=1) -> None
-plant.add(db, group_id, user_id | None, source) -> None     # source: snap|instant|task|call|elder; a user only for photos. Same transaction as the activity
+plant.add(db, group_id, user_id | None, source) -> None     # source: snap|instant|task|call|elder; a user for photos, tasks and messages taken inside the app; never for a call. Same transaction as the activity
+plant.settle(db, group_id) -> dict                         # judge a tulsi's past days and save them, before their shares go
 plant.stage(db, group_id) -> int                            # for `Group.stage` too
 notify_queue.push(db, kind, user_ids, group_id=None, vars={}, dedupe=None) -> None    # T1 stores; T9 delivers
 stream.hint(user_ids, type, group_id=None) -> None
@@ -204,6 +206,8 @@ def stage(state: dict) -> int
 def showing(state: dict, day: date) -> dict                                       # PlantState.today
 state = {"pots": [Pot], "last": day | None, "today": {"day", "did": [kind], "by", "together"} | None}
 ```
+The above is the friends' rule. A family's tulsi follows `server/koodu/features/plant/month.py`: `apply(state, day, kind)` gives the day's growth, and `judge(state, today, everyone, seed)` judges the days that are over. A reader sees the judged plant at once; `plant.settle` writes it down and records a `stage_down` event for each stage lost, so wrapped can count back.
+
 Pure functions in `server/koodu/features/plant/rule.py`, used by `server/koodu/plant.py`, the demo's sample history and `migrate.py`. No other server code knows the numbers (SPEC R11). `by` is the first photo sender of the day: it is saved in `plant_share`, not in `state_json`, so it goes with the account. `by`, `together`, `did` and `last` are never sent to a client. For an instant there is no `plant` hint.
 
 `web/src/ui/plant/kind.ts` says which plant a group has and the key of each stage's name (`koodu.plant.stage_key` on the server). `web/src/ui/plant/tree.ts` draws the friends' apple tree from the same ages. `web/src/ui/plant/shape.ts` turns a pot into stems, leaves and flowers. `g` = points in the pot, K = 0.0195:

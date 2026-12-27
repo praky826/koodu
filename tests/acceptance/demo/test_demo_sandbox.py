@@ -299,3 +299,19 @@ def test_twenty_an_hour_per_address(start, new_client, fake_clock):
     assert refused.status_code == 429 and refused.json()["error"]["code"] == "slow_down"
     fake_clock.advance(hours=1)
     start()
+
+
+@pytest.mark.covers("R11", "R30")
+@pytest.mark.parametrize("quiet", [False, True])
+def test_the_next_day_the_tulsi_shows_whether_the_guest_took_part(start, quiet):
+    guest = start()
+    family = groups(guest)["Family"]["id"]
+    plant = f"/api/groups/{family}/plant"
+    before = guest.client.get(plant).json()
+    assert before["trouble"] is None
+    if not quiet:
+        assert guest.client.post(f"/api/groups/{family}/tasks/1/done").status_code == 200
+    assert guest.client.post("/api/demo/advance", json={"to": "next_day"}).status_code == 200
+    after = guest.client.get(plant).json()
+    moved = after["pots"][0]["g"] - before["pots"][0]["g"]
+    assert moved == (-13 if quiet else 27) and bool(after["trouble"]) is quiet

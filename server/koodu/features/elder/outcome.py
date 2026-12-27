@@ -97,7 +97,7 @@ def _post_message(conn: Conn, elder, group, call, outcome: Outcome) -> bool:
         ),
     )
     events.record(conn, group["id"], "elder_note", ref_id=note_id)
-    plant.add(conn, group["id"], None, "elder")
+    plant.add(conn, group["id"], call["started_by"] if call["due_on"] is None else None, "elder")
     members = policy.active_members(conn, group["id"])
     notify_queue.push(
         conn,
