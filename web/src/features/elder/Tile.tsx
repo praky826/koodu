@@ -35,6 +35,8 @@ export function Tile({ group }: { group: Group }) {
     }, report)
 
   if (!card) return null
+  // Only a family adds one. A friends group that already had one keeps it until it is removed.
+  if (card.status === 'none' && group.type !== 'family') return null
   if (card.status === 'none')
     return (
       <>

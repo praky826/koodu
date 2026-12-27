@@ -236,11 +236,12 @@ def test_what_the_news_says(line):
 def test_friends_grow_an_apple_tree_in_the_news_and_on_screen(line):
     family = line.family
     with db.write() as conn:
-        conn.execute("UPDATE grp SET type = 'friends' WHERE id = ?", (family.group["id"],))
         for kind in ("task", "stage"):
             events.record(conn, family.group["id"], kind)
-        assert plant.is_tree(conn, family.group["id"])
     due(line)
+    with db.write() as conn:  # added before friends groups lost the grandparent
+        conn.execute("UPDATE grp SET type = 'friends' WHERE id = ?", (family.group["id"],))
+        assert plant.is_tree(conn, family.group["id"])
     assert line.at("18:00") == 1
     assert "The friends' apple tree has grown." in line.news and "tulsi" not in line.news
     names = [i18n.text("en", plant.stage_key(stage, True)) for stage in range(5)]

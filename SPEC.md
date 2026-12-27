@@ -55,7 +55,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R17: Until you answer this week, received stories show the name and "Share yours to read it". After answering they open. Love and reply go only to the author.
 
 **Grandparent call**
-- R18: A member adds one grandparent to a group: name, phone, one of 12 call languages, and a tick that they have asked. News starts only after the grandparent says yes on the first call. "Stop calling me" ends it at any time.
+- R18: A member adds one grandparent to a family group (friends groups do not offer it; one added earlier stays until removed): name, phone, one of 12 call languages, and a tick that they have asked. News starts only after the grandparent says yes on the first call. "Stop calling me" ends it at any time.
 - R19: Every 2 days at 18:00 group time, if there is something new, Koodu calls and tells the news in their language: who shared photos and what they show, tasks as a total, a new plant stage, "the family had a group call" (never who). Never private replies, reactions or Stories. Nothing new: no call.
 - R20: The call can take a message, read it back and, only after a yes, post it to the group as "Ajji, from the call". It can also post "Ajji would like a call". No answer: one retry after 45 minutes, then the news waits for the next date. The app never shows that a call was not answered.
 - R21: The same flow runs in a browser (`fake`, then `web`) and on a real phone (`phone`), switched by env. If phones are off, a member can play the call on their own phone for the grandparent beside them, and it says so.

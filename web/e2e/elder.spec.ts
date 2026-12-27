@@ -34,6 +34,18 @@ test('R18 adding a grandparent needs a tick and offers the twelve call languages
   await expect(ravi.page.locator('body')).not.toContainText(/0001/)
 })
 
+test('R18 a friends group does not offer to add a grandparent', async ({ people }) => {
+  const [{ page }] = people
+  const family = await groupOf(people)
+  const friends = await groupOf(people, 'College', 'friends')
+  await page.goto(`/g/${friends.id}`)
+  await expect(page.getByTestId('wrapped.tile')).toBeVisible()
+  await page.waitForTimeout(800) // the card would have loaded by now
+  await expect(page.getByTestId('elder.add')).toHaveCount(0)
+  await page.goto(`/g/${family.id}`)
+  await expect(page.getByTestId('elder.add')).toBeVisible()
+})
+
 test('R19 R20 R21 R26 play the call: yes, the news, a reply; then nothing new', async ({ people }) => {
   const [asha, ravi] = people
   const group = await groupOf(people)

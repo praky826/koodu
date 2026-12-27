@@ -79,7 +79,7 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | GET `/groups/{g}/wrapped` | → `Wrapped`, or 404 | T10 |
 | GET `/groups/{g}/wrapped/image/{p}`, `/wrapped/audio/{n}?lang=` | bytes | T10 |
 | POST `/groups/{g}/wrapped/pin` | 204 | T10 |
-| GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}` | T11 |
+| GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}`; POST is 404 in a friends group | T11 |
 | POST `/groups/{g}/elder/play` | start an in-app call → `{call_id,mode,first_message,news,lines}`; 409 `nothing_new` | T11 |
 | POST `/elder-calls/{c}/finish` | `Outcome`, or `{transcript}` in `web` mode → 204; only the member who started it | T11 |
 | any `/voice/*` | proxy for the Sarvam web SDK, adds the key; allowed paths only | T11 |
