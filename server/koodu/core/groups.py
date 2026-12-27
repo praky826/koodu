@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from koodu import clock, config, db, limits, plant, policy, stream
+from koodu import clock, config, db, limits, people, plant, policy, species, stream, tulsi
 from koodu.auth import User, current_user, optional_user
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -23,7 +23,7 @@ WRAPPED_DAYS = 7
 
 class NewGroup(BaseModel):
     name: str = Field(max_length=40)
-    type: Literal["family", "friends", "cousins"]
+    type: Literal[species.GROUP_TYPES]
 
 
 def changed(user_ids, group_id: str) -> None:
@@ -61,6 +61,7 @@ def shape(conn: Conn, group, viewer: User) -> dict:
         "is_creator": group["creator_id"] == viewer.id,
         "wrapped_ready": ready is not None,
         "has_elder": elder is not None,
+        "species": species.of(conn, gid)["species"],
     }
 
 
@@ -110,7 +111,14 @@ def get_group(g: str, user: User = Depends(current_user)):
             (g,),
         ).fetchall()
         members = [
-            {"id": r["id"], "name": r["name"] or r["handle"]} for r in rows if r["id"] not in hidden
+            {
+                "id": r["id"],
+                "name": r["name"] or r["handle"],
+                "photo": people.photo_url(conn, r["id"]),
+                "called": people.called(conn, user.id, r["id"]),
+            }
+            for r in rows
+            if r["id"] not in hidden
         ]
         return {**shape(conn, group, user), "members": members}
 
@@ -149,6 +157,17 @@ def _find(conn: Conn, value: str):
     ).fetchone()
 
 
+def _faces(conn: Conn, group_id: str) -> dict:
+    """How many are inside, and three initials. Names wait until the person has joined."""
+    rows = conn.execute(
+        "SELECT u.name, u.handle FROM member m JOIN app_user u ON u.id = m.user_id"
+        " WHERE m.group_id = ? AND m.left_at IS NULL AND m.removed = 0"
+        " ORDER BY m.joined_at, m.rowid",
+        (group_id,),
+    ).fetchall()
+    return {"count": len(rows), "initials": [(r["name"] or r["handle"])[:1] for r in rows[:3]]}
+
+
 def _usable(conn: Conn, invite, user: User | None) -> bool:
     if invite is None or invite["revoked"] or invite["uses_left"] <= 0:
         return False
@@ -176,6 +195,9 @@ def get_invite(token: str, user: User | None = Depends(optional_user)):
             "group_name": invite["group_name"],
             "type": invite["group_type"],
             "inviter_name": invite["inviter_name"] or invite["inviter_handle"] or "",
+            "species": species.of(conn, invite["group_id"])["species"],
+            "stage": tulsi.state(conn, invite["group_id"])["stage"],
+            **_faces(conn, invite["group_id"]),
         }
 
 

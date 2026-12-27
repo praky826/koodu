@@ -205,7 +205,7 @@ def _answers(conn: Conn, guest_id: str, people: dict, now: datetime) -> list[Ste
 def _story_answers(conn: Conn, guest_id: str, people: dict, now: datetime) -> list[Step]:
     """Someone loves the guest's story and writes back."""
     steps: list[Step] = []
-    for key in ("rahul", "amma"):
+    for key in ("rohit", "amma"):
         id = people.get(key)
         if id is None:
             continue

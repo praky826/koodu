@@ -15,7 +15,7 @@ GAMES = (
         "group": "family",
         "by": "amma",
         "picture": "oldhouse",
-        "answer": "Our first house in Mysuru",
+        "answer": "Our first house in Madurai",
         "story": "The roof leaked in three places, and we had only two buckets. Your "
         "grandfather planted that tulsi by the steps on the very first morning.",
         "state": "open",
@@ -23,14 +23,23 @@ GAMES = (
     },
     {
         "group": "cousins",
-        "by": "nisha",
+        "by": "anu",
         "picture": "rangoli",
-        "answer": "The Pongal rangoli competition",
+        "answer": "The Pongal kolam competition",
         "story": "We finished it at midnight. By morning a goat had walked straight across "
         "it, and we still won second prize.",
         "state": "done",
         "age": 6,
-        "right": ("divya", "Pongal rangoli competition?"),
+        "right": ("divya", "Pongal kolam competition?"),
+    },
+    {
+        "group": "cousins",
+        "by": "priya",
+        "picture": "festival",
+        "answer": "Harish's housewarming",
+        "story": "The lights went out twice, and everybody blamed the decorator. It was the mixer.",
+        "state": "open",
+        "age": 10,
     },
 )
 

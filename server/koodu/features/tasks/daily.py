@@ -20,9 +20,14 @@ def bank() -> dict[str, list[dict]]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _of(group_type: str) -> list[dict]:
+    """A kind of group without tasks of its own gets those for friends."""
+    return bank().get(group_type) or bank()["friends"]
+
+
 def todays(db, group, today: date) -> list[dict]:
     """[{slot, task_id, icon}] for this day, chosen on first use. `db` is in a transaction."""
-    pool = {task["id"]: task["icon"] for task in bank()[group["type"]] + bank()["any"]}
+    pool = {task["id"]: task["icon"] for task in _of(group["type"]) + bank()["any"]}
     # A day already chosen may name a task from outside this pool (the demo's quests).
     icons = {
         task["id"]: task["icon"]

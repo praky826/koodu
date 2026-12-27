@@ -99,9 +99,15 @@ def _quest(value) -> dict | None:
     }
 
 
+def kin(group_type: str) -> str:
+    """The kind of group whose ideas suit this one too."""
+    return group_type if group_type in ("family", "cousins") else "friends"
+
+
 def _sample_quest(about: dict, avoid: list[str]) -> dict:
     bank = samples()["quests"]
-    pool = [q for q in bank if about.get("type") in q["for"]] or bank
+    kinds = {about.get("type"), kin(about.get("type", ""))}
+    pool = [q for q in bank if kinds & set(q["for"])] or bank
     likes = {i.casefold() for i in about.get("interests", [])}
     liked = [q for q in pool if likes & set(q.get("likes", []))]
     fresh = [q for q in (liked or pool) if q["title"] not in avoid]

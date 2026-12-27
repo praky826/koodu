@@ -1,4 +1,5 @@
-"""The tulsi every screen draws. How much it grows is decided by `growth.py`.
+"""The plant every screen draws. How much it grows is decided by `growth.py`, and which
+plant it is by `species.py`: every species grows by exactly this rule.
 
 It lives beside the old drops rule (`plant.py`), which is untouched. Points are never
 taken away. Who sent today's first photo is kept for that day only.
@@ -10,7 +11,7 @@ import hashlib
 import json
 from datetime import date
 
-from koodu import clock, events, growth
+from koodu import clock, events, growth, species
 
 LEAN = {  # the part of the plant that each kind of contact grows
     "snap": "leaf",
@@ -59,7 +60,7 @@ def grow(st: dict, kind: str, points: float) -> None:
     pot["g"] = round(pot["g"] + points, 2)
     pot[LEAN[kind]] = round(pot[LEAN[kind]] + points, 2)
     st["did"][kind] = 1
-    st["stage"] = max(st["stage"], stage_of(pot["g"]))
+    st["stage"] = stage_of(pot["g"])  # of the pot that is growing now, not of a full one
     st["quiet"] = 0
 
 
@@ -99,7 +100,7 @@ def _load(db, group_id: str, today: date) -> dict:
         st = {
             "pots": saved["pots"],
             "seed": saved.get("seed"),
-            "stage": row["stage"],
+            "stage": stage_of(saved["pots"][-1]["g"]),
             "water": row["water"],
         }
         last, started, same_day = row["last_date"], row["started"], row["day"] == today.isoformat()
@@ -125,7 +126,7 @@ def add(db, group_id: str, user_id: str | None, kind: str, *, together: bool = F
     with db.tx():
         today = _today(db, group_id)
         st = _load(db, group_id, today)
-        before = st["stage"]
+        before, pots = st["stage"], len(st["pots"])
         gained = growth.record(db, group_id, today, user_id, kind, together)
         grow(st, kind, gained * growth.RULE.points_per_score)
         db.execute(
@@ -145,7 +146,17 @@ def add(db, group_id: str, user_id: str | None, kind: str, *, together: bool = F
         bloomed = growth.bloom(db, group_id, today)
         if bloomed:
             events.record(db, group_id, "bloom")
-        return {"grew": gained > 0, "new_stage": st["stage"] > before, "bloomed": bloomed}
+        return {
+            "grew": gained > 0,
+            "new_stage": st["stage"] > before,
+            "new_pot": len(st["pots"]) > pots,
+            "bloomed": bloomed,
+        }
+
+
+def best_stage(db, group_id: str) -> int:
+    """The furthest any of the group's pots ever came. Starting a new pot locks nothing."""
+    return max(stage_of(p["g"]) for p in _load(db, group_id, _today(db, group_id))["pots"])
 
 
 def state(db, group_id: str) -> dict:
@@ -165,6 +176,7 @@ def state(db, group_id: str) -> dict:
         },
         "blooming": growth.blooming(db, group_id, _today(db, group_id)),
         "progress": progress(st["pots"][-1]["g"]),
+        **species.of(db, group_id),
     }
 
 

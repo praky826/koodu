@@ -1,0 +1,175 @@
+{
+ "_note": "Rounds for games played side by side or on a call. Written by people, not by AI.",
+ "riddles": {
+  "cards": [
+   {
+    "q": "I have a neck but no head, and I carry water for everyone.",
+    "a": "A clay pot"
+   },
+   {
+    "q": "The more you take, the more you leave behind.",
+    "a": "Footsteps"
+   },
+   {
+    "q": "I sleep in a box and wake with one scratch, then I am gone.",
+    "a": "A matchstick"
+   },
+   {
+    "q": "I travel the whole world and never leave my corner.",
+    "a": "A postage stamp"
+   },
+   {
+    "q": "Green outside, red inside, and full of little black seeds.",
+    "a": "A watermelon"
+   },
+   {
+    "q": "I have hands and a face, and I never wave or smile.",
+    "a": "A clock"
+   },
+   {
+    "q": "I go up when the rain comes down.",
+    "a": "An umbrella"
+   },
+   {
+    "q": "Everyone breaks me, sometimes before breakfast.",
+    "a": "A promise. Or an egg."
+   },
+   {
+    "q": "I have teeth and never eat.",
+    "a": "A comb"
+   },
+   {
+    "q": "Two sisters live beside each other, and never see each other.",
+    "a": "Your eyes"
+   }
+  ]
+ },
+ "zombie": {
+  "cards": [
+   {
+    "q": "The zombies are at the gate. You may take one thing from the kitchen.",
+    "options": [
+     "The pressure cooker",
+     "The rolling pin",
+     "All the pickle"
+    ]
+   },
+   {
+    "q": "Only one vehicle still works.",
+    "options": [
+     "Appa's old scooter",
+     "A school bus",
+     "A cycle rickshaw"
+    ]
+   },
+   {
+    "q": "Somebody has to keep watch at night. Who?",
+    "options": [
+     "The one who never sleeps",
+     "The one who snores, to scare them",
+     "We take turns"
+    ]
+   },
+   {
+    "q": "You find a safe place to hide.",
+    "options": [
+     "A cinema hall",
+     "The terrace water tank",
+     "The neighbour's store room"
+    ]
+   },
+   {
+    "q": "One phone has 3% battery left.",
+    "options": [
+     "Call home",
+     "Play one last song",
+     "Take a group photo"
+    ]
+   },
+   {
+    "q": "A zombie knocks and politely asks for chai.",
+    "options": [
+     "Let it in",
+     "Serve it at the gate",
+     "Ask how much sugar"
+    ]
+   },
+   {
+    "q": "You can save one shop on the street.",
+    "options": [
+     "The bakery",
+     "The medical shop",
+     "The tea stall"
+    ]
+   }
+  ]
+ },
+ "words": {
+  "cards": [
+   {
+    "q": "Say “mother's sister” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “thank you” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “come and eat” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “rain” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “I miss you” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “mango” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “be careful” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “grandfather” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “good night” in as many languages as you can, together."
+   },
+   {
+    "q": "Say “very good” in as many languages as you can, together."
+   }
+  ]
+ },
+ "scribble": {
+  "cards": [
+   {
+    "q": "An auto in the rain"
+   },
+   {
+    "q": "A pressure cooker"
+   },
+   {
+    "q": "A crow stealing a vada"
+   },
+   {
+    "q": "The family scooter"
+   },
+   {
+    "q": "A wedding"
+   },
+   {
+    "q": "A kite in a tree"
+   },
+   {
+    "q": "Somebody asleep on a train"
+   },
+   {
+    "q": "Filter coffee"
+   },
+   {
+    "q": "A very long queue"
+   },
+   {
+    "q": "A goat on a wall"
+   }
+  ]
+ }
+}

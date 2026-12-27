@@ -16,7 +16,7 @@ from functools import cache
 from importlib import import_module
 from importlib.util import find_spec
 
-from koodu import auth, clock, config, db, features
+from koodu import auth, clock, config, db, features, species
 from koodu.db import Conn
 from koodu.features.demo import sample
 from koodu.features.plant.rule import plant_state
@@ -36,7 +36,7 @@ class Demo:
     world: str
     guest: str  # the visitor's user id
     people: dict  # "amma" -> user id, for every sample person
-    groups: dict  # "family", "college", "cousins", "school" -> {"id", "members", "keys"}
+    groups: dict  # "family", "college", "cousins", "club" -> {"id", "members", "keys"}
     now: datetime
 
 
@@ -107,7 +107,8 @@ def _quests(conn: Conn, group_id: str, spec: dict, today) -> None:
     quests = spec["quests"]
     if not known.issuperset(quests):
         return
-    others = [t["id"] for t in bank[spec["type"]] + bank["any"] if t["id"] not in quests]
+    kind = bank.get(spec["type"]) or bank["friends"]
+    others = [t["id"] for t in kind + bank["any"] if t["id"] not in quests]
     chosen = [*quests, *random.sample(others, 3 - len(quests))]
     conn.executemany(
         "INSERT INTO task_day(group_id, local_date, slot, task_id) VALUES (?, ?, ?, ?)",
@@ -232,6 +233,7 @@ def create() -> tuple[str, str]:
                 (group_id, guest, sum(drops for _, drops in spec["plant"])),
             )
             _tulsi(conn, group_id, spec["tulsi"], today)
+            species.choose(conn, group_id, spec["species"], guest, past)
             _quests(conn, group_id, spec, today)
 
         def when(spec: dict):
@@ -278,18 +280,18 @@ def create() -> tuple[str, str]:
             share(spec)
         _event(conn, family, "task", now - timedelta(hours=1), n=3)
 
-        # Ajji has no account. Her voice note hangs on a row that is in no group.
-        ajji = person(f"~ajji.{world[:12]}", "Ajji", 1)
-        _voice_notes(conn, content["voice_notes"], {**people, "ajji": ajji}, guest, now)
+        _voice_notes(conn, content["voice_notes"], people, guest, now)
 
         # No number at all, so nothing can ever dial it.
         elder_id = new_id()
         conn.execute(
             "INSERT INTO elder(id, group_id, name, lang, added_by, consent, next_due,"
-            " news_cursor, created_at) VALUES (?, ?, 'Ajji', 'kn', ?, 'yes', ?, ?, ?)",
+            " news_cursor, created_at) VALUES (?, ?, ?, ?, ?, 'yes', ?, ?, ?)",
             (
                 elder_id,
                 family,
+                content["elder"]["name"],
+                content["elder"]["lang"],
                 people["amma"],
                 (now.astimezone(sample.ZONE).date() + timedelta(days=1)).isoformat(),
                 heard,
@@ -301,7 +303,7 @@ def create() -> tuple[str, str]:
             "INSERT INTO elder_time(elder_id, hour) VALUES (?, ?)",
             (elder_id, content["elder_time"]),
         )
-        # What she said at her last call. The family's plant is as if it were long ago.
+        # What he said at his last call. The family's plant is as if it were long ago.
         note = content["elder_note"]
         local = now.astimezone(sample.ZONE)
         said = local.replace(hour=content["elder_time"], minute=0, second=0, microsecond=0)

@@ -1,0 +1,530 @@
+{
+ "_note": "Koodu Connect. Written by people, always true, about nothing in the news. On screen these are labelled as samples until real suggestions are connected.",
+ "topics": {
+  "cricket": [
+   {
+    "key": "cricket.1",
+    "title": "The best catch you ever saw",
+    "body": "Not the most famous one. The one you still act out with your hands.",
+    "starter": "What is the best catch you have ever seen, on a ground or in a street?",
+    "follow": [
+     "Who were you watching with?",
+     "Could anyone at home have taken it?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "cricket.2",
+    "title": "Radio or television?",
+    "body": "Some people remember matches by the commentator's voice.",
+    "starter": "Which match do you remember listening to instead of watching?",
+    "follow": [
+     "Where was the radio kept?",
+     "What did everyone do when the signal went?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "cricket.3",
+    "title": "Rules of your street",
+    "body": "Every street had its own. One bounce, one hand. Into that house is out.",
+    "starter": "What were the rules when you played as a child?",
+    "follow": [
+     "Who owned the bat?",
+     "Whose window did you break?"
+    ],
+    "action": "memory"
+   }
+  ],
+  "films": [
+   {
+    "key": "films.1",
+    "title": "The film everyone knows by heart",
+    "body": "There is one in every home that plays whenever it is on.",
+    "starter": "Which film can you watch from any point and still enjoy?",
+    "follow": [
+     "Which dialogue do you say aloud?",
+     "Who falls asleep before the end?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "films.2",
+    "title": "A cinema hall you remember",
+    "body": "The seats, the interval snacks, the torch.",
+    "starter": "Which was the first film you saw in a hall, and who took you?",
+    "follow": [
+     "What did a ticket cost?",
+     "Is the hall still there?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "films.3",
+    "title": "The ending you would change",
+    "body": "Everybody has one.",
+    "starter": "Which film would you give a different ending?",
+    "follow": [
+     "What would happen instead?",
+     "Who would you cast today?"
+    ],
+    "action": "call"
+   }
+  ],
+  "music": [
+   {
+    "key": "music.1",
+    "title": "A song that belongs to someone",
+    "body": "Some songs are really about the person who used to sing them.",
+    "starter": "Which song makes you think of one particular person?",
+    "follow": [
+     "Do you know how they learned it?",
+     "Would you hum a little of it?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "music.2",
+    "title": "The song before school",
+    "body": "Whatever was playing in the kitchen in the mornings.",
+    "starter": "What did your home sound like in the morning when you were ten?",
+    "follow": [
+     "Who chose the station?",
+     "Which tune do you still remember?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "music.3",
+    "title": "One song each",
+    "body": "A small playlist, one song from every person.",
+    "starter": "If each of us could add one song, what would yours be?",
+    "follow": [
+     "Why that one?",
+     "Which one would you quietly skip?"
+    ],
+    "action": "call"
+   }
+  ],
+  "food": [
+   {
+    "key": "food.1",
+    "title": "The dish nobody has written down",
+    "body": "It is always measured in handfuls and 'until it smells right'.",
+    "starter": "Which recipe at home has never been written down?",
+    "follow": [
+     "Who makes it best?",
+     "Will you teach me one step?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "food.2",
+    "title": "The first thing you ever cooked",
+    "body": "Even if it was only burnt toast.",
+    "starter": "What was the first thing you cooked, and who had to eat it?",
+    "follow": [
+     "What went wrong?",
+     "Do you still make it?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "food.3",
+    "title": "Tiffin trades",
+    "body": "The real economy of every classroom.",
+    "starter": "What did you always swap from your lunch box?",
+    "follow": [
+     "Who had the best box?",
+     "What would you ask for today?"
+    ],
+    "action": "call"
+   }
+  ],
+  "photography": [
+   {
+    "key": "photography.1",
+    "title": "The photo you would take again",
+    "body": "The light was right, and then the moment was over.",
+    "starter": "Which photo do you wish you could take again?",
+    "follow": [
+     "What was just outside the frame?",
+     "Who was standing next to you?"
+    ],
+    "action": "moment"
+   },
+   {
+    "key": "photography.2",
+    "title": "Behind the camera",
+    "body": "Somebody is missing from every family album.",
+    "starter": "Who took most of the photos when you were young?",
+    "follow": [
+     "Is there one photo of them?",
+     "Shall we look for it together?"
+    ],
+    "action": "game"
+   },
+   {
+    "key": "photography.3",
+    "title": "One colour, two cities",
+    "body": "Pick a colour now. Each of you photographs it today.",
+    "starter": "Which colour shall we both look for today?",
+    "follow": [
+     "Where did you find it?",
+     "Did it look different there?"
+    ],
+    "action": "moment"
+   }
+  ],
+  "travel": [
+   {
+    "key": "travel.1",
+    "title": "The long way there",
+    "body": "The journey is often the part people tell.",
+    "starter": "Which journey do you remember better than the place itself?",
+    "follow": [
+     "What did you eat on the way?",
+     "Who got lost?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "travel.2",
+    "title": "A window seat",
+    "body": "Trains, buses, the back of a scooter.",
+    "starter": "What is the best view you have had from a window?",
+    "follow": [
+     "Which way were you going?",
+     "Would you go again?"
+    ],
+    "action": "moment"
+   },
+   {
+    "key": "travel.3",
+    "title": "One place, together",
+    "body": "No planning needed. Only dreaming.",
+    "starter": "If we all went somewhere for two days, where would it be?",
+    "follow": [
+     "Who would plan it?",
+     "Who would pack too much?"
+    ],
+    "action": "call"
+   }
+  ],
+  "technology": [
+   {
+    "key": "technology.1",
+    "title": "The first machine at home",
+    "body": "A radio, a phone with a dial, a computer under a cloth.",
+    "starter": "What was the first gadget everyone in your home was excited about?",
+    "follow": [
+     "Who was allowed to touch it?",
+     "What did it replace?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "technology.2",
+    "title": "Explain it to me",
+    "body": "Being asked is a compliment.",
+    "starter": "What is one thing on your phone you wish someone would explain?",
+    "follow": [
+     "Shall we try it now?",
+     "What would you teach me in return?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "technology.3",
+    "title": "What should not change",
+    "body": "New is not always better.",
+    "starter": "What is something old that still works better than the new version?",
+    "follow": [
+     "Do you still have it?",
+     "Who taught you to use it?"
+    ],
+    "action": "call"
+   }
+  ],
+  "fitness": [
+   {
+    "key": "fitness.1",
+    "title": "The walk you know best",
+    "body": "Every lamp post, every dog.",
+    "starter": "What do you always notice on your usual walk?",
+    "follow": [
+     "Who do you meet?",
+     "Shall we both walk for ten minutes today?"
+    ],
+    "action": "moment"
+   },
+   {
+    "key": "fitness.2",
+    "title": "Games that kept you running",
+    "body": "Before anyone called it exercise.",
+    "starter": "Which game tired you out as a child?",
+    "follow": [
+     "Who was the fastest?",
+     "Could you still play it?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "fitness.3",
+    "title": "Ten minutes, two places",
+    "body": "Walk at the same time, wherever you are.",
+    "starter": "Shall we take a short walk at the same time and talk?",
+    "follow": [
+     "What can you see now?",
+     "Same time tomorrow?"
+    ],
+    "action": "call"
+   }
+  ],
+  "nature": [
+   {
+    "key": "nature.1",
+    "title": "The tree outside",
+    "body": "The one you know without looking.",
+    "starter": "Which tree do you remember from the house you grew up in?",
+    "follow": [
+     "Did anyone climb it?",
+     "Is it still there?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "nature.2",
+    "title": "What is growing today",
+    "body": "A balcony counts. So does a crack in the wall.",
+    "starter": "What is growing near you at the moment?",
+    "follow": [
+     "Who looks after it?",
+     "Will you show me?"
+    ],
+    "action": "moment"
+   },
+   {
+    "key": "nature.3",
+    "title": "The sound of your mornings",
+    "body": "Koels, crows, sparrows, pressure cookers.",
+    "starter": "Which bird do you hear where you are?",
+    "follow": [
+     "Has it changed over the years?",
+     "What did you hear as a child?"
+    ],
+    "action": "call"
+   }
+  ],
+  "history": [
+   {
+    "key": "history.1",
+    "title": "Before you were born",
+    "body": "Every family has a story from before.",
+    "starter": "What is the oldest story you know about our family?",
+    "follow": [
+     "Who told it to you?",
+     "What part do you doubt?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "history.2",
+    "title": "Your town, then",
+    "body": "Streets had other names. Some had none.",
+    "starter": "What stood where the big shops are now, when you were young?",
+    "follow": [
+     "What do you miss?",
+     "What is better now?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "history.3",
+    "title": "A day everyone remembers",
+    "body": "Where were you when you heard?",
+    "starter": "Which piece of news do you remember hearing as a child?",
+    "follow": [
+     "Who told you?",
+     "What did the grown-ups do?"
+    ],
+    "action": "call"
+   }
+  ],
+  "science": [
+   {
+    "key": "science.1",
+    "title": "A question you never stopped asking",
+    "body": "Why the sky, why the tides, why the cat.",
+    "starter": "What did you wonder about as a child that you still find amazing?",
+    "follow": [
+     "Who tried to answer it?",
+     "Shall we find out together?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "science.2",
+    "title": "Kitchen science",
+    "body": "Curd, dosa batter, pickles in the sun.",
+    "starter": "What happens in our kitchen that is really science?",
+    "follow": [
+     "Who worked it out first?",
+     "What goes wrong if you hurry it?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "science.3",
+    "title": "The night sky from here",
+    "body": "Look up before you sleep.",
+    "starter": "What can you see in the sky from your place tonight?",
+    "follow": [
+     "When did you last see many stars?",
+     "Who taught you their names?"
+    ],
+    "action": "moment"
+   }
+  ],
+  "festivals": [
+   {
+    "key": "festivals.1",
+    "title": "The festival you waited for",
+    "body": "It began weeks before, with the shopping list.",
+    "starter": "Which festival did you count the days to?",
+    "follow": [
+     "What was made only on that day?",
+     "What did you wear?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "festivals.2",
+    "title": "Who does what",
+    "body": "Every home has its own order of things.",
+    "starter": "What is your job in our festivals, and who did it before you?",
+    "follow": [
+     "What is the hardest part?",
+     "Who will do it next?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "festivals.3",
+    "title": "A small festival tradition",
+    "body": "One that no other home seems to have.",
+    "starter": "What do we do that other families do not?",
+    "follow": [
+     "How did it begin?",
+     "Shall we keep it?"
+    ],
+    "action": "memory"
+   }
+  ],
+  "stories": [
+   {
+    "key": "stories.1",
+    "title": "Your name",
+    "body": "Somebody chose it, and somebody else had other ideas.",
+    "starter": "How did you get your name?",
+    "follow": [
+     "What else might you have been called?",
+     "Who had the last word?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "stories.2",
+    "title": "The naughtiest one",
+    "body": "The answer is rarely who you think.",
+    "starter": "Who was the naughtiest in the family when you were small?",
+    "follow": [
+     "What did they do?",
+     "Did anyone get caught?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "stories.3",
+    "title": "A house full of people",
+    "body": "Mattresses on the floor, one bathroom.",
+    "starter": "What do you remember about everyone sleeping under one roof?",
+    "follow": [
+     "Who snored?",
+     "What did you talk about at night?"
+    ],
+    "action": "memory"
+   }
+  ],
+  "news": [
+   {
+    "key": "news.1",
+    "title": "Good news only",
+    "body": "Something small and true from this week.",
+    "starter": "What is one good thing you heard this week?",
+    "follow": [
+     "Who told you?",
+     "Who else should know?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "news.2",
+    "title": "How news arrived",
+    "body": "A paper, a radio, a neighbour at the gate.",
+    "starter": "How did news reach your home when you were young?",
+    "follow": [
+     "Who read the paper first?",
+     "What did you turn to first?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "news.3",
+    "title": "Something changing near you",
+    "body": "A new road, a closed shop, a park.",
+    "starter": "What has changed in your neighbourhood this year?",
+    "follow": [
+     "Do you like it?",
+     "Can you show me?"
+    ],
+    "action": "moment"
+   }
+  ],
+  "games": [
+   {
+    "key": "games.1",
+    "title": "The game with no winner",
+    "body": "It ended when somebody's mother called.",
+    "starter": "Which game did you play until it was dark?",
+    "follow": [
+     "Who always cheated?",
+     "Can you teach me?"
+    ],
+    "action": "memory"
+   },
+   {
+    "key": "games.2",
+    "title": "Board, cards or carrom",
+    "body": "Every family has a champion, and a sore loser.",
+    "starter": "Which game were you unbeatable at?",
+    "follow": [
+     "Who finally beat you?",
+     "Rematch?"
+    ],
+    "action": "call"
+   },
+   {
+    "key": "games.3",
+    "title": "One old photo",
+    "body": "Nobody gets a hint until they have guessed.",
+    "starter": "Do you have a photo that would puzzle all of us?",
+    "follow": [
+     "Where was it taken?",
+     "Who is hiding at the back?"
+    ],
+    "action": "game"
+   }
+  ]
+ }
+}

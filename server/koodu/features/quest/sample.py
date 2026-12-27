@@ -12,21 +12,25 @@ from koodu.ids import new_id
 
 GROUPS = {
     "family": (
-        "Four of us in Bengaluru, Mysuru and Pune. Ajji is the boss.",
-        ["family memories", "food", "photography"],
-        "Ask an elder about their first home",
+        "Four generations of opinions, one house in Chennai.",
+        ["family memories", "food", "cricket"],
+        "Ask Thatha Raghavan about his favourite childhood game.",
     ),
     "college": (
-        "Same hostel, same mess food, different cities now.",
-        ["technology", "music", "food"],
-        "Explain one tech idea in under a minute",
+        "Same hostel room, same mess food, different cities now.",
+        ["technology", "music", "films"],
+        "Share one unexpected thing that happened today.",
     ),
     "cousins": (
         "Every summer at the same house.",
         ["games", "family memories"],
-        "Recreate one old childhood pose",
+        "Guess which family function this photograph was taken at.",
     ),
-    "school": ("Since class 6.", ["fitness", "food"], "Take a short walk and share the view"),
+    "club": (
+        "Five people, one shared love of good light.",
+        ["photography", "travel"],
+        "Capture the same colour from five different perspectives.",
+    ),
 }
 # Days ago, what happened, and how many people took part.
 HISTORY = (
@@ -40,7 +44,8 @@ HISTORY = (
 
 def seed(conn, demo) -> None:
     today = demo.now.astimezone(ZONE).date()
-    bank = {q["title"]: q for q in make.samples()["quests"]}
+    samples = make.samples()
+    bank = {q["title"]: q for q in samples["quests"] + samples["demo_quests"]}
     for key, group in demo.groups.items():
         if key not in GROUPS:
             continue

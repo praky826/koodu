@@ -10,16 +10,24 @@ from koodu.ids import new_id
 
 # group, by, picture, hours ago, caption, already seen by the visitor, loves, laughs
 MOMENTS = (
-    ("family", "amma", "dosa", 3, "My dosa became a map", False, ["appa"], ["anna", "appa"]),
-    ("family", "appa", "hibiscus", 20, None, False, ["amma"], []),
-    ("family", "anna", "scooter", 52, "Appa's old scooter still starts", True, ["amma"], []),
-    ("family", "amma", "train", 100, "Window seat, as always", True, ["anna"], ["appa", "anna"]),
-    ("family", "appa", "festival", 150, "Our street, all lit up", True, ["amma", "anna"], []),
-    ("cousins", "divya", "terrace", 8, "Same terrace, ten years later", False, ["nisha"], []),
-    ("cousins", "karthik", "puppy", 75, None, True, ["divya", "nisha"], []),
-    ("cousins", "nisha", "kites", 110, "Mine is the green one", True, ["divya"], ["karthik"]),
-    ("college", "sneha", "maggi", 28, None, False, [], ["rahul"]),
-    ("college", "rahul", "beach", 120, "One day, no phones. Almost.", True, ["sneha"], ["sneha"]),
+    ("family", "amma", "dosa", 3, "My dosa became a map", False, ["appa"], ["arjun", "appa"]),
+    ("family", "appa", "hibiscus", 20, None, False, ["amma", "paati"], []),
+    ("family", "arjun", "scooter", 52, "Appa's old scooter still starts", True, ["amma"], []),
+    ("family", "amma", "train", 100, "Window seat, as always", True, ["ananya"], ["appa"]),
+    ("family", "ananya", "festival", 150, "Our street, all lit up", True, ["amma", "paati"], []),
+    ("cousins", "divya", "terrace", 8, "Same terrace, ten years later", False, ["anu"], []),
+    ("cousins", "nithin", "puppy", 75, None, True, ["divya", "priya"], []),
+    ("cousins", "anu", "kites", 110, "Mine is the green one", True, ["divya"], ["nithin"]),
+    ("college", "sneha", "maggi", 28, None, False, [], ["rohit"]),
+    ("college", "rohit", "beach", 120, "One day, no phones. Almost.", True, ["sneha"], ["nisha"]),
+    ("club", "tanya", "sunset", 30, "Orange, from the bus stop", False, ["kabir"], []),
+    ("club", "rohan", "diya", 90, "Orange, one lamp", True, ["aishwarya", "tanya"], []),
+)
+# picture, by, hours ago, words
+REPLIES = (
+    ("dosa", "arjun", 2, "That is clearly Sri Lanka at the bottom."),
+    ("dosa", "paati", 1, "Next time, less water in the batter."),
+    ("terrace", "sanjay", 6, "I can still feel that floor in my back."),
 )
 
 
@@ -36,6 +44,19 @@ def seed(conn, demo) -> None:
         conn.execute(
             "INSERT INTO moment_group VALUES (?, ?)", (moment_id, demo.groups[group]["id"])
         )
+        for picture_name, who, ago, text in REPLIES:
+            if picture_name == name:
+                conn.execute(
+                    "INSERT INTO moment_reply VALUES (?, ?, ?, ?, ?, 'en', ?)",
+                    (
+                        new_id(),
+                        moment_id,
+                        demo.groups[group]["id"],
+                        demo.people[who],
+                        text,
+                        clock.iso(demo.now - timedelta(hours=ago)),
+                    ),
+                )
         if seen:
             conn.execute("INSERT INTO moment_seen VALUES (?, ?)", (moment_id, demo.guest))
         for kind, people in (("love", loves), ("laugh", laughs)):

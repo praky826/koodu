@@ -77,6 +77,8 @@ SHARED = {
     "memory": "SELECT id, author_id AS by, title, lang, created_at FROM memory"
     " WHERE group_id = ? AND visibility = 'group' AND reply_to IS NULL AND state = 'ready'",
     # The title never gives the answer away.
+    "topic": "SELECT id, user_id AS by, title, lang, shared_at AS created_at FROM topic"
+    " WHERE group_id = ? AND shared_at IS NOT NULL",
     "game": "SELECT id, owner_id AS by, '' AS title, lang, created_at FROM game WHERE group_id = ?",
 }
 
@@ -111,7 +113,7 @@ def timeline(g: str, user: User = Depends(current_user)):
                             "mine": row["by"] == user.id,
                         }
                     )
-        kinds = ["bloom", "stage", "call", "elder_note"]
+        kinds = ["bloom", "stage", "call", "elder_note", "plant", "played"]
         if len(members) >= SMALL_GROUP:
             kinds.append("quest")
         marks = ",".join("?" * len(kinds))

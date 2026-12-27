@@ -22,6 +22,9 @@ KINDS = (
     "game",
     "game_done",
     "bloom",
+    "plant",
+    "played",
+    "topic",
 )
 
 
@@ -35,7 +38,7 @@ def record(
 ) -> None:
     if kind not in KINDS:
         raise ValueError(f"unknown event kind {kind!r}")
-    if kind in ("task", "call", "quest"):  # who did a task or joined a call is never kept
+    if kind in ("task", "call", "quest", "plant", "played"):  # who did it is never kept
         actor_id = None
     if kind == "call":
         ref_id = None

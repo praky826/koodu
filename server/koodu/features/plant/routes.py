@@ -4,9 +4,11 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 
-from koodu import clock, db, plant, policy, tulsi
+from koodu import clock, db, events, notify_queue, plant, policy, species, stream, tulsi
 from koodu.auth import User, current_user
+from koodu.errors import ApiError
 from koodu.scheduler import Job
 
 ZONE = ZoneInfo("Asia/Kolkata")
@@ -26,6 +28,54 @@ def get_week(g: str, user: User = Depends(current_user)):
     with db.read() as conn:
         group = policy.require_group(conn, user.id, g)
         return plant.week(conn, g, group["world_id"], group["tz"])
+
+
+def _may_choose(conn, group, user_id: str) -> bool:
+    """Whoever made the courtyard. If they have left, anyone in it."""
+    maker = group["creator_id"]
+    return maker == user_id or maker not in policy.active_members(conn, group["id"])
+
+
+@router.get("/groups/{g}/plant/choice")
+def get_choice(g: str, user: User = Depends(current_user)):
+    with db.read() as conn:
+        group = policy.require_group(conn, user.id, g)
+        return species.of(conn, g) | {
+            "recommended": species.RECOMMENDED.get(group["type"], species.DEFAULT),
+            "type": group["type"],
+            "may_choose": _may_choose(conn, group, user.id),
+        }
+
+
+class Choice(BaseModel):
+    species: str
+
+
+@router.put("/groups/{g}/plant/choice")
+def put_choice(g: str, body: Choice, user: User = Depends(current_user)):
+    """Another plant, with every stage, pot and milestone kept."""
+    if body.species not in species.SPECIES:
+        raise ApiError(400)
+    with db.write() as conn:
+        group = policy.require_group(conn, user.id, g)
+        if not _may_choose(conn, group, user.id):
+            raise ApiError(403)
+        first = not species.of(conn, g)["chosen"]
+        now = clock.now(group["world_id"])
+        changed = species.choose(conn, g, body.species, user.id, now)
+        everyone = policy.active_members(conn, g)
+        if changed and (not first or len(everyone) > 1):
+            events.record(conn, g, "plant")
+            notify_queue.push(
+                conn,
+                "plant",
+                everyone - {user.id},
+                g,
+                vars={"group": group["name"], "plant": species.SPECIES[body.species][0]},
+                dedupe=f"plant:{g}:{body.species}:{now.date()}",
+            )
+        stream.hint(everyone, "plant", g)
+        return species.of(conn, g)
 
 
 @router.get("/tulsi")

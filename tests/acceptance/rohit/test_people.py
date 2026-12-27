@@ -1,0 +1,106 @@
+"""Profile photos, replies to moments, games in person, and the summary on Home."""
+
+import io
+
+from helpers import rows
+from PIL import Image
+
+
+def picture(colour="green"):
+    data = io.BytesIO()
+    Image.new("RGB", (64, 64), colour).save(data, "JPEG")
+    return data.getvalue()
+
+
+def moment(user, *groups, id="m1"):
+    return user.client.post(
+        "/api/moments",
+        data={"client_id": id, "group_ids": [g["id"] for g in groups], "caption": "Hello"},
+        files={"image": ("a.jpg", picture(), "image/jpeg")},
+    ).json()
+
+
+def test_a_photo_is_seen_only_by_your_people(make_user, make_group):
+    amma, appa, stranger = make_user("Amma"), make_user("Appa"), make_user("Stranger")
+    group = make_group(amma, "Home", members=[appa])
+    put = amma.client.put("/api/me/photo", files={"image": ("a.jpg", picture(), "image/jpeg")})
+    url = put.json()["photo"]
+    members = appa.client.get(f"/api/groups/{group['id']}").json()["members"]
+    assert {m["name"]: m["photo"] for m in members} == {"Amma": url, "Appa": None}
+    assert appa.client.get(url).headers["content-type"] == "image/webp"
+    assert stranger.client.get(url).status_code == 404
+    assert amma.client.delete("/api/me/photo").status_code == 204
+    assert appa.client.get(url).status_code == 404 and rows("SELECT * FROM media_file") == []
+
+
+def test_what_you_call_someone_is_yours_alone(make_user, make_group):
+    amma, appa = make_user("Lakshmi"), make_user("Arjun")
+    group = make_group(amma, "Home", members=[appa])
+    appa.client.put(f"/api/people/{amma.id}/called", json={"word": " Paati "})
+    path = f"/api/groups/{group['id']}"
+    mine = {m["name"]: m["called"] for m in appa.client.get(path).json()["members"]}
+    assert mine == {"Lakshmi": "Paati", "Arjun": None}
+    assert all(m["called"] is None for m in amma.client.get(path).json()["members"])
+
+
+def test_replies_stay_in_the_courtyard_they_were_written_in(make_user, make_group):
+    amma, appa, friend = make_user("Amma"), make_user("Appa"), make_user("Friend")
+    home, others = (
+        make_group(amma, "Home", members=[appa]),
+        make_group(amma, "Others", members=[friend]),
+    )
+    one = moment(amma, home, others)
+    path = f"/api/moments/{one['id']}/replies"
+    said = appa.client.post(path, json={"g": home["id"], "text": "Lovely"}).json()
+    assert [r["text"] for r in said] == ["Lovely"]
+    assert [r["name"] for r in amma.client.get(f"{path}?g={home['id']}").json()] == ["Appa"]
+    assert friend.client.get(f"{path}?g={others['id']}").json() == []
+    assert friend.client.get(f"{path}?g={home['id']}").status_code == 404
+    assert friend.client.delete(f"{path}/{said[0]['id']}").status_code == 404
+    assert appa.client.delete(f"{path}/{said[0]['id']}").status_code == 204
+
+
+def test_a_played_round_counts_and_says_nobody(make_user, make_group):
+    amma, appa = make_user("Amma"), make_user("Appa")
+    group = make_group(amma, "Home", members=[appa])
+    path = f"/api/groups/{group['id']}/play/riddles"
+    assert amma.client.get(path).json() == appa.client.get(path).json()
+    assert amma.client.post(f"{path}/done").status_code == 204
+    (line,) = [
+        i
+        for i in appa.client.get(f"/api/groups/{group['id']}/timeline").json()
+        if i["kind"] == "played"
+    ]
+    assert line["name"] is None
+    assert appa.client.get("/api/tulsi").json()[0]["stage"] == 1
+
+
+def test_while_you_were_away_is_short_and_leaves_you_out(make_user, make_group):
+    amma, appa, friend = make_user("Amma"), make_user("Appa"), make_user("Friend")
+    home = make_group(amma, "Home", members=[appa, friend])
+    moment(appa, home)
+    amma.client.post(
+        "/api/memories",
+        data={
+            "g": home["id"],
+            "client_id": "a",
+            "kind": "text",
+            "text": "A secret",
+            "lang": "en",
+            "visibility": "private",
+        },
+    )
+    seen = friend.client.get("/api/away").json()
+    kinds = [i["kind"] for i in seen["items"]]
+    assert "moments" in kinds and "memory" not in kinds and len(kinds) <= 4
+    assert "moments" not in [i["kind"] for i in appa.client.get("/api/away").json()["items"]]
+    assert friend.client.get("/api/away", params={"since": seen["now"]}).json()["items"] == []
+
+
+def test_an_invite_shows_the_plant_and_no_names(make_user, make_group, new_client):
+    amma, appa = make_user("Amma"), make_user("Appa")
+    group = make_group(amma, "Home", members=[appa])
+    url = amma.client.post(f"/api/groups/{group['id']}/invites").json()["url"]
+    shown = new_client().get(f"/api/invites/{url.rsplit('/', 1)[1]}").json()
+    assert (shown["species"], shown["count"], shown["initials"]) == ("tulsi", 2, ["A", "A"])
+    assert "Appa" not in str(shown)

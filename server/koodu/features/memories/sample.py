@@ -10,15 +10,15 @@ from koodu.ids import new_id
 # by, group, age in hours, language, visibility, question, title, words, summary
 STORIES = [
     {
-        "key": "kitchen",
-        "by": "amma",
-        "age": 20,
-        "lang": "kn",
+        "key": "radio",
+        "by": "paati",
+        "age": 6,
+        "lang": "ta",
         "visibility": "group",
-        "question": "What is a smell that takes you home?",
-        "title": "ಅಜ್ಜಿಯ ಕಾಫಿ",
-        "words": "ನನ್ನ ಅಮ್ಮ ಬೆಳಿಗ್ಗೆ ಐದು ಗಂಟೆಗೆ ಕಾಫಿ ಬೀಜ ಹುರಿಯುತ್ತಿದ್ದರು. ಆ ವಾಸನೆ ಬಂದರೆ"
-        " ಮನೆಯವರೆಲ್ಲ ಎದ್ದುಬಿಡುತ್ತಿದ್ದೆವು. ಈಗಲೂ ಕಾಫಿ ಹುರಿಯುವ ಅಂಗಡಿ ದಾಟಿದರೆ ಒಂದು ನಿಮಿಷ ನಿಲ್ಲುತ್ತೇನೆ.",
+        "question": "What did your home sound like in the morning when you were ten?",
+        "title": "காலை வானொலி",
+        "words": "காலையில் ஐந்து மணிக்கு என் அப்பா வானொலியைப் போடுவார். காபி வாசனையும் பாட்டும்"
+        " ஒன்றாக வரும். இன்றும் அந்தப் பாட்டைக் கேட்டால் நான் அந்தச் சமையலறையில் இருப்பேன்.",
         "summary": "",
     },
     {
@@ -59,7 +59,7 @@ STORIES = [
     },
     {
         "key": "cricket",
-        "by": "anna",
+        "by": "arjun",
         "age": 120,
         "lang": "en",
         "visibility": "group",
@@ -88,9 +88,9 @@ def seed(conn, demo) -> None:
             return None
         id = new_id()
         conn.execute(
-            "INSERT INTO memory(id, client_id, author_id, group_id, reply_to, kind, question,"
-            " lang, text, title, summary, source, state, visibility, created_at)"
-            " VALUES (?, ?, ?, ?, ?, 'text', ?, ?, ?, ?, ?, ?, 'ready', ?, ?)",
+            "INSERT INTO memory(id, client_id, author_id, group_id, reply_to, question,"
+            " lang, text, title, summary, source, state, visibility, created_at, kind)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ready', ?, ?, 'text')",
             (
                 id,
                 id,

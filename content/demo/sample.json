@@ -1,71 +1,648 @@
 {
-  "_note": "Sample data of the demo sandbox (R30). coffee, dosa, terrace, diya, fan and stove are computer renders; the other pictures are drawn by draw.py. Ages are hours before the visit; a 'seen' one the guest has already opened; a 'week' photo is from before the last Saturday 20:00. 'tulsi' pots are [points, stem, leaf, branch, wood].",
-  "guest": "Guest",
-  "groups": [
-    {"key": "family", "name": "Family", "type": "family", "members": ["amma", "appa", "anna"], "plant": [[28, 1], [24, 1], [20, 2], [16, 1], [12, 1], [9, 2], [6, 2], [4, 1], [3, 2], [2, 1]], "tulsi": {"seed": 3, "stage": 3, "quiet": 2, "pots": [[462, 90, 128, 105, 40]]}, "quests": ["q_flower", "q_appa_ate"]},
-    {"key": "college", "name": "College friends", "type": "friends", "members": ["rahul", "sneha", "arjun", "meghana"], "plant": [[27, 1], [20, 2], [13, 1], [8, 2], [5, 1], [2, 1]], "tulsi": {"seed": 8, "stage": 4, "quiet": 1, "pots": [[806, 90, 300, 190, 0], [64, 10, 21, 0, 0]]}, "quests": ["q_hackathon", "q_project_photo"]},
-    {"key": "cousins", "name": "Cousins", "type": "cousins", "members": ["divya", "karthik", "nisha", "varun"], "plant": [[23, 1], [10, 1], [3, 1]], "tulsi": {"seed": 5, "stage": 2, "quiet": 6, "pots": [[212, 80, 32, 30, 0]]}, "quests": ["q_run", "q_meal"]},
-    {"key": "school", "name": "School friends", "type": "friends", "members": ["farhan", "priya", "dev"], "plant": [[27, 2], [22, 2], [15, 1], [9, 1]], "tulsi": {"seed": 11, "stage": 3, "quiet": 8, "pots": [[320, 40, 64, 90, 0]]}, "quests": ["q_school_photo", "q_notes"]}
-  ],
-  "people": {
-    "amma": {"name": "Amma", "circle": "closest", "story": "When my mother stroked my hair at night."},
-    "appa": {"name": "Appa", "circle": "closest", "story": "Riding behind my dad on his scooter in the rain."},
-    "anna": {"name": "Anna", "circle": "close", "story": "Winning one game of carrom against Ajji."},
-    "rahul": {"name": "Rahul", "circle": "close", "story": "In my grandmother's kitchen."},
-    "sneha": {"name": "Sneha", "circle": "wider", "story": "The day we had pani puri after our last exam."},
-    "arjun": {"name": "Arjun", "circle": "wider", "story": "The first bus ride home after a long term."},
-    "meghana": {"name": "Meghana", "circle": "wider", "story": "An auto driver's joke."},
-    "divya": {"name": "Divya", "circle": "wider", "story": "The night we all slept on the terrace."},
-    "karthik": {"name": "Karthik", "circle": "wider", "story": "When we chatted all night at that wedding."},
-    "nisha": {"name": "Nisha", "circle": "wider", "story": "Our cat fell into the flour tin."},
-    "varun": {"name": "Varun", "circle": "wider", "story": "I went out with my T-shirt inside out."},
-    "farhan": {"name": "Farhan", "circle": "wider", "story": "Sharing one umbrella on the way home from school."},
-    "priya": {"name": "Priya", "circle": "wider", "story": "The class notes I never gave back."},
-    "dev": {"name": "Dev", "circle": "wider", "story": "Our last school day, shirts full of signatures."}
+ "_note": "Sample data of the demo sandbox (R30). coffee, dosa, terrace, diya, fan and stove are computer renders; the other pictures are drawn by draw.py. Ages are hours before the visit; a 'seen' one the guest has already opened; a 'week' photo is from before the last Saturday 20:00. 'tulsi' pots are [points, stem, leaf, branch, wood]. The people are invented.",
+ "guest": "Meera",
+ "groups": [
+  {
+   "key": "family",
+   "name": "Namma Veedu",
+   "type": "family",
+   "species": "tulsi",
+   "members": [
+    "amma",
+    "appa",
+    "paati",
+    "thatha",
+    "arjun",
+    "karthik",
+    "ananya"
+   ],
+   "plant": [
+    [
+     28,
+     1
+    ],
+    [
+     24,
+     1
+    ],
+    [
+     20,
+     2
+    ],
+    [
+     16,
+     1
+    ],
+    [
+     12,
+     1
+    ],
+    [
+     9,
+     2
+    ],
+    [
+     6,
+     2
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     1
+    ]
+   ],
+   "tulsi": {
+    "seed": 3,
+    "stage": 4,
+    "quiet": 1,
+    "pots": [
+     [
+      612,
+      120,
+      178,
+      140,
+      60
+     ]
+    ]
+   },
+   "quests": [
+    "q_flower",
+    "q_appa_ate"
+   ]
   },
-  "photos": [
-    {"by": "amma", "kind": "instant", "picture": "dosa", "caption": "My dosa came out like a map today.", "age": 2},
-    {"by": "anna", "kind": "instant", "picture": "terrace", "caption": "It's finally cool enough to sit outside.", "age": 5},
-    {"by": "rahul", "kind": "snap", "picture": "code", "caption": "Code works, don't ask why", "age": 5, "laughs": ["sneha", "arjun", "meghana"], "seen": true},
-    {"by": "arjun", "kind": "instant", "picture": "maggi", "caption": "Maggi at 2 am", "age": 4, "seen": true, "hearts": ["sneha"]},
-    {"by": "sneha", "kind": "snap", "picture": "run", "caption": "3 km done, send help", "age": 22, "laughs": ["rahul"], "hearts": ["rahul", "arjun"], "seen": true},
-    {"by": "divya", "kind": "snap", "picture": "puppy", "caption": "Petted a very small puppy", "age": 6, "hearts": ["karthik", "nisha", "varun"], "seen": true},
-    {"by": "karthik", "kind": "snap", "picture": "song", "caption": "Sang, neighbours complained", "age": 23, "laughs": ["divya", "nisha"], "seen": true},
-    {"by": "nisha", "kind": "instant", "picture": "rangoli", "caption": "Rangoli, attempt three", "age": 8, "seen": true, "hearts": ["varun"]},
-    {"by": "amma", "kind": "snap", "picture": "dosa", "caption": "Amma's map-shaped dosa", "week": 30, "laughs": ["appa", "anna"]},
-    {"by": "anna", "kind": "snap", "picture": "terrace", "caption": "The first cool evening on the terrace", "week": 50, "hearts": ["amma", "appa"]},
-    {"by": "appa", "kind": "snap", "picture": "diya", "caption": "A lamp at dusk", "week": 70, "hearts": ["amma"]},
-    {"by": "rahul", "kind": "snap", "picture": "stove", "caption": "Midnight noodles", "week": 60, "laughs": ["sneha", "arjun", "meghana"]},
-    {"by": "sneha", "kind": "snap", "picture": "coffee", "caption": "Filter coffee", "week": 44, "hearts": ["rahul", "arjun", "meghana"]},
-    {"by": "arjun", "kind": "snap", "picture": "fan", "caption": "Ceiling fan study", "week": 42, "hearts": ["meghana"]},
-    {"by": "divya", "kind": "snap", "picture": "terrace", "caption": "Terrace sunset", "week": 54, "hearts": ["karthik", "nisha", "varun"]},
-    {"by": "karthik", "kind": "snap", "picture": "coffee", "caption": "Coffee for two", "week": 34, "hearts": ["nisha"]}
-  ],
-  "four_pm": [
-    {"by": "amma", "after": 4, "picture": "dosa", "caption": "Hot dosas, come fast"},
-    {"by": "appa", "after": 10, "picture": "paper", "caption": "Still reading the morning paper"},
-    {"by": "rahul", "after": 18, "picture": "books", "caption": "Studying, allegedly"},
-    {"by": "divya", "after": 28, "picture": "chai", "caption": "Chai on the terrace"}
-  ],
-  "saturday": [
-    {"by": "amma", "picture": "hibiscus", "caption": "Look what opened today", "hearts": ["appa", "anna"]},
-    {"by": "appa", "picture": "walk", "caption": "Same road, new flowers", "laughs": ["amma", "anna"]},
-    {"by": "rahul", "picture": "maggi", "caption": "Dinner of champions", "laughs": ["sneha", "arjun"]},
-    {"by": "sneha", "picture": "sunset", "caption": "Worth the climb", "hearts": ["rahul"]},
-    {"by": "divya", "picture": "song", "caption": "Practice night", "laughs": ["karthik"]},
-    {"by": "karthik", "picture": "kites", "caption": "Whole street is on the roof", "hearts": ["divya"]}
-  ],
-  "replies": {
-    "anna": "Is that ginger chai? Save me some!",
-    "sneha": "Where is this? I want to come",
-    "other": "This made my day!"
+  {
+   "key": "college",
+   "name": "VIT Room 204",
+   "type": "college",
+   "species": "pothos",
+   "members": [
+    "rohit",
+    "aditya",
+    "nisha",
+    "varun",
+    "sneha"
+   ],
+   "plant": [
+    [
+     27,
+     1
+    ],
+    [
+     20,
+     2
+    ],
+    [
+     13,
+     1
+    ],
+    [
+     8,
+     2
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ],
+   "tulsi": {
+    "seed": 8,
+    "stage": 3,
+    "quiet": 1,
+    "pots": [
+     [
+      372,
+      60,
+      150,
+      90,
+      0
+     ]
+    ]
+   },
+   "quests": [
+    "q_hackathon",
+    "q_project_photo"
+   ]
   },
-  "story_reply": "I did not know that. Tell me more on a call?",
-  "voice_notes": [
-    {"by": "amma", "title": "My first day in Bengaluru", "len": 24, "text": "I got off the bus with one bag and no idea which way to walk. A flower seller drew me a map on her palm.", "age": 20, "heard": true},
-    {"by": "appa", "title": "The scooter in the rain", "len": 31, "text": "Four people, one scooter and a broken headlight. It was 1994, and we were already late.", "age": 26},
-    {"by": "ajji", "title": "The well behind the house", "len": 19, "text": "The water was so cold that we kept mangoes in a bucket down there, all through summer.", "age": 70, "heard": true}
-  ],
-  "elder_time": 19,
-  "elder_note": {"text": "ಸರಿಯಾಗಿ ಊಟ ಮಾಡಿ.", "lang": "kn"}
+  {
+   "key": "cousins",
+   "name": "Sunday Cousins",
+   "type": "cousins",
+   "species": "spider",
+   "members": [
+    "priya",
+    "nithin",
+    "harish",
+    "divya",
+    "sanjay",
+    "anu"
+   ],
+   "plant": [
+    [
+     23,
+     1
+    ],
+    [
+     10,
+     1
+    ],
+    [
+     3,
+     1
+    ]
+   ],
+   "tulsi": {
+    "seed": 5,
+    "stage": 4,
+    "quiet": 2,
+    "pots": [
+     [
+      530,
+      110,
+      140,
+      150,
+      20
+     ]
+    ]
+   },
+   "quests": [
+    "q_run",
+    "q_meal"
+   ]
+  },
+  {
+   "key": "club",
+   "name": "Shutter Squad",
+   "type": "club",
+   "species": "prayer",
+   "members": [
+    "rohan",
+    "aishwarya",
+    "kabir",
+    "tanya",
+    "siddharth"
+   ],
+   "plant": [
+    [
+     27,
+     2
+    ],
+    [
+     22,
+     2
+    ],
+    [
+     15,
+     1
+    ],
+    [
+     9,
+     1
+    ]
+   ],
+   "tulsi": {
+    "seed": 11,
+    "stage": 2,
+    "quiet": 3,
+    "pots": [
+     [
+      190,
+      40,
+      64,
+      30,
+      0
+     ]
+    ]
+   },
+   "quests": [
+    "q_school_photo",
+    "q_notes"
+   ]
+  }
+ ],
+ "people": {
+  "amma": {
+   "name": "Amma Revathi",
+   "circle": "closest",
+   "story": "When my mother stroked my hair at night."
+  },
+  "appa": {
+   "name": "Appa Suresh",
+   "circle": "closest",
+   "story": "Riding behind my dad on his scooter in the rain."
+  },
+  "paati": {
+   "name": "Paati Lakshmi",
+   "circle": "closest",
+   "story": "Drying appalams on the terrace with my sisters."
+  },
+  "thatha": {
+   "name": "Thatha Raghavan",
+   "circle": "close",
+   "story": "Listening to the cricket on one radio with the whole street."
+  },
+  "arjun": {
+   "name": "Arjun",
+   "circle": "close",
+   "story": "Winning one game of carrom against Thatha."
+  },
+  "karthik": {
+   "name": "Karthik",
+   "circle": "close",
+   "story": "When we chatted all night at that wedding."
+  },
+  "ananya": {
+   "name": "Ananya",
+   "circle": "close",
+   "story": "The night we all slept on the terrace."
+  },
+  "rohit": {
+   "name": "Rohit",
+   "circle": "close",
+   "story": "In my grandmother's kitchen."
+  },
+  "aditya": {
+   "name": "Aditya",
+   "circle": "wider",
+   "story": "The first bus ride home after a long term."
+  },
+  "nisha": {
+   "name": "Nisha",
+   "circle": "wider",
+   "story": "Our cat fell into the flour tin."
+  },
+  "varun": {
+   "name": "Varun",
+   "circle": "wider",
+   "story": "I went out with my T-shirt inside out."
+  },
+  "sneha": {
+   "name": "Sneha",
+   "circle": "wider",
+   "story": "The day we had pani puri after our last exam."
+  },
+  "priya": {
+   "name": "Priya",
+   "circle": "wider",
+   "story": "The class notes I never gave back."
+  },
+  "nithin": {
+   "name": "Nithin",
+   "circle": "wider",
+   "story": "Sharing one umbrella on the way home from school."
+  },
+  "harish": {
+   "name": "Harish",
+   "circle": "wider",
+   "story": "An auto driver's joke."
+  },
+  "divya": {
+   "name": "Divya",
+   "circle": "wider",
+   "story": "Sleeping in a row at our grandparents' house."
+  },
+  "sanjay": {
+   "name": "Sanjay",
+   "circle": "wider",
+   "story": "Eleven of us in one car."
+  },
+  "anu": {
+   "name": "Anu",
+   "circle": "wider",
+   "story": "Hiding under the dining table at a wedding."
+  },
+  "rohan": {
+   "name": "Rohan",
+   "circle": "wider",
+   "story": "Waiting two hours for one good sunrise."
+  },
+  "aishwarya": {
+   "name": "Aishwarya",
+   "circle": "wider",
+   "story": "My first roll of film, all of it blurred."
+  },
+  "kabir": {
+   "name": "Kabir",
+   "circle": "wider",
+   "story": "Our last school day, shirts full of signatures."
+  },
+  "tanya": {
+   "name": "Tanya",
+   "circle": "wider",
+   "story": "A butterfly on my lens cap."
+  },
+  "siddharth": {
+   "name": "Siddharth",
+   "circle": "wider",
+   "story": "The photo walk when it rained."
+  }
+ },
+ "photos": [
+  {
+   "by": "amma",
+   "kind": "instant",
+   "picture": "dosa",
+   "caption": "My dosa came out like a map today.",
+   "age": 2
+  },
+  {
+   "by": "arjun",
+   "kind": "instant",
+   "picture": "terrace",
+   "caption": "It's finally cool enough to sit outside.",
+   "age": 5
+  },
+  {
+   "by": "rohit",
+   "kind": "snap",
+   "picture": "code",
+   "caption": "Code works, don't ask why",
+   "age": 5,
+   "laughs": [
+    "sneha",
+    "aditya",
+    "varun"
+   ],
+   "seen": true
+  },
+  {
+   "by": "aditya",
+   "kind": "instant",
+   "picture": "maggi",
+   "caption": "Maggi at 2 am",
+   "age": 4,
+   "seen": true,
+   "hearts": [
+    "sneha"
+   ]
+  },
+  {
+   "by": "sneha",
+   "kind": "snap",
+   "picture": "run",
+   "caption": "3 km done, send help",
+   "age": 22,
+   "laughs": [
+    "rohit"
+   ],
+   "hearts": [
+    "rohit",
+    "aditya"
+   ],
+   "seen": true
+  },
+  {
+   "by": "divya",
+   "kind": "snap",
+   "picture": "puppy",
+   "caption": "Petted a very small puppy",
+   "age": 6,
+   "hearts": [
+    "nithin",
+    "anu",
+    "harish"
+   ],
+   "seen": true
+  },
+  {
+   "by": "nithin",
+   "kind": "snap",
+   "picture": "song",
+   "caption": "Sang, neighbours complained",
+   "age": 23,
+   "laughs": [
+    "divya",
+    "anu"
+   ],
+   "seen": true
+  },
+  {
+   "by": "anu",
+   "kind": "instant",
+   "picture": "rangoli",
+   "caption": "Rangoli, attempt three",
+   "age": 8,
+   "seen": true,
+   "hearts": [
+    "harish"
+   ]
+  },
+  {
+   "by": "amma",
+   "kind": "snap",
+   "picture": "dosa",
+   "caption": "Amma's map-shaped dosa",
+   "week": 30,
+   "laughs": [
+    "appa",
+    "arjun"
+   ]
+  },
+  {
+   "by": "arjun",
+   "kind": "snap",
+   "picture": "terrace",
+   "caption": "The first cool evening on the terrace",
+   "week": 50,
+   "hearts": [
+    "amma",
+    "appa"
+   ]
+  },
+  {
+   "by": "appa",
+   "kind": "snap",
+   "picture": "diya",
+   "caption": "A lamp at dusk",
+   "week": 70,
+   "hearts": [
+    "amma"
+   ]
+  },
+  {
+   "by": "rohit",
+   "kind": "snap",
+   "picture": "stove",
+   "caption": "Midnight noodles",
+   "week": 60,
+   "laughs": [
+    "sneha",
+    "aditya",
+    "varun"
+   ]
+  },
+  {
+   "by": "sneha",
+   "kind": "snap",
+   "picture": "coffee",
+   "caption": "Filter coffee",
+   "week": 44,
+   "hearts": [
+    "rohit",
+    "aditya",
+    "varun"
+   ]
+  },
+  {
+   "by": "aditya",
+   "kind": "snap",
+   "picture": "fan",
+   "caption": "Ceiling fan study",
+   "week": 42,
+   "hearts": [
+    "varun"
+   ]
+  },
+  {
+   "by": "divya",
+   "kind": "snap",
+   "picture": "terrace",
+   "caption": "Terrace sunset",
+   "week": 54,
+   "hearts": [
+    "nithin",
+    "anu",
+    "harish"
+   ]
+  },
+  {
+   "by": "nithin",
+   "kind": "snap",
+   "picture": "coffee",
+   "caption": "Coffee for two",
+   "week": 34,
+   "hearts": [
+    "anu"
+   ]
+  }
+ ],
+ "four_pm": [
+  {
+   "by": "amma",
+   "after": 4,
+   "picture": "dosa",
+   "caption": "Hot dosas, come fast"
+  },
+  {
+   "by": "appa",
+   "after": 10,
+   "picture": "paper",
+   "caption": "Still reading the morning paper"
+  },
+  {
+   "by": "rohit",
+   "after": 18,
+   "picture": "books",
+   "caption": "Studying, allegedly"
+  },
+  {
+   "by": "divya",
+   "after": 28,
+   "picture": "chai",
+   "caption": "Chai on the terrace"
+  }
+ ],
+ "saturday": [
+  {
+   "by": "amma",
+   "picture": "hibiscus",
+   "caption": "Look what opened today",
+   "hearts": [
+    "appa",
+    "arjun"
+   ]
+  },
+  {
+   "by": "appa",
+   "picture": "walk",
+   "caption": "Same road, new flowers",
+   "laughs": [
+    "amma",
+    "arjun"
+   ]
+  },
+  {
+   "by": "rohit",
+   "picture": "maggi",
+   "caption": "Dinner of champions",
+   "laughs": [
+    "sneha",
+    "aditya"
+   ]
+  },
+  {
+   "by": "sneha",
+   "picture": "sunset",
+   "caption": "Worth the climb",
+   "hearts": [
+    "rohit"
+   ]
+  },
+  {
+   "by": "divya",
+   "picture": "song",
+   "caption": "Practice night",
+   "laughs": [
+    "nithin"
+   ]
+  },
+  {
+   "by": "nithin",
+   "picture": "kites",
+   "caption": "Whole street is on the roof",
+   "hearts": [
+    "divya"
+   ]
+  }
+ ],
+ "replies": {
+  "arjun": "Is that ginger chai? Save me some!",
+  "sneha": "Where is this? I want to come",
+  "other": "This made my day!"
+ },
+ "story_reply": "I did not know that. Tell me more on a call?",
+ "voice_notes": [
+  {
+   "by": "amma",
+   "title": "My first day in Chennai",
+   "len": 24,
+   "text": "I got off the bus with one bag and no idea which way to walk. A flower seller drew me a map on her palm.",
+   "age": 20,
+   "heard": true
+  },
+  {
+   "by": "appa",
+   "title": "The scooter in the rain",
+   "len": 31,
+   "text": "Four people, one scooter and a broken headlight. It was 1994, and we were already late.",
+   "age": 26
+  },
+  {
+   "by": "paati",
+   "title": "The well behind the house",
+   "len": 19,
+   "text": "The water was so cold that we kept mangoes in a bucket down there, all through summer.",
+   "age": 70,
+   "heard": true
+  }
+ ],
+ "elder_time": 19,
+ "elder_note": {
+  "text": "நேரத்துக்குச் சாப்பிடுங்கள்.",
+  "lang": "ta"
+ },
+ "elder": {
+  "name": "Thatha Raghavan",
+  "lang": "ta"
+ }
 }

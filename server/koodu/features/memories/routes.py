@@ -48,7 +48,7 @@ async def question(
     with db.write() as conn:
         group = policy.require_group(conn, user.id, g)
         limits.take(conn, "ask_ai", user.id)
-        stage = tulsi.state(conn, g)["stage"]
+        stage = tulsi.best_stage(conn, g)
         about = conn.execute("SELECT * FROM group_about WHERE group_id = ?", (g,)).fetchone()
         told = [m["question"] for m in store.visible(conn, user.id, g, False) if m["question"]]
         size = len(policy.active_members(conn, g))

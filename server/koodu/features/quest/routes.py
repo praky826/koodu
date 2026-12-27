@@ -51,7 +51,9 @@ def _ideas(quest, group_type: str) -> list[dict]:
     pool = [
         q
         for q in make.samples()["quests"]
-        if group_type in q["for"] and q["title"] != quest["title"] and q["action"] != "done"
+        if {group_type, make.kin(group_type)} & set(q["for"])
+        and q["title"] != quest["title"]
+        and q["action"] != "done"
     ]
     random.Random(quest["id"]).shuffle(pool)
     chosen: list[dict] = []

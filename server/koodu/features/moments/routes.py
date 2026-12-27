@@ -8,6 +8,7 @@ from __future__ import annotations
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
+from pydantic import BaseModel, Field
 
 from koodu import ai, clock, db, events, limits, media, policy, quests, stream, tulsi, words
 from koodu.ai import make
@@ -208,6 +209,91 @@ def unreact(m: str, kind: Literal["love", "laugh"], user: User = Depends(current
         if gone:
             _hint(conn, view.shared(conn, row, user.id))
         return view.card(conn, row, user.id)
+
+
+class Reply(BaseModel):
+    g: str = Field(max_length=64)
+    text: str = Field(min_length=1, max_length=300)
+
+
+def _reply_text(conn, user, id: str) -> tuple[str, str]:
+    row = conn.execute("SELECT * FROM moment_reply WHERE id = ?", (id,)).fetchone()
+    if row is None or row["user_id"] in policy.hidden(conn, user.id):
+        raise ApiError(404)
+    view.require(conn, row["moment_id"], user.id)
+    policy.require_group(conn, user.id, row["group_id"])
+    return row["text"], row["lang"]
+
+
+words.register("moment_reply", _reply_text)
+
+
+def _in(conn: Conn, moment_id: str, g: str, user: User):
+    """The moment, seen from one courtyard. Replies never cross into another one."""
+    row = view.require(conn, moment_id, user.id)
+    if g not in view.shared(conn, row, user.id):
+        raise ApiError(404)
+    return row
+
+
+def _replies(conn: Conn, moment_id: str, g: str, user: User) -> list[dict]:
+    hidden = policy.hidden(conn, user.id)
+    rows = conn.execute(
+        "SELECT r.*, u.name, u.handle FROM moment_reply r JOIN app_user u ON u.id = r.user_id"
+        " WHERE r.moment_id = ? AND r.group_id = ? ORDER BY r.created_at, r.rowid",
+        (moment_id, g),
+    )
+    return [
+        {
+            "id": r["id"],
+            "name": r["name"] or r["handle"],
+            "mine": r["user_id"] == user.id,
+            "text": r["text"],
+            "lang": r["lang"],
+            "at": r["created_at"],
+        }
+        for r in rows
+        if r["user_id"] not in hidden
+    ]
+
+
+@router.get("/moments/{m}/replies")
+def replies(m: str, g: str, user: User = Depends(current_user)):
+    with db.read() as conn:
+        _in(conn, m, g, user)
+        return _replies(conn, m, g, user)
+
+
+@router.post("/moments/{m}/replies")
+def reply(m: str, body: Reply, user: User = Depends(current_user)):
+    text = body.text.strip()
+    if not text:
+        raise ApiError(400)
+    with db.write() as conn:
+        row = _in(conn, m, body.g, user)
+        limits.take(conn, "reply", user.id)
+        conn.execute(
+            "INSERT INTO moment_reply(id, moment_id, group_id, user_id, text, lang, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (new_id(), m, body.g, user.id, text, user.lang, clock.iso(clock.now(user.world_id))),
+        )
+        with_someone = row["owner_id"] != user.id
+        tulsi.add(conn, body.g, user.id, "moment", together=with_someone)
+        _hint(conn, [body.g])
+        return _replies(conn, m, body.g, user)
+
+
+@router.delete("/moments/{m}/replies/{r}", status_code=204)
+def unreply(m: str, r: str, user: User = Depends(current_user)):
+    with db.write() as conn:
+        row = conn.execute(
+            "SELECT group_id FROM moment_reply WHERE id = ? AND moment_id = ? AND user_id = ?",
+            (r, m, user.id),
+        ).fetchone()
+        if row is None:
+            raise ApiError(404)
+        conn.execute("DELETE FROM moment_reply WHERE id = ?", (r,))
+        _hint(conn, [row["group_id"]])
 
 
 @router.delete("/moments/{m}", status_code=204)

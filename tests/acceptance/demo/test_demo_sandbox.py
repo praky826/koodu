@@ -67,21 +67,22 @@ def test_what_a_guest_finds(start):
     assert guest.me["is_demo"] is True and guest.me["setup_done"] is False
     assert guest.client.get("/api/sync").json()["world"]["is_demo"] is True
     mine = groups(guest)
-    assert set(mine) == {"Family", "College friends", "Cousins"}
+    assert set(mine) == {"Namma Veedu", "VIT Room 204", "Sunday Cousins", "Shutter Squad"}
     assert all(group["count"] >= 3 for group in mine.values())
-    assert [mine[n]["type"] for n in ("Family", "College friends", "Cousins")] == [
-        "family",
-        "friends",
-        "cousins",
-    ]
-    family = mine["Family"]
+    assert {(g["type"], g["species"]) for g in mine.values()} == {
+        ("family", "tulsi"),
+        ("college", "pothos"),
+        ("cousins", "spider"),
+        ("club", "prayer"),
+    }
+    family = mine["Namma Veedu"]
     plant = guest.client.get(f"/api/groups/{family['id']}/plant").json()
     assert plant["next_at"] - plant["drops"] == 1  # so growing shows at once
     first = rows("SELECT min(local_date) AS d FROM plant_day WHERE group_id = ?", family["id"])
     assert first[0]["d"] <= (now_of(guest) - timedelta(days=21)).date().isoformat()
     assert family["has_elder"] is True
     card = guest.client.get(f"/api/groups/{family['id']}/elder").json()
-    assert (card["name"], card["lang"], card["news_ready"]) == ("Ajji", "kn", True)
+    assert (card["name"], card["lang"], card["news_ready"]) == ("Thatha Raghavan", "ta", True)
 
 
 @pytest.mark.covers("R30")
@@ -161,7 +162,7 @@ def test_four_pm_brings_instants(start, pass_time):
 def test_saturday_builds_wrapped(start):
     guest = start()
     advance(guest, "saturday")
-    family = groups(guest)["Family"]
+    family = groups(guest)["Namma Veedu"]
     assert family["wrapped_ready"] is True
     body = guest.client.get(f"/api/groups/{family['id']}/wrapped").json()
     kinds = [slide["type"] for slide in body["slides"]]
@@ -171,7 +172,7 @@ def test_saturday_builds_wrapped(start):
 @pytest.mark.covers("R30", "R13", "R11")
 def test_sample_people_join_a_call_and_the_plant_grows(start, pass_time):
     guest = start()
-    family = groups(guest)["Family"]
+    family = groups(guest)["Namma Veedu"]
     call = f"/api/groups/{family['id']}/call"
     assert guest.client.post(call).status_code == 200
     seen = []
@@ -213,7 +214,7 @@ def test_there_are_stories_to_unlock(start):
 @pytest.mark.covers("R30", "R20", "R21")
 def test_the_grandparents_call_can_be_played(start):
     guest = start()
-    family = groups(guest)["Family"]["id"]
+    family = groups(guest)["Namma Veedu"]["id"]
     call = guest.client.post(f"/api/groups/{family}/elder/play")
     assert call.status_code == 200 and call.json()["news"]
     outcome = {

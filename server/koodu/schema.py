@@ -518,6 +518,83 @@ CREATE TABLE IF NOT EXISTS wrap_story (
   PRIMARY KEY (group_id, week_start)
 );
 
+-- Which plant a courtyard grows. A group without a row grows a tulsi, as all did before.
+CREATE TABLE IF NOT EXISTS group_plant_profile (
+  group_id TEXT PRIMARY KEY REFERENCES grp(id) ON DELETE CASCADE,
+  species_id TEXT NOT NULL DEFAULT 'tulsi',
+  variant TEXT NOT NULL DEFAULT '',
+  selected_by TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  selected_at TEXT,
+  asset_version INT NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS avatar (
+  user_id TEXT PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  file TEXT NOT NULL,
+  version TEXT NOT NULL
+);
+-- What a viewer calls someone ("Paati"). Theirs alone.
+CREATE TABLE IF NOT EXISTS called (
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  word TEXT NOT NULL,
+  PRIMARY KEY (user_id, person_id)
+);
+-- group_id: the courtyard the reply was written in, and the only one that sees it.
+CREATE TABLE IF NOT EXISTS moment_reply (
+  id TEXT PRIMARY KEY,
+  moment_id TEXT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  lang TEXT NOT NULL DEFAULT 'en',
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS moment_reply_moment ON moment_reply(moment_id);
+-- Koodu Connect. A profile is private until `share` is on.
+CREATE TABLE IF NOT EXISTS interest_profile (
+  user_id TEXT PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  interests_json TEXT NOT NULL DEFAULT '{}',
+  own_json TEXT NOT NULL DEFAULT '[]',
+  share INT NOT NULL DEFAULT 0,
+  suggest INT NOT NULL DEFAULT 1,
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS happening (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  starts_at TEXT,
+  ends_at TEXT,
+  source TEXT NOT NULL,
+  url TEXT NOT NULL,
+  retrieved_at TEXT NOT NULL,
+  categories_json TEXT NOT NULL DEFAULT '[]',
+  region TEXT NOT NULL DEFAULT 'IN',
+  status TEXT NOT NULL
+);
+-- A topic belongs to the person it was suggested to. `shared_at`: they put it in the group.
+CREATE TABLE IF NOT EXISTS topic (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  with_id TEXT REFERENCES app_user(id) ON DELETE CASCADE,
+  key TEXT NOT NULL,
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL DEFAULT '',
+  starter TEXT NOT NULL,
+  follow_json TEXT NOT NULL DEFAULT '[]',
+  action TEXT NOT NULL DEFAULT 'talk',
+  happening_id TEXT REFERENCES happening(id) ON DELETE SET NULL,
+  lang TEXT NOT NULL DEFAULT 'en',
+  source TEXT NOT NULL DEFAULT 'fake',
+  state TEXT NOT NULL DEFAULT 'open',
+  local_date TEXT NOT NULL,
+  created_at TEXT,
+  shared_at TEXT
+);
+CREATE INDEX IF NOT EXISTS topic_mine ON topic(user_id, group_id);
+
 CREATE TRIGGER IF NOT EXISTS forget_user AFTER DELETE ON app_user BEGIN
   DELETE FROM rate WHERE who = old.id;
   UPDATE ai_spend SET user_id = NULL, world_id = NULL

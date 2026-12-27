@@ -25,10 +25,12 @@ ORDER = (
     "snap",
     "chai",
     "stage",
+    "plant",
     "question",
     "spark",
 )
 SWITCH = {kind: kind for kind in ORDER} | {"elder_call_me": "elder", "elder_message": "elder"}
+SWITCH["plant"] = "stage"
 MORNING_KINDS = {"wrapped", "elder_message", "elder_call_me"}  # wait out the night
 PATHS = {
     "chai": "/camera?ritual=1",
@@ -84,7 +86,7 @@ def _instant_growth(conn: Conn, group_id: str) -> bool:
 def _values(conn: Conn, item, n: int) -> dict:
     """Only what a lock screen may show: names and a number, never words someone wrote."""
     given = json.loads(item["vars_json"])
-    values = {k: given[k] for k in ("name", "group", "elder", "n") if given.get(k)}
+    values = {k: given[k] for k in ("name", "group", "elder", "plant", "n") if given.get(k)}
     if "group" not in values and item["group_id"]:
         row = conn.execute("SELECT name FROM grp WHERE id = ?", (item["group_id"],)).fetchone()
         if row:

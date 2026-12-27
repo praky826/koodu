@@ -6,10 +6,10 @@
     {"id": "chai.3", "title": "The kettle has opinions", "body": "It thinks your family should see your face."},
     {"id": "chai.4", "title": "Breaking news from your desk", "body": "Nothing is happening there. Send it anyway."},
     {"id": "chai.5", "title": "Biscuit check", "body": "Dunked, or safe on the plate? Show your people."},
-    {"id": "chai.6", "title": "The tulsi is up", "body": "It has been standing in the sun all day. What about you?"},
+    {"id": "chai.6", "title": "The plant is up", "body": "It has been standing in the sun all day. What about you?"},
     {"id": "chai.7", "title": "Quality of light: excellent", "body": "Quality of subject: also excellent. Take the photo."},
     {"id": "chai.8", "title": "Someone's amma will zoom in", "body": "Send the photo. Hide the laundry first."},
-    {"id": "chai.9", "title": "4 pm, says the tulsi", "body": "It cannot read a clock. It just knows."},
+    {"id": "chai.9", "title": "4 pm, says the plant", "body": "It cannot read a clock. It just knows."},
     {"id": "chai.10", "title": "Today's exhibition", "body": "Your cup, your window, your left slipper. All are art."},
     {"id": "chai.11", "plain": true, "title": "A small hello", "body": "One tap reaches everyone in your groups."},
     {"id": "chai.12", "title": "Meeting running long?", "body": "A photo of the ceiling also counts as news."}
@@ -17,7 +17,7 @@
   "snap": [
     {"id": "snap.1", "plain": true, "title": "{name} sent a snap", "body": "Just for {group}. You can open it once."},
     {"id": "snap.2", "title": "Fresh from {name}", "body": "One look only, so put your glasses on."},
-    {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The tulsi has seen it. It is saying nothing."},
+    {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The plant has seen it. It is saying nothing."},
     {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a moment."},
     {"id": "snap.5", "title": "Exhibit A, from {name}", "body": "Opens once. Laugh responsibly."}
   ],
@@ -47,9 +47,12 @@
     {"id": "wrapped.4", "title": "{group}: the week in photos", "body": "Some of you will want a word with the photographer."}
   ],
   "stage": [
-    {"id": "stage.1", "plain": true, "title": "{group}'s tulsi has grown", "body": "Come and see it."},
-    {"id": "stage.2", "title": "New leaves, who dis", "body": "{group}'s tulsi is showing off."},
-    {"id": "stage.3", "title": "The tulsi went up a size", "body": "{group} did that. No fertiliser involved."}
+    {"id": "stage.1", "plain": true, "title": "{group}'s plant has grown", "body": "Come and see it."},
+    {"id": "stage.2", "title": "New leaves, who dis", "body": "{group}'s plant is showing off."},
+    {"id": "stage.3", "title": "Your plant went up a size", "body": "{group} did that. No fertiliser involved."}
+  ],
+  "plant": [
+    {"id": "plant.1", "plain": true, "title": "{group} has a new plant", "body": "It is a {plant} now. Everything you grew together is still there."}
   ],
   "question": [
     {"id": "question.1", "plain": true, "title": "A new story question", "body": "One question, in your own words."},

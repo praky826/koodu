@@ -137,7 +137,8 @@ def collect(conn: Conn, week: Week) -> list[dict]:
     memory = conn.execute(
         "SELECT id, author_id FROM memory WHERE group_id = ? AND visibility = 'group'"
         " AND state = 'ready' AND reply_to IS NULL AND created_at > ? AND created_at <= ?"
-        " ORDER BY LENGTH(text) DESC, created_at LIMIT 20",
+        " ORDER BY (SELECT COUNT(*) FROM memory r WHERE r.reply_to = memory.id) DESC,"
+        " LENGTH(text) DESC, created_at LIMIT 20",
         (gid, *week.span),
     ).fetchall()
     memory = [m for m in memory if m["author_id"] in members]
