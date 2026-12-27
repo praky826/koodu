@@ -10,6 +10,8 @@
 
 ## How the app is laid out
 
+On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a button for the full-width layout.
+
 Four tabs: Home, Moments, Memories, You. Weekly wraps and old photos are inside Memories. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, what happened lately, then people and settings. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
 ## The six plants

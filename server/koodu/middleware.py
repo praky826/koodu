@@ -27,7 +27,7 @@ CSP = "; ".join(
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",
-        "frame-ancestors 'none'",
+        "frame-ancestors 'self'",
     ]
 )
 
@@ -36,7 +36,7 @@ def security_headers(path: str) -> list[tuple[bytes, bytes]]:
     headers = {
         "content-security-policy": CSP,
         "x-content-type-options": "nosniff",
-        "x-frame-options": "DENY",
+        "x-frame-options": "SAMEORIGIN",
         "referrer-policy": "no-referrer",  # invite links are in the address
         "cross-origin-opener-policy": "same-origin",
         "permissions-policy": "camera=(self), microphone=(self), geolocation=()",

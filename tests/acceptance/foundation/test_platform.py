@@ -71,7 +71,7 @@ def test_security_headers_and_error_shape(new_client):
     headers = response.headers
     assert headers["x-content-type-options"] == "nosniff"
     assert headers["referrer-policy"] == "no-referrer"
-    assert "frame-ancestors 'none'" in headers["content-security-policy"]
+    assert "frame-ancestors 'self'" in headers["content-security-policy"]
     assert "camera=(self)" in headers["permissions-policy"]
     assert headers["cache-control"] == "no-store"
     assert client.get("/api/nothing").json()["error"]["code"] == "not_found"

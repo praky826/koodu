@@ -66,5 +66,7 @@
   "core.club": "Club or team",
   "core.fitness": "Fitness group",
   "core.hobby": "Hobby group",
-  "core.other": "Something else"
+  "core.other": "Something else",
+  "core.wide_view": "Full width",
+  "core.phone_view": "Phone view"
 }
