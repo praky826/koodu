@@ -1,11 +1,11 @@
 /**
  * Clicks through koodu-interactive-flow-demo.html, opened as a file with the network off.
- *   node tools/flow-demo/check.cjs [WIDTHxHEIGHT] [walk|explore]
+ *   node tools/flow-demo/check.cjs [WIDTHxHEIGHT] [walk|explore] [wide]
  * It uses only what a person can press, and fails on any page error or request.
  */
 const { chromium } = require('playwright')
 const path = require('path')
-const [size = '390x844', part = 'all'] = process.argv.slice(2)
+const [size = '390x844', part = 'all', wide] = process.argv.slice(2)
 const [width, height] = size.split('x').map(Number)
 const FILE = 'file://' + path.resolve(__dirname, '../../koodu-interactive-flow-demo.html')
 const rows = []
@@ -15,6 +15,7 @@ const faults = []
   const browser = await chromium.launch()
   const context = await browser.newContext({ viewport: { width, height }, offline: true })
   const p = await context.newPage()
+  if (wide) await p.addInitScript(() => { try { localStorage.setItem('koodu_flow_demo_1_wide', '1') } catch {} })
   p.setDefaultTimeout(6000)
   p.on('pageerror', (e) => faults.push(e.message))
   p.on('console', (m) => m.type() === 'error' && faults.push(m.text()))
@@ -33,7 +34,7 @@ const faults = []
     if (stop) return rows.push([name, false, 'not reached'])
     try { await run(); rows.push([name, true]) } catch (e) { rows.push([name, false, e.message.split('\n').slice(0, 4).join(' ')]); stop = part !== 'explore' && rows.length < 26; if (process.env.SHOT) await p.screenshot({ path: `${process.env.SHOT}-${rows.length}.png` }) }
   }
-  const tools = async (run) => { if (width >= 1080) return run('#rail'); await id('demo-open'); await run('#dlg') }
+  const tools = async (run) => { if (width >= 900) return run('#rail'); await id('demo-open'); await run('#dlg') }
   const as = (who) => tools((box) => tap(`${box} [data-do="as|${who}"]`))
   const jump = (n) => tools((box) => tap(`${box} [data-do="jump|${n - 1}"]`))
 
@@ -138,6 +139,11 @@ const faults = []
       ok(!bad.length, bad.join(' ; '))
     })
     await check('Nothing is wider than the screen, and no button is nameless', async () => { const bad = await p.evaluate(() => { const out = []; for (const s of Object.keys(SCREENS)) { go(s); const m = document.querySelector('#main'); if (m.scrollWidth > m.clientWidth + 1) out.push(`${s} is too wide`); for (const b of document.querySelectorAll('button')) if (!(b.getAttribute('aria-label') || b.innerText.trim())) out.push(`${s}: ${b.outerHTML.slice(0, 60)}`) } return out }); ok(!bad.length, bad.slice(0, 5).join(' ; ')) })
+    if (width >= 900) await check('A phone on a laptop, and full width by a button', async () => {
+      const wideNow = () => p.evaluate(() => document.querySelector('#stage').offsetWidth)
+      const was = await wideNow(); ok(wide ? was > 600 : was === 390, `it is ${was} wide`); await id('shape'); ok(wide ? await wideNow() === 390 : await wideNow() > 600, 'did not change'); await id('shape')
+      await p.evaluate(() => { go('home'); show('yards') }); const [a, b] = await p.evaluate(() => ['#stage', '#dlg'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.right] })); ok(b[0] >= a[0] && b[1] <= a[1], 'the dialog leaves the phone'); await p.evaluate(() => hide())
+    })
     await check('The keyboard alone can begin, choose and close a dialog', async () => { await p.evaluate(() => { DO.reset() }); await p.locator('#start-full').focus(); await p.keyboard.press('Enter'); await at('welcome'); await p.locator('#w-start').focus(); await p.keyboard.press('Enter'); await p.locator('#lang-ta').focus(); await p.keyboard.press('Space'); await see('உங்கள் மொழியைத்'); ok(await p.evaluate(() => document.activeElement.id) === 'lang-ta', 'lost the focus'); await p.evaluate(() => show('tools')); await p.keyboard.press('Escape'); ok(!(await p.evaluate(() => document.querySelector('#dlg').open)), 'still open') })
   }
   for (const [name, good, why] of rows) console.log(`${good ? 'ok  ' : 'FAIL'} ${name}${good ? '' : `: ${why}`}`)

@@ -11,7 +11,7 @@
 ## Two separate things
 
 - **The app** is `web/` and `server/`. Run it with `./dev.sh`.
-- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. Double-click it: no install, no server, no internet. It shows the whole idea in 21 screens with made-up people, and shares no code path, data or route with the app. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
+- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. On a laptop it opens inside a phone, with a button for full width. Double-click it: no install, no server, no internet. It shows the whole idea in 21 screens with made-up people, and shares no code path, data or route with the app. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
 
 ## How the app is laid out
 

@@ -369,7 +369,12 @@ function answerLater(it, kind, from) {
   })
 }
 const sayBox = (id) => $(`dialog[open] #say-${id}`) ?? $(`#say-${id}`)
+/** A phone on a laptop, or the whole window. Remembered apart from the story, so a reset keeps it. */
+let phone = true
+try { phone = localStorage.getItem(`${KEY}_wide`) !== '1' } catch { /* as above */ }
+function shape() { document.body.classList.toggle('framed', phone); $('#shape').textContent = phone ? 'Full width' : 'Show it in a phone' }
 const DO = {
+  shape() { phone = !phone; try { localStorage.setItem(`${KEY}_wide`, phone ? '0' : '1') } catch { /* as above */ } shape(); draw() },
   landing: () => go('landing', { guided: false }),
   explore: () => { S.guided = false; S.me = 'meera'; go('explore') },
   play() { hush(); S = { ...fresh(), guided: true, sound: S.sound }; for (const k in last) delete last[k]; go('welcome') },
@@ -740,5 +745,6 @@ addEventListener('load', () => {
   S.at = SCREENS[location.hash.slice(1)] ? location.hash.slice(1) : 'landing'
   if (S.at === 'item' && !S.items.some((x) => x.id === S.open)) S.at = 'landing'
   fixPlace()
+  shape()
   draw(true)
 })
