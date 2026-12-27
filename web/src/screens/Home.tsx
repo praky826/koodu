@@ -76,7 +76,7 @@ export function Home() {
               <input name="name" required maxLength={40} autoComplete="off" />
             </label>
             <fieldset>
-              {(['family', 'friends', 'cousins'] as const).map((type, n) => (
+              {(['family', 'friends'] as const).map((type, n) => (
                 <label key={type} className="tick">
                   <input type="radio" name="type" value={type} defaultChecked={n === 0} />
                   <span>{t(`core.${type}`)}</span>

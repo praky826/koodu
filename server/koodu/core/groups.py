@@ -23,7 +23,7 @@ WRAPPED_DAYS = 7
 
 class NewGroup(BaseModel):
     name: str = Field(max_length=40)
-    type: Literal["family", "friends", "cousins"]
+    type: Literal["family", "friends"]
 
 
 def changed(user_ids, group_id: str) -> None:

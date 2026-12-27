@@ -65,5 +65,25 @@ def plant_points(conn: sqlite3.Connection) -> None:
         raise
 
 
+def no_cousins(conn: sqlite3.Connection) -> None:
+    """The cousins type is gone, so its groups become friends groups. Their chosen tasks
+    move to the friends task of the same number, which keeps slots and the no-repeat rule."""
+    if not {"grp", "task_day"} <= _tables(conn):
+        return
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        conn.execute(
+            "UPDATE task_day SET task_id = 'r' || substr(task_id, 2)"
+            " WHERE task_id GLOB 'c[0-9]*'"
+            " AND group_id IN (SELECT id FROM grp WHERE type = 'cousins')"
+        )
+        conn.execute("UPDATE grp SET type = 'friends' WHERE type = 'cousins'")
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+
+
 def run(conn: sqlite3.Connection) -> None:
     plant_points(conn)
+    no_cousins(conn)

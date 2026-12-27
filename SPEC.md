@@ -10,7 +10,7 @@ Families and close friends drift because keeping in touch depends on someone rem
 ## Demo
 Runs with no keys. Open the app, tap **Try the demo**: this makes a private sandbox labelled "Sample data".
 1. Pick a language. The puppet asks three questions; answer by voice or tap. Screen text is in that language.
-2. My groups shows Family, College friends, Cousins, each with its plant. Open Family: Plant, Call, Tasks, Snaps, the grandparent card and Weekly wrapped.
+2. My groups shows Family and College friends, each with its plant. Open Family: Plant, Call, Tasks, Snaps, the grandparent card and Weekly wrapped.
 3. Tap Call. Sample people join. End it. The plant grows. No call history appears anywhere.
 4. Finish a task. The plant moves again.
 5. Camera: tap sends an instant to all groups; hold sends a snap to the open group. You cannot open your own photo again.
@@ -33,7 +33,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R1: A new person picks one of 23 languages first, shown in its own script. It can be changed in Settings; every screen, notification and task then uses it (see Languages).
 - R2: After language, a talking puppet asks name, hobby and who they want to talk to more. Voice, typing or tapping; each can be skipped. The puppet appears only here. The third answer is never shown to anyone.
 - R3: Sign-up needs a handle, a 6-digit PIN and an "I am 18 or older" tick. No email or phone. Five wrong PINs lock the handle for 15 minutes.
-- R4: A person can create a group (family, friends, cousins; 20 people maximum) and join by link. Links last 7 days or 20 uses and can be revoked. An invalid link says "No group found for that link". The link survives sign-up.
+- R4: A person can create a group (family or friends; 20 people maximum) and join by link. Links last 7 days or 20 uses and can be revoked. An invalid link says "No group found for that link". The link survives sign-up.
 
 **Photos**
 - R5: The camera is available from every screen except Stories. Tap = instant. Hold 600 ms = snap. An optional caption is typed before the shutter. Undo works for 5 seconds.

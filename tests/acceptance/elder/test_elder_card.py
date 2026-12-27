@@ -209,7 +209,7 @@ def test_stop_and_no_in_the_app(family, make_group):
     assert not stopped["phone_enc"] and not stopped["phone_hash"]
     assert card(family.amma, family.group)["status"] == "off"
 
-    other = make_group(family.amma, "Cousins", "cousins")
+    other = make_group(family.amma, "Friends", "friends")
     assert add_elder(family.amma, other).status_code == 200  # the number is free again
     call = play(family.amma, other)
     assert finish(family.amma, call, consent_given=False, heard_news=False).status_code == 204

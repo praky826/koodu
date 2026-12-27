@@ -96,7 +96,7 @@ Shapes:
 ```ts
 Person    = {id,name}                                                         // every `from` is a Person
 Me        = {id,handle,name,hobby,lang,voice_lang,tz,is_demo,setup_done}      // talk_to is never returned
-Group     = {id,name,type:"family"|"friends"|"cousins",count,stage,is_creator,wrapped_ready,has_elder}
+Group     = {id,name,type:"family"|"friends",count,stage,is_creator,wrapped_ready,has_elder}
 PhotoCard = {id,kind:"snap"|"instant",from,group_id,sent_at}                  // an unopened photo; no caption, no image
 SentCard  = {id,kind:"sent",sent_at,laughs,hearts}                            // your own; never an image or a viewer
 ElderNote = {id,kind:"elder",elder_name,text,lang,via?:string,sent_at}        // via = member whose phone was used

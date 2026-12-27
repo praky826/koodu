@@ -205,8 +205,8 @@ for (const [lang, name] of [['en', 'English'], ['kn', 'Kannada']]) {
 
     await test.step('my groups, then Family with all its parts', async () => {
       await inLanguage()
-      await expect(id('core.group')).toHaveCount(3)
-      await expect(id('plant.mini')).toHaveCount(3)
+      await expect(id('core.group')).toHaveCount(2)
+      await expect(id('plant.mini')).toHaveCount(2)
       await expect(id('demo.label')).toBeVisible()
       await id('core.group').filter({ hasText: 'Family' }).click()
       for (const part of ['plant.tile', 'calls.tile', 'tasks.tile', 'photos.tile', 'elder.card', 'wrapped.tile'])

@@ -67,12 +67,11 @@ def test_what_a_guest_finds(start):
     assert guest.me["is_demo"] is True and guest.me["setup_done"] is False
     assert guest.client.get("/api/sync").json()["world"]["is_demo"] is True
     mine = groups(guest)
-    assert set(mine) == {"Family", "College friends", "Cousins"}
+    assert set(mine) == {"Family", "College friends"}
     assert all(group["count"] >= 3 for group in mine.values())
-    assert [mine[n]["type"] for n in ("Family", "College friends", "Cousins")] == [
+    assert [mine[n]["type"] for n in ("Family", "College friends")] == [
         "family",
         "friends",
-        "cousins",
     ]
     family = mine["Family"]
     plant = guest.client.get(f"/api/groups/{family['id']}/plant").json()

@@ -7,9 +7,7 @@
                [14, "call"], [12, "snap task"], [10, "snap snap"], [9, "instant call"], [7, "snap task"], [6, "snap call elder"], [2, "snap task"]]},
     {"key": "college", "name": "College friends", "type": "friends", "members": ["rahul", "sneha", "arjun", "meghana"],
      "plant": [[32, "snap snap instant task call"], [30, "snap snap instant task call"], [28, "snap snap instant task call"], [26, "snap snap instant task call"], [24, "snap snap instant task call"], [22, "snap snap instant task call"], [20, "snap snap instant task call"],
-               [18, "snap snap instant task call"], [16, "snap snap instant task call"], [14, "snap snap instant task call"], [12, "snap snap instant task call"], [10, "snap snap instant task call"], [8, "snap snap instant task call"], [6, "snap snap instant"], [4, "snap snap instant"], [2, "task"]]},
-    {"key": "cousins", "name": "Cousins", "type": "cousins", "members": ["divya", "karthik", "nisha", "varun"],
-     "plant": [[10, "snap"], [3, "snap snap"]]}
+               [18, "snap snap instant task call"], [16, "snap snap instant task call"], [14, "snap snap instant task call"], [12, "snap snap instant task call"], [10, "snap snap instant task call"], [8, "snap snap instant task call"], [6, "snap snap instant"], [4, "snap snap instant"], [2, "task"]]}
   ],
   "people": {
     "amma": {"name": "Amma", "circle": "closest", "story": "When my mother stroked my hair at night."},
@@ -18,11 +16,7 @@
     "rahul": {"name": "Rahul", "circle": "closest", "story": "In my grandmother's kitchen."},
     "sneha": {"name": "Sneha", "circle": "close", "story": "The day we had pani puri after our last exam."},
     "arjun": {"name": "Arjun", "circle": "wider", "story": "The first bus ride home after a long term."},
-    "meghana": {"name": "Meghana", "circle": "wider", "story": "An auto driver's joke."},
-    "divya": {"name": "Divya", "circle": "close", "story": "The night we all slept on the terrace."},
-    "karthik": {"name": "Karthik", "circle": "close", "story": "When we chatted all night at that wedding."},
-    "nisha": {"name": "Nisha", "circle": "wider", "story": "Our cat fell into the flour tin."},
-    "varun": {"name": "Varun", "circle": "wider", "story": "I went out with my T-shirt inside out."}
+    "meghana": {"name": "Meghana", "circle": "wider", "story": "An auto driver's joke."}
   },
   "photos": [
     {"by": "amma", "kind": "snap", "picture": "chai", "caption": "Chai time", "age": 3, "laughs": ["appa"], "hearts": ["appa", "anna"]},
@@ -32,30 +26,22 @@
     {"by": "rahul", "kind": "snap", "picture": "code", "caption": "Code works, don't ask why", "age": 5, "laughs": ["sneha", "arjun", "meghana"]},
     {"by": "arjun", "kind": "instant", "picture": "maggi", "caption": "Maggi at 2 am", "age": 4, "seen": true, "hearts": ["sneha"]},
     {"by": "sneha", "kind": "snap", "picture": "run", "caption": "3 km done, send help", "age": 22, "laughs": ["rahul"], "hearts": ["rahul", "arjun"]},
-    {"by": "divya", "kind": "snap", "picture": "puppy", "caption": "Petted a very small puppy", "age": 6, "hearts": ["karthik", "nisha", "varun"]},
-    {"by": "karthik", "kind": "snap", "picture": "song", "caption": "Sang, neighbours complained", "age": 23, "laughs": ["divya", "nisha"]},
-    {"by": "nisha", "kind": "instant", "picture": "rangoli", "caption": "Rangoli, attempt three", "age": 8, "seen": true, "hearts": ["varun"]},
     {"by": "amma", "kind": "snap", "picture": "hibiscus", "caption": "First hibiscus of the season", "week": 30, "hearts": ["appa", "anna"]},
     {"by": "appa", "kind": "snap", "picture": "paper", "caption": "Still reading the morning paper", "week": 50, "laughs": ["amma", "anna"]},
     {"by": "anna", "kind": "snap", "picture": "puppy", "caption": "He followed me home", "week": 70, "laughs": ["amma"], "hearts": ["appa"]},
     {"by": "meghana", "kind": "snap", "picture": "books", "caption": "Studying, allegedly", "week": 40, "laughs": ["rahul", "sneha"]},
-    {"by": "rahul", "kind": "snap", "picture": "chai", "caption": "Third cup, still awake", "week": 60, "hearts": ["meghana"]},
-    {"by": "varun", "kind": "snap", "picture": "scooter", "caption": "Stuck at Silk Board again", "week": 45, "laughs": ["divya"]},
-    {"by": "divya", "kind": "snap", "picture": "rangoli", "caption": "For the festival", "week": 55, "hearts": ["nisha", "varun"]}
+    {"by": "rahul", "kind": "snap", "picture": "chai", "caption": "Third cup, still awake", "week": 60, "hearts": ["meghana"]}
   ],
   "four_pm": [
     {"by": "amma", "after": 4, "picture": "dosa", "caption": "Hot dosas, come fast"},
     {"by": "appa", "after": 10, "picture": "paper", "caption": "Still reading the morning paper"},
-    {"by": "rahul", "after": 18, "picture": "books", "caption": "Studying, allegedly"},
-    {"by": "divya", "after": 28, "picture": "chai", "caption": "Chai on the terrace"}
+    {"by": "rahul", "after": 18, "picture": "books", "caption": "Studying, allegedly"}
   ],
   "saturday": [
     {"by": "amma", "picture": "hibiscus", "caption": "Look what opened today", "hearts": ["appa", "anna"]},
     {"by": "appa", "picture": "walk", "caption": "Same road, new flowers", "laughs": ["amma", "anna"]},
     {"by": "rahul", "picture": "maggi", "caption": "Dinner of champions", "laughs": ["sneha", "arjun"]},
-    {"by": "sneha", "picture": "sunset", "caption": "Worth the climb", "hearts": ["rahul"]},
-    {"by": "divya", "picture": "song", "caption": "Practice night", "laughs": ["karthik"]},
-    {"by": "karthik", "picture": "scooter", "caption": "Weekend ride", "hearts": ["divya"]}
+    {"by": "sneha", "picture": "sunset", "caption": "Worth the climb", "hearts": ["rahul"]}
   ],
   "replies": {
     "anna": "Is that ginger chai? Save me some!",
