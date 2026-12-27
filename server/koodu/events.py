@@ -10,7 +10,7 @@ from zoneinfo import ZoneInfo
 from koodu import clock
 from koodu.db import Conn
 
-KINDS = ("photo", "task", "call", "stage", "elder_note")
+KINDS = ("photo", "task", "call", "stage", "stage_down", "elder_note")
 
 
 def record(

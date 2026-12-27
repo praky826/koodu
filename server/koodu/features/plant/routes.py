@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 
-from koodu import clock, db, plant, policy
+from koodu import clock, db, plant, policy, stream
 from koodu.auth import User, current_user
 from koodu.scheduler import Job
 
@@ -27,8 +27,16 @@ def plan(db, now):
 
 
 def run(db, payload):
-    """Delete shares of days that have passed, each in its group's own timezone."""
+    """Judge each family's days that have passed, then delete the shares of those days, each
+    in its group's own timezone."""
     with db.tx():
+        for group in db.execute(
+            "SELECT id FROM grp WHERE world_id IS ? AND type = 'family'"
+            " AND id IN (SELECT group_id FROM plant)",
+            (db.world_id,),
+        ).fetchall():
+            plant.settle(db, group["id"])
+            stream.hint(policy.active_members(db, group["id"]), "plant", group["id"])
         groups = db.execute(
             "SELECT id, tz FROM grp WHERE world_id IS ?"
             " AND id IN (SELECT group_id FROM plant_share)",

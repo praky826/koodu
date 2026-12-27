@@ -94,16 +94,18 @@ async def _titles(moments: list[dict], lang: str, world_id: str | None) -> list[
 
 def _plant(db: Conn, group_id: str, start: str, end: str) -> dict:
     """The stage at both ends of the week, counted back from today's: every step up
-    left a `stage` event."""
+    left a `stage` event, and every step down of a tulsi a `stage_down` one."""
 
     def steps(after: str, upto: str) -> int:
         return db.execute(
-            "SELECT COUNT(*) AS n FROM event WHERE group_id = ? AND kind = 'stage'"
+            "SELECT COALESCE(SUM(CASE kind WHEN 'stage' THEN 1 ELSE -1 END), 0) AS n"
+            " FROM event WHERE group_id = ? AND kind IN ('stage', 'stage_down')"
             " AND created_at > ? AND created_at <= ?",
             (group_id, after, upto),
         ).fetchone()["n"]
 
-    stage = plant.state(db, group_id)[0]
+    plant.settle(db, group_id)
+    stage = plant.stage(db, group_id)
     to_stage = max(stage - steps(end, "9999"), 0)
     return {
         "type": "plant",

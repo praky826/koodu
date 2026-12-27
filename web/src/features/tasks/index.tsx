@@ -21,8 +21,8 @@ function Tile({ group }: { group: Group }) {
 
   return (
     <>
-      <button type="button" className="tile tasks-tile" data-testid="tasks.tile" onClick={() => setOpen(true)}>
-        <span className="tasks-mark" aria-hidden="true">✓</span>
+      <button type="button" className="menu-item" data-testid="tasks.tile" onClick={() => setOpen(true)}>
+        <span className="menu-mark tasks-mark" aria-hidden="true">✓</span>
         <span>{t('tasks.title')}</span>
         {tasks && <span>{t('tasks.left', { n: tasks.filter((task) => !task.done).length })}</span>}
       </button>
@@ -50,4 +50,4 @@ function Tile({ group }: { group: Group }) {
   )
 }
 
-export const slots: Record<string, SlotDef> = { group: { order: 30, Component: Tile } }
+export const slots: Record<string, SlotDef> = { group_menu: { order: 40, Component: Tile } }

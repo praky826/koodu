@@ -196,7 +196,7 @@ def _unlink(files: list[str]) -> None:
 
 
 def delete_account(conn: Conn, user_id: str) -> None:
-    """Every row and file of this person. The plant's drops stay: they name nobody."""
+    """Every row and file of this person. The plant's points stay: they name nobody."""
     conn.execute("PRAGMA secure_delete = ON")  # wipe the bytes, not just the index
     me = conn.execute("SELECT name, handle FROM app_user WHERE id = ?", (user_id,)).fetchone()
     mine = conn.execute("SELECT id, file FROM photo WHERE owner_id = ?", (user_id,)).fetchall()

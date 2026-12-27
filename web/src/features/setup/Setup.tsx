@@ -88,7 +88,7 @@ export function Setup() {
     step === 1
       ? t('setup.hobbies').split(/[,،]/).map((word) => word.trim())
       : step === 2
-        ? [t('core.family'), t('core.friends'), t('core.cousins')]
+        ? [t('core.family'), t('core.friends')]
         : []
 
   return (

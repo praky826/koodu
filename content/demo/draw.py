@@ -63,8 +63,13 @@ def petals(c, x, y, n, length, width, fill, turn=0):
             ],
             fill,
         )
-        c.oval(tip[0] - math.cos(a) * width * 0.6, tip[1] - math.sin(a) * width * 0.6,
-               width * 0.6, width * 0.6, fill)
+        c.oval(
+            tip[0] - math.cos(a) * width * 0.6,
+            tip[1] - math.sin(a) * width * 0.6,
+            width * 0.6,
+            width * 0.6,
+            fill,
+        )
 
 
 def steam(c, x, y, colour="#ffffff"):
@@ -112,8 +117,11 @@ def walk():
     c.poly([(380, 960), (460, 660), (520, 660), (760, 960)], "#e3c79a")
     c.box(235, 380, 295, 740, "#7a5236", 20)
     c.line([(265, 520), (350, 430)], "#7a5236", 26)
-    for x, y, r, fill in ((180, 330, 150, "#3f7a3f"), (340, 300, 160, "#4c8a45"),
-                          (260, 200, 150, "#67a24d")):
+    for x, y, r, fill in (
+        (180, 330, 150, "#3f7a3f"),
+        (340, 300, 160, "#4c8a45"),
+        (260, 200, 150, "#67a24d"),
+    ):
         c.oval(x, y, r, r * 0.9, fill)
     for x, y in ((180, 260), (300, 180), (390, 320), (230, 380)):
         c.oval(x, y, 14, 14, "#f2c14e")
@@ -128,8 +136,9 @@ def sunset():
     c.box(0, 0, 960, 220, "#8a5d8f")
     c.box(0, 200, 960, 400, "#d9717a")
     c.oval(480, 600, 190, 190, "#ffd86b")
-    c.poly([(0, 650), (230, 520), (460, 700), (720, 540), (960, 660), (960, 960), (0, 960)],
-           "#4a2c4f")
+    c.poly(
+        [(0, 650), (230, 520), (460, 700), (720, 540), (960, 660), (960, 960), (0, 960)], "#4a2c4f"
+    )
     c.box(0, 760, 960, 960, "#2e1c33")
     for x in (80, 280, 640, 820):
         c.box(x, 690, x + 110, 800, "#2e1c33")
@@ -206,12 +215,24 @@ def run():
     for y in (700, 810, 920):
         c.line([(0, y), (960, y - 40)], "#f4e6d6", 12)
     for dx, dy, upper in ((0, 0, "#1f4d36"), (240, 150, "#2d6a4c")):
-        c.poly([(180 + dx, 520 + dy), (300 + dx, 470 + dy), (380 + dx, 560 + dy),
-                (600 + dx, 600 + dy), (620 + dx, 660 + dy), (180 + dx, 660 + dy)], upper)
+        c.poly(
+            [
+                (180 + dx, 520 + dy),
+                (300 + dx, 470 + dy),
+                (380 + dx, 560 + dy),
+                (600 + dx, 600 + dy),
+                (620 + dx, 660 + dy),
+                (180 + dx, 660 + dy),
+            ],
+            upper,
+        )
         c.box(170 + dx, 645 + dy, 630 + dx, 690 + dy, "#f7f3ec", 22)
         for i in range(3):
-            c.line([(330 + dx + i * 50, 540 + dy + i * 16), (300 + dx + i * 50, 585 + dy + i * 14)],
-                   "#f7f3ec", 12)
+            c.line(
+                [(330 + dx + i * 50, 540 + dy + i * 16), (300 + dx + i * 50, 585 + dy + i * 14)],
+                "#f7f3ec",
+                12,
+            )
     c.save("run")
 
 
@@ -238,8 +259,12 @@ def maggi():
 
 def books():
     c = Canvas("#e8dcf0", "#8a6247", 720)
-    for x0, y0, x1, fill in ((190, 620, 760, "#1f4d36"), (240, 530, 800, "#a84a2a"),
-                             (180, 450, 700, "#3b6ea5"), (260, 370, 730, "#f2b134")):
+    for x0, y0, x1, fill in (
+        (190, 620, 760, "#1f4d36"),
+        (240, 530, 800, "#a84a2a"),
+        (180, 450, 700, "#3b6ea5"),
+        (260, 370, 730, "#f2b134"),
+    ):
         c.box(x0, y0, x1, y0 + 90, fill, 14)
         c.box(x0 + 40, y0 + 14, x1, y0 + 74, "#fbf6ea", 6)
         for y in (y0 + 32, y0 + 52):
@@ -303,8 +328,11 @@ def rangoli():
 
 def scooter():
     c = Canvas("#c9dbe4", "#6d6a70", 640)
-    for x, w, h, fill in ((0, 190, 420, "#9aa8b8"), (210, 150, 300, "#b6a99a"),
-                          (700, 260, 460, "#8fa3a0")):
+    for x, w, h, fill in (
+        (0, 190, 420, "#9aa8b8"),
+        (210, 150, 300, "#b6a99a"),
+        (700, 260, 460, "#8fa3a0"),
+    ):
         c.box(x, 640 - h, x + w, 640, fill)
         for wx in range(x + 24, x + w - 40, 56):
             for wy in range(670 - h, 600, 72):
@@ -312,8 +340,21 @@ def scooter():
     for x in (260, 700):
         c.oval(x, 760, 105, 105, "#2a211c")
         c.oval(x, 760, 45, 45, "#d7dcd8")
-    c.poly([(190, 700), (260, 560), (500, 560), (540, 700), (650, 700), (640, 520), (700, 500),
-            (770, 700), (700, 740), (260, 740)], "#1f8a80")
+    c.poly(
+        [
+            (190, 700),
+            (260, 560),
+            (500, 560),
+            (540, 700),
+            (650, 700),
+            (640, 520),
+            (700, 500),
+            (770, 700),
+            (700, 740),
+            (260, 740),
+        ],
+        "#1f8a80",
+    )
     c.box(250, 525, 490, 575, "#2a211c", 24)
     c.line([(690, 520), (650, 390), (590, 375)], "#2a211c", 22)
     c.oval(668, 410, 34, 34, "#ffd45c")
@@ -324,6 +365,20 @@ def scooter():
 
 
 if __name__ == "__main__":
-    for draw in (chai, dosa, walk, sunset, hibiscus, puppy, code, run, maggi, books, paper, song,
-                 rangoli, scooter):
+    for draw in (
+        chai,
+        dosa,
+        walk,
+        sunset,
+        hibiscus,
+        puppy,
+        code,
+        run,
+        maggi,
+        books,
+        paper,
+        song,
+        rangoli,
+        scooter,
+    ):
         draw()

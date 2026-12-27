@@ -1,10 +1,11 @@
 """Three tasks a day (R12)."""
 
 import json
+import sqlite3
 
 import pytest
 from helpers import local, pushes, rows
-from koodu import config
+from koodu import config, migrate
 
 
 def bank():
@@ -23,7 +24,7 @@ def finish(user, group, slot=0):
 
 
 @pytest.mark.covers("R12")
-@pytest.mark.parametrize("type", ["family", "friends", "cousins"])
+@pytest.mark.parametrize("type", ["family", "friends"])
 def test_three_a_day_the_same_for_all_and_suited_to_the_group(make_user, make_group, type):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, "G", type, members=[appa])
@@ -65,9 +66,9 @@ def test_done_is_repeatable_and_counts_once(make_user, make_group):
     group = make_group(amma)
     first = finish(amma, group, 1)
     assert first.status_code == 200, f"POST /tasks/1/done -> {first.status_code}"
-    assert set(first.json()) == {"stage", "drops", "next_at", "grew"}
-    assert first.json()["drops"] == 1 and first.json()["stage"] == 1
-    assert finish(amma, group, 1).json()["drops"] == 1
+    assert set(first.json()) == {"seed", "stage", "pots", "today", "seen", "trouble"}
+    assert first.json()["pots"][0]["g"] == 27 and first.json()["stage"] == 1
+    assert finish(amma, group, 1).json()["pots"] == first.json()["pots"]
     assert [t["done"] for t in tasks(amma, group)] == [False, True, False]
     (event,) = rows("SELECT * FROM event WHERE kind = 'task'")
     assert event["actor_id"] is None
@@ -96,3 +97,19 @@ def test_wrong_slots_and_strangers(make_user, make_group):
     assert finish(amma, group, 3).status_code in (400, 404)
     assert stranger.client.get(f"/api/groups/{group['id']}/tasks").status_code == 404
     assert finish(stranger, group).status_code == 404
+
+
+@pytest.mark.covers("R4", "R12")
+def test_an_older_cousins_group_becomes_a_friends_group():
+    old = sqlite3.connect(":memory:", isolation_level=None)
+    old.executescript(
+        "CREATE TABLE grp(id TEXT PRIMARY KEY, type TEXT);"
+        "CREATE TABLE task_day(group_id TEXT, slot INT, task_id TEXT);"
+        "INSERT INTO grp VALUES ('c', 'cousins'), ('f', 'family');"
+        "INSERT INTO task_day VALUES ('c', 0, 'c12'), ('c', 1, 'a3'), ('f', 0, 'f1');"
+    )
+    migrate.run(old)
+    migrate.run(old)  # a second start changes nothing
+    assert dict(old.execute("SELECT id, type FROM grp")) == {"c": "friends", "f": "family"}
+    chosen = [r[0] for r in old.execute("SELECT task_id FROM task_day ORDER BY group_id, slot")]
+    assert chosen == ["r12", "a3", "f1"]

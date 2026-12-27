@@ -6,6 +6,7 @@ import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, Header, toast } from '../../ui'
 import { Plant } from '../../ui/plant/Plant'
+import { kindOf, stageKey } from '../../ui/plant/kind'
 import type { Moment, Slide, Wrapped } from './types'
 import { useVoice } from './voice'
 
@@ -36,7 +37,7 @@ function Show({ group, wrapped, reload }: { group: Group; wrapped: Wrapped; relo
   const n = Math.min(at, slides.length - 1)
   const slide = slides[n]
   const last = n === slides.length - 1
-  const line = narration(t, slide)
+  const line = narration(t, group, slide)
   const voice = useVoice(group.id, n, line)
   const next = useCallback(() => setAt(n + 1), [n])
 
@@ -107,10 +108,10 @@ function Show({ group, wrapped, reload }: { group: Group; wrapped: Wrapped; relo
 type T = ReturnType<typeof useT>
 
 /** The words for the phone's own voice; the server reads the same ones. */
-function narration(t: T, slide: Slide): string {
+function narration(t: T, group: Group, slide: Slide): string {
   if (slide.type === 'intro') return t('wrapped.intro')
   if (slide.type === 'person') return `${t('wrapped.person', { name: slide.name! })}. ${slide.title}`
-  if (slide.type === 'plant') return `${t('wrapped.plant')}. ${t(`core.stage.${slide.to_stage}`)}`
+  if (slide.type === 'plant') return `${t('wrapped.plant')}. ${t(stageKey(kindOf(group), slide.to_stage!))}`
   if (slide.type === 'summary') return t('wrapped.bye')
   return `${t(`wrapped.${slide.type}`)}. ${slide.name}`
 }
@@ -140,12 +141,12 @@ function Body({ group, slide }: { group: Group; slide: Slide }) {
   const t = useT()
   if (slide.type === 'intro') return <h1 className="wrapped-huge">{t('wrapped.intro')}</h1>
   if (slide.type === 'plant') {
-    const stage = (n: number) => t(`core.stage.${n}`)
+    const stage = (n: number) => t(stageKey(kindOf(group), n))
     return (
       <>
         <h1>{t('wrapped.plant')}</h1>
         <span className="wrapped-leaf">
-          <Plant stage={slide.to_stage!} unfurl />
+          <Plant kind={kindOf(group)} stage={slide.to_stage!} unfurl />
         </span>
         <p className="wrapped-huge">
           {slide.from_stage === slide.to_stage

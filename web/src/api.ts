@@ -26,7 +26,7 @@ export type Me = {
 export type Group = {
   id: string
   name: string
-  type: 'family' | 'friends' | 'cousins'
+  type: 'family' | 'friends'
   count: number
   stage: number
   is_creator: boolean

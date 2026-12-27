@@ -5,12 +5,12 @@
 Koodu (கூடு / ಗೂಡು / గూడు): "nest" and "come together". Sarvam Year-End Hackathon, "Call Family More" track. Submissions close 30 Dec 2026.
 
 ## Goal
-Families and close friends drift because keeping in touch depends on someone remembering to call. Koodu gives each group one shared tulsi plant that grows when its people share a moment, do a small task or call together. Everyone uses it in their own language, and a grandparent with only a basic phone gets the family news by phone call. Result: a hosted web app that behaves like the prototype (`reference/prototype.html`) with real data, for at least 100 users.
+Families and close friends drift because keeping in touch depends on someone remembering to call. Koodu gives each group one shared plant, a tulsi for a family and an apple tree for friends, that grows when its people share a moment, do a small task or call together. Everyone uses it in their own language, and a grandparent with only a basic phone gets the family news by phone call. Result: a hosted web app that behaves like the prototype (`reference/prototype.html`) with real data, for at least 100 users.
 
 ## Demo
 Runs with no keys. Open the app, tap **Try the demo**: this makes a private sandbox labelled "Sample data".
 1. Pick a language. The puppet asks three questions; answer by voice or tap. Screen text is in that language.
-2. My groups shows Family, College friends, Cousins, each with its plant. Open Family: Plant, Call, Tasks, Snaps, the grandparent card and Weekly wrapped.
+2. My groups shows Family and College friends, each with its plant. Open Family: Plant, Call, Tasks, Snaps, the grandparent card and Weekly wrapped.
 3. Tap Call. Sample people join. End it. The plant grows. No call history appears anywhere.
 4. Finish a task. The plant moves again.
 5. Camera: tap sends an instant to all groups; hold sends a snap to the open group. You cannot open your own photo again.
@@ -25,7 +25,7 @@ Runs with no keys. Open the app, tap **Try the demo**: this makes a private sand
 The features in Requirements, a sandbox demo, and hosting for 100 users. Every Sarvam model has a fake that works offline.
 
 ## Out of scope
-Native apps, video snaps, public profiles, search, group chat, photo upload from gallery (except when the camera is unavailable), email or SMS, payments, admin dashboard, plants other than tulsi, final visual polish, and the final plant growth algorithm.
+Native apps, video snaps, public profiles, search, group chat, photo upload from gallery (except when the camera is unavailable), email or SMS, payments, admin dashboard, plants other than the tulsi and the apple tree, and final visual polish.
 
 ## Requirements
 
@@ -33,7 +33,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R1: A new person picks one of 23 languages first, shown in its own script. It can be changed in Settings; every screen, notification and task then uses it (see Languages).
 - R2: After language, a talking puppet asks name, hobby and who they want to talk to more. Voice, typing or tapping; each can be skipped. The puppet appears only here. The third answer is never shown to anyone.
 - R3: Sign-up needs a handle, a 6-digit PIN and an "I am 18 or older" tick. No email or phone. Five wrong PINs lock the handle for 15 minutes.
-- R4: A person can create a group (family, friends, cousins; 20 people maximum) and join by link. Links last 7 days or 20 uses and can be revoked. An invalid link says "No group found for that link". The link survives sign-up.
+- R4: A person can create a group (family or friends; 20 people maximum) and join by link. Links last 7 days or 20 uses and can be revoked. An invalid link says "No group found for that link". The link survives sign-up.
 
 **Photos**
 - R5: The camera is available from every screen except Stories. Tap = instant. Hold 600 ms = snap. An optional caption is typed before the shutter. Undo works for 5 seconds.
@@ -44,7 +44,9 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R10: The one exception to R8 is wrapped. The camera says "Seen once. May return in Saturday's wrapped", with a per-photo switch **Don't use this again** that keeps it out of wrapped and the grandparent call.
 
 **Group life**
-- R11: Each group has one tulsi with stages Seed, Sprout, Young plant, Full plant, Flowering. It never shrinks. The rule sits behind one function (CONTRACTS 6). Rule for now: a day gives 1 drop if one person shared (photo or task), 2 if two or more did or there was a group call; stages start at 0, 1, 6, 15 and 30 drops. No names or per-person counts.
+- R11: Each group has one plant. A family has a tulsi with stages Seed, Sprout, Young plant, Full plant, Flowering; friends have an apple tree with stages Seed, Sprout, Young tree, Full tree, Fruiting. Stages start at 0, 1, 90, 250 and 500 points in a pot, and at 800 the pot is full: the next active day starts a seedling beside it. A snap leans the plant to bigger leaves, a task to height, a call to branches, a grandparent message to a thicker trunk. For the rest of the day a snap leaves warm light, an instant dew, a task wet soil; a call and a message leave nothing. No names or per-person counts. Each rule sits behind one function (CONTRACTS 6).
+  - **The family's tulsi** takes 30 good days from seed to full. The first activity of a day brings that day's growth (27 points), however many follow. After midnight, group time, the day is judged. It was good if every member who was already in the family that morning shared a photo, did a task or took a message in a grandparent call, or if there was a counted group call. If anyone was quiet, the day's growth is taken back and the plant loses 13 points more, so a stage can be lost. Each such day has one cause, taken in turn: thirst, harsh sun, pests, strong wind, a cold night. The plant shows it and says it in words until the next activity, by anyone. It never dies: a sprout stays a sprout. The app never says who was quiet or how many, but in a family of two the other person can work it out.
+  - **The friends' apple tree** gets points for each kind once a day: snap 8, instant 5, task 10, counted group call 15, grandparent message 10, photos from two people 7 more, the first activity of a day 15 more, and 4 more for each quiet day before it (at most 5). It never shrinks. A second person doing a task changes nothing.
 - R12: Three tasks a day per group, the same for all members, not repeated within 7 days, suited to the group type. Only the person who did a task sees "Done".
 - R13: **Call the whole group** rings every other member (R22). Anyone can join while it is open. It counts for the plant when two different accounts are in it together for 30 seconds, once a day. Afterwards nothing about who rang, joined or did not is stored or shown.
 - R14: Weekly wrapped is built for each group on Saturday 20:00 group time from the week's snaps and instants: most laughs, most loved, each contributor's best moment with a kind title, plant growth, summary. People with no photos are not mentioned. No photos means a short plant-only version and no push. "Hear it" reads slides aloud. Playable for 7 days.
@@ -55,7 +57,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R17: Until you answer this week, received stories show the name and "Share yours to read it". After answering they open. Love and reply go only to the author.
 
 **Grandparent call**
-- R18: A member adds one grandparent to a group: name, phone, one of 12 call languages, and a tick that they have asked. News starts only after the grandparent says yes on the first call. "Stop calling me" ends it at any time.
+- R18: A member adds one grandparent to a family group (friends groups do not offer it; one added earlier stays until removed): name, phone, one of 12 call languages, and a tick that they have asked. News starts only after the grandparent says yes on the first call. "Stop calling me" ends it at any time.
 - R19: Every 2 days at 18:00 group time, if there is something new, Koodu calls and tells the news in their language: who shared photos and what they show, tasks as a total, a new plant stage, "the family had a group call" (never who). Never private replies, reactions or Stories. Nothing new: no call.
 - R20: The call can take a message, read it back and, only after a yes, post it to the group as "Ajji, from the call". It can also post "Ajji would like a call". No answer: one retry after 45 minutes, then the news waits for the next date. The app never shows that a call was not answered.
 - R21: The same flow runs in a browser (`fake`, then `web`) and on a real phone (`phone`), switched by env. If phones are off, a member can play the call on their own phone for the grandparent beside them, and it says so.
@@ -71,10 +73,10 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R27: A person can leave a group, block, report, and delete their account and all their content. A group's creator can remove a member and revoke links; if the creator leaves or deletes their account, that role passes to whoever has been in the group longest. There is a short privacy page.
 - R28: 100 people active at once: reads under 500 ms at p95, no 5xx errors.
 - R29: Tap targets at least 56 px, body text at least 18 px, contrast at least 4.5:1, works at 200% text size. Any main action is at most 2 taps from My groups.
-- R30: **Try the demo** gives a private sandbox with 4 weeks of sample history, "4 pm", "Next day" and "Jump to Saturday". Real groups never see these controls. Sandboxes are deleted after 48 hours.
+- R30: **Try the demo** gives a private sandbox with sample history (4 weeks for the friends' tree; the family's tulsi starts as a seed, to be grown from day 1), "4 pm", "Next day" and "Jump to Saturday". Real groups never see these controls. Sandboxes are deleted after 48 hours.
 
 ## Look
-Courtyard paper `#FAF6F0`, tulsi green `#1F4D36` (primary), terracotta `#A84A2A` (camera, calls to action), ink `#2A211C`. Newsreader for headings, Noto Sans (plus the Noto font of each script) for everything else. Keep the prototype's layout, plant drawing and puppet drawing; replace its plum and gold palette and its intro sentence. No other brand is named in the product.
+Courtyard paper `#FAF6F0`, tulsi green `#1F4D36` (primary), terracotta `#A84A2A` (camera, calls to action), ink `#2A211C`. Newsreader for headings, Noto Sans (plus the Noto font of each script) for everything else. Keep the prototype's layout and puppet drawing; the plant is pixel art (a tulsi in a terracotta pot, or an apple tree in a blue one, on a sunny rooftop, `web/src/ui/plant/`); replace its plum and gold palette and its intro sentence. On the group screen the plant fills the space above a bottom bar: Call, the round camera button over Snaps, Tasks. The plant bends under a finger and springs back; touching it adds no points and sends nothing. No other brand is named in the product.
 
 ## Languages
 Checked 25 Dec on docs.sarvam.ai.
@@ -218,8 +220,9 @@ Made without asking; each is easy to change.
 - Wrapped drops the prototype's "Got people talking" slide: in a small group it reveals private repliers.
 - "Someone sent an instant" toasts in the prototype are not copied; instants are silent.
 - "Shared once" and "wrapped" conflict; R10 is the resolution.
+- Existing plants from the first rule (drops) are converted once and keep their stage.
 - Real growth is slower than the prototype's 14 points. The sandbox starts near a stage change so it still shows.
-- A task counts for the plant but shows no name. After flowering the plant stays in flower.
+- A task counts for the plant but shows no name.
 - One grandparent belongs to one group. Members and grandparents default to `Asia/Kolkata`.
 - "Send to group" on wrapped pins it to the group's Snaps screen; no push.
 - Adults only, because India's data law adds duties for children (UNVERIFIED).

@@ -1,4 +1,10 @@
 {
   "plant.title": "Plant",
-  "plant.hint": "Calls, tasks and photos help it grow."
+  "plant.hint": "Calls, tasks and photos help it grow.",
+  "plant.thirst": "Dry soil",
+  "plant.sun": "Harsh sun",
+  "plant.pests": "Pests",
+  "plant.wind": "Strong wind",
+  "plant.cold": "Cold night",
+  "plant.month": "30 days to grow"
 }

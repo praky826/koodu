@@ -17,10 +17,10 @@ async function enter(page: Page) {
   await send(page, 'patch', '/me', { setup_done: true, name: 'Guest', lang: 'en' })
   await page.evaluate(() => localStorage.setItem('koodu_lang', 'en'))
   await page.goto('/')
-  await expect(page.getByTestId('core.group')).toHaveCount(3)
+  await expect(page.getByTestId('core.group')).toHaveCount(2)
 }
 
-test('R30 try the demo: labelled everywhere, with three groups', async ({ browser }) => {
+test('R30 try the demo: labelled everywhere, with two groups', async ({ browser }) => {
   const { context, page } = await newBrowser(browser)
   await page.goto('/')
   await expect(page.getByTestId('demo.start')).toHaveText('Try the demo')

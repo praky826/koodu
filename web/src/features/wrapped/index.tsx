@@ -13,7 +13,7 @@ import './wrapped.css'
 function Tile({ group }: { group: Group }) {
   const t = useT()
   return (
-    <Link to={`/g/${group.id}/wrapped`} className="tile wide" data-testid="wrapped.tile">
+    <Link to={`/g/${group.id}/wrapped`} className="tile" data-testid="wrapped.tile">
       <span aria-hidden="true">🎁</span>
       <span>{t('wrapped.title')}</span>
       <span>{t(group.wrapped_ready ? 'wrapped.ready' : 'wrapped.soon')}</span>

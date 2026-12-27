@@ -10,7 +10,7 @@
     {"id": "a7", "icon": "🌸", "title": "Spot a pink flower", "hint": "Don't pick it"},
     {"id": "a8", "icon": "📖", "title": "Share a line you liked", "hint": "From a book, a bus or a wall"},
     {"id": "a9", "icon": "🐕", "title": "Greet a street dog politely", "hint": "Let it decide"},
-    {"id": "a10", "icon": "💧", "title": "Water a real plant", "hint": "The tulsi will be jealous"},
+    {"id": "a10", "icon": "💧", "title": "Water a real plant", "hint": "The one in here will be jealous"},
     {"id": "a11", "icon": "🙏", "title": "Thank someone for a small thing", "hint": "Be specific"},
     {"id": "a12", "icon": "😂", "title": "Tell your worst joke", "hint": "Groans are applause"}
   ],
@@ -41,19 +41,5 @@
     {"id": "r10", "icon": "🧠", "title": "Teach one thing in one minute", "hint": "A trick, a shortcut, a knot"},
     {"id": "r11", "icon": "🥇", "title": "Celebrate someone's small win", "hint": "Loudly"},
     {"id": "r12", "icon": "🛵", "title": "Share your most Bangalore moment", "hint": "Or your own city's"}
-  ],
-  "cousins": [
-    {"id": "c1", "icon": "🐶", "title": "Pet a puppy", "hint": "Ask its owner first"},
-    {"id": "c2", "icon": "🎤", "title": "Hum a song for others to guess", "hint": "No lyrics"},
-    {"id": "c3", "icon": "👶", "title": "Share your funniest childhood photo", "hint": "Only your own"},
-    {"id": "c4", "icon": "🏡", "title": "Name the best summer holiday", "hint": "At whose house?"},
-    {"id": "c5", "icon": "🤫", "title": "Confess an old prank", "hint": "Enough years have passed"},
-    {"id": "c6", "icon": "🍬", "title": "Find a sweet from childhood", "hint": "Bonus if it's still one rupee"},
-    {"id": "c7", "icon": "🎲", "title": "Pick a game for the next wedding", "hint": "Nothing with glass"},
-    {"id": "c8", "icon": "🧑‍🍳", "title": "Ask an aunt or uncle for one tip", "hint": "Cooking, money or life"},
-    {"id": "c9", "icon": "📏", "title": "Settle who is tallest now", "hint": "Shoes off"},
-    {"id": "c10", "icon": "🎨", "title": "Draw another cousin in 30 seconds", "hint": "Ask forgiveness later"},
-    {"id": "c11", "icon": "🚂", "title": "Plan a trip you may never take", "hint": "Dates make it real"},
-    {"id": "c12", "icon": "📣", "title": "Revive a childhood nickname", "hint": "With permission"}
   ]
 }

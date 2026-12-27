@@ -122,8 +122,8 @@ def test_notifications_only_use_what_a_push_may_say():
 @pytest.mark.covers("R12")
 def test_enough_tasks_for_a_week_without_repeats():
     found = bank("tasks")
-    assert set(found) == {"any", "family", "friends", "cousins"}
-    for type in ("family", "friends", "cousins"):
+    assert set(found) == {"any", "family", "friends"}
+    for type in ("family", "friends"):
         assert len(found[type]) + len(found["any"]) >= 24, type
     assert all(t["icon"] and t["title"] and t["hint"] for ts in found.values() for t in ts)
 

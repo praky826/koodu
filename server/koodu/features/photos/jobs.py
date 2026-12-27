@@ -50,7 +50,7 @@ def run_release(db: Conn, payload: dict) -> None:
         ).fetchall()
         for group in groups:
             events.record(db, group["id"], "photo", owner, photo_id)
-            plant.add(db, group["id"], owner, "photo")
+            plant.add(db, group["id"], owner, photo["kind"])
         hidden = policy.hidden(db, owner)
         viewers = {
             row["viewer_id"]

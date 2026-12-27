@@ -97,6 +97,29 @@ def _short_of_news(world_id: str, target: datetime) -> list[dict]:
     return [spec for spec in sample.data()["saturday"] if spec["by"] not in have]
 
 
+async def _finish_day(world_id: str, target: datetime) -> None:
+    """The sample people each do a task before the day ends, so a family's tulsi waits only
+    for the guest."""
+    today = clock.local_date(world_id, str(sample.ZONE))
+    if target.astimezone(sample.ZONE).date() == today:
+        return
+    with db.read() as conn:
+        left = [
+            (row["user_id"], row["group_id"])
+            for row in conn.execute(
+                "SELECT m.user_id, m.group_id, u.handle FROM member m"
+                " JOIN grp g ON g.id = m.group_id JOIN app_user u ON u.id = m.user_id"
+                " WHERE g.world_id = ? AND g.type = 'family' AND m.left_at IS NULL"
+                " AND m.removed = 0 AND NOT EXISTS (SELECT 1 FROM plant_share s"
+                " WHERE s.group_id = g.id AND s.user_id = u.id AND s.local_date = ?)",
+                (world_id, today.isoformat()),
+            )
+            if sample.key_of(row["handle"])
+        ]
+    for user_id, group_id in left:
+        await people.do((user_id, "POST", f"/groups/{group_id}/tasks/0/done", {}))
+
+
 async def _fill_week(world_id: str, target: datetime) -> None:
     missing = _short_of_news(world_id, target)
     if not missing:
@@ -171,6 +194,7 @@ async def advance(body: Advance, user: User = Depends(current_user)):
     else:
         target = sample.next_saturday(now)
         await _fill_week(world_id, target)
+    await _finish_day(world_id, target)
     _move(world_id, target)
     await scheduler.tick(world_id)
     for kind in ("pile", "inbox", "snaps", "plant", "elder", "wrapped"):

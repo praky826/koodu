@@ -120,16 +120,14 @@ CREATE TABLE IF NOT EXISTS plant_share (
   user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
   PRIMARY KEY (group_id, local_date, user_id)
 );
-CREATE TABLE IF NOT EXISTS plant_day (
-  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
-  local_date TEXT NOT NULL,
-  drops INT NOT NULL DEFAULT 0,
-  PRIMARY KEY (group_id, local_date)
+CREATE TABLE IF NOT EXISTS plant (
+  group_id TEXT PRIMARY KEY REFERENCES grp(id) ON DELETE CASCADE,
+  state_json TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS plant_seen (
   group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-  drops INT NOT NULL DEFAULT 0,
+  pots_json TEXT NOT NULL,
   PRIMARY KEY (group_id, user_id)
 );
 CREATE TABLE IF NOT EXISTS task_day (

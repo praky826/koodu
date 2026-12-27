@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from PIL import Image
 
-from koodu import ai, config, db, i18n, policy
+from koodu import ai, config, db, i18n, plant, policy
 from koodu.db import Conn
 
 log = logging.getLogger("koodu.elder")
@@ -31,9 +31,11 @@ class Found:
     tasks: int
     call: bool
     stage: bool
+    tree: bool  # friends grow an apple tree, a family a tulsi
+    own_stage: bool  # their own messages brought it: told with other news, never a call by itself
 
     def __bool__(self) -> bool:
-        return bool(self.photos or self.tasks or self.call or self.stage)
+        return bool(self.photos or self.tasks or self.call or (self.stage and not self.own_stage))
 
 
 def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset()) -> Found:
@@ -63,12 +65,20 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
             held.append(event["id"] - 1)
         elif row and row["owner_id"] in members:
             photos.append(dict(row) | {"name": row["name"] or row["handle"]})
+    # What was done just before each new stage.
+    grown = [
+        a["kind"]
+        for a, b in zip([{"kind": None}, *events], events, strict=False)
+        if b["kind"] == "stage"
+    ]
     return Found(
         upto=max(min(held, default=upto), cursor),
         photos=photos,
         tasks=sum(e["n"] for e in events if e["kind"] == "task"),
         call=any(e["kind"] == "call" for e in events),
-        stage=any(e["kind"] == "stage" for e in events),
+        stage=bool(grown),
+        tree=plant.is_tree(conn, group_id),
+        own_stage=all(kind == "elder_note" for kind in grown),
     )
 
 
@@ -123,7 +133,7 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     if found.call:
         facts.append({"key": "call"})
     if found.stage:
-        facts.append({"key": "stage"})
+        facts.append({"key": "stage_tree" if found.tree else "stage"})
     written = (await ai.news(facts, lang, ctx)).value
     if written and (await ai.faithful(facts, written, ctx)).value:
         return written
