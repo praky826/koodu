@@ -123,7 +123,7 @@ def bloom(db, group_id: str, today: date) -> bool:
     return (
         db.execute(
             "INSERT OR IGNORE INTO growth_bloom(group_id, week, created_at) VALUES (?, ?, ?)",
-            (group_id, start.isoformat(), clock.iso(clock.now())),
+            (group_id, start.isoformat(), today.isoformat()),
         ).rowcount
         == 1
     )
