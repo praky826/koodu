@@ -18,6 +18,7 @@ def test_create_invite_and_join(make_user, make_group, new_client, settings):
         "id": group["id"],
         "name": "Family",
         "type": "family",
+        "species": "tulsi",
         "count": 1,
         "stage": 0,
         "is_creator": True,
@@ -28,14 +29,22 @@ def test_create_invite_and_join(make_user, make_group, new_client, settings):
     assert link.json()["url"].startswith(f"{settings.origin}/join/")
     token = token_of(link)
     preview = new_client().get(f"/api/invites/{token}")
-    assert preview.json() == {"group_name": "Family", "inviter_name": "Amma"}
+    assert preview.json() == {
+        "group_name": "Family",
+        "inviter_name": "Amma",
+        "type": "family",
+        "species": "tulsi",
+        "stage": 0,
+        "count": 1,
+        "initials": ["A"],
+    }
     joined = appa.client.post(f"/api/invites/{token}/accept")
     assert joined.status_code == 200 and joined.json()["count"] == 2
     again = appa.client.post(f"/api/invites/{token}/accept")
     assert again.json() == joined.json()
     full = amma.client.get(f"/api/groups/{group['id']}").json()
     assert [m["name"] for m in full["members"]] == ["Amma", "Appa"]
-    assert all(set(m) == {"id", "name"} for m in full["members"])
+    assert all(set(m) == {"id", "name", "photo", "called"} for m in full["members"])
     assert [g["id"] for g in appa.client.get("/api/groups").json()] == [group["id"]]
     with db.read() as conn:
         stored = conn.execute("SELECT token_hash FROM invite").fetchone()[0]

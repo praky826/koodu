@@ -60,6 +60,17 @@ def drop_photo(user: User = Depends(current_user)):
             _tell(conn, user)
 
 
+@router.get("/people")
+def everyone(user: User = Depends(current_user)):
+    """The photos of people in my courtyards, mine, and my own words for them."""
+    with db.read() as conn:
+        near = policy.near(conn, user.id) | {user.id}
+        return {
+            id: {"photo": people.photo_url(conn, id), "called": people.called(conn, user.id, id)}
+            for id in near
+        }
+
+
 def _near(conn, user: User, person: str) -> None:
     if person != user.id and person not in policy.near(conn, user.id):
         raise ApiError(404)

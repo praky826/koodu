@@ -90,7 +90,7 @@ export function AccountForm({ token, start = 'signup' }: { token?: string; start
   )
 }
 
-/** Signed out: what Koodu is, and the three ways in. `/?account=create` is the account step. */
+/** Signed out: what Koodu is, and the ways in. `/?account=create` is the account step. */
 export function Welcome() {
   const t = useT()
   const navigate = useNavigate()
@@ -115,19 +115,23 @@ export function Welcome() {
     )
   return (
     <>
-      <PlantStage pose={{ h: 520, y: 286, s: 184, m: 'dawn' }} group={null} />
+      <PlantStage plant={{ species: 'tulsi', stage: 4 }} mood="dawn" height="50%" floor={0.86} clear={0.08} />
       <div className="abs entry-welcome">
-        <div className="rw" style={{ gap: 10 }}>
-          <Mark size={40} />
-          <b style={{ fontSize: 24 }}>{t('core.app')}</b>
-        </div>
-        <h1>{t('courtyard.welcome')}</h1>
-        <p>{t('courtyard.welcome_sub')}</p>
-        <div className="st" style={{ marginTop: 18 }}>
-          <Button data-testid="welcome.create" onClick={() => next('create')}>{t('courtyard.create')}</Button>
-          <Button variant="ghost" data-testid="welcome.join" onClick={() => setJoining(true)}>{t('courtyard.join')}</Button>
-          <WelcomeSlot />
-          <Button variant="quiet" data-testid="welcome.signin" onClick={() => next('signin')}>{t('courtyard.have')}</Button>
+        <div className="z">
+          <div className="rw" style={{ gap: 10 }}>
+            <Mark size={36} />
+            <b style={{ fontSize: 22 }}>{t('core.app')}</b>
+          </div>
+          <h1>{t('courtyard.welcome')}</h1>
+          <p>{t('courtyard.welcome_sub')}</p>
+          <div className="st" style={{ marginTop: 18 }}>
+            <Button data-testid="welcome.start" onClick={() => next('create')}>{t('courtyard.start')}</Button>
+            <WelcomeSlot />
+            <div className="rw" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: 4 }}>
+              <button type="button" className="quest-link" data-testid="welcome.join" onClick={() => setJoining(true)}>{t('courtyard.have_link')}</button>
+              <button type="button" className="quest-link" data-testid="welcome.signin" onClick={() => next('signin')}>{t('courtyard.have')}</button>
+            </div>
+          </div>
         </div>
       </div>
       {joining && <JoinSheet onClose={() => setJoining(false)} />}

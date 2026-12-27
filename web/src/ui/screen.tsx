@@ -10,22 +10,25 @@ import stoveWebm from '../../../content/demo/stove.webm'
 import { getLang, useT } from '../i18n'
 import { I } from './icons'
 import { toast } from './index'
+import { usePhoto } from './people'
 import { speak } from './speak'
 
 // ---- "Larger" text, kept in this browser ----
 const BIG = 'koodu_big'
 const bigListeners = new Set<() => void>()
-export function setBig(big: boolean) {
-  localStorage.setItem(BIG, big ? '1' : '0')
+/** 1 normal, 2 larger, 3 largest. "1" was "larger" before there were three. */
+export type TextSize = 1 | 2 | 3
+export function setTextSize(size: TextSize) {
+  localStorage.setItem(BIG, String(size - 1))
   bigListeners.forEach((listener) => listener())
 }
-export const useBig = () =>
+export const useTextSize = (): TextSize =>
   useSyncExternalStore(
     (listener) => {
       bigListeners.add(listener)
       return () => bigListeners.delete(listener)
     },
-    () => localStorage.getItem(BIG) === '1',
+    () => (localStorage.getItem(BIG) === '2' ? 3 : localStorage.getItem(BIG) === '1' ? 2 : 1),
   )
 
 /** The header: back button, title, and something on the right. `clear` leaves out the white. */
@@ -82,7 +85,7 @@ export function Foot({ plain = false, className = '', style, children }: { plain
     ? { left: 20, right: 20, bottom: 'max(30px, env(safe-area-inset-bottom))' }
     : { left: 0, right: 0, bottom: 0, padding: '12px 20px max(26px, env(safe-area-inset-bottom))', background: 'linear-gradient(#0d181300, #0d1813 18%)' }
   return (
-    <div className={`abs ${className}`} style={{ ...box, ...style }}>
+    <div className={`abs ft ${className}`} style={{ ...box, ...style }}>
       {children}
     </div>
   )
@@ -133,9 +136,11 @@ export function Sample({ source, children }: { source?: string | null; children?
   return <span className="sample">{children ?? t('ui.sample')}</span>
 }
 
-/** Two letters in a circle. Decoration only: write the name beside it. */
-export function Av({ name, size = 48 }: { name: string; size?: number }) {
+/** Their photo, or two letters, in a circle. Decoration only: write the name beside it. */
+export function Av({ name, id, size = 48 }: { name: string; id?: string; size?: number }) {
   const t = useT()
+  const photo = usePhoto(id)
+  if (photo) return <img className="av" src={photo} alt="" style={{ width: size, height: size, objectFit: 'cover' }} />
   const letters =
     name === 'You' || name === t('ui.common.you')
       ? t('ui.common.me')

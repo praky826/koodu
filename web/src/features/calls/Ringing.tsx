@@ -1,7 +1,6 @@
 /** The prototype's ringing screen: the faces, the name and one word. */
 import type { ReactNode } from 'react'
 import type { Person } from '../../api'
-import { SignedInBar } from '../../ui/StatusBar'
 import { Av } from '../../ui/screen'
 
 type Props = { kind: 'group' | 'person'; name: string; members: Person[]; line: string; children: ReactNode }
@@ -11,7 +10,6 @@ export function Ringing({ kind, name, members, line, children }: Props) {
     <>
       <div className="full dark" />
       <div style={{ color: '#fff' }}>
-        <SignedInBar />
         <div className="abs ct" style={{ top: 'calc(var(--sb) + 134px)', left: 20, right: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 26 }}>
             {kind === 'person' ? (

@@ -52,7 +52,7 @@
     {"id": "stage.3", "title": "Your plant went up a size", "body": "{group} did that. No fertiliser involved."}
   ],
   "plant": [
-    {"id": "plant.1", "plain": true, "title": "{group} has a new plant", "body": "It is a {plant} now. Everything you grew together is still there."}
+    {"id": "plant.1", "plain": true, "title": "{group} has a new plant", "body": "It looks different now. Everything you grew together is still there."}
   ],
   "question": [
     {"id": "question.1", "plain": true, "title": "A new story question", "body": "One question, in your own words."},
@@ -61,7 +61,7 @@
   ],
   "spark": [
     {"id": "spark.1", "plain": true, "title": "A small idea for today", "body": "There are three new ones in {group}."},
-    {"id": "spark.2", "title": "The tulsi has a suggestion", "body": "It is free, and takes less time than finding your keys."},
+    {"id": "spark.2", "title": "The plant has a suggestion", "body": "It is free, and takes less time than finding your keys."},
     {"id": "spark.3", "title": "Two-minute mission", "body": "Pick one in {group}. No cape needed."},
     {"id": "spark.4", "title": "Good excuse to say hello", "body": "{group} has three of them today."},
     {"id": "spark.5", "plain": true, "title": "Something nice to do", "body": "Today's tasks for {group} are ready."}

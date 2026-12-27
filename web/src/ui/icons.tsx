@@ -35,7 +35,7 @@ export const I = {
   lock: icon(<><rect x="5" y="11" width="14" height="9" rx="2.500"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></>),
   snd: icon(<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>),
   plus: icon(<path d="M12 5v14M5 12h14"/>),
-  gear: icon(<><circle cx="12" cy="12" r="3"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2.100 2.100M15.900 15.900L18 18M18 6l-2.100 2.100M8.100 15.900L6 18"/></>),
+  gear: icon(<><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></>),
   path: icon(<><path d="M7 20c8-1 9-4 5-7s-4-6 5-8"/><circle cx="7" cy="20" r="1.200"/><circle cx="17" cy="5" r="1.200"/></>),
   gift: icon(<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7c-4 0-5-1-5-2.500S9.500 2.500 12 7c2.500-4.500 5-4 5-2.500S16 7 12 7z"/>),
   tree: icon(<path d="M12 21v-8M12 15l-3-2M7 14a4 4 0 0 1-.8-7.500 5.800 5.800 0 0 1 11.500 0A4 4 0 0 1 17 14z"/>),
@@ -54,6 +54,12 @@ export const I = {
   branch: icon(<path d="M12 21V4M12 15c4 0 6-2 6-6M12 11C8.500 11 6.500 9 6.500 5.500"/>),
   stem: icon(<path d="M12 21V5M8.500 8L12 4.500 15.500 8M8 21h8"/>),
   trunk: icon(<path d="M9 21c1-4 1-7 0-11M15 21c-1-4-1-7 0-11M6 21h12M9 10L6 6M15 10l3-4M12 10V4"/>),
+  you: icon(<><circle cx="12" cy="8.500" r="4"/><path d="M4.500 20c.5-4 3.300-6 7.500-6s7 2 7.500 6"/></>),
+  chat: icon(<path d="M4 5.500h16v11h-8.500L7 20v-3.500H4z"/>),
+  find: icon(<><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5 5"/></>),
+  save: icon(<path d="M7 4h10v16l-5-4-5 4z"/>),
+  dice: icon(<><rect x="4.500" y="4.500" width="15" height="15" rx="3.500"/><path d="M9 9v.1M15 9v.1M9 15v.1M15 15v.1M12 12v.1"/></>),
+  pen: icon(<path d="M4 20l1-4.500L16 4.500 19.500 8 8.500 19z"/>),
   users: icon(<><circle cx="9" cy="8.500" r="3.500"/><path d="M3 19.500c0-3.500 2.500-5.500 6-5.500s6 2 6 5.500M15.500 5.500a3.500 3.500 0 0 1 0 6M17.500 14.500c2.300.8 3.500 2.500 3.500 5"/></>),
 }
 

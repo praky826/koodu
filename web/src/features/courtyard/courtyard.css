@@ -2,20 +2,35 @@
 .court-strip::-webkit-scrollbar { display: none; }
 .ph .court-strip button { position: relative; flex: none; width: 124px; height: 156px; border-radius: 20px; overflow: hidden; background: var(--c2); }
 .court-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.court-strip span { position: absolute; inset: auto 0 0; padding: 26px 12px 9px; color: #fff; font-weight: 600; font-size: 16px; background: linear-gradient(#0000, #000b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.court-strip span { position: absolute; inset: auto 0 0; padding: 26px 12px 9px; color: #fff; font-weight: 600; font-size: 1rem; background: linear-gradient(#0000, #000b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .court-list { list-style: none; padding: 0; }
 .court-list > li:not(:last-child) > .li { border-bottom: 1px solid var(--line) !important; }
 .court-list .li { min-height: 74px; }
-.court-list .li b { font-size: 18px; }
+.court-list .li b { font-size: 1.125rem; }
 .court-do { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
-.ph .court-do button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 4px 10px; border-radius: 20px; background: var(--card); font-weight: 600; font-size: 15.5px; line-height: 1.15; text-align: center; }
+.ph .court-do button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 4px 10px; border-radius: 20px; background: var(--card); font-weight: 600; font-size: 0.96875rem; line-height: 1.15; text-align: center; }
 .court-do button > span:last-child { min-height: 2.3em; display: grid; place-items: center; }
 .court-do .tl { width: 48px; height: 48px; border-radius: 50%; }
-.ph .court-name { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 48px; font-size: 22px; font-weight: 700; text-shadow: 0 1px 10px #000a; }
+.ph .court-name { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 48px; font-size: 1.375rem; font-weight: 700; text-shadow: 0 1px 10px #000a; }
 .court-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ph .court-name svg.i { width: 20px; height: 20px; transform: rotate(90deg); }
-.gr .tx b { font-size: 21px; line-height: 1.15; }
+.gr .tx b { font-size: 1.3125rem; line-height: 1.15; }
 .ph .gr .mini { border-radius: 0 !important; }
-.gr .tx .home-line { margin-top: 4px; font-size: 16.5px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gr .tx .home-line { margin-top: 4px; font-size: 1.03125rem; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .gr .tx .home-line.on { color: var(--sprout); font-weight: 600; }
 .ph .home-add { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--c2); color: var(--sprout); }
+.ph .yard { position: relative; display: flex; align-items: stretch; width: 100%; min-height: 196px; border-radius: 28px; overflow: hidden; background: linear-gradient(105deg, #3a6248, #1d3629 48%, #17271f 78%); box-shadow: inset 0 0 0 1px var(--line); }
+.yard > .mini { min-height: 196px; }
+.yard-words { flex: 1; min-width: 0; padding: 18px 16px 18px 8px; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.yard-words > b { font-size: 1.55rem; line-height: 1.1; }
+.yard-plant { font-weight: 600; }
+.yard .home-line { margin-top: 6px; color: var(--mute); font-size: 1.02rem; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.yard .home-line.on { color: var(--sprout); font-weight: 600; }
+.away { padding: 14px 16px 8px !important; margin-bottom: 14px; }
+.ph .away-line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; }
+.ph .away-line svg.i { color: var(--go); }
+.away-line b { font-weight: 600; }
+.kinds { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.ph .kinds .big-choice { min-height: 120px; }
+.yards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+@media (min-width: 900px) { .yards { grid-template-columns: 1fr 1fr; } }

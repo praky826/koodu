@@ -6,7 +6,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
-import { SignedInBar } from '../../ui/StatusBar'
 import { Av, Clip } from '../../ui/screen'
 import { Hum } from './Hum'
 import type { Media, Video, Voice } from './livekit'
@@ -172,7 +171,6 @@ export function Live({ call, onLeave, onFail }: Props) {
     <>
       <div className="full dark" />
       <div style={{ color: '#fff' }}>
-        <SignedInBar />
         <div className="abs rw" style={{ top: 'calc(var(--sb) + 4px)', left: 18, right: 18, height: 48 }}>
           <b className="g" style={{ fontSize: 20 }}>
             {call.name}

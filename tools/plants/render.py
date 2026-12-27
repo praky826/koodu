@@ -38,12 +38,26 @@ def frames(species=None):
         out[f"stage-{n}"] = ("stage", n, 0, g, full if n == 4 else 0.0, None)
     for n in (3, 4):
         for i in range(3):
-            out[f"idle-{n}/frame-0{i + 1}"] = ("idle", n, i, s[n], full if n == 4 else 0.0, (i - 1) * 1.35)
+            out[f"idle-{n}/frame-0{i + 1}"] = (
+                "idle",
+                n,
+                i,
+                s[n],
+                full if n == 4 else 0.0,
+                (i - 1) * 1.35,
+            )
     for n in range(4):
         for i in range(2):
             k = (i + 1) / 3
             sig = full * k * k if n == 3 else 0.0
-            out[f"grow-{n}/frame-0{i + 1}"] = ("grow", n, i, s[n] + (s[n + 1] - s[n]) * k, sig, None)
+            out[f"grow-{n}/frame-0{i + 1}"] = (
+                "grow",
+                n,
+                i,
+                s[n] + (s[n + 1] - s[n]) * k,
+                sig,
+                None,
+            )
     for i, sig in enumerate((0.75, 0.88, 1.0)):
         out[f"milestone/frame-0{i + 1}"] = ("milestone", 4, i, 1.0, sig, None)
     for n, sig in ((2, 0.5), (3, 0.6)):  # a group that came together this week, before full size
@@ -61,12 +75,31 @@ def material(name):
     colour = nodes.new("ShaderNodeVertexColor")
     colour.layer_name = "Col"
     links.new(colour.outputs[0], skin.inputs["Base Color"])
-    rough = {"leaf": 0.48, "gloss": 0.27, "stem": 0.6, "petal": 0.5, "pot": 0.62, "soil": 0.95, "wood": 0.5}
+    rough = {
+        "leaf": 0.48,
+        "gloss": 0.27,
+        "stem": 0.6,
+        "petal": 0.5,
+        "pot": 0.62,
+        "soil": 0.95,
+        "wood": 0.5,
+    }
     skin.inputs["Roughness"].default_value = rough[name]
     noise = nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = {"leaf": 60, "gloss": 22, "soil": 50, "pot": 45, "wood": 30}.get(name, 40)
+    noise.inputs["Scale"].default_value = {
+        "leaf": 60,
+        "gloss": 22,
+        "soil": 50,
+        "pot": 45,
+        "wood": 30,
+    }.get(name, 40)
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = {"pot": 0.12, "soil": 0.8, "leaf": 0.12, "gloss": 0.04}.get(name, 0.08)
+    bump.inputs["Strength"].default_value = {
+        "pot": 0.12,
+        "soil": 0.8,
+        "leaf": 0.12,
+        "gloss": 0.04,
+    }.get(name, 0.08)
     bump.inputs["Distance"].default_value = 0.01
     links.new(noise.outputs[0], bump.inputs["Height"])
     links.new(bump.outputs[0], skin.inputs["Normal"])
@@ -77,7 +110,9 @@ def material(name):
         bright.blend_type = "MULTIPLY"
         bright.inputs[0].default_value = 1
         links.new(colour.outputs[0], bright.inputs[6])
-        bright.inputs[7].default_value = (1.5, 1.6, 0.8, 1) if name != "petal" else (1.6, 1.1, 1.1, 1)
+        bright.inputs[7].default_value = (
+            (1.5, 1.6, 0.8, 1) if name != "petal" else (1.6, 1.1, 1.1, 1)
+        )
         links.new(bright.outputs[2], through.inputs["Color"])
         both = nodes.new("ShaderNodeMixShader")
         both.inputs[0].default_value = {"leaf": 0.30, "gloss": 0.16, "petal": 0.35}[name]
@@ -123,6 +158,7 @@ def studio(draft):
         thing = bpy.data.objects.new("l", light)
         thing.location = at
         from mathutils import Vector
+
         thing.rotation_euler = (Vector(aim) - Vector(at)).to_track_quat("-Z", "Y").to_euler()
         scene.collection.objects.link(thing)
 
@@ -140,7 +176,9 @@ def studio(draft):
     eye.rotation_euler = (math.pi / 2 - tilt, 0, 0)
     scene.collection.objects.link(eye)
     scene.camera = eye
-    return scene, {name: material(name) for name in ("leaf", "gloss", "stem", "petal", "pot", "soil", "wood")}
+    return scene, {
+        name: material(name) for name in ("leaf", "gloss", "stem", "petal", "pot", "soil", "wood")
+    }
 
 
 def place(scene, materials, parts):
@@ -148,11 +186,20 @@ def place(scene, materials, parts):
     for name, part in parts.items():
         if not part.n:
             continue
-        points, faces, colours = np.concatenate(part.v), np.concatenate(part.f), np.concatenate(part.c)
+        points, faces, colours = (
+            np.concatenate(part.v),
+            np.concatenate(part.f),
+            np.concatenate(part.c),
+        )
         mesh = bpy.data.meshes.new(name)
         mesh.from_pydata(points.tolist(), [], faces.tolist())
         layer = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
-        layer.data.foreach_set("color", np.concatenate([np.clip(colours, 0, 1), np.ones((len(points), 1))], 1).astype(np.float32).ravel())
+        layer.data.foreach_set(
+            "color",
+            np.concatenate([np.clip(colours, 0, 1), np.ones((len(points), 1))], 1)
+            .astype(np.float32)
+            .ravel(),
+        )
         mesh.polygons.foreach_set("use_smooth", np.ones(len(faces), bool))
         mesh.update()
         mesh.materials.append(materials[name])
@@ -203,12 +250,21 @@ def manifest(out: Path):
             for folder, size in (("", SIZE), ("mini/", MINI)):
                 file = out / species / f"{folder}{shot}.webp"
                 if file.exists():
-                    assets.append({
-                        "species": species, "stage": stage, "type": kind if not folder else f"mini-{kind}",
-                        "frame": index, "file": f"plants/{species}/{folder}{shot}.webp",
-                        "width": size[0], "height": size[1], "version": VERSION,
-                    })
-    (out / "manifest.json").write_text(json.dumps({"version": VERSION, "assets": assets}, indent=1) + "\n")
+                    assets.append(
+                        {
+                            "species": species,
+                            "stage": stage,
+                            "type": kind if not folder else f"mini-{kind}",
+                            "frame": index,
+                            "file": f"plants/{species}/{folder}{shot}.webp",
+                            "width": size[0],
+                            "height": size[1],
+                            "version": VERSION,
+                        }
+                    )
+    (out / "manifest.json").write_text(
+        json.dumps({"version": VERSION, "assets": assets}, indent=1) + "\n"
+    )
     print(len(assets), "assets")
 
 

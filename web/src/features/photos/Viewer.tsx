@@ -6,7 +6,6 @@ import { SeeTranslation } from '../../i18n/SeeTranslation'
 import { useSync } from '../../live'
 import { toast } from '../../ui'
 import { I } from '../../ui/icons'
-import { SignedInBar } from '../../ui/StatusBar'
 import { hush, speak } from '../../ui/speak'
 import { show, viewing, type Open } from './store'
 
@@ -101,7 +100,6 @@ function OpenPhoto({ open }: { open: Open }) {
         <div className="shade" />
       </div>
       <div style={{ color: '#fff' }}>
-        <SignedInBar />
         <div className="abs sgs w" style={{ top: 'calc(var(--sb) - 4px)', left: 16, right: 16 }}>
           {Array.from({ length: open.total }, (_, i) => (
             <i key={i} className={i <= at ? 'on' : ''} />

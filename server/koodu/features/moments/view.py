@@ -93,4 +93,12 @@ def in_group(conn: Conn, group_id: str, viewer_id: str) -> list[dict]:
         (group_id,),
     )
     seen = [row for row in rows if row["owner_id"] not in hidden]
-    return [card(conn, row, viewer_id) for row in seen[:MOST]]
+    counts: dict[str, int] = {}
+    for reply in conn.execute(
+        "SELECT moment_id, user_id FROM moment_reply WHERE group_id = ?", (group_id,)
+    ):
+        if reply["user_id"] not in hidden:
+            counts[reply["moment_id"]] = counts.get(reply["moment_id"], 0) + 1
+    return [
+        card(conn, row, viewer_id) | {"replies": counts.get(row["id"], 0)} for row in seen[:MOST]
+    ]

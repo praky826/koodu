@@ -3,7 +3,7 @@
  * foundation's on the same path. Signed out: everything shows the sign-in screen, except
  * /join/:token, /language, /privacy and routes marked public.
  */
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth'
 import { featureRoutes, hasRoute, Slot } from './features'
@@ -18,9 +18,10 @@ import { StoriesSoon } from './screens/Stories'
 import { Welcome, WelcomeSlot } from './screens/Welcome'
 import { clearMarks } from './tulsi'
 import { Toasts } from './ui'
-import { Dock, DOCKED } from './ui/Dock'
-import { SignedInBar, StatusBar } from './ui/StatusBar'
-import { useBig } from './ui/screen'
+import { Dock, docked } from './ui/Dock'
+import { AppTime } from './ui/AppTime'
+import { PeopleProvider } from './ui/people'
+import { useTextSize } from './ui/screen'
 
 const NEXT = 'koodu_next'
 const ALWAYS_OPEN = ['/language', '/privacy']
@@ -64,32 +65,10 @@ function useGate() {
   }, [me, ready, pathname, search, navigate])
 }
 
-/** The frame. Keeps --kx, --ky (screen against 390x844) and the desktop phone's zoom. */
-function Phone({ children }: { children: ReactNode }) {
-  const big = useBig()
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const ph = ref.current!
-    const fit = () => {
-      const zoom = innerWidth >= 600 ? Math.min(1, (innerHeight - 60) / 844) : 1
-      document.documentElement.style.setProperty('--zoom', String(zoom))
-      document.documentElement.style.setProperty('--kx', String(ph.clientWidth / 390))
-      document.documentElement.style.setProperty('--ky', String(ph.clientHeight / 844))
-    }
-    fit()
-    const watch = new ResizeObserver(fit)
-    watch.observe(ph)
-    addEventListener('resize', fit)
-    return () => {
-      watch.disconnect()
-      removeEventListener('resize', fit)
-    }
-  }, [])
-  return (
-    <div ref={ref} className={`ph live ${big ? 'big' : ''}`}>
-      {children}
-    </div>
-  )
+/** The whole window, whatever its size. Pages keep a readable width inside it. */
+function Phone({ children, docked = false }: { children: ReactNode; docked?: boolean }) {
+  const size = useTextSize()
+  return <div className={`ph live ${size === 1 ? '' : size === 2 ? 'big' : 'bigger'} ${docked ? 'docked' : ''}`}>{children}</div>
 }
 
 export function App() {
@@ -109,7 +88,6 @@ export function App() {
     )
     return (
       <Phone>
-        <StatusBar />
         <main key={pathname} className="ui new">
           {invited ? (
             <Routes>
@@ -131,8 +109,9 @@ export function App() {
   }
   return (
     <LiveProvider key={me.id}>
-      <Phone>
-        <SignedInBar />
+      <PeopleProvider>
+      <Phone docked={docked(pathname)}>
+        <AppTime />
         <main key={pathname} className="ui new">
           <Routes>
             {routes.map(({ path, Component }) => (
@@ -141,10 +120,11 @@ export function App() {
             <Route path="*" element={<Home />} />
           </Routes>
         </main>
-        {DOCKED.includes(pathname) && <Dock />}
+        {docked(pathname) && <Dock />}
         <Slot name="overlay" />
         <Toasts />
       </Phone>
+      </PeopleProvider>
     </LiveProvider>
   )
 }

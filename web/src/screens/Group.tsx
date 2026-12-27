@@ -1,32 +1,35 @@
-/** One courtyard: its tulsi, today's quest, ways to share, what happened lately, the people. */
+/** One courtyard: its plant, today's quest, ways to share, what happened lately, the people. */
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import type { GroupWithMembers } from '../api'
+import type { GroupWithMembers, Person } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
 import { Slot } from '../features'
 import { Lately } from '../features/courtyard/Lately'
 import { Tour } from '../features/courtyard/Tour'
+import { Talk } from '../features/connect/Talk'
 import { expectContact, playContact, usePlants } from '../features/plant/store'
-import { Ideas, QuestCard, useQuest } from '../features/quest/quest'
+import { QuestCard, useQuest } from '../features/quest/quest'
 import { elderTime, type Elder } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useLoad, useSync } from '../live'
 import type { ContactKind, TulsiState } from '../tulsi'
-import { Sheet, toast } from '../ui'
+import { Button, Sheet, toast } from '../ui'
+import { Tip } from '../ui/Tip'
 import { I } from '../ui/icons'
 import { Mini, PlantStage, type PlantHandle } from '../ui/plant/stage'
-import { Hd, Li } from '../ui/screen'
+import { Av, Hd, Li } from '../ui/screen'
 
 /** The stage and how far along it is. Never a number of points. */
 function Stage({ plant }: { plant: TulsiState }) {
   const t = useT()
   const navigate = useNavigate()
   const { stage, progress, blooming } = plant
+  const kind = t(`plant.${plant.species}.name`)
   return (
     <>
       <div className="rw" style={{ gap: 8 }}>
-        <h1 className="g">{t(`core.stage.${stage}`)}</h1>
+        <h1 className="g">{t(blooming ? 'plant.your_bloom' : `plant.your_${stage}`, { plant: kind })}</h1>
         <button type="button" data-testid="plant.tile" style={{ minHeight: 52, color: 'var(--go)', fontWeight: 600 }}
           onClick={() => navigate(`/g/${plant.group_id}/plant`)}>
           {t('courtyard.how')}
@@ -39,7 +42,7 @@ function Stage({ plant }: { plant: TulsiState }) {
           </i>
         ))}
       </div>
-      <p style={{ marginTop: 10 }}>{blooming ? t('courtyard.bloom') : t(`courtyard.next_${stage}`)}</p>
+      <p style={{ marginTop: 10 }}>{blooming ? t(`plant.${plant.species}.milestone`) : t(`plant.now_${stage}`)}</p>
     </>
   )
 }
@@ -63,10 +66,10 @@ function Switcher({ name, id, plants }: { name: string; id: string; plants: Tuls
             {plants.map((p) => (
               <button key={p.group_id} type="button" className="li" aria-current={p.group_id === id}
                 onClick={() => { setOpen(false); if (p.group_id !== id) navigate(`/g/${p.group_id}`) }}>
-                <Mini group={p} w={58} h={66} />
+                <Mini plant={p} w={62} h={70} />
                 <span className="g">
                   <b>{p.name}</b>
-                  <span className="mu sm">{t(`core.stage.${p.stage}`)}</span>
+                  <span className="mu sm">{t(p.blooming ? 'plant.is_bloom' : `plant.is_${p.stage}`, { plant: t(`plant.${p.species}.name`) })}</span>
                 </span>
                 {p.group_id === id && <I.chk />}
               </button>
@@ -75,6 +78,18 @@ function Switcher({ name, id, plants }: { name: string; id: string; plants: Tuls
         </Sheet>
       )}
     </>
+  )
+}
+
+/** Who is here: faces only, in no order that means anything. */
+function Faces({ members, onOpen }: { members: Person[]; onOpen: () => void }) {
+  const t = useT()
+  const shown = members.slice(0, 7)
+  return (
+    <button type="button" className="faces" aria-label={t('ui.people.title')} onClick={onOpen}>
+      {shown.map((person) => <Av key={person.id} id={person.id} name={person.name} size={46} />)}
+      {members.length > shown.length && <span className="av more">+{members.length - shown.length}</span>}
+    </button>
   )
 }
 
@@ -105,6 +120,7 @@ function Courtyard({ id }: { id: string }) {
   const stage = useRef<PlantHandle>(null)
   const scroll = useRef<HTMLDivElement>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const [unasked, setUnasked] = useState(() => localStorage.getItem(`koodu_plant_asked_${id}`) !== null)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -127,11 +143,12 @@ function Courtyard({ id }: { id: string }) {
     if (!pending || !ready) return
     setPending(null)
     const { kind, delay } = pending
+    const newborn = !plant!.pots[0]?.g && plant!.pots.length < 2
     const played = playContact(id, kind, delay)
     const later = (run: () => void, ms: number) => timers.current.push(setTimeout(run, ms))
     const said = kind === 'snap' || kind === 'instant' ? 'photo' : kind === 'task' ? 'quest' : kind
     later(() => stage.current?.play(kind), delay)
-    later(() => toast(t(`courtyard.said_${said}`, { group: group.name, name: elder?.name ?? '' })), played?.apply ?? delay)
+    later(() => toast(t(newborn ? 'courtyard.said_first' : `courtyard.said_${said}`, { group: group.name, name: elder?.name ?? '' })), played?.apply ?? delay)
   }, [pending, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // The server says when a stage is reached; the new stage then gets its own screen.
@@ -160,6 +177,7 @@ function Courtyard({ id }: { id: string }) {
     )
   if (!group) return <Hd title="" back="/" clear />
 
+  const first = plant && !plant.chosen && group.is_creator && !unasked
   const calling = sync?.calls.includes(id) ?? false
   const call = () => emit('open_call', { group_id: id })
   const hasElder = !!elder && elder.status !== 'none'
@@ -169,15 +187,15 @@ function Courtyard({ id }: { id: string }) {
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
     { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
     { key: 'call', icon: <I.vid />, go: call },
-    { key: 'game', icon: <I.pic />, go: () => navigate(`/play/new?g=${id}`) },
+    { key: 'game', icon: <I.dice />, go: () => navigate(`/play?g=${id}`) },
   ]
 
   return (
     <>
-      {plant && <PlantStage pose={{ h: 400, y: 276, s: 160, m: 'night', live: 1 }} group={plant} scroll={scroll} handle={stage} />}
-      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 296)}>
-        <div style={{ height: 'calc(var(--ky) * 364px)' }} />
-        <div className="sheet">
+      {plant && <PlantStage plant={plant} height="49%" floor={0.86} clear={0.2} scroll={scroll} handle={stage} />}
+      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.38)}>
+        <div style={{ height: '44%' }} />
+        <div className="sheet" style={{ paddingBottom: 120 }}>
           <div className="z">
             {plant && <Stage plant={plant} />}
             <div className="st" style={{ marginTop: 16 }}>
@@ -192,7 +210,7 @@ function Courtyard({ id }: { id: string }) {
                 </button>
               )}
               {alone && (
-                <button type="button" className="cd rw" onClick={() => navigate(`/g/${id}/people`)}>
+                <button type="button" className="cd rw" onClick={() => navigate(`/g/${id}/invite`)}>
                   <span className="tl clay"><I.link /></span>
                   <span className="g">
                     <b>{t('courtyard.invite')}</b>
@@ -202,8 +220,19 @@ function Courtyard({ id }: { id: string }) {
                 </button>
               )}
               <QuestCard groupId={id} today={today} />
+              {first && (
+                <div className="cd" data-testid="plant.ask">
+                  <h3>{t('plant.ask')}</h3>
+                  <p style={{ marginTop: 4 }}>{t('plant.ask_text')}</p>
+                  <div className="two" style={{ marginTop: 12 }}>
+                    <Button variant="ghost" onClick={() => navigate(`/g/${id}/choose`)}>{t('plant.ask_yes')}</Button>
+                    <Button variant="quiet" onClick={() => { localStorage.setItem(`koodu_plant_asked_${id}`, '1'); setUnasked(true) }}>{t('plant.ask_no')}</Button>
+                  </div>
+                </div>
+              )}
             </div>
-            <Ideas groupId={id} today={today} />
+            {!alone && <div style={{ marginTop: 18 }}><Tip id="courtyard" /></div>}
+            <Talk groupId={id} />
             <div className="sec"><h2>{t('courtyard.do')}</h2></div>
             <div className="court-do">
               {share.map(({ key, icon, go }) => (
@@ -215,13 +244,13 @@ function Courtyard({ id }: { id: string }) {
             </div>
             <div className="sec">
               <h2>{t('courtyard.recent')}</h2>
-              <button type="button" className="chip" onClick={() => navigate(`/moments/g/${id}`)}>{t('courtyard.see_moments')}</button>
             </div>
             <div style={{ marginBottom: 14 }}>
               <Slot name="group" group={group} />
             </div>
             <Lately groupId={id} />
             <div className="sec" style={{ marginBottom: 0 }}><h2>{t('courtyard.here')}</h2></div>
+            <Faces members={group.members} onOpen={() => navigate(`/g/${id}/people`)} />
             <Li icon={<I.users />}
               title={alone ? t('ui.group.people_one') : t('ui.group.people', { n: group.members.length })}
               sub={alone ? t('ui.common.you') : t('ui.group.and_you', { names: others.join(', ') })}
@@ -230,7 +259,7 @@ function Courtyard({ id }: { id: string }) {
               <Li icon={<I.call />} testid="elder.tile" title={t('ui.group.ajji', { name: elder.name })}
                 sub={t('ui.group.ajji_text', { time: elderTime(t, elder.hour) })} to={`/g/${id}/ajji`} />
             ) : (
-              elder && group.type === 'family' && (
+              elder && (group.type === 'family' || group.type === 'cousins') && (
                 <Li icon={<I.call />} testid="elder.tile" title={t('ui.ajji.add')} to={`/g/${id}/ajji`} />
               )
             )}
@@ -238,7 +267,9 @@ function Courtyard({ id }: { id: string }) {
           </div>
         </div>
       </div>
-      <Hd title={<Switcher name={group.name} id={id} plants={plants ?? []} />} back="/" clear={!scrolled} />
+      <Hd title={<Switcher name={group.name} id={id} plants={plants ?? []} />} back="/" clear={!scrolled} right={
+        <button type="button" className="rd" aria-label={t('courtyard.settings')} data-testid="courtyard.settings" onClick={() => navigate(`/g/${id}/people`)}><I.gear /></button>
+      } />
       {calm && plant && <Tour group={group} />}
     </>
   )

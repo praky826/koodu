@@ -1,6 +1,6 @@
 /** /g/:id/people: who is here, the invite link, and on a tap what can be done about a person. */
-import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useState, type FormEvent } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers, type Person } from '../api'
 import { useMe } from '../auth'
 import { Slot } from '../features'
@@ -9,7 +9,8 @@ import { getLang, useT } from '../i18n'
 import { useLoad } from '../live'
 import { Button, Sheet, toast } from '../ui'
 import { I } from '../ui/icons'
-import { Av, Hd, Scr } from '../ui/screen'
+import { useReloadPeople } from '../ui/people'
+import { Av, Hd, Li, Scr } from '../ui/screen'
 
 /** A language's name in the person's own language. */
 function languageName(code: string) {
@@ -17,33 +18,44 @@ function languageName(code: string) {
   return new Intl.DisplayNames([tag(getLang()), 'en'], { type: 'language' }).of(tag(code)) ?? code
 }
 
+/** "Paati", "Nani", "Dada": your own word, shown to nobody else. */
+function Called({ person, onSaved }: { person: Person; onSaved: () => void }) {
+  const t = useT()
+  const reload = useReloadPeople()
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    const word = String(new FormData(event.currentTarget).get('word'))
+    api('PUT', `/people/${person.id}/called`, { word }).then(() => { void reload(); onSaved() }, (problem: ApiError) => toast(t(problem.messageKey)))
+  }
+  return (
+    <form onSubmit={save}>
+      <label>{t('courtyard.called')}
+        <span className="rw" style={{ gap: 10 }}>
+          <input type="text" name="word" maxLength={30} defaultValue={person.called ?? ''} autoComplete="off" placeholder={t('courtyard.called_eg')} data-testid="people.called" />
+          <button type="submit" className="chip" style={{ minHeight: 60 }}>{t('courtyard.save')}</button>
+        </span>
+      </label>
+      <p className="sm" style={{ marginTop: 6 }}>{t('courtyard.called_text')}</p>
+    </form>
+  )
+}
+
 export function People() {
   const t = useT()
   const { id = '' } = useParams()
   const me = useMe()
-  const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant'])
+  const { data: group, error, reload } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant'])
+  const navigate = useNavigate()
   const { data: elder } = useLoad<Elder>(`/groups/${id}/elder`, ['elder'])
   const [picked, setPicked] = useState<Person | null>(null)
-  const [url, setUrl] = useState('')
 
   if (error) return <Hd title={t(error.messageKey)} back="/" />
-  const head = <Hd title={t('ui.people.title')} back={`/g/${id}`} />
+  const head = <Hd title={t('courtyard.settings')} back={`/g/${id}`} />
   if (!group) return head
 
   const report = (problem: ApiError) => toast(t(problem.messageKey))
-  const invite = () =>
-    api<{ url: string }>('POST', `/groups/${id}/invites`).then(async (made) => {
-      try {
-        await navigator.clipboard.writeText(made.url)
-        setUrl('')
-        toast(t('ui.people.copied'))
-      } catch {
-        setUrl(made.url)
-      }
-    }, report)
   const revoke = () =>
     api('DELETE', `/groups/${id}/invites`).then(() => {
-      setUrl('')
       toast(t('core.revoked'))
     }, report)
 
@@ -54,28 +66,24 @@ export function People() {
     <>
       {head}
       <Scr pad="6px 18px 40px">
-        <Button onClick={() => void invite()}>
+        <Button data-testid="people.invite" onClick={() => navigate(`/g/${id}/invite`)}>
           <I.link />
           {t('ui.people.invite')}
         </Button>
-        {url && (
-          <input type="text" readOnly value={url} aria-label={t('core.invite')} data-testid="core.invite-url"
-            style={{ marginTop: 10 }} onFocus={(event) => event.target.select()} />
-        )}
         <p className="sm" style={{ margin: '10px 2px 20px' }}>{t('ui.people.anyone', { group: group.name })}</p>
         <div className="st">
         {[...group.members].sort((a, b) => Number(a.id === me.id) - Number(b.id === me.id)).map((person) =>
           person.id === me.id ? (
             <div key={person.id} className="cd rw" data-testid="core.member">
-              <Av name={t('ui.common.you')} />
+              <Av id={me.id} name={t('ui.common.you')} />
               <b className="g">{t('ui.common.you')}</b>
               <Slot name="member" group={group} person={person} />
             </div>
           ) : (
             <button type="button" key={person.id} className="cd rw" data-testid="core.member"
               onClick={() => setPicked(person)}>
-              <Av name={person.name} />
-              <b className="g">{person.name}</b>
+              <Av id={person.id} name={person.name} />
+              <span className="g"><b>{person.called || person.name}</b>{person.called && <span className="mu sm">{person.name}</span>}</span>
               <I.go />
             </button>
           ),
@@ -92,13 +100,18 @@ export function People() {
           </div>
         )}
         </div>
+        <div style={{ marginTop: 18 }}>
+          <Li icon={<I.leaf />} title={t('courtyard.our_plant')} sub={t(`plant.${group.species}.name`)} to={`/g/${id}/plant`} />
+          <Li icon={<I.heart />} title={t('courtyard.about')} sub={t('courtyard.about_text')} to={`/g/${id}/about`} />
+        </div>
         <p className="sm ct" style={{ marginTop: 18 }} data-testid="core.count">{t('core.people', { n: group.count })}</p>
         {group.is_creator && (
           <Button variant="quiet" onClick={() => void revoke()}>{t('core.revoke')}</Button>
         )}
       </Scr>
       {shown && (
-        <Sheet title={shown.name} onClose={() => setPicked(null)}>
+        <Sheet title={shown.called || shown.name} onClose={() => setPicked(null)}>
+          <Called person={shown} onSaved={() => { void reload(); setPicked(null) }} />
           <Slot name="member" group={group} person={shown} />
         </Sheet>
       )}

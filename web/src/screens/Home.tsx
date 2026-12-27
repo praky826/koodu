@@ -1,17 +1,16 @@
-/** My courtyards: every group and its tulsi, and at most one thing waiting for you. */
+/** Home: your people's courtyards, what you missed, and one thing worth doing now. */
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { api, ApiError, type Group } from '../api'
+import { api, type Group } from '../api'
 import { useMe } from '../auth'
 import { usePlants } from '../features/plant/store'
 import type { VoiceList } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useHint, useLoad, useSync } from '../live'
 import type { TulsiState } from '../tulsi'
-import { Button, Sheet, toast } from '../ui'
+import { Button, Sheet } from '../ui'
 import { I } from '../ui/icons'
 import { Mini } from '../ui/plant/stage'
-import { Op } from '../ui/screen'
 import './entry.css'
 
 type Wrap = { group_id: string; name: string; week_start: string | null; ready: boolean }
@@ -44,7 +43,7 @@ function useMessages() {
 }
 
 /** The one thing worth a look now, if there is any. */
-function Waiting() {
+function Waiting({ quests, plants }: { quests?: { group_id: string; title: string; state: string }[]; plants: TulsiState[] }) {
   const t = useT()
   const navigate = useNavigate()
   const me = useMe()
@@ -53,6 +52,7 @@ function Waiting() {
   const { data: wraps } = useLoad<Wrap[]>('/wraps', ['wrapped'])
   const { data: voice } = useLoad<VoiceList>('/voice', ['inbox'])
   if (!now) return null
+  const quietOf = (id: string) => plants.find((p) => p.group_id === id)?.quiet ?? 0
 
   const at = new Date(now)
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: me.tz }).format(at))
@@ -61,6 +61,8 @@ function Waiting() {
   )
   const wrap = wraps?.find((w) => w.ready && localStorage.getItem(`koodu_wrap_seen_${w.group_id}_${w.week_start}`) === null)
   const note = voice?.received.find((n) => n.is_new)
+  // A courtyard with fewer things going on is where a small nudge helps most.
+  const quest = quests?.filter((q) => q.state === 'open').sort((a, b) => quietOf(b.group_id) - quietOf(a.group_id))[0]
   const one = message
     ? { icon: <I.call />, title: t('courtyard.note_elder', { name: message.elder_name }), text: t('courtyard.note_elder_text'), to: `/g/${message.group_id}/ajji` }
     : note
@@ -69,10 +71,12 @@ function Waiting() {
         ? { icon: <I.gift />, title: t('courtyard.note_wrap', { group: wrap.name }), text: t('courtyard.note_wrap_text'), to: `/g/${wrap.group_id}/wrapped` }
         : hour === 16
           ? { icon: <I.cup />, title: t('courtyard.note_chai'), text: t('courtyard.note_chai_text'), to: '/moments/new' }
-          : null
+          : quest
+            ? { icon: <I.leaf />, title: quest.title, text: t('courtyard.note_quest', { group: plants.find((p) => p.group_id === quest.group_id)?.name ?? '' }), to: `/quest/${quest.group_id}` }
+            : null
   if (!one) return null
   return (
-    <button type="button" className="cd rw" style={{ background: 'var(--c2)', marginBottom: 14 }} data-testid="home.waiting" onClick={() => navigate(one.to)}>
+    <button type="button" className="cd rw" style={{ background: 'var(--c2)', width: '100%' }} data-testid="home.waiting" onClick={() => navigate(one.to)}>
       <span className="tl clay">{one.icon}</span>
       <span className="g">
         <b style={{ display: 'block' }}>{one.title}</b>
@@ -80,42 +84,6 @@ function Waiting() {
       </span>
       <I.go />
     </button>
-  )
-}
-
-function Create({ onClose }: { onClose: () => void }) {
-  const t = useT()
-  const navigate = useNavigate()
-  const [type, setType] = useState<Group['type']>('family')
-  const [busy, setBusy] = useState(false)
-  const create = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setBusy(true)
-    try {
-      const name = new FormData(event.currentTarget).get('name')
-      const group = await api<Group>('POST', '/groups', { name, type })
-      navigate(`/g/${group.id}/about?new`)
-    } catch (problem) {
-      toast(t((problem as ApiError).messageKey))
-      setBusy(false)
-    }
-  }
-  return (
-    <Sheet title={t('courtyard.create')} onClose={onClose}>
-      <form onSubmit={(event) => void create(event)} className="stack">
-        <label>
-          {t('courtyard.name')}
-          <input type="text" name="name" required maxLength={40} autoComplete="off" placeholder={t('courtyard.name_eg')} />
-        </label>
-        <fieldset className="stack">
-          <legend style={{ fontWeight: 600, marginBottom: 6 }}>{t('courtyard.who')}</legend>
-          {(['family', 'friends', 'cousins'] as const).map((key) => (
-            <Op key={key} on={type === key} onClick={() => setType(key)}>{t(`core.${key}`)}</Op>
-          ))}
-        </fieldset>
-        <Button type="submit" disabled={busy}>{t('courtyard.create')}</Button>
-      </form>
-    </Sheet>
   )
 }
 
@@ -152,31 +120,78 @@ function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, q
   if (calling) return t('courtyard.call_open')
   if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
   if (quest) return t('courtyard.line_quest', { title: quest.title })
-  if (plant.blooming) return t('courtyard.line_bloom')
   if (plant.pots.length <= 1 && !plant.pots[0]?.g) return t('courtyard.line_new')
-  return plant.quiet === 0 ? t('courtyard.line_today') : t(`courtyard.next_${plant.stage}`)
+  return plant.quiet === 0 ? t('courtyard.line_today') : t(`plant.now_${plant.stage}`)
 }
 
 function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) {
   const t = useT()
   const navigate = useNavigate()
+  const fresh = news.fresh > 0 || news.calling
   return (
-    <button type="button" className="gr in" style={{ '--d': d } as React.CSSProperties} data-testid="core.group"
+    <button type="button" className="yard in" style={{ '--d': d } as React.CSSProperties} data-testid="core.group" data-species={plant.species}
       onClick={() => navigate(`/g/${plant.group_id}`)}>
-      <Mini group={plant} w={116} h={138} testid="plant.mini" />
-      <span className="tx">
+      <Mini plant={plant} w="42%" h="100%" bare testid="plant.mini" />
+      <span className="yard-words">
+        <span className="mu sm">{t(`core.${plant.type}`)} · {plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })}</span>
         <b>{plant.name}</b>
-        <span className="mu sm">
-          {t(`core.stage.${plant.stage}`)} · {plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })}
+        <span className="yard-plant">{t(plant.blooming ? 'plant.is_bloom' : `plant.is_${plant.stage}`, { plant: t(`plant.${plant.species}.name`) })}</span>
+        <span className={`home-line ${fresh ? 'on' : ''}`}>
+          {fresh && <i className="new-dot" />} {line(t, plant, news)}
         </span>
-        <span className={`home-line ${news.fresh || news.calling ? 'on' : ''}`}>{line(t, plant, news)}</span>
       </span>
     </button>
   )
 }
 
+type Missed = { kind: 'memory' | 'moments' | 'bloom' | 'stage'; group_id: string; group: string; name?: string; ref?: string; voice?: boolean; n?: number }
+const AWAY = 'koodu_away_since'
+
+/** At most four lines about what happened since they last put this away. */
+function Away({ plants }: { plants: TulsiState[] }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const me = useMe()
+  const key = `${AWAY}_${me.id}`
+  const [since, setSince] = useState(() => localStorage.getItem(key))
+  const { data } = useLoad<{ now: string; items: Missed[] }>(`/away${since ? `?since=${encodeURIComponent(since)}` : ''}`)
+  if (!data?.items.length) return null
+  const away = () => {
+    localStorage.setItem(key, data.now)
+    setSince(data.now)
+  }
+  const kind = (id: string) => t(`plant.${plants.find((p) => p.group_id === id)?.species ?? 'tulsi'}.name`)
+  const say = (m: Missed) => {
+    if (m.kind === 'memory') return t(m.voice ? 'courtyard.away_voice' : 'courtyard.away_memory', { name: m.name ?? '' })
+    if (m.kind === 'moments') return m.n === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: m.n ?? 0 })
+    return t(m.kind === 'bloom' ? 'courtyard.away_bloom' : 'courtyard.away_stage', { plant: kind(m.group_id) })
+  }
+  const go = (m: Missed) =>
+    navigate(m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`)
+  const ICON = { memory: I.mic, moments: I.cam, bloom: I.leaf, stage: I.pot }
+  return (
+    <section className="cd away" data-testid="home.away" aria-label={t('courtyard.away')}>
+      <div className="rw">
+        <h3 className="g">{t('courtyard.away')}</h3>
+        <button type="button" className="chip" data-testid="home.away-dismiss" onClick={away}>{t('courtyard.away_done')}</button>
+      </div>
+      {data.items.map((m, i) => {
+        const Icon = ICON[m.kind]
+        return (
+          <button key={i} type="button" className="away-line" onClick={() => go(m)}>
+            <Icon />
+            <span className="g"><b>{say(m)}</b> <span className="mu sm">{m.group}</span></span>
+          </button>
+        )
+      })}
+    </section>
+  )
+}
+
 export function Home() {
   const t = useT()
+  const navigate = useNavigate()
+  const me = useMe()
   const plants = usePlants()
   const calls = useSync()?.calls
   const { data: moments } = useLoad<{ id: string; new: number }[]>('/moments', ['plant'])
@@ -186,63 +201,61 @@ export function Home() {
     calling: calls?.includes(id) ?? false,
     quest: quests?.find((q) => q.group_id === id && (q.state === 'open' || q.state === 'doing')),
   })
-  // Someone who tapped "Create a courtyard" before signing up lands here to do it.
+  // Someone who tapped "Create" or "Join" before signing up lands here to do it.
   const [params, setParams] = useSearchParams()
-  const [open, setOpen] = useState<'add' | 'create' | 'join' | null>(params.get('account') === 'create' ? 'create' : null)
+  const [open, setOpen] = useState<'add' | 'join' | null>(params.get('account') === 'join' ? 'join' : null)
   useEffect(() => {
     if (params.has('account')) setParams({}, { replace: true })
   }, [params, setParams])
 
+  const choices = (
+    <div className="two">
+      <button type="button" className="big-choice" data-testid="home.create" onClick={() => navigate('/new')}>
+        <span className="tl"><I.plus /></span>
+        <span><b>{t('courtyard.create')}</b><span className="mu sm">{t('courtyard.create_text')}</span></span>
+      </button>
+      <button type="button" className="big-choice" data-testid="home.join" onClick={() => setOpen('join')}>
+        <span className="tl"><I.link /></span>
+        <span><b>{t('courtyard.join')}</b><span className="mu sm">{t('courtyard.join_text')}</span></span>
+      </button>
+    </div>
+  )
   return (
     <>
-      <div className="scr" style={{ padding: 'calc(var(--sb) + 10px) 16px 130px' }}>
+      <div className="scr" style={{ padding: 'calc(var(--sb) + 14px) 18px 120px', '--col': '1080px' } as React.CSSProperties}>
         <div className="z">
-          <div className="rw">
-            <h1 className="g">{t('courtyard.mine')}</h1>
+          <div className="rw" style={{ marginBottom: 18 }}>
+            <span className="g">
+              <h1>{me.name ? t('courtyard.hello', { name: me.name }) : t('courtyard.hello_plain')}</h1>
+              <p style={{ marginTop: 6 }}>{t(plants?.length ? 'courtyard.hello_text' : 'courtyard.empty')}</p>
+            </span>
             {!!plants?.length && (
               <button type="button" className="home-add" aria-label={t('courtyard.add')} data-testid="home.add" onClick={() => setOpen('add')}>
                 <I.plus />
               </button>
             )}
           </div>
-          <p style={{ margin: '6px 0 18px' }}>{t('courtyard.mine_hint')}</p>
-          <Waiting />
           {!plants ? (
-            <div className="st" aria-busy="true">
-              <div className="skel" style={{ minHeight: 138 }} />
-              <div className="skel" style={{ minHeight: 138 }} />
+            <div className="cols yards" aria-busy="true">
+              <div className="skel" style={{ minHeight: 190 }} />
+              <div className="skel" style={{ minHeight: 190 }} />
             </div>
           ) : plants.length ? (
-            <div className="st">
-              {plants.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
-            </div>
+            <>
+              <Away plants={plants} />
+              <Waiting quests={quests} plants={plants} />
+              <h2 style={{ margin: '24px 0 12px' }}>{t('courtyard.mine')}</h2>
+              <div className="cols yards">
+                {plants.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
+              </div>
+            </>
           ) : (
-            <div className="cd empty">
-              <I.pot />
-              <h2>{t('courtyard.empty_title')}</h2>
-              <p style={{ marginTop: 8 }}>{t('courtyard.empty')}</p>
-            </div>
+            choices
           )}
-          {plants && (
-            <div className="st" style={{ marginTop: 18 }}>
-              <Button variant={plants.length ? 'ghost' : 'primary'} data-testid="home.create" onClick={() => setOpen('create')}>
-                <I.plus />
-                {t('courtyard.create')}
-              </Button>
-              <Button variant={plants.length ? 'quiet' : 'ghost'} data-testid="home.join" onClick={() => setOpen('join')}>
-                {t('courtyard.join')}
-              </Button>
-            </div>
-          )}
+          <div data-home-end />
         </div>
       </div>
-      {open === 'add' && (
-        <Sheet title={t('courtyard.add')} onClose={() => setOpen(null)}>
-          <Button onClick={() => setOpen('create')}>{t('courtyard.create')}</Button>
-          <Button variant="ghost" onClick={() => setOpen('join')}>{t('courtyard.join')}</Button>
-        </Sheet>
-      )}
-      {open === 'create' && <Create onClose={() => setOpen(null)} />}
+      {open === 'add' && <Sheet title={t('courtyard.add')} onClose={() => setOpen(null)}>{choices}</Sheet>}
       {open === 'join' && <JoinSheet onClose={() => setOpen(null)} />}
     </>
   )

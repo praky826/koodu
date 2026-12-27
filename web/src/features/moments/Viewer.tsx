@@ -8,6 +8,7 @@ import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av, NoteBar, Sample } from '../../ui/screen'
 import { Words } from '../../ui/Words'
+import { Replies } from './Replies'
 import { ago, type Moment, type Reaction } from './types'
 
 export function Viewer() {
@@ -23,6 +24,7 @@ export function Viewer() {
   const [order, setOrder] = useState<string[]>()
   const [at, setAt] = useState(0)
   const [asking, setAsking] = useState(false)
+  const [talking, setTalking] = useState(false)
   const [playing, setPlaying] = useState(false)
   const audio = useRef<HTMLAudioElement>(undefined)
 
@@ -55,7 +57,7 @@ export function Viewer() {
   }
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
-      if (asking) return
+      if (asking || talking) return
       if (event.key === 'ArrowRight') go(1)
       if (event.key === 'ArrowLeft') go(-1)
       if (event.key === 'Escape') close()
@@ -135,7 +137,7 @@ export function Viewer() {
         ))}
       </div>
       <div className="hd" style={{ top: 'calc(var(--sb) + 14px)', padding: '0 14px', gap: 10 }}>
-        <Av name={moment.from.name} size={44} />
+        <Av id={moment.from.id} name={moment.from.name} size={44} />
         <span className="g">
           <b>{name}</b>
           <br />
@@ -202,6 +204,10 @@ export function Viewer() {
             </button>
           ))}
         </div>
+        <button type="button" className="bt moments-react" style={{ marginTop: 10 }} data-testid="moments.reply" onClick={() => setTalking(true)}>
+          <I.chat />
+          {moment.replies ? (moment.replies === 1 ? t('moments.replies_one') : t('moments.replies', { n: moment.replies })) : t('moments.reply')}
+        </button>
         {moment.groups && moment.groups.length > 1 && (
           <p className="ct sm" style={{ marginTop: 10 }}>
             {t('moments.also_in', { groups: moment.groups.join(', ') })}
@@ -209,6 +215,7 @@ export function Viewer() {
         )}
       </div>
 
+      {talking && <Replies moment={moment.id} g={id} group={group?.name ?? ''} onClose={() => { setTalking(false); void reload() }} />}
       {asking && (
         <Sheet title={t('moments.delete_ask')} onClose={() => setAsking(false)}>
           <p>{t('moments.delete_help')}</p>

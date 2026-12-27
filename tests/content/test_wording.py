@@ -29,6 +29,7 @@ LENGTH = {
     "account": 1000,
 }
 KINDS = {
+    "plant",
     *("chai", "snap", "snap_many", "call", "elder_message", "elder_call_me"),
     *("wrapped", "stage", "question", "spark"),
 }

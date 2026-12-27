@@ -8,7 +8,7 @@
   "quest.skip": "Not today",
   "quest.skipped": "Left for today. That is completely fine.",
   "quest.undo": "Bring it back",
-  "quest.done": "You did today's quest. The tulsi felt it.",
+  "quest.done": "You did today's quest. The plant felt it.",
   "quest.group_did": "Someone here has done it already. You are still welcome to.",
   "quest.counts": "Doing it counts by itself. You can also tell us with the button.",
   "quest.only_you": "Only you can see whether you did it.",
@@ -21,5 +21,5 @@
   "quest.go_game": "Pick an old photo",
   "quest.failed": "Today's quest could not be loaded.",
   "quest.again": "Try again",
-  "quest.ideas": "Or something small"
+  "quest.ideas": "Something smaller"
 }

@@ -21,6 +21,8 @@ export type Memory = {
   len: number
   audio: boolean
   reply: boolean
+  /** The story a reply was said to. */
+  to_story: { id: string; title: string } | null
   at: string
   /** Only its author is told who was chosen. */
   to?: Person[]

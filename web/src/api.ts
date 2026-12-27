@@ -1,4 +1,6 @@
 /** Calls to the server under /api. Errors carry the catalogue key to show. */
+import type { Species } from './ui/plant/species'
+
 export class ApiError extends Error {
   status: number
   code: string
@@ -11,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-export type Person = { id: string; name: string }
+export type Person = { id: string; name: string; photo?: string | null; called?: string | null }
 export type Me = {
   id: string
   handle: string
@@ -23,10 +25,13 @@ export type Me = {
   is_demo: boolean
   setup_done: boolean
 }
+export const GROUP_TYPES = ['family', 'cousins', 'friends', 'college', 'club', 'fitness', 'hobby', 'other'] as const
+export type GroupType = (typeof GROUP_TYPES)[number]
 export type Group = {
   id: string
   name: string
-  type: 'family' | 'friends' | 'cousins'
+  type: GroupType
+  species: Species
   count: number
   stage: number
   is_creator: boolean

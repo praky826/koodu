@@ -24,9 +24,9 @@
   "core.people": "People: {n}",
   "core.stage.0": "Seed",
   "core.stage.1": "Sprout",
-  "core.stage.2": "Young plant",
-  "core.stage.3": "Full plant",
-  "core.stage.4": "Flowering",
+  "core.stage.2": "Young",
+  "core.stage.3": "Established",
+  "core.stage.4": "Flourishing",
   "core.join_link": "Join with a link",
   "core.paste_link": "Paste the link",
   "core.join": "Join",
@@ -61,5 +61,10 @@
   "errors.handle_taken": "That handle is taken.",
   "errors.adult": "For adults only.",
   "errors.invite": "No group found for that link",
-  "errors.full": "That group is full."
+  "errors.full": "That group is full.",
+  "core.college": "College or hostel",
+  "core.club": "Club or team",
+  "core.fitness": "Fitness group",
+  "core.hobby": "Hobby group",
+  "core.other": "Something else"
 }

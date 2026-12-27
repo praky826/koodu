@@ -3,7 +3,9 @@ import type { Group } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { I } from '../../ui/icons'
-import { Foot, Hd, Scr } from '../../ui/screen'
+import { Hd, Scr } from '../../ui/screen'
+import { Tip } from '../../ui/Tip'
+import { Hub } from '../games/Hub'
 import type { Play } from './types'
 
 export function List() {
@@ -22,7 +24,7 @@ export function List() {
     plays.length > 0 && (
       <>
         <div className="sec">
-          <h2>{title}</h2>
+          <h3>{title}</h3>
         </div>
         <div className="st">
           {plays.map((p) => (
@@ -43,27 +45,23 @@ export function List() {
     <>
       <Hd title={group?.name ?? ''} back={g ? `/g/${g}` : '/'} />
       <Scr pad="0 18px 130px">
-        <h1>{t('play.title')}</h1>
-        <p style={{ marginTop: 6 }}>{t('play.sub')}</p>
+        <h1 style={{ marginBottom: 14 }}>{t('games.title')}</h1>
+        <Tip id="games" />
+        <Hub g={g} />
+        <div className="sec"><h2>{t('play.title')}</h2></div>
+        <p>{t('play.sub')}</p>
         {!data && !error && <div className="skel" style={{ marginTop: 20 }} role="status" aria-label={t('play.loading')} />}
         {(error || data?.length === 0) && (
           <div className="cd empty" style={{ marginTop: 20 }}>
             <I.pic />
             <h3>{t(error ? 'play.gone' : 'play.empty')}</h3>
-            {!error && <p style={{ marginTop: 6 }}>{t('play.empty_text')}</p>}
+            {!error && <p style={{ margin: '6px 0 14px' }}>{t('play.empty_text')}</p>}
           </div>
         )}
+        {!!data && !error && <button type="button" className="bt b2" style={{ marginTop: 14 }} data-testid="play.new" onClick={() => navigate(`/play/new?g=${g}`)}><I.pic />{t('play.new')}</button>}
         {data && rows(t('play.list_open'), data.filter((p) => p.state === 'open'))}
         {data && rows(t('play.list_done'), data.filter((p) => p.state === 'done'))}
       </Scr>
-      {!error && (
-        <Foot>
-          <button type="button" className="bt b1" onClick={() => navigate(`/play/new?g=${g}`)}>
-            <I.pic />
-            {t('play.new')}
-          </button>
-        </Foot>
-      )}
     </>
   )
 }

@@ -40,20 +40,21 @@ def _open_to(conn: Conn, user_id: str, memory) -> bool:
 def find(conn: Conn, user_id: str, id: str):
     """The row, or 404 for anyone it is not for."""
     memory = conn.execute("SELECT * FROM memory WHERE id = ?", (id,)).fetchone()
-    if memory is None:
-        raise ApiError(404)
-    if memory["author_id"] == user_id:
-        return memory
-    if memory["reply_to"] is None:
-        seen = _open_to(conn, user_id, memory)
-    else:
-        parent = conn.execute("SELECT * FROM memory WHERE id = ?", (memory["reply_to"],)).fetchone()
-        seen = _open_to(conn, user_id, parent) and memory["author_id"] not in policy.hidden(
-            conn, user_id
-        )
-    if not seen:
+    if memory is None or not _seen(conn, user_id, memory):
         raise ApiError(404)
     return memory
+
+
+def _seen(conn: Conn, user_id: str, memory) -> bool:
+    """A reply is for whoever may open the story it answers, however it is marked itself."""
+    if memory["author_id"] == user_id:
+        return True
+    if memory["reply_to"] is None:
+        return _open_to(conn, user_id, memory)
+    story = conn.execute("SELECT * FROM memory WHERE id = ?", (memory["reply_to"],)).fetchone()
+    return _open_to(conn, user_id, story) and memory["author_id"] not in policy.hidden(
+        conn, user_id
+    )
 
 
 def audience(conn: Conn, memory) -> set[str]:
@@ -92,6 +93,7 @@ def shape(conn: Conn, user_id: str, memory) -> dict:
         "len": round(memory["len_s"]),
         "audio": memory["file"] is not None,
         "reply": memory["reply_to"] is not None,
+        "to_story": _story(conn, user_id, memory["reply_to"]),
         "at": memory["created_at"],
     }
     if mine and memory["visibility"] == "selected":
@@ -107,22 +109,33 @@ def shape(conn: Conn, user_id: str, memory) -> dict:
     return out
 
 
+def _story(conn: Conn, user_id: str, id: str | None) -> dict | None:
+    """What a reply was said to, for someone who may open it."""
+    row = id and conn.execute("SELECT * FROM memory WHERE id = ?", (id,)).fetchone()
+    if not row or not _open_to(conn, user_id, row):
+        return None
+    return {"id": row["id"], "title": row["title"] or row["question"]}
+
+
 def _world(conn: Conn, memory) -> str | None:
     return conn.execute("SELECT world_id FROM grp WHERE id = ?", (memory["group_id"],)).fetchone()[
         "world_id"
     ]
 
 
-def visible(conn: Conn, user_id: str, group_id: str | None, mine: bool) -> list:
-    """Newest first, without replies."""
+def visible(
+    conn: Conn, user_id: str, group_id: str | None, mine: bool, replies: bool = False
+) -> list:
+    """Newest first: the stories, or with `replies` only what was said to them."""
     rows = conn.execute(
-        "SELECT * FROM memory WHERE reply_to IS NULL AND (? IS NULL OR group_id = ?)"
+        f"SELECT * FROM memory WHERE reply_to IS {'NOT ' if replies else ''}NULL"
+        " AND (? IS NULL OR group_id = ?)"
         " AND (author_id = ? OR (? = 0 AND visibility != 'private' AND group_id IN"
         " (SELECT group_id FROM member WHERE user_id = ? AND left_at IS NULL AND removed = 0)))"
         " ORDER BY created_at DESC, rowid DESC",
         (group_id, group_id, user_id, int(mine), user_id),
     ).fetchall()
-    return [row for row in rows if _open_to(conn, user_id, row)]
+    return [row for row in rows if (_seen if replies else _open_to)(conn, user_id, row)]
 
 
 def _reader(conn: Conn, user, id: str) -> tuple[str, str]:

@@ -1,12 +1,17 @@
 /** The plant every screen draws (GET /tulsi), and the few things kept only in this browser. */
 import { useLoad } from './live'
-import { type Pot } from './ui/plant/tulsi.js'
+import type { GroupType } from './api'
+import type { Species } from './ui/plant/species'
 
-export type { Pot }
+export type Pot = { g: number; stem: number; leaf: number; branch: number; wood: number }
 export type TulsiState = {
   group_id: string
   name: string
-  type: 'family' | 'friends' | 'cousins'
+  type: GroupType
+  species: Species
+  species_name: string
+  /** False while the courtyard still has the first Tulsi, unasked. */
+  chosen: boolean
   water: number
   quiet: number
   stage: number
@@ -20,7 +25,7 @@ export type TulsiState = {
   /** How far to the next stage, 0 to 1 in tenths. */
   progress: number
 }
-export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game'
+export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game' | 'round'
 
 export const useTulsis = () => useLoad<TulsiState[]>('/tulsi', ['plant', 'snaps', 'pile', 'call_end', 'elder'])
 

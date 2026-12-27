@@ -1,11 +1,12 @@
-/** The Wraps tab: every courtyard's week, finished or still going on. */
-import { useNavigate } from 'react-router-dom'
+/** Weekly wraps, inside Memories: every courtyard's week, finished or still going on. */
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { useTulsis, type TulsiState } from '../../tulsi'
 import { I } from '../../ui/icons'
 import { Mini } from '../../ui/plant/stage'
-import { Sample, Scr } from '../../ui/screen'
+import { Sample } from '../../ui/screen'
+import { Tip } from '../../ui/Tip'
 import { spanOf } from './dates'
 import type { Wrap } from './types'
 import './wrapped.css'
@@ -15,7 +16,7 @@ function Finished({ wrap, plant, d }: { wrap: Wrap; plant?: TulsiState; d: numbe
   const navigate = useNavigate()
   return (
     <button type="button" className="wrap-big in" style={{ '--d': d } as React.CSSProperties} data-testid="wraps.open" onClick={() => navigate(`/wrapped/${wrap.group_id}?week=${wrap.week_start}`)}>
-      {wrap.image ? <img className="full" src={wrap.image} alt="" /> : plant && <span className="wrap-plant"><Mini group={plant} w={150} h={168} /></span>}
+      {wrap.image ? <img className="full" src={wrap.image} alt="" /> : plant && <span className="wrap-plant"><Mini plant={plant} w={170} h={190} bare /></span>}
       <span className="wrap-dim" />
       <span className="wrap-words">
         <span className="sm">{spanOf(wrap.week_start!)}</span>
@@ -31,19 +32,23 @@ function Finished({ wrap, plant, d }: { wrap: Wrap; plant?: TulsiState; d: numbe
   )
 }
 
-export function Wraps() {
+/** /wraps, for older links: the same list lives in Memories now. */
+export const Wraps = () => <Navigate to="/memories?kind=wraps" replace />
+
+export function WrapList({ g = '' }: { g?: string }) {
   const t = useT()
   const navigate = useNavigate()
   const { data } = useLoad<Wrap[]>('/wraps', ['wrapped', 'plant'])
   const { data: tulsis } = useTulsis()
   const plant = (id: string) => tulsis?.find((p) => p.group_id === id)
-  const ready = data?.filter((w) => w.ready) ?? []
-  const going = data?.filter((w) => w.so_far) ?? []
+  const mine = data?.filter((w) => !g || w.group_id === g)
+  const ready = mine?.filter((w) => w.ready) ?? []
+  const going = mine?.filter((w) => w.so_far) ?? []
 
   return (
-    <Scr top={0} pad="calc(var(--sb) + 12px) 18px 130px" data-testid="wraps">
-      <h1>{t('wrapped.tab.title')}</h1>
-      <p style={{ marginTop: 6 }}>{t('wrapped.tab.sub')}</p>
+    <div data-testid="wraps">
+      <Tip id="wraps" />
+      <p>{t('wrapped.tab.sub')}</p>
       {!data && (
         <div className="st" style={{ marginTop: 20 }} role="status" aria-label={t('wrapped.tab.wait')}>
           <div className="skel" style={{ minHeight: 230 }} />
@@ -68,13 +73,13 @@ export function Wraps() {
             <h2>{t('wrapped.tab.going')}</h2>
           </div>
           <p className="sm" style={{ marginBottom: 12 }}>{t('wrapped.tab.going_text')}</p>
-          <div className="st">
+          <div className="cols">
             {going.map((w, n) => (
               <button key={w.group_id} type="button" className="gr in" style={{ '--d': n } as React.CSSProperties} data-testid="wraps.so_far" onClick={() => navigate(`/wrapped/${w.group_id}?week=${w.so_far!.week_start}`)}>
                 {w.so_far!.image ? (
                   <img src={w.so_far!.image} alt="" style={{ width: 116, objectFit: 'cover', flex: 'none' }} />
                 ) : (
-                  plant(w.group_id) && <Mini group={plant(w.group_id)!} w={116} h={138} />
+                  plant(w.group_id) && <Mini plant={plant(w.group_id)!} w={116} h={138} />
                 )}
                 <span className="tx">
                   <b style={{ fontSize: 21 }}>{w.name}</b>
@@ -91,13 +96,13 @@ export function Wraps() {
           <div className="sec">
             <h2>{t('wrapped.tab.finished')}</h2>
           </div>
-          <div className="st">
+          <div className="cols">
             {ready.map((w, n) => (
               <Finished key={w.group_id} wrap={w} plant={plant(w.group_id)} d={n} />
             ))}
           </div>
         </>
       )}
-    </Scr>
+    </div>
   )
 }

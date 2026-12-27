@@ -1,6 +1,6 @@
 /* The grandparent's page: the form, and the call played here in the prototype's ringing style. */
 .ph .elder-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 650; }
-.ph .elder-form :is(input[type=text], input[type=tel], select) { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
+.ph .elder-form :is(input[type=text], input[type=tel], select) { width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
 .ph .elder-form .elder-tick { flex-direction: row; align-items: center; gap: 14px; min-height: 60px; font-weight: 550; }
 .ph .elder-tick input { width: 24px; height: 24px; flex: none; accent-color: var(--go); }
 .ph .elder-error { color: var(--error); font-weight: 600; }
@@ -9,7 +9,7 @@
 .ph dialog.elder-call[open] { display: flex; flex-direction: column; }
 .elder-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--sb) + 40px) 20px 20px; }
 .elder-who { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.ph .elder-screen { margin: 22px 0; font-size: 22px; line-height: 1.45; color: #fff; text-align: center; }
+.ph .elder-screen { margin: 22px 0; font-size: 1.375rem; line-height: 1.45; color: #fff; text-align: center; }
 .elder-keys { display: flex; justify-content: center; gap: 70px; padding: 10px 20px max(40px, env(safe-area-inset-bottom)); }
 .ph .elder-round { width: 72px; height: 72px; }
 .ph .elder-call .bt.b1 { background: #fff !important; color: #15231b !important; }

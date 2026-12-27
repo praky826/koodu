@@ -18,10 +18,7 @@
     'Anek Gurmukhi Variable', 'Anek Odia Variable', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
     'Noto Naskh Arabic', system-ui, sans-serif;
   /* The status bar's room. Prototype `top: Npx` becomes calc(var(--sb) + (N - 46)px). */
-  --sb: 46px;
-  /* The screen against the prototype's 390x844; the shell keeps them up to date. */
-  --kx: 1;
-  --ky: 1;
+  --sb: max(env(safe-area-inset-top), 12px);
 
   /* Older names, for feature styles that are not replaced yet. */
   --green: var(--go);
@@ -57,7 +54,7 @@
   --section: 28px;
   --gap: 12px;
   --tap: 3.5rem;
-  --col: 390px;
+  --col: 680px;
   --gutter: 0px;
   --bar-h: 104px;
   --float-h: 64px;
@@ -72,6 +69,3 @@
   --lh-body: 1.4;
 }
 
-@media (max-width: 599px) {
-  :root, ::backdrop { --sb: max(env(safe-area-inset-top), 12px); }
-}

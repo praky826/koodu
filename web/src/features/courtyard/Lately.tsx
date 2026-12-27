@@ -1,4 +1,5 @@
 /** What was shared here lately. Names appear only on what a person shared themselves. */
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../auth'
 import { getLang, useT } from '../../i18n'
@@ -6,10 +7,10 @@ import { useLoad, useSync } from '../../live'
 import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 
-type Kind = 'moment' | 'memory' | 'game' | 'quest' | 'call' | 'stage' | 'bloom' | 'elder_note'
+type Kind = 'moment' | 'memory' | 'game' | 'quest' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant' | 'played' | 'topic'
 type Item = { id: string; kind: Kind; ref_id: string | null; at: string; title: string; lang: string; name: string | null; mine: boolean }
 const ICON: Record<Kind, (typeof I)[keyof typeof I]> = {
-  moment: I.cam, memory: I.book, game: I.pic, quest: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call,
+  moment: I.cam, memory: I.book, game: I.pic, quest: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf, played: I.dice, topic: I.chat,
 }
 const DAY = 24 * 60 * 60 * 1000
 
@@ -17,6 +18,7 @@ export function Lately({ groupId }: { groupId: string }) {
   const t = useT()
   const navigate = useNavigate()
   const me = useMe()
+  const [all, setAll] = useState(false)
   const now = useSync()?.world.now
   const { data } = useLoad<Item[]>(`/groups/${groupId}/timeline`, ['plant', 'elder', 'call_end'])
 
@@ -33,6 +35,9 @@ export function Lately({ groupId }: { groupId: string }) {
     if (item.kind === 'moment') return `/moments/g/${groupId}?at=${item.ref_id}`
     if (item.kind === 'memory') return `/memories/${item.ref_id}`
     if (item.kind === 'game') return `/play/${item.ref_id}`
+    if (item.kind === 'topic') return `/topics/${item.ref_id}`
+    if (item.kind === 'played') return `/play?g=${groupId}`
+    if (item.kind === 'plant') return `/g/${groupId}/plant`
     if (item.kind === 'elder_note') return `/g/${groupId}/ajji`
   }
 
@@ -59,7 +64,7 @@ export function Lately({ groupId }: { groupId: string }) {
         </div>
       )}
       <ul className="court-list">
-        {data.slice(0, 8).map((item) => {
+        {data.slice(0, all ? 20 : 4).map((item) => {
           const Icon = ICON[item.kind]
           const path = to(item)
           const words = t(`courtyard.t_${item.kind}${item.mine ? '_mine' : ''}`, { name: item.name ?? '' })
@@ -87,6 +92,7 @@ export function Lately({ groupId }: { groupId: string }) {
           )
         })}
       </ul>
+      {data.length > 4 && <Button variant="quiet" aria-expanded={all} onClick={() => setAll(!all)}>{t(all ? 'courtyard.see_less' : 'courtyard.see_moments')}</Button>}
     </>
   )
 }

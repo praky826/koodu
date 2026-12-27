@@ -9,7 +9,6 @@ import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av } from '../../ui/screen'
 import { hush, speak } from '../../ui/speak'
-import { SignedInBar } from '../../ui/StatusBar'
 import type { Play } from './types'
 import { start, type Session, type Turn } from './web'
 
@@ -153,7 +152,6 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
   return (
     <dialog ref={dialog} className="layer dark elder-call" aria-label={t('elder.play')}
       onCancel={(event) => { event.preventDefault(); close() }}>
-      <SignedInBar />
       <div className="elder-scroll">
         <div className="z">
           <div className="elder-who">

@@ -5,6 +5,7 @@ import { useLoad, useSync } from '../../live'
 import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { Scr } from '../../ui/screen'
+import { Tip } from '../../ui/Tip'
 import { ago, type Courtyard } from './types'
 
 export function Moments() {
@@ -21,6 +22,7 @@ export function Moments() {
     <Scr top={0} pad="calc(var(--sb) + 16px) 18px 130px">
       <h1>{t('moments.title')}</h1>
       <p style={{ margin: '6px 0 16px' }}>{t('moments.intro')}</p>
+      <Tip id="moments" />
       <button type="button" className="bt bc" data-testid="moments.take" onClick={() => navigate('/moments/new', { state: { from: '/moments' } })}>
         <I.cam />
         {t('moments.take')}

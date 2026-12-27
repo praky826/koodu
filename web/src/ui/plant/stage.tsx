@@ -1,295 +1,197 @@
 /**
- * The plant behind a screen (the prototype's engine: aim, frame and the contact effects),
- * and the small canvas in lists. Frames stop when unmounted or when the page is hidden.
+ * The plant behind a screen, and the small one in lists. Both show the species' own
+ * pictures. If a picture is missing they stand still or show the pot icon: never another
+ * plant. With reduced motion nothing moves.
  */
-import { useEffect, useImperativeHandle, useRef, type RefObject } from 'react'
-import type { TulsiState } from '../../tulsi'
-import { even, look, newest, plants, type Mood, type PlantGroup } from './scene'
-import Tulsi, { type Shape } from './tulsi.js'
+import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useT } from '../../i18n'
+import type { ContactKind } from '../../tulsi'
+import { I } from '../icons'
+import { picture, place, shotOf, type Plant } from './species'
+import './plant.css'
 
-export type Pose = { h: number; y: number; s: number; live?: boolean | number; week?: boolean | number; m?: Mood }
-export type PlantKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game'
-export type PlantHandle = { play(kind: PlantKind): void }
+export type PlantHandle = { play(kind: ContactKind): void }
+const calmNow = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-/** Drawn where there is no group yet: the prototype's Family. */
-const SAMPLE: PlantGroup & { group_id: string } = {
-  group_id: '',
-  seed: 3,
-  water: 76,
-  pots: [{ g: 462, stem: 90, leaf: 128, branch: 105, wood: 40 }],
+const loads = new Map<string, Promise<boolean>>()
+/** Each picture is fetched once; false when it is not there. */
+function load(src: string) {
+  let known = loads.get(src)
+  if (!known) {
+    const image = new Image()
+    image.src = src
+    known = image.decode().then(() => true, () => (loads.delete(src), false))
+    loads.set(src, known)
+  }
+  return known
 }
 
-type View = { gid: string; x: number; y: number; s: number; hp: number; sh: Shape; push: number; pots: number }
-/** The last plant shown, so the next screen's spring starts where this one stood. */
-let memory: { view: View; at: number } | null = null
+/** Full-size pictures one after another: a slow breeze, and the way to a new stage. */
+function Living({ plant }: { plant: Plant }) {
+  const [a, b] = [useRef<HTMLImageElement>(null), useRef<HTMLImageElement>(null)]
+  const [missing, setMissing] = useState(false)
+  const last = useRef<{ species: string; stage: number; bloomed: boolean }>(undefined)
+  const { species, stage } = plant
+  const rest = shotOf(plant)
+  const bloomed = !!plant.blooming
 
-const calmNow = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  useEffect(() => {
+    let gone = false
+    let front = a.current!
+    let behind = b.current!
+    const src = (shot: string) => picture(species, shot)
+    /** The new picture comes in over the old one, which then goes: never a gap. */
+    const show = async (shot: string, ms: number) => {
+      if (!(await load(src(shot))) || gone) return false
+      behind.src = src(shot)
+      await behind.decode().catch(() => {})
+      if (gone) return false
+      behind.style.zIndex = '2'
+      front.style.zIndex = '1'
+      behind.style.transition = ms ? `opacity ${ms}ms ease-in-out` : 'none'
+      behind.style.opacity = '1'
+      await wait(ms)
+      if (gone) return false
+      front.style.transition = ms ? `opacity ${ms * 0.6}ms ease-in-out` : 'none'
+      front.style.opacity = '0'
+      ;[front, behind] = [behind, front]
+      return true
+    }
+    const run = async () => {
+      const before = last.current
+      last.current = { species, stage, bloomed }
+      const calm = calmNow()
+      if (!calm && before?.species === species && before.stage === stage - 1) {
+        for (const shot of [`grow-${stage - 1}/frame-01`, `grow-${stage - 1}/frame-02`]) await show(shot, 700)
+      }
+      const fresh = before && (before.stage !== stage || before.bloomed !== bloomed)
+      const celebrate = !calm && stage === 4 && fresh
+      if (celebrate) for (const n of [1, 2, 3]) await show(`milestone/frame-0${n}`, 700)
+      if (celebrate) await wait(2200)
+      if (gone) return
+      if (!(await show(rest, before && !calm ? 700 : 0))) {
+        if (!gone && !before) setMissing(true)
+        return
+      }
+      if (calm || stage < 3 || rest !== `stage-${stage}`) return
+      const breeze = [1, 2, 3].map((n) => `idle-${stage}/frame-0${n}`)
+      if (!(await Promise.all(breeze.map((shot) => load(src(shot))))).every(Boolean)) return
+      for (let n = 0; !gone; n++) {
+        await show([breeze[1], breeze[2], breeze[1], breeze[0]][n % 4], 1500)
+        await wait(900)
+        while (document.hidden && !gone) await wait(1000)
+      }
+    }
+    void run()
+    return () => {
+      gone = true
+    }
+  }, [species, stage, bloomed, rest])
+
+  if (missing) return <span className="plant-none"><I.pot /></span>
+  return (
+    <>
+      <img ref={a} alt="" style={{ opacity: 0 }} />
+      <img ref={b} alt="" style={{ opacity: 0 }} />
+    </>
+  )
+}
+
+/** The space's width by its height, for fitting a plant into it. */
+function useWide(ref: RefObject<HTMLElement | null>) {
+  const [wide, setWide] = useState(1)
+  useLayoutEffect(() => {
+    const box = ref.current!
+    const fit = () => box.clientHeight && setWide(box.clientWidth / box.clientHeight)
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(box)
+    return () => watch.disconnect()
+  }, [ref])
+  return wide
+}
 
 export function PlantStage({
-  pose,
-  group,
-  scroll,
+  plant,
+  mood = 'night',
+  height = '100%',
+  floor = 0.86,
+  clear = 0.22,
   handle,
+  scroll,
 }: {
-  pose: Pose
-  group: TulsiState | null | undefined
-  scroll?: RefObject<HTMLElement | null>
+  plant: Plant
+  mood?: 'night' | 'dawn'
+  height?: string
+  /** Where the pot stands, and how much stays free above, as parts of the height. */
+  floor?: number
+  clear?: number
   handle?: RefObject<PlantHandle | null>
+  scroll?: RefObject<HTMLElement | null>
 }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  const props = useRef({ pose, group, scroll })
-  props.current = { pose, group, scroll }
-  const fx = useRef({
-    T: 0,
-    drops: [] as number[],
-    waves: [] as number[],
-    pv: 0,
-    amber: undefined as number | undefined,
-    beam: undefined as number | undefined,
-    pour: undefined as number | undefined,
-    motes: undefined as number | undefined,
-    timers: [] as ReturnType<typeof setTimeout>[],
-  })
-
-  useImperativeHandle(
-    handle,
-    () => ({
-      play(kind: PlantKind) {
-        const f = fx.current
-        f.amber = f.beam = f.pour = f.motes = undefined
-        if (kind === 'snap' || kind === 'moment') f.beam = f.T
-        if (kind === 'instant') f.drops.push(f.T)
-        if (kind === 'task' || kind === 'quest') f.pour = f.T
-        if (kind === 'call' || kind === 'game') {
-          f.motes = f.T
-          f.pv += 5
-          f.timers.push(setTimeout(() => (f.pv -= 4), 500))
-        }
-        if (kind === 'elder' || kind === 'memory') {
-          f.amber = f.T
-          f.waves.push(f.T + 0.1)
-        }
-      },
-    }),
-    [],
-  )
-
+  const t = useT()
+  const box = useRef<HTMLDivElement>(null)
+  const wide = useWide(box)
+  const [fx, setFx] = useState<{ kind: string; n: number }>()
+  useImperativeHandle(handle, () => ({ play: (kind) => setFx((was) => ({ kind, n: (was?.n ?? 0) + 1 })) }), [])
+  // It goes up with the page, a little slower than the words.
   useEffect(() => {
-    const cv = canvas.current!
-    const q = cv.getContext('2d')!
-    const ph = (cv.closest('.ph') ?? cv.parentElement!) as HTMLElement
-    const calm = calmNow()
-    const f = fx.current
-    const vel: Record<string, number> = {}
-    let res = Math.min(devicePixelRatio || 1, 2)
-    let slow = 0
-    let last = 0
-    let tick = 0
-    let raf = 0
-    let v: View | null = null
-    let drag: number | null = null
-
-    /** Where the plant should stand now, on this screen's real size. */
-    const aim = () => {
-      const { pose: p, group: given } = props.current
-      const g = given ?? SAMPLE
-      const W = ph.clientWidth || 390
-      const sx = W / 390
-      const sy = (ph.clientHeight || 844) / 844
-      const sh = look(g)
-      const size = p.s * Math.min(sx, sy)
-      const S = size * sh.zm
-      const two = g.pots.length > 1
-      const H = p.h * sy
-      const cw = Math.round(W * res)
-      const ch = Math.round(H * res)
-      if (cv.width !== cw || cv.height !== ch) {
-        cv.width = cw
-        cv.height = ch
-      }
-      if (cv.style.height !== `${H}px`) cv.style.height = `${H}px`
-      return { g, H, gid: g.group_id, x: (two ? 246 : 195) * sx, y: p.y * sy + 0.41 * (size - S), s: S, hp: 1, sh, size, soil: p.y * sy }
-    }
-    type Aim = ReturnType<typeof aim>
-    const at = (tg: Aim): View => ({ gid: tg.gid, x: tg.x, y: tg.y, s: tg.s, hp: tg.hp, sh: { ...tg.sh }, push: 0, pots: tg.g.pots.length })
-    const start = (tg: Aim) => {
-      const p = props.current.pose
-      // On the week's plant page it grows from 80%.
-      if (p.week) return { ...at(tg), hp: 1, sh: Tulsi.shape(even(newest(tg.g).g * 0.8)) }
-      if (memory && memory.view.gid === tg.gid && performance.now() - memory.at < 400) {
-        const kept = { ...memory.view, sh: { ...memory.view.sh } }
-        if (p.h >= 844) Object.assign(kept, { x: tg.x, y: tg.y, s: tg.s })
-        return kept
-      }
-      return at(tg)
-    }
-
-    const frame = (now: number) => {
-      raf = requestAnimationFrame(frame)
-      const dt = Math.min(0.05, (now - last) / 1000 || 0.016)
-      last = now
-      f.T += dt
-      tick++
-      const tg = aim()
-      if (!v) v = start(tg)
-      else if (v.gid !== tg.gid) v = at(tg)
-      // A new pot starts as a seed.
-      if (tg.g.pots.length > v.pots) v.sh = { ...tg.sh, sa: 0, ba: 0 }
-      v.pots = tg.g.pots.length
-      const view = v
-      if (calm) Object.assign(view, { x: tg.x, y: tg.y, s: tg.s, hp: tg.hp, sh: { ...tg.sh } })
-      else {
-        const spring = (k: 'x' | 'y' | 's' | 'hp', w: number, z: number) => {
-          const n = Math.ceil(dt / 0.008)
-          const h = dt / n
-          vel[k] ??= 0
-          for (let i = 0; i < n; i++) {
-            vel[k] += ((tg[k] - view[k]) * w * w - 2 * z * w * vel[k]) * h
-            view[k] += vel[k] * h
-          }
-        }
-        spring('x', 6, 1)
-        spring('y', 6, 1)
-        spring('s', 6, 1)
-        spring('hp', 1.9, 1)
-        const rate = Math.min(1, dt * (props.current.pose.week ? 0.7 : 1.2))
-        for (const k of Object.keys(tg.sh) as (keyof Shape)[]) view.sh[k] += (tg.sh[k] - view.sh[k]) * rate
-      }
-      f.pv += (-view.push * 46 - f.pv * 3.6) * dt
-      view.push = Tulsi.clamp(view.push + f.pv * dt, -1.2, 1.2)
-      f.drops = f.drops.filter((d) => f.T - d < 6)
-      f.waves = f.waves.filter((d) => f.T - d < 4)
-
-      const off = props.current.scroll?.current?.scrollTop || 0
-      cv.style.transform = `translateY(${-off}px)`
-      if (off < tg.H && tick % (slow > 24 ? 2 : 1) === 0) {
-        const before = performance.now()
-        plants(q, cv.width, cv.height, tg.g, tg.soil, tg.size, res, {
-          x: view.x * res,
-          y: view.y * res,
-          size: view.s * res,
-          sh: view.sh,
-          hp: Tulsi.clamp(view.hp),
-          push: view.push,
-          td: props.current.pose.live ? tg.g.today : undefined,
-          drops: f.drops,
-          waves: f.waves,
-          amber: f.amber !== undefined && f.T - f.amber < 3.4,
-          beam: f.beam,
-          pour: f.pour,
-          motes: f.motes,
-        }, f.T, props.current.pose.m)
-        slow = slow * 0.95 + (performance.now() - before) * 0.05
-      }
-      if (slow > 15 && res > 1) {
-        res = Math.max(1, res - 0.5)
-        slow = 6
-      }
-    }
-
-    const run = () => {
-      cancelAnimationFrame(raf)
-      if (!document.hidden) {
-        last = 0
-        raf = requestAnimationFrame(frame)
-      }
-    }
-
-    // A tap sends a wave up the plant; a drag pushes it.
-    const tap = (e: Event) => {
-      if (!(e.target as Element).closest('button, a, input, textarea, select, label, dialog, .sheet, .dk')) f.waves.push(f.T)
-    }
-    const down = (e: PointerEvent) => (drag = e.clientX)
-    const move = (e: PointerEvent) => {
-      if (drag === null) return
-      const k = 390 / ph.getBoundingClientRect().width
-      f.pv += Tulsi.clamp((e.clientX - drag) * k, -40, 40) * 0.05
-      drag = e.clientX
-    }
-    const up = () => (drag = null)
-
-    ph.addEventListener('click', tap)
-    ph.addEventListener('pointerdown', down)
-    addEventListener('pointermove', move)
-    addEventListener('pointerup', up)
-    addEventListener('pointercancel', up)
-    document.addEventListener('visibilitychange', run)
-    run()
-    return () => {
-      cancelAnimationFrame(raf)
-      f.timers.forEach(clearTimeout)
-      f.timers = []
-      if (v) memory = { view: v, at: performance.now() }
-      ph.removeEventListener('click', tap)
-      ph.removeEventListener('pointerdown', down)
-      removeEventListener('pointermove', move)
-      removeEventListener('pointerup', up)
-      removeEventListener('pointercancel', up)
-      document.removeEventListener('visibilitychange', run)
-    }
-  }, [])
-
-  return <canvas ref={canvas} className="stage" aria-hidden="true" />
-}
-
-// ---- the small canvases: one animation loop for all of them ----
-const minis = new Set<(t: number) => unknown>()
-let miniFrame = 0
-let miniTick = 0
-function miniLoop(now: number) {
-  miniFrame = requestAnimationFrame(miniLoop)
-  if (++miniTick % 4) return
-  const all = [...minis]
-  all[(miniTick / 4) % all.length]?.(now / 1000)
-}
-function miniRun() {
-  cancelAnimationFrame(miniFrame)
-  miniFrame = 0
-  if (minis.size && !document.hidden) miniFrame = requestAnimationFrame(miniLoop)
-}
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', miniRun)
-
-function drawMini(cv: HTMLCanvasElement, group: PlantGroup, t: number) {
-  const q = cv.getContext('2d')!
-  const { width: w, height: h } = cv
-  const sh = look(group)
-  const two = group.pots.length > 1
-  const z = h * (two ? 0.38 : 0.44)
-  const S = z * sh.zm
-  plants(q, w, h, group, h * 0.74, z, 1, { x: w * (two ? 0.7 : 0.5), y: h * 0.74 + 0.41 * (z - S), size: S, sh, hp: 1 }, t, 'night', true)
-}
-
-export function useMiniPlant(canvas: RefObject<HTMLCanvasElement | null>, group: PlantGroup) {
-  const latest = useRef(group)
-  latest.current = group
-  useEffect(() => {
-    drawMini(canvas.current!, group, performance.now() / 1000)
-  }, [canvas, group])
-  useEffect(() => {
-    if (calmNow()) return
-    // React lets go of the canvas a moment before this effect is cleaned up.
-    const draw = (t: number) => canvas.current && drawMini(canvas.current, latest.current, t)
-    minis.add(draw)
-    if (!miniFrame) miniRun()
-    return () => {
-      minis.delete(draw)
-      if (!minis.size) miniRun()
-    }
-  }, [canvas])
-}
-
-export function Mini({ group, w = 76, h = 84, testid }: { group: PlantGroup; w?: number; h?: number; testid?: string }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useMiniPlant(canvas, group)
+    const page = scroll?.current
+    if (!page || calmNow()) return
+    const move = () => (box.current!.style.transform = `translateY(${-0.7 * page.scrollTop}px)`)
+    page.addEventListener('scroll', move, { passive: true })
+    return () => page.removeEventListener('scroll', move)
+  }, [scroll])
+  const earlier = (plant.pots?.length ?? 1) > 1
+  const spot = place(plant.species, plant.stage, floor, clear, wide * (earlier ? 0.8 : 1))
   return (
-    <canvas
-      ref={canvas}
-      className="mini"
-      width={w * 2}
-      height={h * 2}
-      style={{ width: w, height: h, borderRadius: 12, flex: 'none' }}
-      data-testid={testid}
-      aria-hidden="true"
-    />
+    <div ref={box} className={`stage plant-scene ${mood}`} style={{ height }} role="img" data-testid="plant.stage"
+      aria-label={t('plant.alt', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${plant.stage}`) })}>
+      <div className="plant-back" />
+      <div className="plant-ledge" style={{ top: `${floor * 100 - 5}%` }} />
+      {earlier && (
+        <div className="plant-box earlier" style={{ height: '62%', top: `${(floor - 0.03 - 0.62 * 0.9) * 100}%` }}>
+          <img src={picture(plant.species, 'stage-4', true)} alt="" />
+        </div>
+      )}
+      <div className="plant-shadow" style={{ top: `${floor * 100 - 3}%`, left: earlier ? '60%' : '50%' }} />
+      <div className="plant-box" style={{ ...spot, left: earlier ? '60%' : '50%' }}>
+        <Living plant={plant} />
+      </div>
+      {fx && <span key={fx.n} className={`plant-fx ${fx.kind}`}><i /><i /><i /><i /><i /></span>}
+    </div>
+  )
+}
+
+/** The small picture. `w` and `h` may be any CSS length. Decoration: the words are beside it. */
+export function Mini({
+  plant,
+  w = 76,
+  h = 84,
+  bare = false,
+  testid,
+}: {
+  plant: Plant
+  w?: number | string
+  h?: number | string
+  bare?: boolean
+  testid?: string
+}) {
+  const box = useRef<HTMLSpanElement>(null)
+  const wide = useWide(box)
+  const [missing, setMissing] = useState(false)
+  const src = picture(plant.species, shotOf(plant), true)
+  useEffect(() => setMissing(false), [src])
+  return (
+    <span ref={box} className={`mini ${bare ? 'bare' : ''}`} style={{ width: w, height: h }} data-testid={testid} data-species={plant.species} aria-hidden="true">
+      {missing ? (
+        <span className="plant-none"><I.pot /></span>
+      ) : (
+        <span className="plant-box" style={place(plant.species, plant.stage, 0.93, 0.1, wide)}>
+          <img src={src} alt="" loading="lazy" onError={() => setMissing(true)} />
+        </span>
+      )}
+    </span>
   )
 }

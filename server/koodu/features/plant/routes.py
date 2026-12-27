@@ -71,7 +71,7 @@ def put_choice(g: str, body: Choice, user: User = Depends(current_user)):
                 "plant",
                 everyone - {user.id},
                 g,
-                vars={"group": group["name"], "plant": species.SPECIES[body.species][0]},
+                vars={"group": group["name"]},
                 dedupe=f"plant:{g}:{body.species}:{now.date()}",
             )
         stream.hint(everyone, "plant", g)

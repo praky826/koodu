@@ -104,3 +104,22 @@ def test_an_invite_shows_the_plant_and_no_names(make_user, make_group, new_clien
     shown = new_client().get(f"/api/invites/{url.rsplit('/', 1)[1]}").json()
     assert (shown["species"], shown["count"], shown["initials"]) == ("tulsi", 2, ["A", "A"])
     assert "Appa" not in str(shown)
+
+
+def test_an_answer_is_listed_only_for_those_who_have_the_story(make_user, make_group):
+    amma, appa, other = make_user("Amma"), make_user("Appa"), make_user("Other")
+    group = make_group(amma, "Home", members=[appa, other])
+
+    def tell(user, id, **more):
+        data = {"g": group["id"], "client_id": id, "kind": "text", "text": id, "lang": "en"}
+        answer = user.client.post("/api/memories", data=data | more)
+        assert answer.status_code == 200
+        return answer.json()
+
+    story = tell(amma, "story", visibility="selected", to=f'["{appa.id}"]')
+    tell(appa, "answer", reply_to=story["id"], visibility="group")
+    path = "/api/memories?replies=true"
+    assert [m["words"] for m in amma.client.get(path).json()] == ["answer"]
+    assert amma.client.get(path).json()[0]["to_story"]["id"] == story["id"]
+    assert other.client.get(path).json() == []
+    assert appa.client.get("/api/memories").json()[0]["id"] == story["id"]

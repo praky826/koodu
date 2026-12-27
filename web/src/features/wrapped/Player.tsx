@@ -32,7 +32,7 @@ export function Player() {
             <I.gift />
             <h3>{t('wrapped.gone')}</h3>
             <p style={{ marginTop: 6 }}>{t('wrapped.gone_text')}</p>
-            <button type="button" className="bt b1" style={{ marginTop: 16 }} onClick={() => navigate('/wraps')}>
+            <button type="button" className="bt b1" style={{ marginTop: 16 }} onClick={() => navigate('/memories?kind=wraps')}>
               {t('wrapped.back')}
             </button>
           </div>
@@ -71,7 +71,7 @@ function Show({ story }: { story: Story }) {
   const page = pages[n]
   const last = n === pages.length - 1
   const sound = useWordAudio('wrap', `${story.group_id}:${story.week_start}:${page.id}`)
-  const leave = () => navigate('/wraps')
+  const leave = () => navigate('/memories?kind=wraps')
   const turn = (by: number) => {
     const next = n + by
     if (next < 0) return
@@ -104,8 +104,8 @@ function Show({ story }: { story: Story }) {
 
   return (
     <>
-      {onPlant && plant && <PlantStage pose={{ h: 844, y: 520, s: 236, m: 'dawn', live: 1 }} group={plant} />}
-      {night && plant && <PlantStage pose={{ h: 844, y: 694, s: 140, m: 'night', live: 1 }} group={plant} />}
+      {onPlant && plant && <PlantStage plant={plant} mood="dawn" floor={0.82} clear={0.36} />}
+      {night && plant && <PlantStage plant={plant} floor={0.86} clear={0.6} />}
       <div key={page.id} className={`wrap-page ${grew ? 'grew' : ''}`} style={onPlant || (night && plant) ? { background: 'none' } : undefined} data-testid="wrapped.slide" data-type={page.type}>
         {image && (
           <>

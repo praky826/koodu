@@ -5,8 +5,8 @@
 /* One question and one microphone. The rest is small, around them. */
 .mem-tell { display: flex; flex-direction: column; justify-content: center; gap: 26px; min-height: calc(100dvh - 250px); }
 .mem-tell.text { justify-content: flex-start; gap: 14px; }
-.mem-ask h1 { font-size: 36px; line-height: 1.1; margin: 10px 0 12px; text-wrap: balance; }
-.mem-tell.text .mem-ask h1 { font-size: 28px; }
+.mem-ask h1 { font-size: 2.25rem; line-height: 1.1; margin: 10px 0 12px; text-wrap: balance; }
+.mem-tell.text .mem-ask h1 { font-size: 1.75rem; }
 .mem-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 22px; margin-top: 6px; }
 .ph select.mem-pick { width: auto; field-sizing: content; max-width: 180px; min-height: 48px; padding: 0 6px; border: 0; background: none; font-size: inherit; font-weight: 600; color: var(--sprout); }
 .ph .mem-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; color: var(--sprout); }

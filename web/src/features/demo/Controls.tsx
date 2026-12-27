@@ -11,7 +11,7 @@ import { Nudge } from './Nudge'
 /** If the app's own clock has not caught up by now, go on anyway. */
 const CATCH_UP_MS = 3000
 
-export function Controls({ timeZone, beside }: { timeZone: string; beside: boolean }) {
+export function Controls({ timeZone }: { timeZone: string }) {
   const t = useT()
   const now = useSync()?.world.now
   const [busy, setBusy] = useState(false)
@@ -50,7 +50,7 @@ export function Controls({ timeZone, beside }: { timeZone: string; beside: boole
     }).format(new Date(now))
 
   return (
-    <section className={`demo-controls ${beside ? 'beside' : ''}`} aria-label={t('demo.controls')}>
+    <section className="demo-controls" aria-label={t('demo.controls')}>
       <h2>{t('demo.controls')}</h2>
       {time && <p>{t('demo.now', { time })}</p>}
       <div>

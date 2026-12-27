@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { useMe } from '../../auth'
@@ -10,17 +10,9 @@ export function Overlay() {
   return me.is_demo ? <Sandbox timeZone={me.tz} /> : null
 }
 
-const WIDE = '(min-width: 1000px)'
-const watchWidth = (listener: () => void) => {
-  const query = matchMedia(WIDE)
-  query.addEventListener('change', listener)
-  return () => query.removeEventListener('change', listener)
-}
-
 function Sandbox({ timeZone }: { timeZone: string }) {
   const { pathname } = useLocation()
-  const wide = useSyncExternalStore(watchWidth, () => matchMedia(WIDE).matches)
-  // On a phone the controls are at the end of Home's scroll area.
+  // The controls are at the end of Home's scroll area.
   const [page, setPage] = useState<Element | null>(null)
   useEffect(() => {
     const main = document.querySelector('main')
@@ -31,11 +23,11 @@ function Sandbox({ timeZone }: { timeZone: string }) {
     watch.observe(main, { childList: true })
     return () => watch.disconnect()
   }, [pathname])
-  const target = wide ? document.body : page
+  const target = page?.querySelector(':scope > .z') ?? page
   return (
     <>
       <Label />
-      {pathname === '/' && target && createPortal(<Controls timeZone={timeZone} beside={wide} />, target)}
+      {pathname === '/' && target && createPortal(<Controls timeZone={timeZone} />, target)}
     </>
   )
 }

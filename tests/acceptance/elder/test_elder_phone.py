@@ -228,7 +228,7 @@ def test_what_the_news_says(line):
     assert "Ravi shared a photo." in news and "UNSAFE" not in news
     assert "The family finished 3 small tasks." in news
     assert "The family had a group call." in news
-    assert "The family's tulsi plant has grown." in news
+    assert "The family's plant has grown." in news
     assert "Amma" not in news and "Between us" not in news and "Oops" not in news
 
 

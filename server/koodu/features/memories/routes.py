@@ -253,11 +253,18 @@ async def _write_down(id: str, clip: bytes | None, user: User) -> None:
 
 
 @router.get("/memories")
-def library(g: str | None = None, mine: bool = False, user: User = Depends(current_user)):
+def library(
+    g: str | None = None,
+    mine: bool = False,
+    replies: bool = False,
+    user: User = Depends(current_user),
+):
     with db.read() as conn:
         if g:
             policy.require_group(conn, user.id, g)
-        return [store.shape(conn, user.id, m) for m in store.visible(conn, user.id, g, mine)]
+        return [
+            store.shape(conn, user.id, m) for m in store.visible(conn, user.id, g, mine, replies)
+        ]
 
 
 @router.get("/memories/{id}")

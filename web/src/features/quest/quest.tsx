@@ -33,7 +33,7 @@ export function useGo(groupId: string) {
   return (action: Action) => {
     if (action === 'moment') navigate(`/moments/new?g=${groupId}`)
     if (action === 'memory') navigate(`/memories/new?g=${groupId}`)
-    if (action === 'game') navigate(`/play/new?g=${groupId}`)
+    if (action === 'game') navigate(`/play?g=${groupId}`)
     if (action === 'call') emit('open_call', { group_id: groupId })
   }
 }
@@ -69,6 +69,7 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
   const t = useT()
   const navigate = useNavigate()
   const { quest, error, reload, move, busy } = today
+  const [more, setMore] = useState(false)
   if (error)
     return (
       <div className="cd rw">
@@ -106,7 +107,13 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
           <Words kind="quest" id={quest.id} text={quest.body} lang={quest.lang} listen={false} style={{ color: 'var(--mute)', marginTop: 6 }} />
           {quest.group_did && <p className="sm" style={{ marginTop: 6 }}>{t('quest.group_did')}</p>}
           <Button style={{ marginTop: 14 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
-          <Button variant="quiet" disabled={busy} onClick={() => void move('skip')}>{t('quest.skip')}</Button>
+          <div className="rw" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+            {quest.ideas.length > 0 && (
+              <button type="button" className="quest-link" aria-expanded={more} data-testid="quest.more" onClick={() => setMore(!more)}>{t('quest.ideas')}</button>
+            )}
+            <button type="button" className="quest-link" disabled={busy} onClick={() => void move('skip')}>{t('quest.skip')}</button>
+          </div>
+          {more && <Ideas groupId={groupId} today={today} />}
         </>
       )}
     </div>
@@ -120,14 +127,11 @@ export function Ideas({ groupId, today: { quest } }: { groupId: string; today: T
   if (!quest?.ideas.length) return null
   return (
     <>
-      <div className="sec">
-        <h2>{t('quest.ideas')}</h2>
-      </div>
-      <div className="st">
-        {quest.ideas.map((idea) => {
+      <div>
+        {quest.ideas.slice(0, 2).map((idea) => {
           const Icon = ICON[idea.action]
           return (
-            <button key={idea.title} type="button" className="cd rw" onClick={() => go(idea.action)}>
+            <button key={idea.title} type="button" className="li" style={{ minHeight: 68 }} onClick={() => go(idea.action)}>
               <span className="tl"><Icon /></span>
               <span className="g">
                 <b style={{ display: 'block', lineHeight: 1.25 }}>{idea.title}</b>

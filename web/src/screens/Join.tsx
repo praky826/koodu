@@ -8,12 +8,13 @@ import { api, ApiError, type Group } from '../api'
 import { useAuth } from '../auth'
 import { chosenLang, useT } from '../i18n'
 import { Button } from '../ui'
+import { known, type Species } from '../ui/plant/species'
 import { PlantStage } from '../ui/plant/stage'
 import { Foot, Hd, Scr } from '../ui/screen'
 import { AccountForm, WelcomeSlot } from './Welcome'
 import './entry.css'
 
-type Invite = { group_name: string; inviter_name: string; type?: Group['type'] }
+type Invite = { group_name: string; inviter_name: string; type?: Group['type']; species: Species; stage: number; count: number; initials: string[] }
 
 export function Join() {
   const t = useT()
@@ -93,7 +94,7 @@ export function Join() {
 
   return (
     <>
-      <PlantStage pose={{ h: 450, y: 322, s: 214, m: 'dawn' }} group={null} />
+      {invite && <PlantStage plant={{ species: known(invite.species), stage: invite.stage }} mood="dawn" height="54%" floor={0.84} clear={0.14} />}
       {me && <Hd title="" back="/" clear />}
       <div className="abs entry-join">
         <div className="z st">
@@ -103,7 +104,11 @@ export function Join() {
             invite && (
               <>
                 <h1>{t('ui.join.title', { name: invite.inviter_name, group })}</h1>
-                <p style={{ fontSize: 19 }}>{t('courtyard.invited')}</p>
+                <div className="rw" style={{ gap: 10 }} data-testid="join.preview">
+                  <span className="faces" aria-hidden="true">{invite.initials.map((letter, i) => <span key={i} className="av" style={{ width: 40, height: 40 }}>{letter}</span>)}</span>
+                  <span className="mu">{invite.count === 1 ? t('courtyard.inside_one') : t('courtyard.inside', { n: invite.count })}</span>
+                </div>
+                <p>{t('courtyard.invited', { plant: t(`plant.${known(invite.species)}.name`) })}</p>
               </>
             )
           )}

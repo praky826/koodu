@@ -55,7 +55,7 @@
   "moments.sharing": "Sharing…",
   "moments.shared_one": "Shared with {group}",
   "moments.shared": "Shared with {n} courtyards",
-  "moments.shared_help": "Every small moment helps your Tulsi grow.",
+  "moments.shared_help": "Every small moment helps your plant grow.",
   "moments.see_plant": "See your courtyard",
   "moments.all": "All moments",
   "moments.position": "Moment {n} of {all}",
@@ -67,5 +67,14 @@
   "moments.delete_ask": "Delete this moment?",
   "moments.delete_help": "The photo, the voice and its written words are removed for everyone. What your plant grew stays.",
   "moments.delete_yes": "Delete it",
-  "moments.deleted": "The moment is deleted."
+  "moments.deleted": "The moment is deleted.",
+  "moments.reply": "Reply",
+  "moments.replies_one": "1 reply",
+  "moments.replies": "{n} replies",
+  "moments.reply_title": "Replies",
+  "moments.reply_who": "Seen by {group} only.",
+  "moments.reply_none": "Be the first to say something.",
+  "moments.reply_hint": "Say something kind",
+  "moments.reply_send": "Send",
+  "moments.reply_undo": "Take back"
 }

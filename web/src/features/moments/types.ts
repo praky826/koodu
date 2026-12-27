@@ -18,6 +18,8 @@ export type Moment = {
   my: Record<Reaction, boolean>
   /** Not opened by you yet. Nobody else can ask for it. */
   new: boolean
+  /** Only in one courtyard's list: what was answered in that courtyard. */
+  replies?: number
   /** Only on your own: every courtyard it went to. */
   groups?: string[]
 }
