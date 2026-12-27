@@ -18,7 +18,7 @@ from helpers import (
 )
 from koodu import config, db, events, i18n
 
-CARD = {"name", "lang", "phone_masked", "status", "news_ready", "wants_call", "mode"}
+CARD = {"name", "lang", "phone_masked", "status", "news_ready", "wants_call", "mode", "hour"}
 OUTCOME = {
     "connected": True,
     "consent_given": True,

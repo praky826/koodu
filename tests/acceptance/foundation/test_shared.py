@@ -125,6 +125,13 @@ def test_limits_count_and_refuse(new_client, fake_clock):
         "invite": 10,
         "call_start": 5,
         "sandbox": 20,
+        "voice": 30,
+        "moment": 60,
+        "memory": 30,
+        "game": 10,
+        "guess": 30,
+        "topic": 40,
+        "ask_ai": 60,
     }
 
 
