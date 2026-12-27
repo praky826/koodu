@@ -2,7 +2,7 @@
 
 > Water the plant. Keep your people close.
 
-Koodu gives each family or friend group one shared tulsi plant that grows when its people
+Koodu gives each family or friend group one shared plant (a tulsi, or an apple tree for friends) that grows when its people
 share a moment, do a small task or call together. Built for the Sarvam Year-End Hackathon,
 "Call Family More". See [SPEC.md](SPEC.md) for what it does and [CONTRACTS.md](CONTRACTS.md)
 for how the parts fit.

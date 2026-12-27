@@ -206,7 +206,7 @@ state = {"pots": [Pot], "last": day | None, "today": {"day", "did": [kind], "by"
 ```
 Pure functions in `server/koodu/features/plant/rule.py`, used by `server/koodu/plant.py`, the demo's sample history and `migrate.py`. No other server code knows the numbers (SPEC R11). `by` is the first photo sender of the day: it is saved in `plant_share`, not in `state_json`, so it goes with the account. `by`, `together`, `did` and `last` are never sent to a client. For an instant there is no `plant` hint.
 
-`web/src/ui/plant/shape.ts` turns a pot into stems, leaves and flowers. `g` = points in the pot, K = 0.0195:
+`web/src/ui/plant/kind.ts` says which plant a group has and the key of each stage's name (`koodu.plant.stage_key` on the server). `web/src/ui/plant/tree.ts` draws the friends' apple tree from the same ages. `web/src/ui/plant/shape.ts` turns a pot into stems, leaves and flowers. `g` = points in the pot, K = 0.0195:
 ```
 T = 1.2 + K*min(g,500) + 0.009*max(0,g-500) + jump(stage)      jump = 0, 0, 1, 2.2, 3; age in leaf pairs
 branch age = T + 0.6*K*branch + 0.3*K*wood     stem age = T + 0.4*K*stem

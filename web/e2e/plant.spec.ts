@@ -10,6 +10,7 @@
 import { send } from './fixtures'
 import { accessible, expect, get, groupOf, rows, run, setClock, at, test } from './helpers'
 import { shape, type Pot } from '../src/ui/plant/shape'
+import { tree } from '../src/ui/plant/tree'
 import tasks from '../../content/tasks.en.json' with { type: 'json' }
 
 const titles = new Map([...tasks.any, ...tasks.family].map((task) => [task.id, task.title]))
@@ -78,21 +79,42 @@ test('R11 no stem, leaf or flower ever gets smaller, and a full plant is not too
   }
 })
 
-test('R11 the smallest active day changes the drawing', async ({ people }) => {
-  const [{ page }] = people
-  const group = await groupOf(people)
-  const drawings = new Set<string>()
-  let days = 0
-  for (let g = 0; g <= 800; g += 20, days++) {
-    plantOf(group.id, [pot(g)])
-    await page.goto(`/g/${group.id}`)
-    await page.getByTestId('plant.tile').click()
-    const art = page.getByTestId('plant.view').locator('svg .grow')
-    await expect(art).toBeVisible()
-    drawings.add(await art.innerHTML())
+test('R11 no part of an apple tree ever gets smaller either', () => {
+  for (const seed of [1, 77, 123456]) {
+    let before = tree(pot(0), seed, 0, 0)
+    for (let g = 5; g <= 885; g += 5) {
+      const now = tree(pot(g), seed, 0, 0)
+      const size = new Map(now.leaves.map((leaf) => [leaf.id, leaf.len]))
+      const ripe = new Map(now.fruits.map((fruit) => [fruit.id, fruit.ripe]))
+      expect(before.leaves.filter((leaf) => !(size.get(leaf.id)! >= leaf.len - 1e-9)), `at ${g}`).toEqual([])
+      expect(before.fruits.filter((fruit) => !(ripe.get(fruit.id)! >= fruit.ripe)), `at ${g}`).toEqual([])
+      expect(now.stems.length).toBeGreaterThanOrEqual(before.stems.length)
+      if (g < 500) expect([...ripe.values()].filter(Boolean)).toEqual([]) // apples are for the last stage
+      before = now
+    }
+    expect(before.leaves.length).toBeGreaterThan(300)
+    expect(before.leaves.length).toBeLessThan(900)
+    expect(before.fruits.filter((fruit) => fruit.ripe === 1).length).toBeGreaterThan(20)
+    expect(tree(pot(885), seed, 0, 0)).toEqual(before)
   }
-  expect(drawings.size).toBe(days)
 })
+
+for (const type of ['family', 'friends'])
+  test(`R11 the smallest active day changes the drawing (${type})`, async ({ people }) => {
+    const [{ page }] = people
+    const group = await groupOf(people, 'Ours', type)
+    const drawings = new Set<string>()
+    let days = 0
+    for (let g = 0; g <= 800; g += 20, days++) {
+      plantOf(group.id, [pot(g)])
+      await page.goto(`/g/${group.id}`)
+      await page.getByTestId('plant.tile').click()
+      const art = page.getByTestId('plant.view').locator('svg .grow')
+      await expect(art).toBeVisible()
+      drawings.add(await art.innerHTML())
+    }
+    expect(drawings.size).toBe(days)
+  })
 
 test('R11 each stage has its own drawing, and a full pot stays beside a new one', async ({ people }) => {
   const [{ page }] = people
@@ -111,6 +133,26 @@ test('R11 each stage has its own drawing, and a full pot stays beside a new one'
     await expect(page.getByTestId('plant.mini').locator('svg')).toBeVisible()
   }
   expect(drawings.size).toBe(stages.length)
+})
+
+test('R11 friends grow an apple tree, and a family a tulsi', async ({ people }) => {
+  const [{ page }] = people
+  const family = await groupOf(people)
+  const friends = await groupOf(people, 'College', 'friends')
+  const stages = [[0, 'Seed'], [1, 'Sprout'], [90, 'Young tree'], [250, 'Full tree'], [500, 'Fruiting']] as const
+  const art = page.getByTestId('plant.scene').locator('.grow')
+  for (const [g, stage] of stages) {
+    for (const group of [family, friends]) plantOf(group.id, [pot(g)])
+    await page.goto(`/g/${friends.id}`)
+    await expect(page.getByTestId('plant.tile')).toContainText(stage)
+    const apple = await art.innerHTML()
+    await page.goto(`/g/${family.id}`)
+    await expect(art).toBeVisible()
+    expect(await art.innerHTML()).not.toBe(apple)
+  }
+  await page.goto('/')
+  await expect(page.getByTestId('core.group').filter({ hasText: 'College' })).toContainText('Fruiting')
+  await expect(page.getByTestId('core.group').filter({ hasText: 'Family' })).toContainText('Flowering')
 })
 
 test('R11 a task is seen as water while someone watches, then only as wet soil', async ({ people }) => {

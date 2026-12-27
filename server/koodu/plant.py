@@ -47,6 +47,17 @@ def stage(db, group_id: str) -> int:
     return rule.stage(_load(db, group_id))
 
 
+def is_tree(db, group_id: str) -> bool:
+    """Friends grow an apple tree, a family a tulsi. The rule is the same for both."""
+    row = db.execute("SELECT type FROM grp WHERE id = ?", (group_id,)).fetchone()
+    return row["type"] == "friends"
+
+
+def stage_key(stage: int, tree: bool) -> str:
+    """The words for a stage, as in web/src/ui/plant/kind.ts."""
+    return f"core.tree.{stage}" if tree and stage > 1 else f"core.stage.{stage}"
+
+
 def view(db, group_id: str, user_id: str) -> dict:
     """The `PlantState` shape. `seen` is the pots when this viewer last looked."""
     state = _load(db, group_id)

@@ -22,7 +22,7 @@ from helpers import (
     sent_photo,
     without_time,
 )
-from koodu import clock, db, events, scheduler
+from koodu import clock, db, events, i18n, plant, scheduler
 
 DAY = "2026-12-23"
 HOOK = re.compile(r"/api/hooks/elder/[^/\"\\]+/[^/\"\\]+")
@@ -230,6 +230,21 @@ def test_what_the_news_says(line):
     assert "The family had a group call." in news
     assert "The family's tulsi plant has grown." in news
     assert "Amma" not in news and "Between us" not in news and "Oops" not in news
+
+
+@pytest.mark.covers("R19", "R11")
+def test_friends_grow_an_apple_tree_in_the_news_and_on_screen(line):
+    family = line.family
+    with db.write() as conn:
+        conn.execute("UPDATE grp SET type = 'friends' WHERE id = ?", (family.group["id"],))
+        for kind in ("task", "stage"):
+            events.record(conn, family.group["id"], kind)
+        assert plant.is_tree(conn, family.group["id"])
+    due(line)
+    assert line.at("18:00") == 1
+    assert "The friends' apple tree has grown." in line.news and "tulsi" not in line.news
+    names = [i18n.text("en", plant.stage_key(stage, True)) for stage in range(5)]
+    assert names == ["Seed", "Sprout", "Young tree", "Full tree", "Fruiting"]
 
 
 @pytest.mark.covers("R19", "R17")

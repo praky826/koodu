@@ -9,6 +9,7 @@
   "tasks": "The family finished {n} small tasks.",
   "call": "The family had a group call.",
   "stage": "The family's tulsi plant has grown.",
+  "stage_tree": "The friends' apple tree has grown.",
   "ask_message": "Would you like to tell them anything?",
   "read_back": "I will tell them: {message}. Shall I send it?",
   "sent": "I will pass it on.",

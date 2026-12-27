@@ -6,18 +6,22 @@
  */
 export type Pot = { g: number; stem: number; leaf: number; branch: number; wood: number }
 
-export type Leaf = { id: string; x: number; y: number; a: number; len: number; front: number }
-export type Stem = { x: number; y: number; ex: number; ey: number; order: number }
+/** `tone` is how lit a leaf is, when its place on the plant does not say it. */
+export type Leaf = { id: string; x: number; y: number; a: number; len: number; front: number; tone?: number }
+/** `half` is how thick it is; without it the plant's wood says so. */
+export type Stem = { x: number; y: number; ex: number; ey: number; order: number; half?: number }
 export type Spike = { x: number; y: number; a: number; len: number; half: number; open: number }
-export type Shape = { stage: number; wood: number; leaves: Leaf[]; stems: Stem[]; spikes: Spike[] }
+/** A blossom until `ripe` is above 0, then an apple from small and green to big and red. */
+export type Fruit = { id: string; x: number; y: number; ripe: number }
+export type Shape = { stage: number; wood: number; leaves: Leaf[]; stems: Stem[]; spikes: Spike[]; fruits: Fruit[] }
 
 const K = 0.0195
 const STARTS = [0, 1, 90, 250, 500] // as in server/koodu/features/plant/rule.py
 const JUMP = [0, 0, 1, 2.2, 3]
 const MOST_PAIRS = 14
 
-const clamp = (n: number) => Math.max(0, Math.min(1, n))
-const ease = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n))
+export const clamp = (n: number) => Math.max(0, Math.min(1, n))
+export const ease = (n: number) => clamp(n) ** 2 * (3 - 2 * clamp(n))
 
 export const stageOf = (g: number) => STARTS.filter((start) => g >= start).length - 1
 
@@ -27,6 +31,19 @@ export function hash(seed: number, id: string) {
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193)
   h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d)
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296
+}
+
+/** How old the plant and its parts are, and how far its flowers or fruit have come. */
+export function agesOf(pot: Pot) {
+  const { g } = pot
+  const stage = stageOf(g)
+  const age = 1.2 + K * Math.min(g, 500) + 0.009 * Math.max(0, g - 500) + JUMP[stage]
+  return {
+    age,
+    stemAge: age + 0.4 * K * pot.stem,
+    branchAge: age + 0.6 * K * pot.branch + 0.3 * K * pot.wood,
+    bloom: stage < 4 ? 0 : 0.16 + (0.84 * (g - 500)) / 300,
+  }
 }
 
 // Pixels and radians: main stem, branches, side branches.
@@ -39,13 +56,10 @@ const SPIKE_HALF = [3.9, 3.5, 2.5]
 export function shape(pot: Pot, seed: number, x: number, y: number): Shape {
   const { g } = pot
   const stage = stageOf(g)
-  const out: Shape = { stage, wood: clamp((0.4 * g + 1.6 * pot.wood) / 420), leaves: [], stems: [], spikes: [] }
+  const out: Shape = { stage, wood: clamp((0.4 * g + 1.6 * pot.wood) / 420), leaves: [], stems: [], spikes: [], fruits: [] }
   if (stage === 0) return out
-  const age = 1.2 + K * Math.min(g, 500) + 0.009 * Math.max(0, g - 500) + JUMP[stage]
-  const stemAge = age + 0.4 * K * pot.stem
-  const branchAge = age + 0.6 * K * pot.branch + 0.3 * K * pot.wood
+  const { age, stemAge, branchAge, bloom } = agesOf(pot)
   const longest = 7.6 + 2.6 * clamp((0.5 * g + 1.2 * pot.leaf) / 450)
-  const bloom = stage < 4 ? 0 : 0.16 + (0.84 * (g - 500)) / 300
 
   const shoot = (id: string, x: number, y: number, heading: number, age: number, order: number, front: number) => {
     let a = heading

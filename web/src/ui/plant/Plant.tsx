@@ -1,5 +1,6 @@
 import { type Ref, useEffect, useRef } from 'react'
 import { drawCourtyard, drawStage, type Effect, type Growing, type Pot } from './draw'
+import type { Kind } from './kind'
 import { touchPlant } from './touch'
 import './plant.css'
 
@@ -16,8 +17,8 @@ const Svg = ({ box, html, cls, label, ref }: Art) => (
 )
 
 /** A plant of this stage, with nothing behind it. The stage is written beside it. */
-export function Plant({ stage, thumb = false, unfurl = false }: { stage: number; thumb?: boolean; unfurl?: boolean }) {
-  return <Svg {...drawStage(stage, thumb)} cls={`${thumb ? 'thumb' : ''} ${unfurl ? 'unfurl' : ''}`} />
+export function Plant({ kind, stage, thumb = false, unfurl = false }: { kind: Kind; stage: number; thumb?: boolean; unfurl?: boolean }) {
+  return <Svg {...drawStage(kind, stage, thumb)} cls={`${thumb ? 'thumb' : ''} ${unfurl ? 'unfurl' : ''}`} />
 }
 
 /**
@@ -25,9 +26,9 @@ export function Plant({ stage, thumb = false, unfurl = false }: { stage: number;
  * It bends and rustles under a finger, which is only for fun: nothing is sent or counted.
  * `seen` is the pots when this viewer last looked, so what has grown since is bright.
  */
-export function Courtyard({ plant, seen, effect, label }: { plant: Growing; seen: Pot[]; effect: Effect | null; label?: string }) {
+export function Courtyard({ kind, plant, seen, effect, label }: { kind: Kind; plant: Growing; seen: Pot[]; effect: Effect | null; label?: string }) {
   const grew = JSON.stringify(seen) !== JSON.stringify(plant.pots)
   const svg = useRef<SVGSVGElement>(null)
   useEffect(() => touchPlant(svg.current!), [])
-  return <Svg ref={svg} {...drawCourtyard(plant, seen, effect)} cls={`${grew ? 'unfurl' : ''} ${effect === 'stir' ? 'stir' : ''}`} label={label} />
+  return <Svg ref={svg} {...drawCourtyard(kind, plant, seen, effect)} cls={`${grew ? 'unfurl' : ''} ${effect === 'stir' ? 'stir' : ''}`} label={label} />
 }

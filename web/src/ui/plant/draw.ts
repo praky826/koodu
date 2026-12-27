@@ -1,11 +1,14 @@
 /**
- * The tulsi as pixel art, painted from code: terracotta pots, a bush that fills out, and
- * purple flower spikes that open from the bottom. `shape.ts` says what has grown; this
- * paints it. The newest pot stands in the middle and earlier ones keep blooming beside it.
+ * The plants as pixel art, painted from code. A family's tulsi: terracotta pots, a bush that
+ * fills out, and purple flower spikes that open from the bottom. Friends' apple tree: blue
+ * pots, a round crown, blossom and red apples. `shape.ts` and `tree.ts` say what has grown;
+ * this paints it. The newest pot stands in the middle and earlier ones keep blooming beside it.
  */
+import type { Kind } from './kind'
 import { hex, Pixels, type RGB } from './pixels'
 import { sceneBox, sceneUrl } from './scene'
-import { hash, shape, stageOf, typical, type Leaf, type Pot } from './shape'
+import { hash, shape, stageOf, typical, type Fruit, type Leaf, type Pot } from './shape'
+import { tree } from './tree'
 
 export type { Pot } from './shape'
 export type Look = { light: boolean; dew: boolean; wet: boolean }
@@ -20,8 +23,13 @@ const GROUND = 111
 
 // dark to light; the sun is at the top left
 const GREEN = ['#0f4a44', '#14604a', '#1f7a48', '#35963f', '#5fb23c', '#96cc45', '#cbe262', '#eef29a'].map(hex)
-const CLAY = ['#6e2a1c', '#94391f', '#b84a26', '#d2602f', '#e67f48', '#f6ab78'].map(hex)
+const TERRACOTTA = ['#6e2a1c', '#94391f', '#b84a26', '#d2602f', '#e67f48', '#f6ab78'].map(hex)
+const GLAZE = ['#16305c', '#1f4a86', '#2c66ab', '#3f85c9', '#62a6de', '#a5d3f2'].map(hex)
 const BLOOM = ['#6f3596', '#9c47b0', '#c062c6', '#dc86d8', '#f3b6ea'].map(hex)
+const APPLE = ['#6e1420', '#a31d26', '#d02f2c', '#ea5a3c', '#ffb59a'].map(hex)
+const UNRIPE = ['#3f6a1f', '#5f8f2a', '#8fbf3c', '#b9d95a', '#e6f2a0'].map(hex)
+const PETAL = ['#f29ab8', '#fbd0dd', '#ffffff', '#ffe27a'].map(hex)
+const BARK = ['#3e2620', '#5f3b2a', '#84563a', '#a87650'].map(hex)
 const SOIL = ['#43231a', '#5f3524', '#80492d'].map(hex)
 const WET = ['#24130f', '#351c15', '#4a2a1f'].map(hex)
 const DEW = ['#ffffff', '#a6e3f7'].map(hex)
@@ -32,8 +40,8 @@ const PUDDLE = hex('#7fb4cc')
 
 const pick = (list: RGB[], i: number) => list[Math.max(0, Math.min(list.length - 1, Math.round(i)))]
 
-/** Half-width and height of the pot, and how many cream bands are painted on it. */
-function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean) {
+/** Half-width and height of the pot, how many cream bands are painted on it, and its colours. */
+function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean, clay: RGB[]) {
   const soil = wet ? WET : SOIL
   const top = GROUND - tall
   const lip = tall > 24 ? 6 : 5
@@ -46,16 +54,16 @@ function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean)
       let tone = s < -0.86 ? 2 : s < -0.62 ? 4 : s < 0.3 ? 3 : s < 0.72 ? 2 : 1
       if (y < top + lip + 2) tone -= 1.5
       if (y > GROUND - 2 || Math.abs(x - MID) > r - 0.8) tone = 0
-      p.set(x, y, pick(CLAY, tone))
+      p.set(x, y, pick(clay, tone))
     }
-    if (t > 0.15 && t < 0.72) p.row(MID - r * 0.76, MID - r * 0.7, y, CLAY[5])
+    if (t > 0.15 && t < 0.72) p.row(MID - r * 0.76, MID - r * 0.7, y, clay[5])
   }
   // zigzag, dots, zigzag
   for (let b = 0; b < bands; b++) {
     const y = top + lip + 6 + b * 5
     const r = (half - 2) * 0.86 - b
     for (let x = Math.round(MID - r); x <= MID + r; x++) {
-      const c = x > MID + r * 0.6 ? CLAY[5] : CREAM
+      const c = x > MID + r * 0.6 ? clay[5] : CREAM
       if (b === 1) { if ((x + 200) % 3 === 0) p.set(x, y, c) }
       else p.set(x, y + ((x + 200) % 4 === 1 ? 1 : (x + 200) % 4 === 3 ? -1 : 0), c)
     }
@@ -69,14 +77,14 @@ function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean)
       let tone = s < -0.55 ? 4 : s < 0.35 ? 3 : 2
       if (y === 0) tone = 4
       if (y === lip - 1 || edge) tone = 0
-      p.set(x, top + y, pick(CLAY, tone))
+      p.set(x, top + y, pick(clay, tone))
     }
-  p.row(MID - half + 3, MID + half - 3, top - 1, CLAY[1])
+  p.row(MID - half + 3, MID + half - 3, top - 1, clay[1])
   p.row(MID - half + 4, MID + half - 4, top, soil[0])
   p.row(MID - half + 6, MID + half - 7, top - 1, soil[1])
   p.row(MID - half * 0.4, MID + half * 0.3, top - 2, soil[1])
   if (wet) {
-    for (const [x, n] of [[-0.55, 5], [0.1, 3], [0.62, 7]]) p.line(MID + half * x, top + lip, MID + half * x, top + lip + n, CLAY[1])
+    for (const [x, n] of [[-0.55, 5], [0.1, 3], [0.62, 7]]) p.line(MID + half * x, top + lip, MID + half * x, top + lip + n, clay[1])
     p.row(MID - half * 0.7, MID - half * 0.1, GROUND + 2, PUDDLE, 0.7)
     p.row(MID - half * 0.5, MID + half * 0.2, GROUND + 3, PUDDLE, 0.7)
   }
@@ -124,29 +132,56 @@ function spike(p: Pixels, x: number, y: number, a: number, len: number, half: nu
   p.set(x + dx * (len + 1), y + dy * (len + 1), open < 1 ? GREEN[4] : BLOOM[1])
 }
 
+/** A blossom, or an apple from small and green to big and red. */
+function fruit(p: Pixels, { x, y, ripe }: Pick<Fruit, 'x' | 'y' | 'ripe'>) {
+  x = Math.round(x)
+  y = Math.round(y)
+  if (ripe <= 0) {
+    for (const [dx, dy, c] of [[0, -1, 2], [-1, 0, 2], [1, 0, 1], [0, 1, 0], [0, 0, 3]]) p.set(x + dx, y + dy, PETAL[c])
+    return
+  }
+  const r = 1 + 2 * ripe
+  const skin = ripe < 0.5 ? UNRIPE : APPLE
+  for (let dy = -Math.ceil(r); dy <= r; dy++)
+    for (let dx = -Math.ceil(r); dx <= r; dx++) {
+      if (dx * dx + dy * dy > r * r + 0.6) continue
+      const light = (-dx - dy) / r
+      p.set(x + dx, y + dy, pick(skin, 1.9 + light * 1.1))
+    }
+  if (r > 2) p.set(x - 1, y - 1, skin[4])
+  p.set(x, y - Math.ceil(r), BARK[0])
+}
+
+/** A trunk or a branch, lit from the left. */
+function limb(p: Pixels, x: number, y: number, ex: number, ey: number, half: number) {
+  for (let n = -Math.floor(half); n <= Math.ceil(half - 0.5); n++)
+    p.line(x + n, y, ex + n, ey, pick(BARK, half < 1 ? 1 : 1.6 - (n / half) * 1.5))
+}
+
 const POTS = [[14, 20, 0], [15, 21, 0], [17, 25, 1], [19, 28, 3], [19, 28, 3]]
 
 /** `before` is this pot when the viewer last looked: what is new since then is bright. */
-function paint(now: Pot, before: Pot | undefined, seed: number, today: Look) {
+function paint(kind: Kind, now: Pot, before: Pot | undefined, seed: number, today: Look) {
+  const grow = kind === 'apple' ? tree : shape
   const p = new Pixels(W, H)
   const stage = stageOf(now.g)
   const [half, tall, bands] = POTS[stage]
-  const soil = pot(p, half, tall, bands, today.wet)
+  const soil = pot(p, half, tall, bands, today.wet, kind === 'apple' ? GLAZE : TERRACOTTA)
   if (stage === 0) {
     p.row(MID - 4, MID + 4, soil, SOIL[2])
     p.row(MID - 2, MID + 2, soil - 1, SOIL[2])
     p.row(MID - 1, MID + 1, soil - 2, hex('#c98d5a'))
     return p
   }
-  const plant = shape(now, seed, MID, soil)
-  const had = new Map(before ? shape(before, seed, MID, soil).leaves.map((l) => [l.id, l.len]) : [])
+  const plant = grow(now, seed, MID, soil)
+  const had = new Map(before ? grow(before, seed, MID, soil).leaves.map((l) => [l.id, l.len]) : [])
   const fresh = (l: Leaf) => l.len > 2.2 && (had.get(l.id) ?? 0) < 1.6
   const top = Math.min(...plant.leaves.map((l) => l.y - l.len / 2))
   const middle = (soil + top) / 2
   const paintLeaf = (l: Leaf) => {
     const up = (middle - l.y) / Math.max(8, soil - middle)
     const sun = 3 - ((l.x - MID) / 26) * 1.2 + up * 1.4 + l.front * 0.9 + (hash(seed, l.id) - 0.5) * 2 + (stage < 3 ? 1.6 - stage * 0.5 : 0)
-    leaf(p, l.x, l.y, l.a, l.len, l.len * 0.31, fresh(l) ? 6 : sun)
+    leaf(p, l.x, l.y, l.a, l.len, l.len * (l.tone === undefined ? 0.31 : 0.4), fresh(l) ? 6 : (l.tone ?? sun))
   }
   const grown = plant.leaves.filter((l) => l.len > 1.2)
   const order = (a: Leaf, b: Leaf) => a.front - b.front || a.y - b.y
@@ -154,6 +189,10 @@ function paint(now: Pot, before: Pot | undefined, seed: number, today: Look) {
   const front = grown.filter((l) => l.front >= 0 || fresh(l)).sort((a, b) => Number(fresh(a)) - Number(fresh(b)) || order(a, b))
   back.forEach(paintLeaf)
   for (const s of plant.stems) {
+    if (s.half !== undefined) {
+      limb(p, s.x, s.y, s.ex, s.ey, s.half)
+      continue
+    }
     const bark = plant.wood > [0.12, 0.3, 0.7][s.order]
     p.line(s.x, s.y, s.ex, s.ey, bark ? TWIG : GREEN[3])
     if (s.order > 0) continue
@@ -161,7 +200,11 @@ function paint(now: Pot, before: Pot | undefined, seed: number, today: Look) {
   }
   front.forEach(paintLeaf)
   for (const s of plant.spikes) spike(p, s.x, s.y, s.a, s.len, s.half, s.open)
-  if (stage === 4) for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
+  for (const f of plant.fruits) fruit(p, f)
+  if (kind === 'apple') {
+    // two have fallen once some are ripe
+    if (plant.fruits.some((f) => f.ripe > 0.9)) for (const [x, y] of [[24, 111], [75, 113]]) fruit(p, { x, y, ripe: 0.8 })
+  } else if (stage === 4) for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
   if (today.dew)
     for (const l of grown) {
       if (hash(seed, `${l.id}dew`) > 14 / grown.length) continue
@@ -222,25 +265,25 @@ const PLACES = [[0, 0], [-62, -3], [62, -3], [-122, -1], [122, -1]]
 const CROP = ['23 63 50 52', '23 63 50 52', '16 44 64 71', `0 0 ${W} ${H}`, `0 0 ${W} ${H}`]
 
 /** The rooftop with every pot. `seen` is the pots when the viewer last looked. */
-export function drawCourtyard({ seed, pots, today }: Growing, seen: Pot[], effect: Effect | null) {
+export function drawCourtyard(kind: Kind, { seed, pots, today }: Growing, seen: Pot[], effect: Effect | null) {
   let html = sceneUrl()
   if (today.light) html += '<rect class="warm" x="-400" y="-300" width="900" height="600" fill="#ffc65c" opacity=".17"/>'
   const shown = PLACES.slice(0, pots.length)
   for (let n = shown.length - 1; n >= 0; n--) {
     const i = pots.length - 1 - n
     const look = { ...today, wet: today.wet && n === 0 }
-    const key = JSON.stringify([seed, i, pots[i], seen[i], look])
-    html += `<g transform="translate(${shown[n].join(' ')})">${once(key, () => slices(paint(pots[i], seen[i], seed + i, look), stageOf(pots[i].g)))}</g>`
+    const key = JSON.stringify([kind, seed, i, pots[i], seen[i], look])
+    html += `<g transform="translate(${shown[n].join(' ')})">${once(key, () => slices(paint(kind, pots[i], seen[i], seed + i, look), stageOf(pots[i].g)))}</g>`
   }
   if (effect) html += EFFECTS[effect]()
   return { box: sceneBox(shown.length), html }
 }
 
 /** One plant alone, as it usually looks at this stage. */
-export function drawStage(stage: number, thumb: boolean) {
+export function drawStage(kind: Kind, stage: number, thumb: boolean) {
   const none = { light: false, dew: false, wet: false }
-  const html = once(`${stage} ${thumb}`, () => {
-    const p = paint(typical(stage), typical(stage), 11, none)
+  const html = once(`${kind} ${stage} ${thumb}`, () => {
+    const p = paint(kind, typical(stage), typical(stage), 11, none)
     return thumb ? image(0, H, p.url()) : slices(p, stage)
   })
   return { box: CROP[stage], html }
