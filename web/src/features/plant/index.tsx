@@ -27,7 +27,7 @@ function View({ group }: { group: Group }) {
   return (
     <div className="stack" data-testid="plant.view">
       <div className="plant-scene">
-        <Plant stage={data.stage} progress={progress} unfurl={data.grew} label={stage} />
+        <Plant stage={data.stage} progress={progress} scene unfurl={data.grew} label={stage} />
       </div>
       <p className="plant-stage" data-testid="plant.stage">{stage}</p>
       <div className="plant-bar" aria-hidden="true">

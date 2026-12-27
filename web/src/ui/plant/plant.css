@@ -1,10 +1,12 @@
 /* The tulsi drawing itself; where it sits is each screen's business. */
 .plant { display: block; overflow: visible; }
+.plant:not(.thumb) image { image-rendering: pixelated; }
 
+/* Pixel art moves in whole pixels: the crown leans first and furthest, the foot never. */
 @media (prefers-reduced-motion: no-preference) {
-  .plant .sw { transform-origin: 100px 174px; animation: plant-sway 6s ease-in-out infinite alternate; }
-  .plant .br { animation: plant-sway 4.4s ease-in-out infinite alternate; }
-  .plant.unfurl .lf { animation: plant-unfurl 0.7s cubic-bezier(0.3, 1.4, 0.5, 1) backwards; animation-delay: var(--d); }
+  .plant .sway-0 { animation: plant-sway 5s step-end infinite; --lean: 1px; }
+  .plant .sway-1 { animation: plant-sway 5s step-end 0.25s infinite; --lean: 1px; }
+  .plant.unfurl .grow { transform-origin: 48px 111px; animation: plant-grow 0.8s steps(8) backwards; }
 }
-@keyframes plant-sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.5deg); } }
-@keyframes plant-unfurl { from { transform: scale(0) rotate(-25deg); } }
+@keyframes plant-sway { 0%, 100% { transform: none; } 30% { transform: translateX(var(--lean)); } 65% { transform: none; } }
+@keyframes plant-grow { from { transform: scale(0.6); } }

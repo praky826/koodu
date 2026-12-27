@@ -1,156 +1,224 @@
 /**
- * The tulsi of reference/prototype.html, built from code. No ids or gradients, so it can
- * be drawn many times on a page. It takes the stage (0 to 4) and the progress towards
- * the next one (0 to 1), nothing else about how the plant grows.
+ * The tulsi as pixel art, painted from code: a terracotta pot that gets bigger, a bush that
+ * fills out, and purple flower spikes at the end. It takes the stage (0 to 4) and the
+ * progress towards the next one (0 to 1), nothing else about how the plant grows.
  */
-const f1 = (n: number) => +n.toFixed(1)
-const RAD = Math.PI / 180
+import { dice, hex, Pixels, type RGB } from './pixels'
+import { SCENE, sceneUrl } from './scene'
 
-const [LEAF, HALF] = (() => {
-  const n = 7
-  const w = (t: number) => 33 * Math.sin(Math.PI * Math.pow(t, 0.72))
-  const y = (t: number) => f1(-100 * t)
-  let r = ''
-  let l = ''
-  for (let i = 1; i <= n; i++) {
-    const a = (i - 0.5) / n
-    const b = i / n
-    r += `Q${f1(w(a) + 5)} ${y(a)} ${f1(w(b))} ${y(b)}`
+const W = 96
+const H = 116
+const MID = 48
+const GROUND = 111
+
+// dark to light; the sun is at the top left
+const GREEN = ['#0f4a44', '#14604a', '#1f7a48', '#35963f', '#5fb23c', '#96cc45', '#cbe262', '#eef29a'].map(hex)
+const CLAY = ['#6e2a1c', '#94391f', '#b84a26', '#d2602f', '#e67f48', '#f6ab78'].map(hex)
+const BLOOM = ['#6f3596', '#9c47b0', '#c062c6', '#dc86d8', '#f3b6ea'].map(hex)
+const SOIL = [hex('#43231a'), hex('#5f3524'), hex('#80492d')]
+const CREAM = hex('#ffe3c4')
+const TWIG = hex('#7a4a35')
+const SHADE = hex('#4a2a20')
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+const pick = (list: RGB[], i: number) => list[Math.max(0, Math.min(list.length - 1, Math.round(i)))]
+
+/** Half-width and height of the pot, and how many cream bands are painted on it. */
+function pot(p: Pixels, half: number, tall: number, bands: number) {
+  const top = GROUND - tall
+  const lip = tall > 24 ? 6 : 5
+  for (let i = 0; i < 4; i++) p.row(MID - half * 0.6, MID + half * 1.25 - i * 2, GROUND - 1 + i, SHADE, 0.28)
+  for (let y = top + lip; y <= GROUND; y++) {
+    const t = (y - top - lip) / (tall - lip)
+    const r = (half - 2) * (1 - 0.24 * t ** 1.3) - (y === GROUND ? 1 : 0)
+    for (let x = Math.round(MID - r); x <= Math.round(MID + r); x++) {
+      const s = (x - MID) / r
+      let tone = s < -0.86 ? 2 : s < -0.62 ? 4 : s < 0.3 ? 3 : s < 0.72 ? 2 : 1
+      if (y < top + lip + 2) tone -= 1.5
+      if (y > GROUND - 2 || Math.abs(x - MID) > r - 0.8) tone = 0
+      p.set(x, y, pick(CLAY, tone))
+    }
+    if (t > 0.15 && t < 0.72) p.row(MID - r * 0.76, MID - r * 0.7, y, CLAY[5])
   }
-  for (let i = n - 1; i >= 0; i--) {
-    const a = (i + 0.5) / n
-    const b = i / n
-    l += `Q${f1(-w(a) - 5)} ${y(a)} ${f1(-w(b))} ${y(b)}`
-  }
-  return ['M0 0' + r + l + 'Z', 'M0 0' + r + 'Z']
-})()
-const VEIN = 'M0 6V-92M0-14L20-32M0-14L-20-32M0-34L22-54M0-34L-22-54M0-55L16-72M0-55L-16-72'
-const TONE = [
-  ['#4c8a45', '#3a7239', '#a9cf8a'],
-  ['#67a24d', '#528b41', '#c3dfa0'],
-  ['#90c263', '#79ad50', '#dcefb9'],
-]
-
-function leafAt(x: number, y: number, a: number, len: number, k: number, thin: number, d: number) {
-  const c = TONE[k]
-  const s = len / 100
-  return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)}) scale(${(s * thin).toFixed(3)} ${s.toFixed(3)})"><g class="lf" style="--d:${d.toFixed(2)}s"><path d="${LEAF}" fill="${c[0]}"/><path d="${HALF}" fill="${c[1]}"/><path d="${VEIN}" stroke="${c[2]}" stroke-width="3" fill="none" opacity=".75"/></g></g>`
-}
-
-function spike(x: number, y: number, a: number, len: number) {
-  let s = `<path d="M0 0V${-len}" stroke="#7d4a63" stroke-width="1.6" stroke-linecap="round"/>`
-  const n = Math.round(len / 5.5)
-  for (let j = 0; j < n; j++) {
-    const v = f1(-5 - (j * (len - 4)) / n)
-    const r = 3.9 * (1 - (0.55 * j) / n)
-    for (const d of [-1, 1])
-      s += `<circle cx="${f1(d * r * 1.35)}" cy="${f1(v - 1)}" r="${f1(r)}" fill="#b685d3"/><circle cx="${f1(d * r * 0.7)}" cy="${f1(v + 1)}" r="${f1(r * 0.62)}" fill="#7b3f74"/>`
-    s += `<circle cy="${f1(v - 1)}" r="${f1(r * 0.8)}" fill="#e6cdf3"/>`
-  }
-  return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})"><g class="lf" style="--d:.9s">${s}</g></g>`
-}
-
-type Sprig = {
-  d?: number
-  from?: number
-  taper?: number
-  odd?: number
-  tone?: number
-  main?: boolean
-  stem?: string
-  w?: number
-  flower?: number
-}
-
-// one stem that curves up to the light, with leaves in crossed pairs like a real tulsi
-function sprig(x: number, y: number, a: number, len: number, pairs: number, size: number, o: Sprig = {}) {
-  const dir = (t: number) => [Math.sin(t * RAD), -Math.cos(t * RAD)]
-  const b = a * 0.3
-  const [p, q] = dir(a)
-  const [u, v] = dir(b)
-  const cx = x + p * len * 0.5
-  const cy = y + q * len * 0.5
-  const ex = cx + u * len * 0.5
-  const ey = cy + v * len * 0.5
-  const at = (f: number) => [
-    (1 - f) ** 2 * x + 2 * f * (1 - f) * cx + f * f * ex,
-    (1 - f) ** 2 * y + 2 * f * (1 - f) * cy + f * f * ey,
-  ]
-  let back = ''
-  let front = ''
-  const d0 = o.d || 0
-  const f0 = o.from || 0.3
-  for (let i = 0; i < pairs; i++) {
-    const f = f0 + (1 - f0) * (i / pairs)
-    const [lx, ly] = at(f)
-    const t = a + (b - a) * f
-    const s = size * (1 - ((o.taper || 0.42) * i) / pairs)
-    const side = (i + (o.odd || 0)) % 2 === 0
-    const g = d0 + f * 0.5
-    for (const d of [-1, 1]) {
-      if (side) back += leafAt(lx, ly, t + d * (84 - 22 * f), s, o.tone ?? (i > pairs * 0.6 ? 1 : 0), 1, g)
-      else front += leafAt(lx, ly, t + d * (48 - 8 * f), s * 0.8, o.tone ?? 1, 0.82, g)
+  // zigzag, dots, zigzag
+  for (let b = 0; b < bands; b++) {
+    const y = top + lip + 6 + b * 5
+    const r = (half - 2) * 0.86 - b
+    for (let x = Math.round(MID - r); x <= MID + r; x++) {
+      const c = x > MID + r * 0.6 ? CLAY[5] : CREAM
+      if (b === 1) { if ((x + 200) % 3 === 0) p.set(x, y, c) }
+      else p.set(x, y + ((x + 200) % 4 === 1 ? 1 : (x + 200) % 4 === 3 ? -1 : 0), c)
     }
   }
-  for (const d of [-1, 1]) front += leafAt(ex, ey, b + d * 30, size * 0.5, 2, 0.9, d0 + 0.6)
-  return `<g class="${o.main ? '' : 'br'}" style="transform-origin:${f1(x)}px ${f1(y)}px"><path d="M${f1(x)} ${f1(y)}Q${f1(cx)} ${f1(cy)} ${f1(ex)} ${f1(ey)}" stroke="${o.stem || '#80566a'}" stroke-width="${o.w || 2.2}" stroke-linecap="round" fill="none"/>${back}${o.flower ? spike(ex, ey, b, o.flower) : ''}${front}</g>`
+  // the rim, with the soil seen just over its edge
+  for (let y = 0; y < lip; y++)
+    for (let x = MID - half; x <= MID + half; x++) {
+      const edge = x === MID - half || x === MID + half
+      if (edge && (y === 0 || y === lip - 1)) continue
+      const s = (x - MID) / half
+      let tone = s < -0.55 ? 4 : s < 0.35 ? 3 : 2
+      if (y === 0) tone = 4
+      if (y === lip - 1 || edge) tone = 0
+      p.set(x, top + y, pick(CLAY, tone))
+    }
+  p.row(MID - half + 3, MID + half - 3, top - 1, CLAY[1])
+  p.row(MID - half + 4, MID + half - 4, top, SOIL[0])
+  p.row(MID - half + 6, MID + half - 7, top - 1, SOIL[1])
+  p.row(MID - half * 0.4, MID + half * 0.3, top - 2, SOIL[1])
+  return top - 2
 }
 
-const POT = `<ellipse cx="100" cy="233" rx="58" ry="5" fill="#5a2a1a" opacity=".18"/><path d="M52 184H148C147 206 141 222 134 231Q100 236 66 231C59 222 53 206 52 184Z" fill="#c9603c"/><path d="M118 184H148C147 206 141 222 134 231Q126 233 116 233Q124 210 118 184Z" fill="#a94a2e"/><path d="M60 192Q62 210 70 224" stroke="#e59271" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M57 206q7.2-9 14.4 0t14.4 0 14.4 0 14.4 0 14.4 0 14.4 0" stroke="#fff0dc" stroke-width="2.2" fill="none" stroke-linecap="round"/><g fill="#fff0dc"><circle cx="78" cy="217" r="1.9"/><circle cx="92.5" cy="217" r="1.9"/><circle cx="107.5" cy="217" r="1.9"/><circle cx="122" cy="217" r="1.9"/></g><rect x="45" y="171" width="110" height="17" rx="7" fill="#d9724b"/><path d="M120 171H148a7 7 0 0 1 7 7v3a7 7 0 0 1-7 7H118Q124 180 120 171Z" fill="#b9553a"/><ellipse cx="100" cy="173.5" rx="47" ry="6.5" fill="#4a2c22"/><path d="M62 173Q100 160 138 173Q100 180 62 173Z" fill="#62402f"/>`
+/** One pointed leaf from its stalk at x, y. `a` is its heading in radians, 0 is up. */
+function leaf(p: Pixels, x: number, y: number, a: number, len: number, half: number, tone: number) {
+  const dx = Math.sin(a)
+  const dy = -Math.cos(a)
+  const lit = dy - dx > 0 ? 1 : -1 // which side of the vein faces the sun
+  for (let py = Math.floor(y - len - 1); py <= y + len + 1; py++)
+    for (let px = Math.floor(x - len - 1); px <= x + len + 1; px++) {
+      const t = ((px - x) * dx + (py - y) * dy) / len
+      if (t < 0 || t > 1) continue
+      const s = ((px - x) * -dy + (py - y) * dx) * lit
+      const w = half * Math.sin(Math.PI * t ** 0.75) + 0.35
+      if (Math.abs(s) > w) continue
+      let c = tone + (s < -0.4 ? -0.6 : s > 0.4 ? 1 : 0.4)
+      if (s < -w + 0.9 || t < 0.12) c = tone - 1.6
+      if (t > 0.8) c += 0.5
+      p.set(px, py, pick(GREEN, c))
+    }
+}
 
-function growth(stage: number, progress: number) {
-  const k = stage === 4 ? 1 : progress
-  const X = 100
-  const Y = 169
-  let s = ''
-  if (stage === 0) {
-    const h = progress * 17.5
-    if (progress > 0)
-      s =
-        `<path d="M100 164C99 ${f1(160 - h * 0.6)} 98 ${f1(156 - h)} ${f1(103 + h * 0.3)} ${f1(155 - h)}" stroke="#a7cc74" stroke-width="4" stroke-linecap="round" fill="none"/>` +
-        leafAt(103 + h * 0.3, 155 - h, 70, 7 + h * 0.8, 2, 1.2, 0.2) +
-        leafAt(103 + h * 0.3, 155 - h, 20, 5 + h * 0.6, 2, 1.1, 0.3)
-    s += `<ellipse cx="98" cy="164" rx="13" ry="9" fill="#8a4f2c" transform="rotate(-14 98 164)"/><path d="M89 161Q96 155 105 158" stroke="#c98d5a" stroke-width="2.5" stroke-linecap="round" fill="none"/><path d="M74 171Q100 164 126 171Q100 177 74 171Z" fill="#62402f"/>`
-  } else if (stage === 1) {
-    const h = 34 + k * 20
-    s =
-      leafAt(X, Y - h * 0.45, -78, 20, 2, 1.5, 0.1) +
-      leafAt(X, Y - h * 0.45, 78, 20, 2, 1.5, 0.1) +
-      sprig(X, Y, 3, h, 1, 30 + k * 5, { main: true, from: 0.92, stem: '#86ad5c', w: 3.4, tone: 1 })
-  } else if (stage === 2) {
-    const h = 82 + k * 18
-    for (const [f, d, l] of [[0.3, -1, 30], [0.36, 1, 28]])
-      s += sprig(X, Y - h * f, d * 52, l + k * 12, 1, 22, { from: 0.7, d: 0.2 })
-    s += sprig(X, Y, 2, h, 4, 37, { main: true, from: 0.24, w: 4, taper: 0.3 })
-  } else {
-    const h = stage === 4 ? 106 : 98 + k * 10
-    const e = stage === 4 ? 1 : 0.86 + k * 0.12
-    const branches = [[0.1, -1, 72, 56], [0.14, 1, 72, 58], [0.3, -1, 64, 68], [0.35, 1, 62, 68], [0.52, -1, 50, 62], [0.57, 1, 48, 60]]
-    branches.forEach(([f, d, a, l], i) => {
-      s += sprig(X, Y - h * f, d * a, l * e, 3, 30 * e, {
-        odd: i % 2,
-        from: 0.3,
-        d: 0.1 + f * 0.5,
-        flower: stage === 4 ? 26 + (i % 3) * 3 : undefined,
-        w: 2.6,
-      })
-    })
-    s += sprig(X, Y, 1, h, 5, 36, { main: true, from: 0.24, w: 5, taper: 0.32, flower: stage === 4 ? 38 : undefined })
+/** A flower spike: florets in rows, wide at the foot and pointed at the tip. */
+function spike(p: Pixels, x: number, y: number, a: number, len: number, half: number) {
+  const dx = Math.sin(a)
+  const dy = -Math.cos(a)
+  for (let i = 0; i <= len; i++) {
+    const t = i / len
+    const w = half * (1 - t) ** 0.7
+    const cx = x + dx * i
+    const cy = y + dy * i
+    for (let j = Math.round(-w); j <= Math.round(w); j++) {
+      const s = w ? j / w : 0
+      const gap = (i + Math.abs(j) * 2) % 4
+      let c = 2.6 - s * 1.1 + t * 0.8
+      if (gap === 0) c -= 1.8
+      if (gap === 2) c += 0.9
+      p.set(cx + j, cy, pick(BLOOM, c))
+    }
   }
-  return s
+  p.set(x + dx * (len + 1), y + dy * (len + 1), BLOOM[1])
 }
 
-/** The SVG's view box and its inside. A thumbnail is cropped closer while the plant is small. */
-export function drawPlant(stage: number, progress: number, thumb = false) {
-  const box =
-    thumb && stage < 2
-      ? '32 104 136 136'
-      : stage === 4
-        ? '4 4 192 236'
-        : stage === 3
-          ? '4 28 192 212'
-          : thumb
-            ? '22 56 156 184'
-            : '0 20 200 220'
-  return { box, html: `${POT}<g class="sw">${growth(stage, progress)}</g>` }
+// Where each leaf of the bush goes. A younger bush has the first of the same leaves.
+const LEAVES = (() => {
+  const r = dice(11)
+  return Array.from({ length: 270 }, (_, i) => {
+    const turn = i * 2.39996 + r() * 0.5
+    const far = Math.sqrt((i % 19) / 19 + r() * 0.05)
+    return { x: Math.cos(turn) * far, y: Math.sin(turn) * far, tilt: r() - 0.5, size: r(), tone: r() - 0.5, back: i % 3 === 0 }
+  })
+})()
+
+/** `young` (1 to 0) shows more bare stem and paler leaves. */
+function bush(p: Pixels, soil: number, tall: number, half: number, count: number, size: number, young = 0) {
+  const foot = soil + size * 0.3 - 1 - young * 4
+  const place = (x: number, y: number) => {
+    const up = (1 - y) / 2 // 0 at the foot, 1 at the crown
+    const wide = up < 0.42 ? 0.7 + 0.72 * up : 1 - 0.6 * ((up - 0.42) / 0.58) ** 1.4
+    return [MID + x * half * wide, foot - size * 0.4 - up * (tall - size)] as const
+  }
+  p.line(MID, soil, MID, foot - tall * 0.5, TWIG)
+  p.line(MID + 1, soil, MID + 1, foot - tall * 0.3, SHADE)
+  for (const [x, y] of [[-1.05, -0.15], [1.02, -0.3], [-0.6, -0.65], [0.6, -0.75], [0.85, 0.3], [-0.85, 0.4]]) {
+    const [ex, ey] = place(x, y)
+    p.line(MID, foot - tall * 0.12, ex, ey, TWIG)
+  }
+  const leaves = LEAVES.slice(0, count).map((l, i) => {
+    const out = i % 23 === 7 ? 1.18 : 1 // a few shoots stick out, so the outline is not a ball
+    return { ...l, at: place(l.x * out, l.y * out) }
+  })
+  leaves.sort((a, b) => Number(b.back) - Number(a.back) || a.at[1] + a.tilt * 14 - b.at[1] - b.tilt * 14)
+  for (const l of leaves) {
+    const [x, y] = l.at
+    const a = Math.atan2(l.x, -l.y + 0.75) * 1.05 + l.tilt * 1.5
+    const len = size * (0.8 + l.size * 0.45)
+    const sun = 2.9 - l.x * 1.3 - l.y * 1.6 + l.tone * 2 + young * 1.2
+    leaf(p, x - Math.sin(a) * len * 0.4, y + Math.cos(a) * len * 0.4, a, len, len * 0.3, l.back ? sun - 2 : sun)
+  }
+  return place
+}
+
+function sprout(p: Pixels, soil: number, tall: number, pairs: number, size: number) {
+  p.line(MID, soil, MID, soil - tall, GREEN[3])
+  p.line(MID + 1, soil, MID + 1, soil - tall * 0.6, GREEN[2])
+  for (let i = 0; i < pairs; i++) {
+    const up = pairs === 1 ? 1 : 0.4 + (0.6 * i) / (pairs - 1)
+    const len = size * (1.1 - 0.3 * up)
+    for (const d of [-1, 1])
+      leaf(p, MID + (d > 0 ? 1 : 0), soil - tall * up + (d > 0 ? 1 : 0), d * lerp(1.45, 0.85, up), len, len * 0.33, d < 0 ? 5.4 : 4.4)
+  }
+  if (pairs > 1) leaf(p, MID, soil - tall + 1, 0.1, size * 0.7, size * 0.24, 6)
+}
+
+// x, y in the bush (-1 to 1), heading, length, half-width
+const SPIKES = [
+  [0.7, 0.55, 0.8, 9, 2.6], [-0.72, 0.5, -0.8, 9, 2.6], [0.3, 0.5, 0.3, 6, 2.2], [-0.25, 0.42, -0.2, 7, 2.2],
+  [0.92, 0.1, 0.6, 14, 3.4], [-0.93, 0.02, -0.55, 14, 3.4], [0.45, 0.05, 0.3, 9, 2.8], [-0.5, 0, -0.3, 10, 2.8],
+  [0.05, -0.05, 0.1, 9, 2.8], [0.82, -0.4, 0.42, 19, 3.9], [-0.86, -0.42, -0.38, 19, 3.9], [0.4, -0.4, 0.2, 12, 3.2],
+  [-0.4, -0.45, -0.2, 13, 3.2], [0.66, -0.8, 0.3, 22, 4.1], [-0.72, -0.78, -0.28, 23, 4.1], [0.2, -0.82, 0.12, 20, 4],
+  [-0.26, -0.84, -0.08, 24, 4.2],
+]
+
+function paint(stage: number, progress: number) {
+  const k = progress
+  const p = new Pixels(W, H)
+  if (stage === 0) {
+    const soil = pot(p, 14, 20, 0)
+    p.row(MID - 4, MID + 4, soil, SOIL[2])
+    p.row(MID - 2, MID + 2, soil - 1, SOIL[2])
+    if (k > 0) sprout(p, soil - 1, 2 + k * 4, 1, 3 + k * 3)
+    else p.row(MID - 1, MID + 1, soil - 2, hex('#c98d5a'))
+  } else if (stage === 1) {
+    sprout(p, pot(p, 15, 21, 0), 9 + k * 7, k < 0.5 ? 2 : 3, 8 + k * 2)
+  } else if (stage === 2) {
+    bush(p, pot(p, 17, 25, 1), 25 + k * 21, 14 + k * 8, Math.round(26 + k * 74), 7 + k, 1 - k)
+  } else {
+    const grown = stage === 4 ? 1 : k
+    const place = bush(p, pot(p, 19, 28, 3), 48 + grown * 15, 24 + grown * 8, Math.round(110 + grown * 160), 8.3)
+    if (stage === 4) {
+      for (const [x, y, a, len, half] of SPIKES) spike(p, ...place(x, y), a, len, half)
+      for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
+    }
+  }
+  return p
+}
+
+const BOX = { full: `0 0 ${W} ${H}`, mid: '14 32 68 82', small: '23 63 50 52' }
+const image = (y: number, h: number, url: string, cls = '') =>
+  `<image class="${cls}" y="${y}" width="${W}" height="${h}" href="${url}"/>`
+
+const drawn = new Map<string, string>()
+
+/** The SVG's view box and its inside. Without the scene it is cropped closer while the plant is small. */
+export function drawPlant(stage: number, progress: number, { thumb = false, scene = false } = {}) {
+  const k = stage === 4 ? 1 : Math.round(Math.max(0, Math.min(1, progress)) * 20) / 20
+  const key = `${stage} ${k} ${thumb}`
+  let html = drawn.get(key)
+  if (!html) {
+    const p = paint(stage, k)
+    if (thumb) html = image(0, H, p.url())
+    else {
+      // The bush sways in slices, a whole pixel at a time. Each slice hides the seam below it.
+      const cuts = [0, 34, 54, 72]
+      const potTop = [89, 88, 84, 81, 81][stage]
+      html = image(potTop, H - potTop, p.url(potTop))
+      for (let i = cuts.length - 1; i >= 0; i--) {
+        const end = (cuts[i + 1] ?? potTop) + 1
+        html += image(cuts[i], end - cuts[i], p.url(cuts[i], end), `sway sway-${i}`)
+      }
+      html = `<g class="grow">${html}</g>`
+    }
+    drawn.set(key, html)
+  }
+  if (scene) return { box: SCENE.box, html: sceneUrl() + html }
+  return { box: stage < 2 ? BOX.small : stage === 2 ? BOX.mid : BOX.full, html }
 }

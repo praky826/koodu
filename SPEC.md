@@ -74,7 +74,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 - R30: **Try the demo** gives a private sandbox with 4 weeks of sample history, "4 pm", "Next day" and "Jump to Saturday". Real groups never see these controls. Sandboxes are deleted after 48 hours.
 
 ## Look
-Courtyard paper `#FAF6F0`, tulsi green `#1F4D36` (primary), terracotta `#A84A2A` (camera, calls to action), ink `#2A211C`. Newsreader for headings, Noto Sans (plus the Noto font of each script) for everything else. Keep the prototype's layout, plant drawing and puppet drawing; replace its plum and gold palette and its intro sentence. No other brand is named in the product.
+Courtyard paper `#FAF6F0`, tulsi green `#1F4D36` (primary), terracotta `#A84A2A` (camera, calls to action), ink `#2A211C`. Newsreader for headings, Noto Sans (plus the Noto font of each script) for everything else. Keep the prototype's layout and puppet drawing; the plant is pixel art (a tulsi in a terracotta pot on a sunny rooftop, `web/src/ui/plant/`); replace its plum and gold palette and its intro sentence. No other brand is named in the product.
 
 ## Languages
 Checked 25 Dec on docs.sarvam.ai.
