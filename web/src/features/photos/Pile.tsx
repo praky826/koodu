@@ -3,9 +3,9 @@
  * picture only once it is opened, so the blurred cards are the bundled samples.
  */
 import { api, ApiError, type Group } from '../../api'
-import coffee from '../../assets/coffee.jpg'
-import dosa from '../../assets/dosa.jpg'
-import terrace from '../../assets/terrace.jpg'
+import coffee from '../../../../content/demo/coffee.jpg'
+import dosa from '../../../../content/demo/dosa.jpg'
+import terrace from '../../../../content/demo/terrace.jpg'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { toast } from '../../ui'
