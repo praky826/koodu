@@ -1,19 +1,24 @@
 /**
- * Noto for every script, Newsreader for headings. Each face has a unicode-range,
- * so the browser downloads a script's font only when its letters appear.
+ * The Anek family, as in the prototype; Noto only for the scripts Anek lacks.
+ * Each face has a unicode-range, so the browser downloads a script's font only when its
+ * letters appear.
  */
-import '@fontsource/newsreader/600.css'
-import '@fontsource/noto-sans/400.css'
-import '@fontsource/noto-sans/700.css'
-import '@fontsource/noto-sans-devanagari/400.css'
-import '@fontsource/noto-sans-bengali/400.css'
-import '@fontsource/noto-sans-gujarati/400.css'
-import '@fontsource/noto-sans-gurmukhi/400.css'
-import '@fontsource/noto-sans-kannada/400.css'
-import '@fontsource/noto-sans-malayalam/400.css'
-import '@fontsource/noto-sans-oriya/400.css'
-import '@fontsource/noto-sans-tamil/400.css'
-import '@fontsource/noto-sans-telugu/400.css'
+import '@fontsource-variable/anek-latin/index.css'
+import '@fontsource-variable/anek-kannada/index.css'
+import '@fontsource-variable/anek-devanagari/index.css'
+import '@fontsource-variable/anek-tamil/index.css'
+import '@fontsource-variable/anek-telugu/index.css'
+import '@fontsource-variable/anek-bangla/index.css'
+import '@fontsource-variable/anek-malayalam/index.css'
+import '@fontsource-variable/anek-gujarati/index.css'
+import '@fontsource-variable/anek-gurmukhi/index.css'
+import '@fontsource-variable/anek-odia/index.css'
 import '@fontsource/noto-sans-ol-chiki/400.css'
+import '@fontsource/noto-sans-ol-chiki/600.css'
+import '@fontsource/noto-sans-ol-chiki/700.css'
 import '@fontsource/noto-sans-meetei-mayek/400.css'
+import '@fontsource/noto-sans-meetei-mayek/600.css'
+import '@fontsource/noto-sans-meetei-mayek/800.css'
 import '@fontsource/noto-naskh-arabic/400.css'
+import '@fontsource/noto-naskh-arabic/600.css'
+import '@fontsource/noto-naskh-arabic/700.css'

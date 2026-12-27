@@ -1,5 +1,6 @@
 """Draws the sample pictures of the demo sandbox. They are illustrations made of shapes,
 never photos, so no real person is in them.
+coffee, dosa, terrace, diya, fan and stove are computer renders and are not made here.
 
     uv run python content/demo/draw.py
 """
@@ -87,23 +88,6 @@ def chai():
     for x, y in ((800, 750), (840, 770), (810, 800)):
         c.oval(x, y, 9, 9, "#a9743a")
     c.save("chai")
-
-
-def dosa():
-    c = Canvas("#2f5d50")
-    c.oval(480, 500, 420, 400, "#d7dcd8")
-    c.oval(480, 500, 380, 360, "#eef0ec")
-    c.oval(450, 540, 300, 230, "#d99a3d")
-    c.oval(440, 525, 260, 195, "#eab357")
-    for x, y, r in ((340, 470, 30), (500, 600, 40), (560, 470, 22), (380, 600, 24), (470, 440, 18)):
-        c.oval(x, y, r, r * 0.8, "#c9822c")
-    for x, y, inside in ((700, 300, "#7fae54"), (770, 470, "#d0552f")):
-        c.oval(x, y, 100, 90, "#b9bfbb")
-        c.oval(x, y, 80, 70, inside)
-    c.oval(690, 285, 14, 8, "#3d6b32")
-    c.oval(725, 315, 14, 8, "#3d6b32")
-    steam(c, 380, 300)
-    c.save("dosa")
 
 
 def walk():
@@ -324,6 +308,6 @@ def scooter():
 
 
 if __name__ == "__main__":
-    for draw in (chai, dosa, walk, sunset, hibiscus, puppy, code, run, maggi, books, paper, song,
+    for draw in (chai, walk, sunset, hibiscus, puppy, code, run, maggi, books, paper, song,
                  rangoli, scooter):
         draw()

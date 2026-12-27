@@ -1,3 +1,7 @@
-.account-quiet { min-width: var(--tap); min-height: var(--tap); border: 0; border-radius: var(--radius); background: transparent; color: var(--mute); text-decoration: underline; padding: 0 0.75rem; }
-.account-link { display: grid; place-items: center; text-align: center; text-decoration: none; }
-.btn.account-danger { border-color: var(--error); color: var(--error); }
+/* Report sits on white and on the dark photo, so it takes the colour around it. */
+.ph .account-report { text-align: center; }
+.ph .account-report p { color: inherit; }
+.ph :is(.account-quiet) { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; min-height: 56px; border-radius: 14px; text-decoration: underline; padding: 0 12px; }
+.ph .account-field { display: flex; flex-direction: column; gap: 4px; font-weight: 650; text-align: start; }
+.ph .account-field :is(input, textarea) { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #fff; border: 1.5px solid #8b9b8f; border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
+.ph .account-error { color: var(--error); font-weight: 600; }

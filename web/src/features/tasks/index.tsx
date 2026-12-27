@@ -1,53 +1,62 @@
-/** Today's three tasks. Only your own "Done" is ever shown. */
+/** /g/:id/quest: one quest at a time. Only your own doing of it is ever shown. */
 import { useState } from 'react'
-import { api, ApiError, type Group } from '../../api'
-import type { SlotDef } from '../../features'
+import { useNavigate, useParams } from 'react-router-dom'
+import { api, ApiError } from '../../api'
+import type { RouteDef } from '../../features'
 import { useT } from '../../i18n'
-import { useLoad } from '../../live'
-import { Sheet, toast } from '../../ui'
-import './tasks.css'
+import { Button, toast } from '../../ui'
+import { Foot, Hd, Listen, Scr } from '../../ui/screen'
+import { questSteps, useQuests } from './quests'
 
-type Task = { slot: number; task_id: string; icon: string; done: boolean }
-
-function Tile({ group }: { group: Group }) {
+function QuestPage() {
   const t = useT()
-  const [open, setOpen] = useState(false)
-  const { data: tasks, reload } = useLoad<Task[]>(`/groups/${group.id}/tasks`)
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { data: quests, error } = useQuests(id)
+  const [at, setAt] = useState<number>()
+  const [busy, setBusy] = useState(false)
 
-  const finish = (slot: number) =>
-    api('POST', `/groups/${group.id}/tasks/${slot}/done`).then(reload, (problem: ApiError) =>
-      toast(t(problem.messageKey)),
+  const title = t('ui.quest.title')
+  if (error) return <Hd title={t(error.messageKey)} back="/" />
+  if (!quests?.length) return <Hd title={title} back={`/g/${id}`} />
+  const index = at ?? Math.max(0, quests.findIndex((q) => !q.done))
+  const quest = quests[index % quests.length]
+  const name = t(`task.${quest.task_id}.title`)
+  const steps = questSteps(t, quest.task_id)
+
+  const done = () => {
+    setBusy(true)
+    api('POST', `/groups/${id}/tasks/${quest.slot}/done`).then(
+      () => navigate(`/g/${id}`, { replace: true, state: { contact: 'task' } }),
+      (problem: ApiError) => {
+        setBusy(false)
+        toast(t(problem.messageKey))
+      },
     )
+  }
 
   return (
-    <>
-      <button type="button" className="tile tasks-tile" data-testid="tasks.tile" onClick={() => setOpen(true)}>
-        <span className="tasks-mark" aria-hidden="true">✓</span>
-        <span>{t('tasks.title')}</span>
-        {tasks && <span>{t('tasks.left', { n: tasks.filter((task) => !task.done).length })}</span>}
-      </button>
-      {open && (
-        <Sheet title={t('tasks.today')} onClose={() => setOpen(false)}>
-          <ul className="list">
-            {tasks?.map((task) => (
-              <li key={task.slot} className="card tasks-item" data-testid="tasks.item" data-done={task.done}>
-                <span className="tasks-icon" aria-hidden="true">{task.icon}</span>
-                <span className="tasks-text">
-                  <b>{t(`task.${task.task_id}.title`)}</b>
-                  <span>{t(`task.${task.task_id}.hint`)}</span>
-                </span>
-                <button type="button" className="tasks-done" data-testid="tasks.done" disabled={task.done}
-                  onClick={() => finish(task.slot)}>
-                  {t('tasks.done')}
-                  {task.done && <span aria-hidden="true"> ✓</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Sheet>
-      )}
-    </>
+    <div className="full" data-testid="tasks.item" data-done={quest.done}>
+      <Hd title={title} back={`/g/${id}`} right={<Listen text={[`${name}.`, ...steps].join(' ')} />} />
+      <Scr pad="6px 20px 180px">
+        <h1>{name}</h1>
+        <p style={{ margin: '8px 0 18px', fontSize: 19 }}>{t(`task.${quest.task_id}.hint`)}</p>
+        <ol style={{ listStyle: 'none', padding: 0 }}>
+          {steps.map((step, i) => (
+            <li key={i} className="li" style={{ minHeight: 70 }}>
+              <span className="av" style={{ width: 36, height: 36 }}>{i + 1}</span>
+              <span className="g" style={{ fontSize: 19.5 }}>{step}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="sm" style={{ marginTop: 14 }}>{t('ui.quest.only_you')}</p>
+      </Scr>
+      <Foot style={{ paddingBottom: 'max(22px, env(safe-area-inset-bottom))' }}>
+        <Button data-testid="tasks.done" disabled={busy} onClick={done}>{t('ui.quest.did')}</Button>
+        <Button variant="quiet" onClick={() => setAt((index + 1) % quests.length)}>{t('ui.quest.another')}</Button>
+      </Foot>
+    </div>
   )
 }
 
-export const slots: Record<string, SlotDef> = { group: { order: 30, Component: Tile } }
+export const routes: RouteDef[] = [{ path: '/g/:id/quest', Component: QuestPage }]

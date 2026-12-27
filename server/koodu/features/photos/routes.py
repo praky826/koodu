@@ -15,6 +15,7 @@ from koodu import clock, config, db, limits, policy, scheduler, stream
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
+from koodu.features.photos import clip
 from koodu.features.photos.picture import re_encode
 from koodu.ids import new_id
 
@@ -58,6 +59,8 @@ def send(
     caption: str | None = Form(None),
     no_reuse: bool = Form(False),
     file: UploadFile = File(),
+    voice: UploadFile | None = File(None),
+    voice_len: float | None = Form(None),
     user: User = Depends(current_user),
 ):
     if kind not in LIFE:
@@ -69,6 +72,7 @@ def send(
         if done := _sent(conn, user.id, client_id):
             return done
         _target_groups(conn, user, kind, group_id)  # refuse before the picture is worked on
+    said = clip.read(voice, voice_len) if voice else None
     data = re_encode(file.file)
 
     photo_id = new_id()
@@ -76,8 +80,14 @@ def send(
     target = config.settings().data / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
+    written = [target]
     stored = False
     try:
+        if said:
+            voice_file = f"voice/{photo_id}.{said[1]}"
+            written.append(config.settings().data / voice_file)
+            written[-1].parent.mkdir(parents=True, exist_ok=True)
+            written[-1].write_bytes(said[0])
         with db.write() as conn:
             if done := _sent(conn, user.id, client_id):  # the same photo, sent twice at once
                 return done
@@ -107,6 +117,11 @@ def send(
                 "INSERT INTO photo_group(photo_id, group_id) VALUES (?, ?)",
                 [(photo_id, gid) for gid in groups],
             )
+            if said:
+                conn.execute(
+                    "INSERT INTO photo_voice(photo_id, file, mime, len_s) VALUES (?, ?, ?, ?)",
+                    (photo_id, voice_file, said[2], said[3]),
+                )
             conn.executemany(
                 "INSERT INTO photo_view(photo_id, viewer_id) VALUES (?, ?)",
                 [(photo_id, viewer) for viewer in policy.recipients(conn, user.id, groups)],
@@ -114,7 +129,8 @@ def send(
         stored = True
     finally:
         if not stored:
-            target.unlink(missing_ok=True)
+            for path in written:
+                path.unlink(missing_ok=True)
     # The scheduler compares wake times with real time, not a sandbox's.
     scheduler.wake(clock.now() + UNDO + timedelta(milliseconds=100))
     return {"id": photo_id, "undo_until": clock.iso(release)}
@@ -130,9 +146,11 @@ def undo(p: str, user: User = Depends(current_user)):
             raise ApiError(404)
         if clock.iso(clock.now(user.world_id)) >= (row["release_at"] or ""):
             raise ApiError(409)
-        conn.execute("DELETE FROM photo WHERE id = ?", (p,))  # groups and views go with it
-    if row["file"]:
-        (config.settings().data / row["file"]).unlink(missing_ok=True)
+        said = conn.execute("SELECT file FROM photo_voice WHERE photo_id = ?", (p,)).fetchone()
+        conn.execute("DELETE FROM photo WHERE id = ?", (p,))  # groups, views and voice rows too
+    for file in (row["file"], said and said["file"]):
+        if file:
+            (config.settings().data / file).unlink(missing_ok=True)
 
 
 # --- the pile and the Snaps screen ---------------------------------------------------
@@ -327,7 +345,8 @@ def open_photo(p: str, user: User = Depends(current_user)):
                 (opened, p, user.id),
             )
             _refresh(user, row["kind"])
-    return {
+        said = conn.execute("SELECT 1 FROM photo_voice WHERE photo_id = ?", (p,)).fetchone()
+    body = {
         "image_url": f"/api/photos/{p}/image",
         "caption": row["caption"],
         "caption_lang": row["caption_lang"],
@@ -335,6 +354,9 @@ def open_photo(p: str, user: User = Depends(current_user)):
         "group_name": group_name,
         "until": clock.iso(clock.parse(opened) + OPEN_FOR),
     }
+    if said:
+        body["voice_url"] = f"/api/photos/{p}/voice"
+    return body
 
 
 @router.get("/photos/{p}/image")
@@ -348,6 +370,23 @@ def image(p: str, user: User = Depends(current_user)):
     except FileNotFoundError:
         raise ApiError(404) from None
     return Response(data, media_type="image/webp", headers={"Cache-Control": "no-store"})
+
+
+@router.get("/photos/{p}/voice")
+def voice(p: str, user: User = Depends(current_user)):
+    """Heard only while the picture may be seen."""
+    with db.read() as conn:
+        row, _, now = _viewable(conn, user, p)
+        said = conn.execute(
+            "SELECT file, mime FROM photo_voice WHERE photo_id = ?", (p,)
+        ).fetchone()
+    if said is None or not row["opened_at"] or _finished(row, now):
+        raise ApiError(404)
+    try:
+        data = (config.settings().data / said["file"]).read_bytes()
+    except FileNotFoundError:
+        raise ApiError(404) from None
+    return Response(data, media_type=said["mime"], headers={"Cache-Control": "no-store"})
 
 
 @router.post("/photos/{p}/close", status_code=204)

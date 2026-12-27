@@ -11,6 +11,7 @@ import json
 
 from koodu import clock, config, policy, stream
 from koodu.db import Conn
+from koodu.features.calls import pair
 
 # Cached without an owner, so all of it goes (the foundation's clean-up lists the same).
 UNOWNED_CACHE = ("translate_user", "wrapped_audio")
@@ -79,6 +80,7 @@ def depart(conn: Conn, group_id: str, user_id: str, *, removed: bool) -> None:
     )
 
     # Stories are for people you share a group with (R15), though fixed at posting.
+    # Voice notes are kept only between such people too.
     still = set()
     for other_group in groups_of(conn, user_id):
         still |= policy.active_members(conn, other_group)
@@ -86,8 +88,12 @@ def depart(conn: Conn, group_id: str, user_id: str, *, removed: bool) -> None:
         row["other"]
         for row in conn.execute(
             "SELECT viewer_id AS other FROM story_delivery WHERE author_id = ?"
-            " UNION SELECT author_id FROM story_delivery WHERE viewer_id = ?",
-            (user_id, user_id),
+            " UNION SELECT author_id FROM story_delivery WHERE viewer_id = ?"
+            " UNION SELECT t.viewer_id FROM voice_to t JOIN voice_note n ON n.id = t.note_id"
+            " WHERE n.author_id = ?"
+            " UNION SELECT n.author_id FROM voice_to t JOIN voice_note n ON n.id = t.note_id"
+            " WHERE t.viewer_id = ?",
+            (user_id,) * 4,
         )
     } - still
     for other in lost:
@@ -95,6 +101,12 @@ def depart(conn: Conn, group_id: str, user_id: str, *, removed: bool) -> None:
             "DELETE FROM story_delivery WHERE (author_id = ? AND viewer_id = ?)"
             " OR (author_id = ? AND viewer_id = ?)",
             (user_id, other, other, user_id),
+        )
+        conn.execute(
+            "DELETE FROM voice_to WHERE (viewer_id = ? AND note_id IN"
+            "  (SELECT id FROM voice_note WHERE author_id = ?))"
+            " OR (viewer_id = ? AND note_id IN (SELECT id FROM voice_note WHERE author_id = ?))",
+            (other, user_id, user_id, other),
         )
 
     # Links they made stop working, and nothing of this group is pushed to them.
@@ -116,6 +128,7 @@ def depart(conn: Conn, group_id: str, user_id: str, *, removed: bool) -> None:
             )
 
     _leave_call(conn, group_id, user_id)
+    pair.end_barred(conn, user_id)
     if remaining:
         _pass_on_creator(conn, group_id, user_id)
         stream.hint(remaining, "snaps", group_id)
@@ -195,6 +208,38 @@ def _unlink(files: list[str]) -> None:
             path.unlink(missing_ok=True)
 
 
+def _voice_files(conn: Conn, user_id: str) -> list[str]:
+    """Delete their voice notes and the replies sent to them; give back every voice file
+    of theirs, those on photos too."""
+    # A reply goes to one person only. `reply_to` is empty once that note was deleted.
+    notes = [
+        row["id"]
+        for row in conn.execute(
+            "SELECT id FROM voice_note n WHERE author_id = ? OR ((title = 'Reply' OR reply_to IN"
+            " (SELECT id FROM voice_note WHERE author_id = ?))"
+            " AND EXISTS (SELECT 1 FROM voice_to WHERE note_id = n.id AND viewer_id = ?)"
+            " AND NOT EXISTS (SELECT 1 FROM voice_to WHERE note_id = n.id AND viewer_id != ?))",
+            (user_id,) * 4,
+        )
+    ]
+    files = [
+        row["file"]
+        for row in conn.execute(
+            "SELECT v.file FROM photo_voice v JOIN photo p ON p.id = v.photo_id"
+            " WHERE p.owner_id = ?",
+            (user_id,),
+        )
+    ]
+    for note in notes:
+        files += [
+            row["file"]
+            for row in conn.execute("SELECT file FROM voice_take WHERE note_id = ?", (note,))
+        ]
+    for note in notes:
+        conn.execute("DELETE FROM voice_note WHERE id = ?", (note,))
+    return files
+
+
 def delete_account(conn: Conn, user_id: str) -> None:
     """Every row and file of this person. The plant's drops stay: they name nobody."""
     conn.execute("PRAGMA secure_delete = ON")  # wipe the bytes, not just the index
@@ -203,6 +248,8 @@ def delete_account(conn: Conn, user_id: str) -> None:
     photos = {row["id"] for row in mine}
     groups = groups_of(conn, user_id)
 
+    voices = _voice_files(conn, user_id)
+    pair.forget(conn, user_id)
     _strip_wrapped(conn, user_id, photos)
     _strip_pushes(conn, user_id, {me["name"], me["handle"]} - {""}, photos)
 
@@ -245,7 +292,7 @@ def delete_account(conn: Conn, user_id: str) -> None:
     conn.execute("DELETE FROM app_user WHERE id = ?", (user_id,))
 
     # Last, so that a failure above leaves every file in place.
-    files = [row["file"] for row in mine if row["file"]]
+    files = [row["file"] for row in mine if row["file"]] + voices
     files += [
         value
         for row in cached

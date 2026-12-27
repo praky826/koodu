@@ -2,19 +2,21 @@
  *  The times here are the ones the clean-up jobs use. */
 import { useAuth } from '../../auth'
 import { useT } from '../../i18n'
-import { Header } from '../../ui'
+import { Hd, Scr } from '../../ui/screen'
 
 export function Privacy() {
   const t = useT()
   const { me } = useAuth()
   return (
     <>
-      <Header title={t('account.privacy')} back={me ? '/settings' : '/'} />
-      {['photos', 'kept', 'ai', 'more'].map((part) => (
-        <p key={part} className="card">
-          {t(`account.p_${part}`)}
-        </p>
-      ))}
+      <Hd title={t('account.privacy')} back={me ? '/settings' : '/'} />
+      <Scr pad="0 20px 40px">
+        {['photos', 'kept', 'ai', 'more'].map((part) => (
+          <p key={part} style={{ color: 'var(--ink)', padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
+            {t(`account.p_${part}`)}
+          </p>
+        ))}
+      </Scr>
     </>
   )
 }

@@ -38,13 +38,13 @@ function Translation({ kind, id, lang, reader }: Props & { reader: string }) {
     <span className="see-translation" hidden={!lang || lang === reader} data-testid="see-translation"
       data-kind={kind} data-id={id}>
       {text === undefined ? (
-        <button type="button" className="btn btn-ghost" disabled={busy} onClick={translate}>
+        <button type="button" className="bt b2" disabled={busy} onClick={translate}>
           {t('setup.see_translation')}
         </button>
       ) : (
         <>
           <span className="see-translation-text">{text}</span>
-          {health?.ai === 'fake' && <span className="hint">{t('setup.sample')}</span>}
+          {health?.ai === 'fake' && <span className="sm">{t('setup.sample')}</span>}
         </>
       )}
     </span>

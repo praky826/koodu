@@ -1,10 +1,10 @@
-/** Language, the puppet and the language settings. "See translation" lives in web/src/i18n. */
+/** Language, the two setup questions and the language settings. "See translation" lives in web/src/i18n. */
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../auth'
 import type { RouteDef, SlotDef, SlotName } from '../../features'
 import { useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
-import { Button } from '../../ui'
+import { I } from '../../ui/icons'
 import { Language } from './Language'
 import { Setup } from './Setup'
 import { Learning, ListenIn } from './voice'
@@ -16,10 +16,18 @@ function LanguageSettings() {
   const navigate = useNavigate()
   const current = useLanguages()?.find((l) => l.code === me.lang)
   return (
-    <div className="stack">
-      <Button variant="ghost" data-testid="setup.language" onClick={() => navigate('/language', { state: { from: '/settings' } })}>
-        {t('setup.language', { name: current?.native_name ?? me.lang })}
-      </Button>
+    <div>
+      <button type="button" className="li" style={{ marginTop: 20 }} data-testid="setup.language"
+        onClick={() => navigate('/language', { state: { from: '/settings' } })}>
+        <I.globe />
+        <span className="g">
+          <b>{t('ui.settings.language')}</b>
+          <span className="mu sm">{current?.native_name ?? me.lang}</span>
+        </span>
+        <span className="go">
+          <I.go />
+        </span>
+      </button>
       <ListenIn me={me} />
       <Learning lang={me.lang} />
     </div>

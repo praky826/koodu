@@ -1,9 +1,17 @@
-.elder-mark { font-size: 2.25rem; line-height: 1; }
-.elder-name { margin-top: 0; }
-.elder-full { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 1rem; border: 0; background: var(--paper); color: var(--ink); overflow-y: auto; }
-.elder-phone { max-width: 22rem; margin: 0 auto; display: flex; flex-direction: column; gap: var(--gap); padding: 1.25rem; border-radius: 2.5rem; background: #2b2328; color: #fff; }
-.elder-label { text-align: center; font-weight: 700; }
-.elder-screen { min-height: 12rem; display: flex; flex-direction: column; justify-content: safe center; padding: 1rem; border-radius: 1.25rem; background: #d3e4b6; color: #1c2a12; font-size: 1.25rem; }
-.elder-phone .btn-ghost { border-color: #fff; color: #fff; }
-.elder-phone .btn-primary { background: #fff; color: var(--ink); }
-.elder-phone :focus-visible { outline-color: #fff; }
+/* The grandparent's page: the form, and the call played here in the prototype's ringing style. */
+.ph .elder-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 650; }
+.ph .elder-form :is(input[type=text], input[type=tel], select) { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #fff; border: 1.5px solid #8b9b8f; border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
+.ph .elder-form .elder-tick { flex-direction: row; align-items: center; gap: 14px; min-height: 60px; font-weight: 550; }
+.ph .elder-tick input { width: 24px; height: 24px; flex: none; accent-color: var(--go); }
+.ph .elder-error { color: var(--error); font-weight: 600; }
+
+.ph dialog.elder-call { background: #101713; color: #fff; }
+.ph dialog.elder-call[open] { display: flex; flex-direction: column; }
+.elder-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--sb) + 40px) 20px 20px; }
+.elder-who { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.ph .elder-screen { margin: 22px 0; font-size: 22px; line-height: 1.45; color: #fff; text-align: center; }
+.elder-keys { display: flex; justify-content: center; gap: 70px; padding: 10px 20px max(40px, env(safe-area-inset-bottom)); }
+.ph .elder-round { width: 72px; height: 72px; }
+.ph .elder-call .bt.b1 { background: #fff !important; color: #15231b !important; }
+.ph .elder-call .bt.b2 { background: #ffffff2b !important; box-shadow: none; }
+.ph .elder-call :focus-visible { outline-color: #fff; }

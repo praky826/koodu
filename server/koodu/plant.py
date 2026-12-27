@@ -6,7 +6,7 @@ back. Who shared is kept for that day alone.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from koodu import clock, events, notify_queue, policy, stream
 from koodu.features.plant.rule import day_drops, plant_state
@@ -16,6 +16,19 @@ def state(db, group_id: str) -> tuple[int, int, int | None]:
     """(stage, drops, next_at)."""
     rows = db.execute("SELECT local_date, drops FROM plant_day WHERE group_id = ?", (group_id,))
     return plant_state({date.fromisoformat(r["local_date"]): r["drops"] for r in rows})
+
+
+def week(db, group_id: str, world_id: str | None, tz: str) -> list[dict]:
+    """The group's last 7 days, today last: whether each got a drop, and nothing more."""
+    today = clock.local_date(world_id, tz)
+    days = [(today - timedelta(days=n)).isoformat() for n in range(6, -1, -1)]
+    rows = db.execute(
+        "SELECT local_date FROM plant_day"
+        " WHERE group_id = ? AND drops > 0 AND local_date BETWEEN ? AND ?",
+        (group_id, days[0], days[-1]),
+    )
+    wet = {row["local_date"] for row in rows}
+    return [{"date": day, "drop": day in wet} for day in days]
 
 
 def view(db, group_id: str, user_id: str) -> dict:

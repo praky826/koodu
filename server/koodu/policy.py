@@ -46,6 +46,15 @@ def recipients(db: Conn, sender_id: str, group_ids) -> set[str]:
     return out - {sender_id} - hidden(db, sender_id)
 
 
+def near(db: Conn, user_id: str) -> set[str]:
+    """Everyone who shares a group with this person now, blocks either way left out."""
+    rows = db.execute(
+        "SELECT group_id FROM member WHERE user_id = ? AND left_at IS NULL AND removed = 0",
+        (user_id,),
+    )
+    return recipients(db, user_id, [row["group_id"] for row in rows])
+
+
 def can_see(db: Conn, viewer_id: str, kind: str, id: str) -> bool:
     """kind: photo | reply | story | elder | wrapped | group."""
 

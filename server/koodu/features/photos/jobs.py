@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
-from koodu import clock, config, events, notify_queue, plant, policy, stream
+from koodu import clock, config, events, notify_queue, plant, policy, stream, tulsi
 from koodu.db import Conn
 from koodu.scheduler import Job
 
@@ -50,6 +50,7 @@ def run_release(db: Conn, payload: dict) -> None:
         ).fetchall()
         for group in groups:
             events.record(db, group["id"], "photo", owner, photo_id)
+            tulsi.add(db, group["id"], owner, photo["kind"])
             plant.add(db, group["id"], owner, "photo")
         hidden = policy.hidden(db, owner)
         viewers = {
@@ -133,6 +134,12 @@ def run_clean(db: Conn, payload: dict) -> None:
                 continue
             db.execute("UPDATE photo SET file = NULL WHERE id = ?", (photo["id"],))
             gone.append(photo["file"])
+            said = db.execute(
+                "SELECT file FROM photo_voice WHERE photo_id = ?", (photo["id"],)
+            ).fetchone()
+            if said:  # what was said goes with the picture
+                db.execute("DELETE FROM photo_voice WHERE photo_id = ?", (photo["id"],))
+                gone.append(said["file"])
     for file in gone:
         (config.settings().data / file).unlink(missing_ok=True)
 

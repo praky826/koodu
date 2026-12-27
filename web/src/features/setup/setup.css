@@ -1,30 +1,7 @@
-.setup-languages { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--gap); }
-.setup-languages [aria-pressed='true'] { background: var(--green-soft); }
+.setup-learning { background: var(--soft); border-radius: 14px; padding: 14px 16px; }
+.ph .setup-listen { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.ph .setup-listen select { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #fff; border: 1.5px solid #8b9b8f; border-radius: 14px; padding: 12px 16px; min-height: 60px; }
 
-.setup-page { text-align: center; }
-.setup-puppet { width: 13rem; max-width: 100%; align-self: center; overflow: visible; }
-.setup-mouth { display: none; transform-box: fill-box; transform-origin: 50% 0; }
-.talking .setup-mouth { display: block; animation: setup-talk 0.24s ease-in-out infinite alternate; }
-.talking .setup-smile { display: none; }
-.setup-eyes { transform-origin: 110px 96px; animation: setup-blink 4s infinite; }
-.setup-pup { animation: setup-bob 2.6s ease-in-out infinite; }
-.talking .setup-pup { animation-duration: 0.7s; }
-.setup-arm.l { transform-origin: 62px 150px; }
-.setup-arm.r { transform-origin: 158px 150px; }
-.talking .setup-arm.l { animation: setup-wave 0.8s ease-in-out infinite alternate; }
-.talking .setup-arm.r { animation: setup-wave 0.8s ease-in-out 0.4s infinite alternate-reverse; }
-@keyframes setup-talk { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
-@keyframes setup-blink { 0%, 95%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
-@keyframes setup-bob { 50% { transform: translateY(5px); } }
-@keyframes setup-wave { from { transform: rotate(-12deg); } to { transform: rotate(14deg); } }
-@media (prefers-reduced-motion: reduce) { .setup-puppet * { animation: none !important; } }
-
-.setup-bubble { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem; font-family: var(--head-font); font-size: 1.375rem; }
-.setup-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--gap); }
-.setup-chip { min-height: var(--tap); min-width: var(--tap); border-radius: 2rem; border: 0; padding: 0 1.25rem; background: var(--card); box-shadow: var(--shadow); color: var(--green); font-weight: 700; }
-.setup-answer { display: flex; flex-wrap: wrap; gap: var(--gap); }
-.setup-answer input { flex: 1 1 10rem; min-width: 0; width: auto !important; }
-.setup-answer .btn { width: auto; flex: 1 0 auto; }
-
-.see-translation { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
-.see-translation .btn { width: auto; }
+/* See translation, under text written in another language. */
+.see-translation { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }
+.ph .see-translation .bt { width: auto; color: var(--ink); }

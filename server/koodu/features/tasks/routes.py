@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 
-from koodu import clock, db, events, plant, policy
+from koodu import clock, db, events, plant, policy, tulsi
 from koodu.auth import User, current_user
 from koodu.errors import ApiError
 from koodu.features.tasks import daily
@@ -47,6 +47,7 @@ def finish(g: str, slot: int, user: User = Depends(current_user)):
         ).rowcount
         if first:
             events.record(conn, g, "task")
+            tulsi.add(conn, g, user.id, "task")
             plant.add(conn, g, user.id, "task")
         return plant.view(conn, g, user.id)
 

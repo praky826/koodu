@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { on } from '../../bus'
 import { useT } from '../../i18n'
 import { Button, toast } from '../../ui'
+import { I } from '../../ui/icons'
 import { needsHomeScreen, subscribe, supported } from './push'
 
 const ASKED = 'koodu_push_asked'
@@ -52,8 +53,11 @@ export function Ask() {
   }
   const ios = needsHomeScreen()
   return (
-    <dialog ref={dialog} className="sheet" aria-label={t('notify.ask_title')} onClose={done}>
-      <div className="sheet-body" data-testid="notify.ask">
+    <dialog ref={dialog} className="layer under" aria-label={t('notify.ask_title')} onClose={done}>
+      <div className="panel ct" data-testid="notify.ask">
+        <span style={{ display: 'inline-grid', placeItems: 'center', width: 64, height: 64, borderRadius: '50%', background: 'var(--soft)', color: 'var(--go)' }}>
+          <I.cup />
+        </span>
         <h2>{t('notify.ask_title')}</h2>
         <p>{t('notify.ask')}</p>
         {ios ? (
@@ -63,7 +67,7 @@ export function Ask() {
             {t('notify.allow')}
           </Button>
         )}
-        <Button variant="ghost" data-testid="notify.later" onClick={done}>
+        <Button variant="quiet" data-testid="notify.later" onClick={done}>
           {t('notify.later')}
         </Button>
       </div>

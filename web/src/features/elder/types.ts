@@ -6,6 +6,8 @@ export type ElderCard = {
   news_ready: boolean
   wants_call: boolean
   mode: 'fake' | 'web' | 'phone'
+  /** When the call is made: 10 or 19 by choice, else 18. */
+  hour: number
 }
 
 /** POST /groups/{g}/elder/play */

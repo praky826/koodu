@@ -15,6 +15,8 @@
     {"id": "a12", "icon": "😂", "title": "Tell your worst joke", "hint": "Groans are applause"}
   ],
   "family": [
+    {"id": "q_flower", "icon": "🌺", "title": "Give a grandparent a pink flower", "hint": "It takes five minutes, and they will talk about it all week."},
+    {"id": "q_appa_ate", "icon": "🍽️", "title": "Ask a parent what they ate today", "hint": "A small question that often becomes a long talk."},
     {"id": "f1", "icon": "📞", "title": "Ask an elder for a childhood story", "hint": "Call and just listen"},
     {"id": "f2", "icon": "🖼️", "title": "Share one old family photo", "hint": "Say who is in it"},
     {"id": "f3", "icon": "🍛", "title": "Ask for a family recipe", "hint": "Write down the 'little bit of' amounts"},
@@ -29,6 +31,10 @@
     {"id": "f12", "icon": "🌶️", "title": "Settle a family food argument", "hint": "Evidence welcome"}
   ],
   "friends": [
+    {"id": "q_hackathon", "icon": "🏆", "title": "Pick one hackathon to enter together", "hint": "Having a date on the calendar brings everyone back."},
+    {"id": "q_project_photo", "icon": "🗂️", "title": "Send an old project photo", "hint": "The worse it looks, the better."},
+    {"id": "q_school_photo", "icon": "🎒", "title": "Find a photo from your last school day", "hint": "Someone in this group has one."},
+    {"id": "q_notes", "icon": "📒", "title": "Ask who still has the class notes", "hint": "Someone always kept them."},
     {"id": "r1", "icon": "💻", "title": "Find something to build together", "hint": "Send it to the group"},
     {"id": "r2", "icon": "🏃", "title": "Run or walk 3 km", "hint": "At your own pace"},
     {"id": "r3", "icon": "📸", "title": "Dig out a photo from first year", "hint": "Yes, that haircut"},
@@ -43,6 +49,8 @@
     {"id": "r12", "icon": "🛵", "title": "Share your most Bangalore moment", "hint": "Or your own city's"}
   ],
   "cousins": [
+    {"id": "q_run", "icon": "👟", "title": "Walk or run 3 km today", "hint": "Everyone does it wherever they are. Walking is fine."},
+    {"id": "q_meal", "icon": "🥘", "title": "Plan one meal together", "hint": "Even if it is months away."},
     {"id": "c1", "icon": "🐶", "title": "Pet a puppy", "hint": "Ask its owner first"},
     {"id": "c2", "icon": "🎤", "title": "Hum a song for others to guess", "hint": "No lyrics"},
     {"id": "c3", "icon": "👶", "title": "Share your funniest childhood photo", "hint": "Only your own"},

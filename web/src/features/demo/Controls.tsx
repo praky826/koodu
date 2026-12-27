@@ -1,5 +1,6 @@
 /** 4 pm, next day and Saturday. Only this sandbox's clock moves. */
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api, ApiError, type Sync } from '../../api'
 import { emit } from '../../bus'
 import { getLang, useT } from '../../i18n'
@@ -10,7 +11,7 @@ import { Nudge } from './Nudge'
 /** If the app's own clock has not caught up by now, go on anyway. */
 const CATCH_UP_MS = 3000
 
-export function Controls({ timeZone }: { timeZone: string }) {
+export function Controls({ timeZone, beside }: { timeZone: string; beside: boolean }) {
   const t = useT()
   const now = useSync()?.world.now
   const [busy, setBusy] = useState(false)
@@ -49,7 +50,7 @@ export function Controls({ timeZone }: { timeZone: string }) {
     }).format(new Date(now))
 
   return (
-    <section className="demo-controls" aria-label={t('demo.controls')}>
+    <section className={`demo-controls ${beside ? 'beside' : ''}`} aria-label={t('demo.controls')}>
       <h2>{t('demo.controls')}</h2>
       {time && <p>{t('demo.now', { time })}</p>}
       <div>
@@ -59,16 +60,19 @@ export function Controls({ timeZone }: { timeZone: string }) {
           </Button>
         ))}
       </div>
-      {lock && (
-        <Nudge
-          ready={lock.ready || caughtUp}
-          onOpen={() => {
-            setLock(undefined)
-            emit('open_camera', { ritual: true })
-          }}
-          onClose={() => setLock(undefined)}
-        />
-      )}
+      {/* Always inside the phone, wherever the controls are. */}
+      {lock &&
+        createPortal(
+          <Nudge
+            ready={lock.ready || caughtUp}
+            onOpen={() => {
+              setLock(undefined)
+              emit('open_camera', { ritual: true })
+            }}
+            onClose={() => setLock(undefined)}
+          />,
+          document.querySelector('.ph') ?? document.body,
+        )}
     </section>
   )
 }

@@ -15,7 +15,8 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 |---|---|---|---|
 | `welcome` | T1, on every signed-out screen | none | T12 "Try the demo" |
 | `home` | T1, one per group row | `group` | T4 plant 10 |
-| `group` | T1 | `group` | T4 plant 10, T8 call 20, T4 tasks 30, T3 snaps 40, T11 elder 50, T10 wrapped 60 |
+| `group` | T1 | `group` | T4 plant 10, T4 tasks 20, T8 call 30, T3 snaps 40, T11 elder 50, T10 wrapped 60 |
+| `bar` | T1, in the bottom bar on every signed-in screen | none | T3 camera |
 | `snaps` | T3, top of the Snaps screen | `group` | T10 pinned wrapped |
 | `member` | T1, each row of the member list | `group, person` | T13 remove, block, report |
 | `content_menu` | T3 on an open photo and a reply; T7 on a story | `kind, id` | T13 report |
@@ -43,21 +44,23 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | GET `/groups`, POST `/groups` | `Group[]`; `{name,type}` → `Group` | T1 |
 | GET `/groups/{g}` | `Group` with `members:[{id,name}]` | T1 |
 | POST, DELETE `/groups/{g}/invites` | → `{url,expires_at}`; delete revokes all | T1 |
-| GET `/invites/{token}` | → `{group_name,inviter_name}` or 404 | T1 |
+| GET `/invites/{token}` | → `{group_name,type,inviter_name}` or 404 | T1 |
 | POST `/invites/{token}/accept` | → `Group`; already a member returns it unchanged; full is 409; someone removed gets 404 | T1 |
 | GET `/sync` | → `{pile, inbox, calls:[group_id], world:{is_demo,now}}` | T1 |
 | GET `/stream` | server-sent events, section 4 | T1 |
-| POST `/photos` | multipart `{client_id,kind,group_id?,caption?,no_reuse,file}` → `{id,undo_until}` | T3 |
+| POST `/photos` | multipart `{client_id,kind,group_id?,caption?,no_reuse,file,voice?,voice_len?}` → `{id,undo_until}`. `voice`: webm, ogg, mp4, m4a or wav (name and bytes must agree), 1 MB and 6 s at most; `voice_len` in seconds is required with it | T3 |
 | DELETE `/photos/{p}` | Undo, sender only, before `undo_until`; later 409 | T3 |
 | GET `/photos/pile?group_id=` | `PhotoCard[]`, oldest first; without a group, all | T3 |
 | GET `/groups/{g}/snaps` | → `{items: (PhotoCard or SentCard or ElderNote)[]}` | T3 |
-| POST `/photos/{p}/open` | → `{image_url,caption,caption_lang,from,group_name,until}`; 410 if finished | T3 |
+| POST `/photos/{p}/open` | → `{image_url,caption,caption_lang,from,group_name,until,voice_url?}`; 410 if finished | T3 |
+| GET `/photos/{p}/voice` | bytes, `no-store`, under the same rule as the image | T3 |
 | GET `/photos/{p}/image` | bytes, `Cache-Control: no-store`, only while open for this viewer | T3 |
 | POST `/photos/{p}/close` | 204, repeatable | T3 |
 | PUT `/photos/{p}/reactions` | `{laugh:bool,heart:bool}` while open → 204 | T3 |
 | POST `/photos/{p}/reply` | `{text}` (1 to 200) while open → 204 | T3 |
 | GET `/inbox`, POST `/inbox/read` | `[{id,from,text,lang,on:"snap"/"instant"/"story",group_name?,at}]` | T3 |
 | GET `/groups/{g}/plant` | → `PlantState` | T4 |
+| GET `/groups/{g}/plant/week` | → `[{date,drop}]`: the last 7 days in the group's timezone, oldest first, today last; `drop` is yes or no only | T4 |
 | GET `/groups/{g}/tasks` | → `[{slot,task_id,icon,done}]`, `done` is yours only | T4 |
 | POST `/groups/{g}/tasks/{slot}/done` | → `PlantState`; repeatable | T4 |
 | GET `/languages` | → `[{code,native_name,english_name,set,rtl,catalogue:"full"/"draft"/"none"}]`, no sign-in | T6 |
@@ -82,6 +85,15 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | POST `/elder-calls/{c}/finish` | `Outcome`, or `{transcript}` in `web` mode → 204; only the member who started it | T11 |
 | any `/voice/*` | proxy for the Sarvam web SDK, adds the key; allowed paths only | T11 |
 | POST `/hooks/elder/{call_id}/{secret}` | Sarvam payload → 200; wrong secret 404 | T11 |
+| GET `/tulsi` | → `TulsiState[]`, in the order of `/groups`; reading changes nothing | T4 |
+| GET `/wraps` | → `[{group_id,name,week_start:date\|null,ready,quiet}]`, every group of the caller. `ready` as `Group.wrapped_ready`; `quiet`: the latest wrap shows no photos | T10 |
+| GET `/voice` | → `{mine:[{id,title,len,to:[name],at}], received:[{id,from,title,len,takes:int,is_new,at,text?}]}`, newest first; received only from people who still share a group | voice |
+| POST `/voice` | multipart `{client_id,title,lens (JSON),to (JSON ids),reply_to?,file…}` (1 to 3 takes, each 5 MB and 180 s at most) → the `mine` item. With `reply_to`, `to` is ignored: only that note's author gets it | voice |
+| GET `/voice/{id}/take/{n}` | bytes for the author or a person it was sent to, else 404 | voice |
+| POST `/voice/{id}/heard`, DELETE `/voice/{id}` | 204. `heard` only ends `is_new` for the caller; delete is for the author and takes the files | voice |
+| POST `/people/{u}/call`, `/beat`, `/leave` | one-to-one call, same answers as a group call; 404 without a shared group or with a block. Nothing stays afterwards; no plant or tulsi points | T8 |
+| GET `/people/calls` | → `[{person}]` ringing the caller now; the hint is `call` with `group_id` null | T8 |
+| PUT `/groups/{g}/elder/time` | `{hour:10\|19}` → 204. Without a choice it stays 18 | T11 |
 | POST `/demo/start` | new sandbox and session → `Me` | T12 |
 | POST `/demo/advance` | `{to:"four_pm"/"next_day"/"saturday"}` → `/sync` result; 404 outside a sandbox | T12 |
 | POST `/groups/{g}/leave`, `/groups/{g}/remove` | `{user_id}` for remove | T13 |
@@ -100,8 +112,11 @@ SentCard  = {id,kind:"sent",sent_at,laughs,hearts}                            //
 ElderNote = {id,kind:"elder",elder_name,text,lang,via?:string,sent_at}        // via = member whose phone was used
 PlantState= {stage:0|1|2|3|4,drops,next_at:int|null,grew:boolean}             // grew: since this viewer last looked
 StoryCard = {id,from,locked,text?,lang?,loved?,is_new}                        // never a level, version or hint
-ElderCard = {name,lang,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode}
+ElderCard = {name,lang,hour,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode}
             // phone_masked only for the member who added them; "off" covers no, stopped and never reached
+TulsiState= {group_id,name,type,water:0..100,quiet:int,stage:0..4,seed:int,
+             pots:[{g,stem,leaf,branch,wood}], today:{light,dew,wet}, mine:{photo,task}, count:int}
+             // quiet: days since the last contact, 0 = today. mine: the caller's own, today only
 Wrapped   = {week_start,pinned,slides:[{type:"intro"|"laughs"|"loved"|"person"|"plant"|"summary",
              photo_id?,name?,caption?,title?,laughs?,hearts?,from_stage?,to_stage?,rows?}]}
 ```
@@ -148,6 +163,17 @@ ai_spend(id PK, feature, user_id NULL, world_id NULL, micro_inr INT, state: held
 block(user_id, blocked_id, PK both);  report(id PK, reporter_id, kind, ref_id, reason, created_at)
 ```
 Log only ids, codes and counts. Never log captions, replies, stories, news, phone numbers, tokens, webhook bodies or image URLs.
+
+```sql
+tulsi(group_id PK, pots_json /* {seed|null, pots} */, stage, water, last_date, started, day, did_json /* kinds counted on `day` */, first_photo_by NULL /* cleared once the day has passed */, together)
+photo_voice(photo_id PK, file, mime, len_s)                -- deleted wherever the photo file is
+voice_note(id PK, client_id, author_id, title, text NULL, reply_to NULL, created_at, UNIQUE(author_id,client_id))
+voice_take(note_id, n, file, mime, len_s, PK(note_id,n))
+voice_to(note_id, viewer_id, heard_at NULL, PK(note_id,viewer_id))
+pair_call(a_id, b_id, room, opened_at, PK(a_id,b_id))       -- a_id < b_id; deleted when the call ends
+pair_presence(a_id, b_id, user_id, first_at, beat_at, PK(a_id,b_id,user_id))
+elder_time(elder_id PK, hour)
+```
 
 ## 4. Shared server functions
 ```python
@@ -199,6 +225,17 @@ def plant_state(days: dict[date, int]) -> tuple[int, int, int | None]:   # (stag
 def day_drops(sharers: int, had_call: bool) -> int:
 ```
 Pure functions in `server/koodu/features/plant/rule.py`, used only by `server/koodu/plant.py`. Nothing else knows the numbers. The screen draws only from `stage` and progress to `next_at`, so the rule and the drawing can each be replaced later. Example (rule in SPEC R11): days `{25 Dec: 2, 26 Dec: 1}` → `(1, 3, 6)`.
+
+**Two rules live side by side.** The drops rule above (`plant.py`, `PlantState`, `Group.stage`, wrapped, pushes) is unchanged. Every screen draws from the tulsi state instead (`server/koodu/tulsi.py`), and both are fed by the same contacts.
+
+```python
+tulsi.add(db, group_id, user_id | None, kind) -> None   # kind: snap|instant|task|call|elder; None for call and elder
+tulsi.state(db, group_id) -> dict                       # water, quiet, stage, seed, pots, today; changes nothing
+tulsi.forget_day(db) -> None                            # nightly, with the plant clean-up
+```
+- Points: snap 8, instant 5, task 10, call 15, elder 10, each once a day; +15 for the day's first contact, +4 per quiet day up to 5 with it, +7 once when photos come from two people. A new pot when the first contact of a day finds 800 or more. Stage starts at 0, 1, 90, 250, 500 points and never goes down.
+- Water: each quiet day takes 12, never under 4. A contact gives call 40, anything else 25, to between 45 and 100.
+- A group with no row starts from its drops of earlier days: 0, 1, 6, 15, 30, 60 drops are 0, 1, 90, 250, 500, 800 points, evenly between, split .22 stem, .24 leaf, .24 branch, .08 wood.
 
 ## 7. Grandparent call
 ```ts

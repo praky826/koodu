@@ -1,32 +1,28 @@
 /** A switch for each kind (rule 10), and which groups' calls may ring. */
-import { useEffect, useState } from 'react'
-import { api, ApiError, type Group } from '../../api'
+import { useState, type ReactNode } from 'react'
+import type { Group } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, toast } from '../../ui'
+import { KINDS, usePrefs } from './prefs'
 import { needsHomeScreen, subscribe, supported } from './push'
 
-const KINDS = ['chai', 'snap', 'call', 'elder', 'wrapped', 'stage', 'question', 'spark'] as const
-type Prefs = Record<(typeof KINDS)[number], boolean> & { muted_groups: string[] }
+/** The prototype's choice row, as a tick: on and off differ by the mark, not only colour. */
+function Tick({ on, onClick, testid, children }: { on: boolean; onClick: () => void; testid?: string; children: ReactNode }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={on} className={`op ${on ? 'on' : ''}`} data-testid={testid} onClick={onClick}>
+      <i />
+      <span className="g">{children}</span>
+    </button>
+  )
+}
 
 export function Settings() {
   const t = useT()
-  const [prefs, setPrefs] = useState<Prefs>()
+  const [prefs, change] = usePrefs()
   const { data: groups } = useLoad<Group[]>('/groups')
   const [permission, setPermission] = useState(() => (supported() ? Notification.permission : null))
 
-  useEffect(() => {
-    void api<Prefs>('GET', '/push/prefs').then(setPrefs, () => {})
-  }, [])
-
-  const change = (changes: Partial<Prefs>) => {
-    const before = prefs!
-    setPrefs({ ...before, ...changes })
-    api('PUT', '/push/prefs', changes).catch((problem: ApiError) => {
-      setPrefs(before)
-      toast(t(problem.messageKey))
-    })
-  }
   const turnOn = async () => {
     try {
       const answer = await Notification.requestPermission()
@@ -39,43 +35,35 @@ export function Settings() {
 
   if (!prefs) return null
   return (
-    <div className="stack">
-      <h2>{t('notify.title')}</h2>
-      {needsHomeScreen() && <p className="hint">{t('notify.ios')}</p>}
-      {permission === 'denied' && <p className="hint">{t('notify.blocked')}</p>}
-      {permission === 'default' && (
-        <Button onClick={() => void turnOn()}>{t('notify.allow')}</Button>
-      )}
-      <div>
-        {KINDS.map((kind) => (
-          <label key={kind} className="tick">
-            <input
-              type="checkbox"
-              data-testid={`notify.pref-${kind}`}
-              checked={prefs[kind]}
-              onChange={(event) => change({ [kind]: event.target.checked })}
-            />
-            <span>{t(`notify.${kind}`)}</span>
-          </label>
-        ))}
-        {prefs.call &&
-          groups?.map((group) => (
-            <label key={group.id} className="tick">
-              <input
-                type="checkbox"
-                checked={!prefs.muted_groups.includes(group.id)}
-                onChange={(event) =>
-                  change({
-                    muted_groups: event.target.checked
-                      ? prefs.muted_groups.filter((id) => id !== group.id)
-                      : [...prefs.muted_groups, group.id],
-                  })
-                }
-              />
-              <span>{t('notify.calls_from', { group: group.name })}</span>
-            </label>
-          ))}
-      </div>
-    </div>
+    <section className="st" style={{ marginTop: 14 }}>
+      <b style={{ display: 'block' }}>{t('notify.title')}</b>
+      {needsHomeScreen() && <p className="sm">{t('notify.ios')}</p>}
+      {permission === 'denied' && <p className="sm">{t('notify.blocked')}</p>}
+      {permission === 'default' && <Button onClick={() => void turnOn()}>{t('notify.allow')}</Button>}
+      {KINDS.map((kind) => (
+        <Tick key={kind} on={prefs[kind]} testid={`notify.pref-${kind}`} onClick={() => change({ [kind]: !prefs[kind] })}>
+          {t(`notify.${kind}`)}
+        </Tick>
+      ))}
+      {prefs.call &&
+        groups?.map((group) => {
+          const on = !prefs.muted_groups.includes(group.id)
+          return (
+            <Tick
+              key={group.id}
+              on={on}
+              onClick={() =>
+                change({
+                  muted_groups: on
+                    ? [...prefs.muted_groups, group.id]
+                    : prefs.muted_groups.filter((id) => id !== group.id),
+                })
+              }
+            >
+              {t('notify.calls_from', { group: group.name })}
+            </Tick>
+          )
+        })}
+    </section>
   )
 }

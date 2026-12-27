@@ -4,7 +4,9 @@ import { api, ApiError, type Person } from '../../api'
 import { Slot } from '../../features'
 import { useT } from '../../i18n'
 import { SeeTranslation } from '../../i18n/SeeTranslation'
-import { toast } from '../../ui'
+import { Button, toast } from '../../ui'
+import { I } from '../../ui/icons'
+import { Av } from '../../ui/screen'
 
 export type StoryCard = {
   id: string
@@ -16,7 +18,9 @@ export type StoryCard = {
   is_new: boolean
 }
 
-export function Card({ card, fresh, onChange }: { card: StoryCard; fresh: boolean; onChange: () => unknown }) {
+type Props = { card: StoryCard; fresh: boolean; onChange: () => unknown }
+
+export function Card({ card, fresh, onChange }: Props) {
   const t = useT()
   const [pressed, setPressed] = useState<boolean>()
   const [replying, setReplying] = useState(false)
@@ -44,37 +48,57 @@ export function Card({ card, fresh, onChange }: { card: StoryCard; fresh: boolea
   }
 
   return (
-    <article className="card stack" data-testid="stories.card">
-      <div className="stories-from">
-        <b className="grow">{name}</b>
-        {fresh && <span className="stories-new">{t('stories.new')}</span>}
+    <article className="st" data-testid="stories.card" style={{ padding: '16px 0', borderBottom: '1px solid var(--line)' }}>
+      <div className="rw">
+        <Av name={name} />
+        <b className="g">{name}</b>
+        {fresh && (
+          <span className="sm" style={{ background: 'var(--go)', color: '#fff', borderRadius: 999, padding: '0 12px', fontWeight: 600 }}>
+            {t('stories.new')}
+          </span>
+        )}
       </div>
       {card.locked ? (
-        <p className="hint">
-          <span aria-hidden="true">🔒 </span>
+        <p className="rw" style={{ gap: 8 }}>
+          <I.lock />
           {t('stories.locked')}
         </p>
       ) : (
         <>
           <div>
-            <p className="stories-words" dir="auto">{card.text}</p>
+            <p style={{ whiteSpace: 'pre-wrap', color: 'var(--ink)' }} dir="auto">
+              {card.text}
+            </p>
             <SeeTranslation kind="story" id={card.id} lang={card.lang} />
           </div>
-          <div className="stories-actions">
-            <button type="button" className="stories-action" data-testid="stories.love" aria-pressed={loved} onClick={love}>
-              <span aria-hidden="true">{loved ? '❤️' : '🤍'} </span>
+          <div className="rw" style={{ gap: 10 }}>
+            <Button
+              variant="ghost"
+              data-testid="stories.love"
+              aria-pressed={loved}
+              style={loved ? { background: 'var(--soft)', boxShadow: 'inset 0 0 0 2.5px var(--go)' } : undefined}
+              onClick={love}
+            >
+              <I.heart style={loved ? { fill: 'currentColor' } : undefined} />
               {t('stories.love')}
-            </button>
-            <button type="button" className="stories-action" aria-expanded={replying}
-              onClick={() => { setReplying(!replying); setSent(false) }}>
-              <span aria-hidden="true">💬 </span>
+              {loved && <I.chk />}
+            </Button>
+            <Button
+              variant="ghost"
+              aria-expanded={replying}
+              onClick={() => {
+                setReplying(!replying)
+                setSent(false)
+              }}
+            >
               {t('stories.reply')}
-            </button>
+            </Button>
           </div>
           {replying && (
-            <form className="stories-reply" onSubmit={reply}>
+            <form className="st" onSubmit={reply}>
               <input
                 autoFocus
+                type="text"
                 value={text}
                 maxLength={200}
                 autoComplete="off"
@@ -83,9 +107,9 @@ export function Card({ card, fresh, onChange }: { card: StoryCard; fresh: boolea
                 placeholder={t('stories.reply_to', { name })}
                 onChange={(event) => setText(event.target.value)}
               />
-              <button type="submit" className="btn btn-ghost" data-testid="stories.send-reply">
+              <Button type="submit" variant="ghost" data-testid="stories.send-reply">
                 {t('stories.send')}
-              </button>
+              </Button>
             </form>
           )}
           {sent && <p role="status">{t('stories.sent', { name })}</p>}

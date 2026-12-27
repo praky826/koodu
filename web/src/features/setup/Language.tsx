@@ -1,11 +1,13 @@
-/** /language: the first screen, each language in its own script (R1). */
+/** /language: every language, in its own script (R1). */
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { useAuth } from '../../auth'
 import { setLang, useT } from '../../i18n'
 import { useLanguages, type Language as Choice } from '../../i18n/server'
-import { Header, toast } from '../../ui'
+import { WelcomeSlot } from '../../screens/Welcome'
+import { toast } from '../../ui'
+import { Foot, Hd, Scr } from '../../ui/screen'
 
 /** Our codes are BCP 47 tags except Odia. */
 export const tag = (code: string) => (code === 'od' ? 'or' : code)
@@ -14,6 +16,7 @@ export function Language() {
   const t = useT()
   const { me } = useAuth()
   const navigate = useNavigate()
+  // Where the person came from: a step of the way in, or Settings.
   const from = (useLocation().state as { from?: string } | null)?.from
   const languages = useLanguages()
   const [busy, setBusy] = useState(false)
@@ -35,15 +38,24 @@ export function Language() {
 
   return (
     <>
-      <Header title={t('setup.choose')} back={me ? (from ?? '/') : undefined} />
-      <div className="setup-languages">
+      <Hd title="" back={from?.split('?')[0] ?? (me ? '/' : undefined)} />
+      <Scr pad={me ? '0 20px 30px' : '0 20px 130px'}>
+        <h1>{t('ui.lang.title')}</h1>
+        <p style={{ margin: '6px 0 10px' }}>{t('ui.lang.hint')}</p>
         {languages?.map((language) => (
-          <button key={language.code} type="button" className="btn btn-ghost" data-testid={`setup.lang-${language.code}`}
-            aria-pressed={me ? me.lang === language.code : undefined} disabled={busy} onClick={() => void pick(language)}>
-            <span lang={tag(language.code)} dir={language.rtl ? 'rtl' : 'ltr'}>{language.native_name}</span>
+          <button key={language.code} type="button" className="li" style={{ minHeight: 66 }}
+            data-testid={`setup.lang-${language.code}`} aria-pressed={me ? me.lang === language.code : undefined}
+            disabled={busy} onClick={() => void pick(language)}>
+            <b className="g" lang={tag(language.code)} dir={language.rtl ? 'rtl' : 'ltr'}>{language.native_name}</b>
+            <span className="mu">{language.english_name === language.native_name ? '' : language.english_name}</span>
           </button>
         ))}
-      </div>
+      </Scr>
+      {!me && (
+        <Foot>
+          <WelcomeSlot />
+        </Foot>
+      )}
     </>
   )
 }

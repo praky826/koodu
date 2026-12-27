@@ -4,5 +4,5 @@ import { useT } from '../../i18n'
 
 export function Pin() {
   const t = useT()
-  return useMe().is_demo ? <p className="hint">{t('demo.pin', { pin: '000000' })}</p> : null
+  return useMe().is_demo ? <p className="sm" style={{ marginTop: 10 }}>{t('demo.pin', { pin: '000000' })}</p> : null
 }

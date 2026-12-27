@@ -78,6 +78,38 @@ def _slides(conn: Conn, user: User, row, lang: str) -> list[dict]:
     return slides
 
 
+@router.get("/wraps")
+def wraps(user: User = Depends(current_user)):
+    """One line for each of the caller's groups. `quiet`: the latest wrap has no photos."""
+    with db.read() as conn:
+        groups = conn.execute(
+            "SELECT g.id, g.name FROM grp g JOIN member m ON m.group_id = g.id"
+            " WHERE m.user_id = ? AND m.left_at IS NULL AND m.removed = 0"
+            " ORDER BY m.joined_at, m.rowid",
+            (user.id,),
+        ).fetchall()
+        out = []
+        for group in groups:
+            item = {
+                "group_id": group["id"],
+                "name": group["name"],
+                "week_start": None,
+                "ready": False,
+                "quiet": False,
+            }
+            try:
+                row = _latest(conn, user, group["id"])
+            except ApiError:
+                row = None
+            if row:
+                slides = _slides(conn, user, row, user.lang)
+                item["week_start"] = row["week_start"]
+                item["ready"] = True
+                item["quiet"] = not any("photo_id" in slide for slide in slides)
+            out.append(item)
+    return out
+
+
 @router.get("/groups/{g}/wrapped")
 def wrapped(g: str, user: User = Depends(current_user)):
     with db.read() as conn:

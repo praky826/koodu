@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../auth'
 import { getLang, useT } from '../i18n'
 import { Button } from '.'
+import { I } from './icons'
 
 export function HearIt({ line }: { line: string }) {
   const t = useT()
@@ -31,6 +32,7 @@ export function HearIt({ line }: { line: string }) {
   if (!url) return null
   return (
     <Button variant="ghost" onClick={() => new Audio(url).play().catch(() => setUrl(undefined))}>
+      <I.snd />
       {t('core.hear')}
     </Button>
   )

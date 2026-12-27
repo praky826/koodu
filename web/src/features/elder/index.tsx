@@ -1,7 +1,6 @@
-import type { SlotDef, SlotName } from '../../features'
-import { Tile } from './Tile'
+/** The grandparent: their page at /g/:id/ajji. The group screen draws its own row to it. */
+import type { RouteDef } from '../../features'
+import { Ajji } from './Ajji'
 import './elder.css'
 
-export const slots: Partial<Record<SlotName, SlotDef>> = {
-  group: { order: 50, Component: Tile },
-}
+export const routes: RouteDef[] = [{ path: '/g/:id/ajji', Component: Ajji }]

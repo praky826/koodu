@@ -11,7 +11,7 @@ export function ListenIn({ me }: { me: Me }) {
   const spoken = languages.filter((l) => l.set === 'A')
   const value = spoken.some((l) => l.code === me.voice_lang) ? me.voice_lang : ''
   return (
-    <label data-testid="setup.listen-in">
+    <label className="setup-listen" data-testid="setup.listen-in">
       {t('setup.listen_in')}
       <select value={value} onChange={(event) => void api('PATCH', '/me', { voice_lang: event.target.value || me.lang }).catch(() => {})}>
         <option value="">{t('setup.text_only')}</option>
@@ -28,5 +28,5 @@ export function Learning({ lang = getLang() }: { lang?: string }) {
   const t = useT()
   const language = useLanguages()?.find((l) => l.code === lang)
   if (language?.catalogue !== 'none') return null
-  return <p role="status" className="card">{t('setup.learning')}</p>
+  return <p role="status" className="sm setup-learning">{t('setup.learning')}</p>
 }

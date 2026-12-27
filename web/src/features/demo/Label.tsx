@@ -9,8 +9,21 @@ export function Label() {
   useEffect(() => {
     const label = ref.current!
     document.documentElement.dataset.demo = ''
+    // At the top middle of the phone, where the prototype's status bar has nothing.
+    const ph = document.querySelector('.ph')
+    const place = () => {
+      const box = ph?.getBoundingClientRect()
+      if (!box) return
+      label.style.top = `calc(${box.top}px + var(--demo-top))`
+      label.style.left = `${box.left + box.width / 2}px`
+    }
+    place()
+    addEventListener('resize', place)
+    const sized = new ResizeObserver(place)
+    if (ph) sized.observe(ph)
     // A popover shares the top layer with dialogs; showing it again puts it in front.
     const raise = () => {
+      place()
       if (!label.showPopover) return
       if (label.matches(':popover-open')) label.hidePopover()
       label.showPopover()
@@ -20,6 +33,8 @@ export function Label() {
     watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
     return () => {
       watch.disconnect()
+      sized.disconnect()
+      removeEventListener('resize', place)
       delete document.documentElement.dataset.demo
     }
   }, [])

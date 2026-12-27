@@ -13,6 +13,15 @@ const featureStrings = import.meta.glob<Catalogue>('../features/*/strings.en.jso
   import: 'default',
 })
 
+const uiFiles = import.meta.glob<Record<string, unknown>>('../../../content/ui.en.json', {
+  eager: true,
+  import: 'default',
+})
+const stepFiles = import.meta.glob<Record<string, unknown>>('../../../content/steps.en.json', {
+  eager: true,
+  import: 'default',
+})
+
 function contentKeys(): Catalogue {
   const out: Catalogue = {}
   for (const [kind, variants] of Object.entries(notifications)) {
@@ -34,6 +43,18 @@ function contentKeys(): Catalogue {
     if (!key.startsWith('_')) out[`elder.${key}`] = text
   }
   for (const title of wrapped.titles) out[`wrapped_title.${title.id}`] = title.text
+  // ui.en.json is flat and its keys already start with "ui.".
+  for (const file of Object.values(uiFiles)) {
+    for (const [key, text] of Object.entries(file)) {
+      if (!key.startsWith('_')) out[key] = text as string
+    }
+  }
+  for (const file of Object.values(stepFiles)) {
+    for (const [task, steps] of Object.entries(file)) {
+      if (task.startsWith('_')) continue
+      ;(steps as string[]).forEach((text, n) => (out[`step.${task}.${n + 1}`] = text))
+    }
+  }
   return out
 }
 

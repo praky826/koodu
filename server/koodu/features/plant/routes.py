@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends
 
-from koodu import clock, db, plant, policy
+from koodu import clock, db, plant, policy, tulsi
 from koodu.auth import User, current_user
 from koodu.scheduler import Job
 
@@ -20,6 +21,51 @@ def get_plant(g: str, user: User = Depends(current_user)):
         return plant.look(conn, g, user.id)
 
 
+@router.get("/groups/{g}/plant/week")
+def get_week(g: str, user: User = Depends(current_user)):
+    with db.read() as conn:
+        group = policy.require_group(conn, user.id, g)
+        return plant.week(conn, g, group["world_id"], group["tz"])
+
+
+@router.get("/tulsi")
+def get_tulsi(user: User = Depends(current_user)):
+    """Every group's tulsi, in the order of /groups. `mine` is the caller's own marks for
+    today and nothing about anyone else. Reading changes nothing."""
+    with db.read() as conn:
+        hidden = policy.hidden(conn, user.id)
+        groups = conn.execute(
+            "SELECT g.* FROM grp g JOIN member m ON m.group_id = g.id"
+            " WHERE m.user_id = ? AND m.left_at IS NULL AND m.removed = 0"
+            " ORDER BY m.joined_at, m.rowid",
+            (user.id,),
+        ).fetchall()
+        out = []
+        for group in groups:
+            today = clock.local_date(group["world_id"], group["tz"])
+            midnight = datetime.combine(today, time(), ZoneInfo(group["tz"]))
+            photo = conn.execute(
+                "SELECT 1 FROM photo p JOIN photo_group pg ON pg.photo_id = p.id"
+                " WHERE p.owner_id = ? AND pg.group_id = ? AND p.created_at >= ?",
+                (user.id, group["id"], clock.iso(midnight)),
+            ).fetchone()
+            task = conn.execute(
+                "SELECT 1 FROM task_done WHERE group_id = ? AND local_date = ? AND user_id = ?",
+                (group["id"], today.isoformat(), user.id),
+            ).fetchone()
+            out.append(
+                {
+                    "group_id": group["id"],
+                    "name": group["name"],
+                    "type": group["type"],
+                    **tulsi.state(conn, group["id"]),
+                    "mine": {"photo": photo is not None, "task": task is not None},
+                    "count": len(policy.active_members(conn, group["id"]) - hidden),
+                }
+            )
+    return out
+
+
 def plan(db, now):
     local = now.astimezone(ZONE)
     due = local.replace(hour=3, minute=0, second=0, microsecond=0)
@@ -28,6 +74,7 @@ def plan(db, now):
 
 def run(db, payload):
     """Delete shares of days that have passed, each in its group's own timezone."""
+    tulsi.forget_day(db)
     with db.tx():
         groups = db.execute(
             "SELECT id, tz FROM grp WHERE world_id IS ?"

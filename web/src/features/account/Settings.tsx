@@ -1,10 +1,12 @@
 /** Blocked people, the privacy page and deleting the account. */
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type Person } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, Sheet, toast } from '../../ui'
+import { I } from '../../ui/icons'
+import { Li } from '../../ui/screen'
 
 export function Settings() {
   const t = useT()
@@ -37,28 +39,26 @@ export function Settings() {
   }
 
   return (
-    <div className="stack">
+    <div style={{ marginTop: 20 }}>
       {!!blocked?.length && (
-        <>
-          <h2>{t('account.blocked')}</h2>
+        <section className="st" style={{ marginBottom: 14 }}>
+          <b style={{ display: 'block' }}>{t('account.blocked')}</b>
           {blocked.map((person) => (
             <Button key={person.id} variant="ghost" data-testid="account.unblock" onClick={() => void unblock(person)}>
               {t('account.unblock', { name: person.name })}
             </Button>
           ))}
-        </>
+        </section>
       )}
-      <Link to="/privacy" className="btn btn-ghost account-link" data-testid="account.privacy">
-        {t('account.privacy')}
-      </Link>
-      <Button variant="ghost" className="account-danger" data-testid="account.delete" onClick={() => setDeleting(true)}>
+      <Li icon={<I.shield />} title={t('account.privacy')} to="/privacy" testid="account.privacy" />
+      <Button variant="danger" data-testid="account.delete" style={{ marginTop: 12 }} onClick={() => setDeleting(true)}>
         {t('account.delete')}
       </Button>
       {deleting && (
         <Sheet title={t('account.delete')} onClose={close}>
-          <form className="stack" onSubmit={remove} noValidate>
+          <form className="st" onSubmit={remove} noValidate>
             <p>{t('account.delete_ask')}</p>
-            <label>
+            <label className="account-field">
               {t('core.pin')}
               <input
                 type="password"
@@ -70,10 +70,10 @@ export function Settings() {
                 onChange={(event) => setPin(event.target.value)}
               />
             </label>
-            {error && <p role="alert" className="error">{t(error)}</p>}
-            <button type="submit" className="btn btn-cta" data-testid="account.confirm" disabled={busy}>
+            {error && <p role="alert" className="account-error">{t(error)}</p>}
+            <Button type="submit" variant="danger" data-testid="account.confirm" disabled={busy}>
               {t('account.delete')}
-            </button>
+            </Button>
           </form>
         </Sheet>
       )}

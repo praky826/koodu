@@ -2,26 +2,46 @@
 import { Room, RoomEvent, Track } from 'livekit-client'
 
 export type Video = { id: string; name: string; mine: boolean; track: Track }
-export type Media = { sound: () => void; close: () => void }
-type Events = { videos: (videos: Video[]) => void; blocked: (is: boolean) => void; lost: () => void }
+export type Voice = { name: string; mine: boolean; muted: boolean; speaking: boolean }
+export type Media = {
+  sound: () => void
+  mic: (on: boolean) => void
+  camera: (on: boolean) => void
+  close: () => void
+}
+type Events = {
+  videos: (videos: Video[]) => void
+  voices: (voices: Voice[]) => void
+  blocked: (is: boolean) => void
+  lost: () => void
+}
 
-export function open(url: string, token: string, on: Events): Media {
+export function open(url: string, token: string, on: Events, want: { mic: boolean; camera: boolean }): Media {
   const room = new Room({ adaptiveStream: true, dynacast: true })
   const sounds = new Set<HTMLMediaElement>()
   let closed = false
+  let connected = false
+  let { mic, camera } = want
 
   const show = () => {
     const videos: Video[] = []
-    for (const person of [room.localParticipant, ...room.remoteParticipants.values()])
+    const voices: Voice[] = []
+    for (const person of [room.localParticipant, ...room.remoteParticipants.values()]) {
+      const mine = person === room.localParticipant
+      const name = person.name ?? ''
+      voices.push({
+        name,
+        mine,
+        muted: [...person.audioTrackPublications.values()].some((publication) => publication.isMuted),
+        speaking: room.activeSpeakers.includes(person),
+      })
       for (const publication of person.videoTrackPublications.values())
         if (publication.track && !publication.isMuted)
-          videos.push({
-            id: publication.trackSid,
-            name: person.name ?? '',
-            mine: person === room.localParticipant,
-            track: publication.track,
-          })
-    if (!closed) on.videos(videos)
+          videos.push({ id: publication.trackSid, name, mine, track: publication.track })
+    }
+    if (closed) return
+    on.videos(videos)
+    on.voices(voices)
   }
 
   room
@@ -44,19 +64,25 @@ export function open(url: string, token: string, on: Events): Media {
     .on(RoomEvent.LocalTrackUnpublished, show)
     .on(RoomEvent.TrackMuted, show)
     .on(RoomEvent.TrackUnmuted, show)
+    .on(RoomEvent.ParticipantConnected, show)
     .on(RoomEvent.ParticipantDisconnected, show)
+    .on(RoomEvent.ActiveSpeakersChanged, show)
     .on(RoomEvent.AudioPlaybackStatusChanged, () => on.blocked(!room.canPlaybackAudio))
     .on(RoomEvent.Disconnected, () => {
       if (!closed) on.lost()
     })
 
+  // A refused camera or microphone still leaves you in the call. After eight on video the
+  // server's token allows the microphone only.
+  const setMic = () => room.localParticipant.setMicrophoneEnabled(mic).catch(() => {})
+  const setCamera = () => room.localParticipant.setCameraEnabled(camera).catch(() => {})
+
   room.connect(url, token).then(
     async () => {
       if (closed) return void room.disconnect()
-      // A refused camera or microphone still leaves you in the call. After eight on
-      // video the server's token allows the microphone only.
-      await room.localParticipant.setMicrophoneEnabled(true).catch(() => {})
-      await room.localParticipant.setCameraEnabled(true).catch(() => {})
+      connected = true
+      await setMic()
+      await setCamera()
       if (closed) return void room.disconnect()
       show()
     },
@@ -67,6 +93,14 @@ export function open(url: string, token: string, on: Events): Media {
 
   return {
     sound: () => void room.startAudio(),
+    mic: (is) => {
+      mic = is
+      if (connected) void setMic().then(show)
+    },
+    camera: (is) => {
+      camera = is
+      if (connected) void setCamera().then(show)
+    },
     close: () => {
       closed = true
       sounds.forEach((element) => element.remove())

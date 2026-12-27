@@ -6,7 +6,7 @@ No answer says how a call went: not the state, the tries, busy or how long it to
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import time, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends
@@ -47,6 +47,11 @@ class NewElder(BaseModel):
     phone: str = Field(max_length=20)
     lang: str = Field(max_length=8)
     asked: StrictBool
+    hour: Literal[10, 19] | None = None
+
+
+class Time(BaseModel):
+    hour: Literal[10, 19]
 
 
 def _elder(conn: Conn, group_id: str):
@@ -64,6 +69,7 @@ def _card(conn: Conn, user: User, group) -> dict:
             "news_ready": False,
             "wants_call": False,
             "mode": mode,
+            "hour": store.CALL_AT.hour,
         }
     state = store.status(conn, elder, group)
     hidden = policy.hidden(conn, user.id)
@@ -78,6 +84,7 @@ def _card(conn: Conn, user: User, group) -> dict:
         "news_ready": ready,
         "wants_call": state != "off" and store.wants_call(conn, elder),
         "mode": mode,
+        "hour": store.hour(conn, elder["id"]),
     }
     phone = store.masked(elder["phone_enc"]) if elder["added_by"] == user.id else None
     if phone:
@@ -108,16 +115,18 @@ def add(g: str, body: NewElder, user: User = Depends(current_user)):
             raise ApiError(409)
         now = clock.now(group["world_id"])
         local = store.local(group, now)
-        due = local.date() + timedelta(days=0 if local.time() < store.CALL_AT else 1)
+        at = time(body.hour) if body.hour else store.CALL_AT
+        due = local.date() + timedelta(days=0 if local.time() < at else 1)
         cursor = conn.execute(
             "SELECT COALESCE(MAX(id), 0) FROM event WHERE group_id = ? AND created_at < ?",
             (g, clock.iso(now - NEWS_BEFORE)),
         ).fetchone()[0]
+        elder_id = new_id()
         conn.execute(
             "INSERT INTO elder(id, group_id, name, phone_enc, phone_hash, lang, added_by,"
             " next_due, news_cursor, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
-                new_id(),
+                elder_id,
                 g,
                 name,
                 store.encrypt(phone),
@@ -129,8 +138,21 @@ def add(g: str, body: NewElder, user: User = Depends(current_user)):
                 clock.iso(now),
             ),
         )
+        if body.hour:
+            store.set_hour(conn, elder_id, body.hour)
         stream.hint(policy.active_members(conn, g), "elder", g)
         return _card(conn, user, group)
+
+
+@router.put("/groups/{g}/elder/time", status_code=204)
+def set_time(g: str, body: Time, user: User = Depends(current_user)):
+    with db.write() as conn:
+        policy.require_group(conn, user.id, g)
+        elder = _elder(conn, g)
+        if elder is None:
+            raise ApiError(404)
+        store.set_hour(conn, elder["id"], body.hour)
+        stream.hint(policy.active_members(conn, g), "elder", g)
 
 
 @router.delete("/groups/{g}/elder", status_code=204)
@@ -285,10 +307,11 @@ def _claim(user: User) -> str:
     return call["id"]
 
 
-@router.get("/voice/{path:path}")
-async def voice(path: str, user: User = Depends(current_user)):
+# One fixed address: the rest of /voice belongs to the voice notes.
+@router.get(f"/voice/{SIGNED_PATH}")
+async def voice(user: User = Depends(current_user)):
     """The only thing the web SDK may ask of Sarvam through us; we add the key."""
-    if config.settings().voice_mode != "web" or path != SIGNED_PATH:
+    if config.settings().voice_mode != "web":
         raise ApiError(404)
     call_id = await run_in_threadpool(_claim, user)
     hold = spend.hold("agent", cost(LONGEST_S), ai.Ctx("agent", user.id, user.world_id))

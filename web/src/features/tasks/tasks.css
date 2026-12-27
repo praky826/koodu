@@ -1,7 +1,0 @@
-.tasks-tile { background: #fbeccb; }
-.tasks-mark { font-size: 2.5rem; line-height: 1; color: var(--green); }
-.tasks-item { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
-.tasks-icon { font-size: 1.75rem; }
-.tasks-text { flex: 1 1 8rem; min-width: 0; display: flex; flex-direction: column; }
-.tasks-done { min-width: var(--tap); min-height: var(--tap); margin-inline-start: auto; padding: 0 1rem; border: 0; border-radius: 1rem; background: var(--green); color: #fff; font-weight: 700; }
-.tasks-done:disabled { opacity: 1; background: var(--green-soft); color: var(--green); }

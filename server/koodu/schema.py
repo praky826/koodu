@@ -309,6 +309,72 @@ CREATE TABLE IF NOT EXISTS report (
   created_at TEXT
 );
 
+CREATE TABLE IF NOT EXISTS tulsi (
+  group_id TEXT PRIMARY KEY REFERENCES grp(id) ON DELETE CASCADE,
+  pots_json TEXT NOT NULL DEFAULT '[]',
+  stage INT NOT NULL DEFAULT 0,
+  water INT NOT NULL DEFAULT 100,
+  last_date TEXT,
+  started TEXT,
+  day TEXT,
+  did_json TEXT NOT NULL DEFAULT '{}',
+  first_photo_by TEXT REFERENCES app_user(id) ON DELETE SET NULL,
+  together INT NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS photo_voice (
+  photo_id TEXT PRIMARY KEY REFERENCES photo(id) ON DELETE CASCADE,
+  file TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  len_s REAL NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS voice_note (
+  id TEXT PRIMARY KEY,
+  client_id TEXT,
+  author_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  title TEXT NOT NULL DEFAULT '',
+  text TEXT,
+  len_s REAL NOT NULL DEFAULT 0,
+  reply_to TEXT REFERENCES voice_note(id) ON DELETE SET NULL,
+  created_at TEXT,
+  UNIQUE (author_id, client_id)
+);
+CREATE TABLE IF NOT EXISTS voice_take (
+  note_id TEXT NOT NULL REFERENCES voice_note(id) ON DELETE CASCADE,
+  n INT NOT NULL,
+  file TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  len_s REAL NOT NULL DEFAULT 0,
+  PRIMARY KEY (note_id, n)
+);
+CREATE TABLE IF NOT EXISTS voice_to (
+  note_id TEXT NOT NULL REFERENCES voice_note(id) ON DELETE CASCADE,
+  viewer_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  heard_at TEXT,
+  PRIMARY KEY (note_id, viewer_id)
+);
+CREATE INDEX IF NOT EXISTS voice_to_viewer ON voice_to(viewer_id);
+CREATE TABLE IF NOT EXISTS pair_call (
+  a_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  b_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  room TEXT,
+  opened_at TEXT,
+  PRIMARY KEY (a_id, b_id),
+  CHECK (a_id < b_id)
+);
+CREATE TABLE IF NOT EXISTS pair_presence (
+  a_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  b_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  first_at TEXT,
+  beat_at TEXT,
+  PRIMARY KEY (a_id, b_id, user_id),
+  CHECK (a_id < b_id)
+);
+CREATE TABLE IF NOT EXISTS elder_time (
+  elder_id TEXT PRIMARY KEY REFERENCES elder(id) ON DELETE CASCADE,
+  hour INT NOT NULL
+);
+
 CREATE TRIGGER IF NOT EXISTS forget_user AFTER DELETE ON app_user BEGIN
   DELETE FROM rate WHERE who = old.id;
   UPDATE ai_spend SET user_id = NULL, world_id = NULL

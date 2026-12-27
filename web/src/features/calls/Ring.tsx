@@ -1,14 +1,18 @@
-/** The full-screen ring, for 45 seconds. Turning it away tells nobody. */
+/** An incoming call, for 45 seconds. Turning it away tells nobody, and nothing says who rang a group. */
 import { useEffect, useRef } from 'react'
-import type { Group } from '../../api'
+import type { Person } from '../../api'
 import { useT } from '../../i18n'
-import { Button } from '../../ui'
+import { I } from '../../ui/icons'
+import { Ringing } from './Ringing'
 import { startRinging } from './sound'
+import type { Target } from './types'
 import { reopen, useModal } from './useModal'
 
 const RING_MS = 45000
 
-export function Ring({ group, onJoin, onDismiss }: { group: Group; onJoin: () => void; onDismiss: () => void }) {
+type Props = { target: Target; members: Person[]; onJoin: () => void; onDismiss: () => void }
+
+export function Ring({ target, members, onJoin, onDismiss }: Props) {
   const t = useT()
   const ref = useModal()
   const dismiss = useRef(onDismiss)
@@ -21,13 +25,14 @@ export function Ring({ group, onJoin, onDismiss }: { group: Group; onJoin: () =>
       stop()
       clearTimeout(timer)
     }
-  }, [group.id])
+  }, [target.id])
 
+  const line = target.kind === 'group' ? t('ui.call.incoming_group') : t('ui.call.incoming', { name: target.name })
   return (
     <dialog
       ref={ref}
-      className="calls-full"
-      aria-label={t('calls.ring')}
+      className="layer calls-full"
+      aria-label={line}
       data-testid="calls.ring"
       onCancel={(event) => {
         event.preventDefault()
@@ -35,15 +40,24 @@ export function Ring({ group, onJoin, onDismiss }: { group: Group; onJoin: () =>
       }}
       onClose={reopen(ref)}
     >
-      <div className="calls-body">
-        <span className="calls-bell" aria-hidden="true">📞</span>
-        <h2>{group.name}</h2>
-        <p>{t('calls.ring')}</p>
-        <div className="calls-actions">
-          <Button variant="cta" data-testid="calls.join" onClick={onJoin}>{t('calls.join')}</Button>
-          <Button className="calls-quiet" data-testid="calls.dismiss" onClick={onDismiss}>{t('calls.dismiss')}</Button>
+      <Ringing kind={target.kind} name={target.name} members={members} line={line}>
+        <div style={{ flex: 1 }}>
+          <button type="button" className="cb" data-testid="calls.dismiss" aria-label={t('calls.dismiss')} style={{ background: '#c93c2b', width: 72, height: 72 }} onClick={onDismiss}>
+            <I.end />
+          </button>
+          <p className="cl" aria-hidden="true">
+            {t('calls.dismiss')}
+          </p>
         </div>
-      </div>
+        <div style={{ flex: 1 }}>
+          <button type="button" className="cb" data-testid="calls.join" aria-label={t('calls.join')} style={{ background: '#2f7d42', width: 72, height: 72 }} onClick={onJoin}>
+            <I.call />
+          </button>
+          <p className="cl" aria-hidden="true">
+            {t('calls.join')}
+          </p>
+        </div>
+      </Ringing>
     </dialog>
   )
 }

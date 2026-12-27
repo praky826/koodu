@@ -1,0 +1,71 @@
+/* The prototype's colours and measures. `.layer` is for dialogs (showModal). */
+:root, ::backdrop {
+  --bg: #fff;
+  --soft: #eff3ed;
+  --ink: #15231b;
+  --mute: #52625a;
+  --line: #dde4da;
+  --go: #1d5a3b;
+  --wall: #e3eae0;
+  --font: 'Anek Latin Variable', 'Anek Kannada Variable', 'Anek Devanagari Variable', 'Anek Tamil Variable',
+    'Anek Telugu Variable', 'Anek Bangla Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable',
+    'Anek Gurmukhi Variable', 'Anek Odia Variable', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
+    'Noto Naskh Arabic', system-ui, sans-serif;
+  /* The status bar's room. Prototype `top: Npx` becomes calc(var(--sb) + (N - 46)px). */
+  --sb: 46px;
+  /* The screen against the prototype's 390x844; the shell keeps them up to date. */
+  --kx: 1;
+  --ky: 1;
+
+  /* Older names, for feature styles that are not replaced yet. */
+  --green: var(--go);
+  --green-soft: var(--soft);
+  --terracotta: var(--go);
+  --terracotta-deep: var(--go);
+  --paper: #fff;
+  --white: #fff;
+  --card: #fff;
+  --leaf: var(--soft);
+  --leaf-mid: #2f7d42;
+  --clay: var(--soft);
+  --clay-deep: #8a6647;
+  --marigold: var(--soft);
+  --marigold-deep: #c08a1e;
+  --sand: #f3f5f1;
+  --soil: #4a2f22;
+  --skin: #b9774f;
+  --skin-deep: #8a5534;
+  --hair-grey: #cfc6bd;
+  --error: #a5311c;
+  --field-line: #8b9b8f;
+  --scrim: #15231b99;
+  --r-card: 14px;
+  --r-small: 12px;
+  --r-pill: 999px;
+  --radius: 14px;
+  --s1: 8px;
+  --s2: 16px;
+  --s3: 24px;
+  --s4: 32px;
+  --edge: 20px;
+  --section: 28px;
+  --gap: 12px;
+  --tap: 3.5rem;
+  --col: 390px;
+  --gutter: 0px;
+  --bar-h: 92px;
+  --float-h: 64px;
+  --shadow: none;
+  --shadow-bar: none;
+  --body-font: var(--font);
+  --head-font: var(--font);
+  --fs-body: 18px;
+  --fs-card-title: 23px;
+  --fs-title: 32px;
+  --lh-head: 1.2;
+  --lh-body: 1.4;
+}
+
+@media (max-width: 599px) {
+  :root, ::backdrop { --sb: max(env(safe-area-inset-top), 12px); }
+}

@@ -71,6 +71,7 @@ async def start(request: Request, response: Response):
         )
         row = conn.execute("SELECT * FROM app_user WHERE id = ?", (guest,)).fetchone()
     await people.act(world_id)  # their stories are there from the start
+    await scheduler.tick(world_id)  # and so are last week's wraps
     return User.from_row(row).me()
 
 

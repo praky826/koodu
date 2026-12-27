@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { useHint } from '../../live'
-import { toast } from '../../ui'
+import { Button, toast } from '../../ui'
 import { TapToTalk } from '../../ui/TapToTalk'
 
 type CloserTo = 'closest' | 'close'
@@ -53,8 +53,8 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
   }
 
   return (
-    <form className="stack" onSubmit={post}>
-      <div className="stack">
+    <form className="st" onSubmit={post}>
+      <div className="st">
         <textarea
           rows={3}
           maxLength={600}
@@ -66,17 +66,16 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
         />
         <TapToTalk onText={(said) => setText((before) => joined(before, said))} />
       </div>
-      <button
-        type="button"
-        className="btn btn-ghost"
+      <Button
+        variant="ghost"
         data-testid="stories.closer"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
         {t('stories.add_closer')}
-      </button>
+      </Button>
       {open && (
-        <div className="stack">
+        <div className="st">
           <textarea
             rows={3}
             maxLength={600}
@@ -101,7 +100,7 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
         </div>
       )}
       {shown && (
-        <div className="hint" data-testid="stories.preview">
+        <div className="sm" data-testid="stories.preview">
           {to ? (
             <>
               <p>{t('stories.gets_closer', { names: names(shown.closer) })}</p>
@@ -112,9 +111,9 @@ export function Answer({ circlesMoved, onPosted }: { circlesMoved: number; onPos
           )}
         </div>
       )}
-      <button type="submit" className="btn btn-primary" data-testid="stories.post" disabled={sending || !text.trim() || !shown}>
+      <Button type="submit" data-testid="stories.post" disabled={sending || !text.trim() || !shown}>
         {t('stories.share')}
-      </button>
+      </Button>
     </form>
   )
 }

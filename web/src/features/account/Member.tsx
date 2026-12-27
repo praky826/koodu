@@ -1,4 +1,4 @@
-/** On a row of the member list: leave on your own, block, report or remove on another's. */
+/** In the People list: leave on your own row; block, report or remove in another's sheet. */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers, type Person } from '../../api'
@@ -7,7 +7,7 @@ import { useT } from '../../i18n'
 import { Button, Sheet, toast } from '../../ui'
 import { ReportForm } from './Report'
 
-type Step = 'menu' | 'leave' | 'block' | 'remove' | 'report'
+type Step = 'leave' | 'block' | 'remove' | 'report'
 
 export function Member({ group, person }: { group: GroupWithMembers; person: Person }) {
   const t = useT()
@@ -43,53 +43,51 @@ export function Member({ group, person }: { group: GroupWithMembers; person: Per
     remove: t('account.remove_ask', { name: person.name }),
   }
 
-  return (
+  const confirmation = (step === 'leave' || step === 'block' || step === 'remove') && (
     <>
-      {self ? (
+      <p>{question[step]}</p>
+      <Button variant="danger" data-testid="account.confirm" disabled={busy} onClick={confirm}>
+        {t('account.yes')}
+      </Button>
+    </>
+  )
+
+  // Your own row on People has a button; another person's sheet there holds the choices.
+  if (self)
+    return (
+      <>
         <button type="button" className="account-quiet" data-testid="account.leave" onClick={() => setStep('leave')}>
           {t('account.leave')}
         </button>
-      ) : (
-        <button
-          type="button"
-          className="round"
-          data-testid="account.person"
-          aria-label={t('account.options', { name: person.name })}
-          onClick={() => setStep('menu')}
-        >
-          <span aria-hidden="true">⋯</span>
-        </button>
+        {step && (
+          <Sheet title={t('account.leave')} onClose={close}>
+            {confirmation}
+          </Sheet>
+        )}
+      </>
+    )
+
+  return (
+    <div className="st">
+      {step === null && (
+        <>
+          <Button variant="ghost" data-testid="account.block" onClick={() => setStep('block')}>
+            {t('account.block')}
+          </Button>
+          <Button variant="ghost" data-testid="account.report" onClick={() => setStep('report')}>
+            {t('account.report')}
+          </Button>
+          {group.is_creator && (
+            <Button variant="ghost" data-testid="account.remove" onClick={() => setStep('remove')}>
+              {t('account.remove')}
+            </Button>
+          )}
+        </>
       )}
-      {step && (
-        <Sheet title={self ? t('account.leave') : person.name} onClose={close}>
-          {step === 'menu' && (
-            <>
-              <Button variant="ghost" data-testid="account.block" onClick={() => setStep('block')}>
-                {t('account.block')}
-              </Button>
-              <Button variant="ghost" data-testid="account.report" onClick={() => setStep('report')}>
-                {t('account.report')}
-              </Button>
-              {group.is_creator && (
-                <Button variant="ghost" data-testid="account.remove" onClick={() => setStep('remove')}>
-                  {t('account.remove')}
-                </Button>
-              )}
-            </>
-          )}
-          {step === 'report' && (
-            <ReportForm kind="person" id={person.id} onSent={() => { close(); toast(t('account.sent')) }} />
-          )}
-          {(step === 'leave' || step === 'block' || step === 'remove') && (
-            <>
-              <p>{question[step]}</p>
-              <Button variant="cta" data-testid="account.confirm" disabled={busy} onClick={confirm}>
-                {t('account.yes')}
-              </Button>
-            </>
-          )}
-        </Sheet>
+      {step === 'report' && (
+        <ReportForm kind="person" id={person.id} onSent={() => { close(); toast(t('account.sent')) }} />
       )}
-    </>
+      {confirmation}
+    </div>
   )
 }

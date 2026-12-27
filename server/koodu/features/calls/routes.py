@@ -1,4 +1,4 @@
-"""HTTP routes (CONTRACTS 2, T8 rows).
+"""HTTP routes (CONTRACTS 2, T8 rows), for a group and for one person.
 
 Answers hold the display names of those in the call now, and nothing about who rang,
 who was asked or who has gone.
@@ -13,7 +13,8 @@ from livekit import api
 
 from koodu import clock, config, db, limits, notify_queue, policy, scheduler, stream
 from koodu.auth import User, current_user
-from koodu.features.calls import presence
+from koodu.errors import ApiError
+from koodu.features.calls import pair, presence
 from koodu.ids import new_id
 
 router = APIRouter()
@@ -43,39 +44,38 @@ def _token(room: str, name: str, video: bool) -> str:
     )
 
 
+def _answer(present: list[str], room: str, name: str, video: bool) -> dict:
+    mode = config.settings().call_mode
+    answer = {"mode": mode, "present": present}
+    if mode == "livekit":
+        answer["url"] = config.read_env()["LIVEKIT_URL"]
+        answer["token"] = _token(room, name, video)
+    return answer
+
+
 @router.post("/groups/{g}/call")
 def join(g: str, user: User = Depends(current_user)):
-    mode = config.settings().call_mode
     with db.write() as conn:
         group = policy.require_group(conn, user.id, g)
         presence.settle(conn, group)
         if not presence.is_open(conn, g):
             limits.take(conn, "call_start", g)
-            room = new_id()
-            conn.execute(
-                "INSERT INTO live_call(group_id, room, opened_at) VALUES (?, ?, ?)",
-                (g, room, clock.iso(clock.now(group["world_id"]))),
-            )
+            room = presence.start(conn, presence.of_group(g), group["world_id"])
             others = policy.active_members(conn, g) - {user.id}
             stream.hint(others, "call", g)
             notify_queue.push(
                 conn, "call", others, g, vars={"group": group["name"]}, dedupe=f"call:{room}"
             )
-        room = conn.execute("SELECT room FROM live_call WHERE group_id = ?", (g,)).fetchone()[
-            "room"
-        ]
+        room = presence.room(conn, presence.of_group(g))
         others_in = sum(1 for r in presence.there(conn, g) if r["user_id"] != user.id)
         presence.arrive(conn, group, user.id)
         presence.count(conn, group)
-        answer = {"mode": mode, "present": presence.names(conn, g, user.id)}
+        present = presence.names(conn, g, user.id)
         # The room shows a name to everyone in it, so leave it out if a block is involved.
         blocks = policy.hidden(conn, user.id) & policy.active_members(conn, g)
     _wake()
-    if mode == "livekit":
-        name = "" if blocks else user.person()["name"]
-        answer["url"] = config.read_env()["LIVEKIT_URL"]
-        answer["token"] = _token(room, name, others_in < ON_VIDEO)
-    return answer
+    name = "" if blocks else user.person()["name"]
+    return _answer(present, room, name, others_in < ON_VIDEO)
 
 
 @router.post("/groups/{g}/call/beat")
@@ -108,3 +108,63 @@ def leave(g: str, user: User = Depends(current_user)):
             )
             presence.settle(conn, group)
         return {"present": presence.names(conn, g, user.id)}
+
+
+# --- one to one -----------------------------------------------------------------------
+
+
+def _callee(conn, user: User, other: str) -> None:
+    """Someone who shares no group with you, or a block either way, does not exist."""
+    if not pair.may_call(conn, user.id, other):
+        raise ApiError(404)
+
+
+@router.get("/people/calls")
+def ringing(user: User = Depends(current_user)):
+    with db.read() as conn:
+        return pair.ringing(conn, user.id, user.world_id)
+
+
+@router.post("/people/{u}/call")
+def join_one(u: str, user: User = Depends(current_user)):
+    """Open or answer. Only the other person is rung, with no push."""
+    with db.write() as conn:
+        _callee(conn, user, u)
+        line = pair.line(user.id, u)
+        pair.settle(conn, user.id, u, user.world_id)
+        room = presence.room(conn, line)
+        if room is None:
+            limits.take(conn, "call_start", ":".join(line.key))
+            room = presence.start(conn, line, user.world_id)
+            stream.hint({u}, "call")
+        presence.stamp(conn, line, user.world_id, user.id)
+        present = pair.names(conn, user.id, u)
+    _wake()
+    return _answer(present, room, user.person()["name"], True)
+
+
+@router.post("/people/{u}/beat")
+def beat_one(u: str, user: User = Depends(current_user)):
+    """An empty list means the call is over."""
+    with db.write() as conn:
+        _callee(conn, user, u)
+        line = pair.line(user.id, u)
+        pair.settle(conn, user.id, u, user.world_id)
+        if presence.room(conn, line) is None:
+            return {"present": []}
+        presence.stamp(conn, line, user.world_id, user.id)
+        present = pair.names(conn, user.id, u)
+    _wake()
+    return {"present": present}
+
+
+@router.post("/people/{u}/leave")
+def leave_one(u: str, user: User = Depends(current_user)):
+    """Hanging up ends it for both. From someone who is not in it, nothing happens, so the
+    caller cannot tell that a ring was turned down."""
+    with db.write() as conn:
+        _callee(conn, user, u)
+        pair.settle(conn, user.id, u, user.world_id)
+        if any(r["user_id"] == user.id for r in pair.there(conn, user.id, u)):
+            pair.end(conn, user.id, u)
+    return {"present": []}

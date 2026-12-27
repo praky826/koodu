@@ -23,6 +23,13 @@ def bank() -> dict[str, list[dict]]:
 def todays(db, group, today: date) -> list[dict]:
     """[{slot, task_id, icon}] for this day, chosen on first use. `db` is in a transaction."""
     pool = {task["id"]: task["icon"] for task in bank()[group["type"]] + bank()["any"]}
+    # A day already chosen may name a task from outside this pool (the demo's quests).
+    icons = {
+        task["id"]: task["icon"]
+        for tasks in bank().values()
+        if isinstance(tasks, list)
+        for task in tasks
+    }
     rows = db.execute(
         "SELECT slot, task_id FROM task_day WHERE group_id = ? AND local_date = ? ORDER BY slot",
         (group["id"], today.isoformat()),
@@ -44,6 +51,6 @@ def todays(db, group, today: date) -> list[dict]:
         )
         rows = [{"slot": slot, "task_id": id} for slot, id in enumerate(chosen)]
     return [
-        {"slot": row["slot"], "task_id": row["task_id"], "icon": pool.get(row["task_id"], "")}
+        {"slot": row["slot"], "task_id": row["task_id"], "icon": icons.get(row["task_id"], "")}
         for row in rows
     ]

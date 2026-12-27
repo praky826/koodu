@@ -42,6 +42,13 @@ def content_keys(root: Path) -> dict[str, str]:
             out[f"elder.{key}"] = text
     for title in _load(content / "wrapped.en.json")["titles"]:
         out[f"wrapped_title.{title['id']}"] = title["text"]
+    for key, text in _load(content / "ui.en.json").items():
+        if not key.startswith("_"):
+            out[key] = text
+    for task_id, steps in _load(content / "steps.en.json").items():
+        if not task_id.startswith("_"):
+            for n, step in enumerate(steps, 1):
+                out[f"step.{task_id}.{n}"] = step
     return out
 
 

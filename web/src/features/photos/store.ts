@@ -4,6 +4,7 @@ import { api, ApiError, type Person, type Sync } from '../../api'
 import { emit } from '../../bus'
 import { toast } from '../../ui'
 import { t } from '../../i18n'
+import { fileName } from '../../ui/recorder'
 
 export type PhotoCard = {
   id: string
@@ -39,8 +40,11 @@ const UNDO_MS = 5000
 export type Shot = {
   blob: Blob
   kind: 'instant' | 'snap'
+  /** A snap's group. */
   groupId?: string
-  caption: string
+  /** For an instant: the group screen on which its plant answers. */
+  landing?: string
+  voice?: { blob: Blob; seconds: number }
   noReuse: boolean
 }
 export type Outgoing = {
@@ -61,15 +65,23 @@ const change = (clientId: string, next: Partial<Outgoing> | null) =>
     }),
   )
 
+/** An instant counts for the plant on screen only once it can no longer be undone. */
+function landed({ kind, landing }: Shot) {
+  if (kind === 'instant' && landing) emit('contact', { group_id: landing, kind })
+}
+
 async function upload(item: Outgoing) {
   const { shot, clientId } = item
   const form = new FormData()
   form.append('client_id', clientId)
   form.append('kind', shot.kind)
   if (shot.kind === 'snap' && shot.groupId) form.append('group_id', shot.groupId)
-  if (shot.caption) form.append('caption', shot.caption)
   form.append('no_reuse', String(shot.noReuse))
   form.append('file', shot.blob, 'photo.jpg')
+  if (shot.voice) {
+    form.append('voice', shot.voice.blob, fileName(shot.voice.blob))
+    form.append('voice_len', shot.voice.seconds.toFixed(1))
+  }
   try {
     const sent = await api<{ id: string; undo_until: string }>('POST', '/photos', form)
     let left = UNDO_MS
@@ -80,7 +92,15 @@ async function upload(item: Outgoing) {
     }
     emit('photo_sent', { kind: shot.kind, group_id: shot.groupId })
     change(clientId, { id: sent.id, state: left > 0 ? 'undo' : 'sent' })
-    setTimeout(() => change(clientId, null), left > 0 ? left : 2500)
+    if (left <= 0) landed(shot)
+    setTimeout(
+      () => {
+        const waiting = outbox.get().some((other) => other.clientId === clientId)
+        change(clientId, null)
+        if (left > 0 && waiting) landed(shot)
+      },
+      left > 0 ? left : 2500,
+    )
   } catch (problem) {
     const { status, messageKey } = problem as ApiError
     if (status === 0 || status >= 500) change(clientId, { state: 'failed' })
@@ -116,7 +136,14 @@ export function undo(item: Outgoing) {
 
 /** Kept for the tab, so a reload within the two minutes shows the photo again. */
 const OPEN = 'koodu_open_photo'
-export type Open = { queue: string[]; laugh: boolean; heart: boolean }
+export type Open = {
+  queue: string[]
+  /** How many were opened together, and when each was sent, for the bars and "ago". */
+  total: number
+  sent: Record<string, string>
+  laugh: boolean
+  heart: boolean
+}
 
 const remembered = (): Open | null => {
   try {
@@ -140,4 +167,11 @@ export function show(next: Open | null) {
   viewing.set(next?.queue.length ? next : null)
 }
 
-export const openPhotos = (ids: string[]) => show({ queue: ids, laugh: false, heart: false })
+export const openPhotos = (cards: { id: string; sent_at: string }[]) =>
+  show({
+    queue: cards.map((card) => card.id),
+    total: cards.length,
+    sent: Object.fromEntries(cards.map((card) => [card.id, card.sent_at])),
+    laugh: false,
+    heart: false,
+  })

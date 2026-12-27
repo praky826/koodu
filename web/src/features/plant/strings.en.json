@@ -1,4 +1,6 @@
 {
   "plant.title": "Plant",
-  "plant.hint": "Calls, tasks and photos help it grow."
+  "plant.hint": "Calls, tasks and photos help it grow.",
+  "plant.week": "Days the plant got a drop",
+  "plant.day_drop": "{day}: a drop"
 }

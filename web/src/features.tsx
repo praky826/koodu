@@ -15,6 +15,7 @@ export type SlotName =
   | 'content_menu'
   | 'settings'
   | 'overlay'
+  | 'bar'
 type FeatureModule = { routes?: RouteDef[]; slots?: Partial<Record<SlotName, SlotDef>> }
 
 const modules = import.meta.glob<FeatureModule>('./features/*/index.tsx', { eager: true })

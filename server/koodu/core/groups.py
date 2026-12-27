@@ -141,8 +141,9 @@ def revoke_invites(g: str, user: User = Depends(current_user)):
 
 def _find(conn: Conn, value: str):
     return conn.execute(
-        "SELECT i.*, g.name AS group_name, g.world_id, u.name AS inviter_name,"
-        " u.handle AS inviter_handle FROM invite i JOIN grp g ON g.id = i.group_id"
+        "SELECT i.*, g.name AS group_name, g.type AS group_type, g.world_id,"
+        " u.name AS inviter_name, u.handle AS inviter_handle"
+        " FROM invite i JOIN grp g ON g.id = i.group_id"
         " LEFT JOIN app_user u ON u.id = i.created_by WHERE i.token_hash = ?",
         (digest(value),),
     ).fetchone()
@@ -173,6 +174,7 @@ def get_invite(token: str, user: User | None = Depends(optional_user)):
             raise ApiError(404, "errors.invite")
         return {
             "group_name": invite["group_name"],
+            "type": invite["group_type"],
             "inviter_name": invite["inviter_name"] or invite["inviter_handle"] or "",
         }
 

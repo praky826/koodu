@@ -14,9 +14,8 @@ export function ContentMenu({ kind, id }: { kind: 'photo' | 'reply' | 'story'; i
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState(false)
   return (
-    <div {...keepInside}>
+    <div className="account-report" {...keepInside}>
       <button type="button" className="account-quiet" data-testid="account.report" onClick={() => setOpen(true)}>
-        <span aria-hidden="true">⚑ </span>
         {t('account.report')}
       </button>
       {sent && <p role="status">{t('account.sent')}</p>}

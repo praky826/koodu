@@ -9,10 +9,11 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { getLang, useT } from '../i18n'
 import { Button } from '.'
+import { I } from './icons'
 
 const LIMIT_MS = 30000
 
-export function TapToTalk({ onText }: { onText: (text: string) => void }) {
+export function TapToTalk({ onText, label }: { onText: (text: string) => void; label?: string }) {
   const t = useT()
   const { me } = useAuth()
   const box = useRef<HTMLDivElement>(null)
@@ -64,7 +65,8 @@ export function TapToTalk({ onText }: { onText: (text: string) => void }) {
         disabled={state === 'sending'}
         onClick={() => (state === 'recording' ? recorder.current?.stop() : void start())}
       >
-        {state === 'recording' ? t('core.stop') : t('core.speak')}
+        <I.mic />
+        {state === 'recording' ? t('core.stop') : (label ?? t('core.speak'))}
       </Button>
       {state === 'failed' && <p role="status">{t('core.type_instead')}</p>}
     </div>

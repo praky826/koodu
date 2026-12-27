@@ -2,7 +2,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
-import { toast } from '../../ui'
+import { Button, toast } from '../../ui'
 
 type Kind = 'photo' | 'reply' | 'story' | 'person'
 
@@ -21,8 +21,8 @@ export function ReportForm({ kind, id, onSent }: { kind: Kind; id: string; onSen
   }
 
   return (
-    <form className="stack" onSubmit={send}>
-      <label>
+    <form className="st" onSubmit={send}>
+      <label className="account-field">
         {t('account.reason')}
         <textarea
           rows={3}
@@ -33,10 +33,10 @@ export function ReportForm({ kind, id, onSent }: { kind: Kind; id: string; onSen
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
-      {error && <p role="alert" className="error">{t(error)}</p>}
-      <button type="submit" className="btn btn-primary" data-testid="account.send-report">
+      {error && <p role="alert" className="account-error">{t(error)}</p>}
+      <Button type="submit" data-testid="account.send-report">
         {t('account.send')}
-      </button>
+      </Button>
     </form>
   )
 }

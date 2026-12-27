@@ -1,13 +1,16 @@
 """A new sandbox, written straight into the tables (CONTRACTS 3).
 
-This is the past: people, groups, four weeks of plant history, last week's and this
-week's photos and the grandparent. Nothing here goes out to anyone, so it makes no push
-and grows no plant today.
+This is the past: people, groups, four weeks of plant history, each tulsi, last week's and
+this week's photos, voice notes and the grandparent. Nothing here goes out to anyone, so it
+makes no push and grows no plant today.
 """
 
 from __future__ import annotations
 
+import json
+import random
 from datetime import timedelta
+from functools import cache
 
 from koodu import auth, clock, config, db
 from koodu.db import Conn
@@ -54,6 +57,73 @@ def _plant(conn: Conn, group_id: str, days: list, now) -> None:
             _event(conn, group_id, "stage", at)
 
 
+def _tulsi(conn: Conn, group_id: str, spec: dict, today) -> None:
+    """Full water on the day of the last contact, so today shows what the days since took."""
+    pots = [
+        dict(zip(("g", "stem", "leaf", "branch", "wood"), pot, strict=True)) for pot in spec["pots"]
+    ]
+    last = (today - timedelta(days=spec["quiet"])).isoformat()
+    conn.execute(
+        "INSERT INTO tulsi(group_id, pots_json, stage, water, last_date, started, day)"
+        " VALUES (?, ?, ?, 100, ?, ?, ?)",
+        (
+            group_id,
+            json.dumps({"seed": spec["seed"], "pots": pots}),
+            spec["stage"],
+            last,
+            (today - timedelta(days=28)).isoformat(),
+            last,
+        ),
+    )
+
+
+@cache
+def _bank() -> dict[str, list[dict]]:
+    path = config.ROOT / "content" / "tasks.en.json"
+    found = json.loads(path.read_text(encoding="utf-8"))
+    return {kind: tasks for kind, tasks in found.items() if isinstance(tasks, list)}
+
+
+def _quests(conn: Conn, group_id: str, spec: dict, today) -> None:
+    """Today's first tasks are the sample quests. If the bank lacks one, the day is left
+    to the normal choice."""
+    bank = _bank()
+    known = {task["id"] for tasks in bank.values() for task in tasks}
+    quests = spec["quests"]
+    if not known.issuperset(quests):
+        return
+    others = [t["id"] for t in bank[spec["type"]] + bank["any"] if t["id"] not in quests]
+    chosen = [*quests, *random.sample(others, 3 - len(quests))]
+    conn.executemany(
+        "INSERT INTO task_day(group_id, local_date, slot, task_id) VALUES (?, ?, ?, ?)",
+        [(group_id, today.isoformat(), slot, task_id) for slot, task_id in enumerate(chosen)],
+    )
+
+
+def _voice_notes(conn: Conn, notes: list, authors: dict, guest: str, now) -> None:
+    """Words only: there is no recording, so the app reads them aloud itself."""
+    for note in notes:
+        note_id = new_id()
+        at = now - timedelta(hours=note["age"])
+        conn.execute(
+            "INSERT INTO voice_note(id, client_id, author_id, title, text, len_s, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                note_id,
+                note_id,
+                authors[note["by"]],
+                note["title"],
+                note["text"],
+                note["len"],
+                clock.iso(at),
+            ),
+        )
+        conn.execute(
+            "INSERT INTO voice_to(note_id, viewer_id, heard_at) VALUES (?, ?, ?)",
+            (note_id, guest, clock.iso(at) if note.get("heard") else None),
+        )
+
+
 def _photo(conn: Conn, world: str, spec: dict, at, owner: str, groups: list) -> tuple[str, str]:
     """A photo already out. The job row says so, or it would be released a second time."""
     photo_id = new_id()
@@ -97,6 +167,7 @@ def create() -> tuple[str, str]:
     now = clock.now()
     past = now - timedelta(days=35)
     last_saturday = sample.next_saturday(now) - timedelta(days=7)
+    today = now.astimezone(sample.ZONE).date()
     world = new_id()
     files: list[tuple[str, str]] = []
     pin_hash = auth.hash_pin(PIN)  # slow on purpose, so outside the transaction
@@ -145,6 +216,8 @@ def create() -> tuple[str, str]:
                 "INSERT INTO plant_seen(group_id, user_id, drops) VALUES (?, ?, ?)",
                 (group_id, guest, sum(drops for _, drops in spec["plant"])),
             )
+            _tulsi(conn, group_id, spec["tulsi"], today)
+            _quests(conn, group_id, spec, today)
 
         def when(spec: dict):
             if "week" in spec:
@@ -190,12 +263,17 @@ def create() -> tuple[str, str]:
             share(spec)
         _event(conn, family, "task", now - timedelta(hours=1), n=3)
 
+        # Ajji has no account. Her voice note hangs on a row that is in no group.
+        ajji = person(f"~ajji.{world[:12]}", "Ajji", 1)
+        _voice_notes(conn, content["voice_notes"], {**people, "ajji": ajji}, guest, now)
+
         # No number at all, so nothing can ever dial it.
+        elder_id = new_id()
         conn.execute(
             "INSERT INTO elder(id, group_id, name, lang, added_by, consent, next_due,"
             " news_cursor, created_at) VALUES (?, ?, 'Ajji', 'kn', ?, 'yes', ?, ?, ?)",
             (
-                new_id(),
+                elder_id,
                 family,
                 people["amma"],
                 (now.astimezone(sample.ZONE).date() + timedelta(days=1)).isoformat(),
@@ -203,6 +281,28 @@ def create() -> tuple[str, str]:
                 clock.iso(past),
             ),
         )
+
+        conn.execute(
+            "INSERT INTO elder_time(elder_id, hour) VALUES (?, ?)",
+            (elder_id, content["elder_time"]),
+        )
+        # What she said at her last call. The family's plant is as if it were long ago.
+        note = content["elder_note"]
+        local = now.astimezone(sample.ZONE)
+        said = local.replace(hour=content["elder_time"], minute=0, second=0, microsecond=0)
+        conn.execute(
+            "INSERT INTO elder_note(id, group_id, elder_id, text, lang, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                new_id(),
+                family,
+                elder_id,
+                note["text"],
+                note["lang"],
+                clock.iso(said if said <= now else said - timedelta(days=1)),
+            ),
+        )
+        conn.execute("UPDATE elder SET wants_call = ? WHERE id = ?", (max(heard, 1), elder_id))
 
         folder = config.settings().data
         (folder / "photos").mkdir(parents=True, exist_ok=True)

@@ -1,24 +1,25 @@
-/* Above "Choose your language", so a visitor sees it first. */
-.demo-try { order: -1; flex: none; }
-.demo-wait { position: fixed; inset: 0; z-index: 70; background: #faf6f099; cursor: progress; }
+/* "Try the demo": Welcome places it itself; on other signed-out screens it sits at the foot. */
+.ph main > .demo-try { position: absolute; left: 20px; right: 20px; width: auto; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 11; }
+.ph main:has(> .demo-try) > .scr { bottom: 100px; }
+.demo-wait { position: fixed; inset: 0; z-index: 70; background: #ffffff99; cursor: progress; }
 
-/* "Sample data" is a band across the top: pages scroll under it, and full-screen layers
-   start below it, so it covers nothing. */
-html[data-demo] { --label-h: 2.25rem; scroll-padding-top: var(--label-h); }
-.demo-label { position: fixed; inset: 0 0 auto; margin: 0; width: 100%; max-width: none; height: var(--label-h); overflow: visible; border: 0; padding: 0 0.5rem; background: var(--ink); color: #fff; font-size: 1.125rem; line-height: var(--label-h); font-weight: 700; white-space: nowrap; text-align: center; pointer-events: none; z-index: 60; }
-html[data-demo] main { padding-top: calc(var(--label-h) + 0.75rem); }
-html[data-demo] :is(.calls-full, .elder-full, .wrapped, .photos-viewer, .demo-lock) { top: var(--label-h); height: calc(100% - var(--label-h)); max-height: calc(100% - var(--label-h)); }
-html[data-demo] .sheet { max-height: calc(100% - var(--label-h)); }
-html[data-demo] .toast { top: calc(var(--label-h) + 0.5rem); }
+/* "Sample data": small, in the status bar's room, so it covers no button. */
+html[data-demo] { --demo-top: 14px; }
+@media (max-width: 599px) {
+  html[data-demo] { --demo-top: env(safe-area-inset-top, 0px); --sb: calc(env(safe-area-inset-top, 0px) + 22px); }
+}
+html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; transform: translateX(-50%); border: 0; border-radius: 9px; padding: 0 8px; overflow: visible; background: #eff3ede6; color: #52625a; font: 600 13px/18px var(--font); white-space: nowrap; pointer-events: none; z-index: 60; }
 
-.demo-controls { order: 99; display: flex; flex-direction: column; gap: var(--gap); border: 2px dashed var(--field-line); border-radius: var(--radius); padding: 0.75rem; }
-.demo-controls h2 { margin: 0; }
-.demo-controls > div { display: flex; flex-wrap: wrap; gap: var(--gap); }
-.demo-controls > div .btn { flex: 1 1 8rem; width: auto; }
+.demo-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; border: 2px dashed #8b9b8f; border-radius: 14px; padding: 14px; }
+.demo-controls.beside { position: fixed; top: 30px; left: calc(50% + 225px); width: min(250px, calc(50% - 245px)); margin: 0; background: #fff; max-height: calc(100vh - 60px); overflow-y: auto; box-sizing: border-box; }
+.demo-controls h2, .demo-controls p { margin: 0; }
+.demo-controls.beside h2 { font-size: 20px; }
+.demo-controls > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-controls > div .bt { flex: 1 1 8rem; width: auto; border: 0; font-family: var(--font); cursor: pointer; }
 
-.demo-lock { border: 0; margin: 0; width: 100%; max-width: 100%; height: 100%; max-height: 100%; background: var(--ink); color: #fff; padding: 4rem 1rem 1rem; }
-.demo-lock > div { max-width: 30rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.5rem; }
-.demo-clock { font-family: var(--head-font); font-size: 5rem; text-align: center; line-height: 1; }
-.demo-nudge { display: flex; align-items: center; gap: var(--gap); border: 0; border-radius: var(--radius); background: var(--card); color: var(--ink); padding: 1rem; text-align: start; min-height: var(--tap); }
-.demo-nudge span span, .demo-nudge b { display: block; }
-.demo-lock .btn-ghost { border-color: #fff; color: #fff; }
+.ph dialog.demo-lock { background: #101713; color: #fff; }
+.demo-lock > div { display: flex; flex-direction: column; gap: 24px; height: 100%; padding: calc(var(--sb) + 40px) 20px 30px; overflow-y: auto; }
+.ph .demo-clock { font-weight: 650; font-size: 96px; line-height: 1.1; text-align: center; color: #fff; }
+.ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: 18px; background: #fff; color: var(--ink); padding: 16px; }
+.demo-nudge .g > * { display: block; }
+.ph .demo-lock .bt.b3 { color: #fff !important; margin-top: auto; }

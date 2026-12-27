@@ -7,20 +7,88 @@ who was in it. Times are those of the group's world.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from koodu import clock, events, plant, policy, stream
+from koodu import clock, events, plant, policy, stream, tulsi
 from koodu.db import Conn
+from koodu.features.calls import pair
+from koodu.ids import new_id
 from koodu.scheduler import Job
 
 GONE_AFTER = timedelta(seconds=25)
 TOGETHER = timedelta(seconds=30)
 
 
-def is_open(db: Conn, group_id: str) -> bool:
-    return (
-        db.execute("SELECT 1 FROM live_call WHERE group_id = ?", (group_id,)).fetchone() is not None
+@dataclass(frozen=True)
+class Line:
+    """Where one call is kept: its two tables and the columns that name it.
+
+    The table and column names are fixed here and never come from a request.
+    """
+
+    calls: str
+    presence: str
+    columns: tuple[str, ...]
+    key: tuple[str, ...]
+
+    @property
+    def where(self) -> str:
+        return " AND ".join(f"{column} = ?" for column in self.columns)
+
+
+def of_group(group_id: str) -> Line:
+    return Line("live_call", "live_presence", ("group_id",), (group_id,))
+
+
+def room(db: Conn, line: Line) -> str | None:
+    """The room of the open call, or None when there is none."""
+    row = db.execute(f"SELECT room FROM {line.calls} WHERE {line.where}", line.key).fetchone()
+    return row["room"] if row else None
+
+
+def start(db: Conn, line: Line, world_id: str | None) -> str:
+    made = new_id()
+    columns = (*line.columns, "room", "opened_at")
+    db.execute(
+        f"INSERT INTO {line.calls}({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",
+        (*line.key, made, clock.iso(clock.now(world_id))),
     )
+    return made
+
+
+def stamp(db: Conn, line: Line, world_id: str | None, user_id: str) -> None:
+    """Join, or a beat. One row an account, however many devices it has."""
+    now = clock.iso(clock.now(world_id))
+    columns = (*line.columns, "user_id")
+    db.execute(
+        f"INSERT INTO {line.presence}({', '.join(columns)}, first_at, beat_at)"
+        f" VALUES ({', '.join('?' * (len(columns) + 2))})"
+        f" ON CONFLICT({', '.join(columns)}) DO UPDATE SET beat_at = excluded.beat_at",
+        (*line.key, user_id, now, now),
+    )
+
+
+def gone_before(world_id: str | None) -> str:
+    """A beat older than this means they have gone."""
+    return clock.iso(clock.now(world_id) - GONE_AFTER)
+
+
+def drop_gone(db: Conn, line: Line, world_id: str | None) -> None:
+    db.execute(
+        f"DELETE FROM {line.presence} WHERE {line.where} AND beat_at < ?",
+        (*line.key, gone_before(world_id)),
+    )
+
+
+def close(db: Conn, line: Line) -> bool:
+    """Forget the call and who was in it. False when there was no call."""
+    db.execute(f"DELETE FROM {line.presence} WHERE {line.where}", line.key)
+    return db.execute(f"DELETE FROM {line.calls} WHERE {line.where}", line.key).rowcount > 0
+
+
+def is_open(db: Conn, group_id: str) -> bool:
+    return room(db, of_group(group_id)) is not None
 
 
 def there(db: Conn, group_id: str) -> list:
@@ -42,13 +110,7 @@ def names(db: Conn, group_id: str, viewer_id: str) -> list[str]:
 
 
 def arrive(db: Conn, group, user_id: str) -> None:
-    """Join, or a beat. One row an account, however many devices it has."""
-    now = clock.iso(clock.now(group["world_id"]))
-    db.execute(
-        "INSERT INTO live_presence(group_id, user_id, first_at, beat_at) VALUES (?, ?, ?, ?)"
-        " ON CONFLICT(group_id, user_id) DO UPDATE SET beat_at = excluded.beat_at",
-        (group["id"], user_id, now, now),
-    )
+    stamp(db, of_group(group["id"]), group["world_id"], user_id)
 
 
 def count(db: Conn, group) -> None:
@@ -71,16 +133,16 @@ def count(db: Conn, group) -> None:
     ):
         events.record(db, group["id"], "call")
         plant.add(db, group["id"], None, "call")
+        tulsi.add(db, group["id"], None, "call")
 
 
 def settle(db: Conn, group) -> None:
     """Drop those who stopped beating, and end a call that nobody is left in."""
-    limit = clock.iso(clock.now(group["world_id"]) - GONE_AFTER)
-    db.execute("DELETE FROM live_presence WHERE group_id = ? AND beat_at < ?", (group["id"], limit))
+    line = of_group(group["id"])
+    drop_gone(db, line, group["world_id"])
     if not is_open(db, group["id"]) or there(db, group["id"]):
         return
-    db.execute("DELETE FROM live_presence WHERE group_id = ?", (group["id"],))
-    db.execute("DELETE FROM live_call WHERE group_id = ?", (group["id"],))
+    close(db, line)
     stream.hint(policy.active_members(db, group["id"]), "call_end", group["id"])
 
 
@@ -92,11 +154,14 @@ def plan(db: Conn, now: datetime):
         " WHERE g.world_id IS ?",
         (db.world_id,),
     ).fetchall()
-    if groups:
+    pairs = pair.open_in(db, db.world_id)
+    if groups or pairs:
         with db.tx():
             for group in groups:
                 settle(db, group)
                 count(db, group)
+            for a_id, b_id in pairs:
+                pair.settle(db, a_id, b_id, db.world_id)
     return []
 
 

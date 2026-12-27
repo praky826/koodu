@@ -33,12 +33,16 @@ def plan_clean(db: Conn, now):
 
 
 def forget(world_id: str) -> None:
-    """Picture files first, then the world: every row reachable from it goes with it."""
+    """Picture and voice files first, then the world: every row reachable from it goes with it."""
     with db.read() as conn:
         files = conn.execute(
             "SELECT p.file FROM photo p JOIN app_user u ON u.id = p.owner_id"
-            " WHERE u.world_id = ? AND p.file IS NOT NULL",
-            (world_id,),
+            " WHERE u.world_id = ? AND p.file IS NOT NULL"
+            " UNION ALL SELECT v.file FROM photo_voice v JOIN photo p ON p.id = v.photo_id"
+            " JOIN app_user u ON u.id = p.owner_id WHERE u.world_id = ?"
+            " UNION ALL SELECT t.file FROM voice_take t JOIN voice_note n ON n.id = t.note_id"
+            " JOIN app_user u ON u.id = n.author_id WHERE u.world_id = ?",
+            (world_id, world_id, world_id),
         ).fetchall()
     for row in files:
         (config.settings().data / row["file"]).unlink(missing_ok=True)

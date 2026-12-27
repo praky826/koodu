@@ -68,6 +68,20 @@ def newest_event(db: Conn) -> int:
     return db.execute("SELECT COALESCE(MAX(id), 0) FROM event").fetchone()[0]
 
 
+def hour(db: Conn, elder_id: str) -> int:
+    """When the group wants the call: 10 or 19 by choice, else 18."""
+    row = db.execute("SELECT hour FROM elder_time WHERE elder_id = ?", (elder_id,)).fetchone()
+    return row["hour"] if row else CALL_AT.hour
+
+
+def set_hour(db: Conn, elder_id: str, chosen: int) -> None:
+    db.execute(
+        "INSERT INTO elder_time(elder_id, hour) VALUES (?, ?)"
+        " ON CONFLICT(elder_id) DO UPDATE SET hour = excluded.hour",
+        (elder_id, chosen),
+    )
+
+
 def local(group, moment: datetime) -> datetime:
     return moment.astimezone(ZoneInfo(group["tz"]))
 

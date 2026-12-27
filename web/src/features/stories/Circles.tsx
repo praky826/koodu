@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Sheet, toast } from '../../ui'
+import { Av } from '../../ui/screen'
 
 type Level = 'closest' | 'close' | 'wider'
 type Row = { person_id: string; name: string; level: Level }
@@ -24,12 +25,14 @@ export function Circles({ onMoved, onClose }: { onMoved: () => void; onClose: ()
 
   return (
     <Sheet title={t('stories.circles')} onClose={onClose}>
-      <p className="hint">{t('stories.private')}</p>
-      <ul className="list">
+      <p className="sm">{t('stories.private')}</p>
+      <ul style={{ listStyle: 'none', padding: 0 }}>
         {people?.map((person) => (
-          <li key={person.person_id} className="card stories-person" data-testid="stories.circle-row">
-            <b className="grow">{person.name}</b>
+          <li key={person.person_id} className="li" style={{ flexWrap: 'wrap' }} data-testid="stories.circle-row">
+            <Av name={person.name} />
+            <b className="g">{person.name}</b>
             <select
+              style={{ width: 'auto', flex: '1 1 8rem', minWidth: 0 }}
               value={picked[person.person_id] ?? person.level}
               aria-label={t('stories.circle_for', { name: person.name })}
               onChange={(event) => move(person.person_id, event.target.value as Level)}

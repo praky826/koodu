@@ -15,6 +15,7 @@ from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
 from koodu.features.account import erase
+from koodu.features.calls import pair
 from koodu.ids import new_id
 
 router = APIRouter()
@@ -86,6 +87,7 @@ def block(body: Person, user: User = Depends(current_user)):
         )
         erase.drop_snap_pushes(conn, user.id, other)
         erase.drop_snap_pushes(conn, other, user.id)
+        pair.end_barred(conn, user.id)
         # The blocker's own screens only.
         for group_id in erase.groups_of(conn, user.id):
             stream.hint({user.id}, "plant", group_id)

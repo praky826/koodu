@@ -14,7 +14,7 @@ import logging
 import math
 import secrets
 import sqlite3
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
@@ -62,8 +62,8 @@ def _wants_calls(elder) -> bool:
     return consent in ("pending", "app") and elder["consent_tries"] < store.CONSENT_DATES
 
 
-def _in_hours(local: datetime) -> bool:
-    return store.CALL_AT <= local.time() <= store.LAST_AT
+def _in_hours(local: datetime, start: time) -> bool:
+    return start <= local.time() <= store.LAST_AT
 
 
 # --- which calls are due ----------------------------------------------------------------
@@ -96,7 +96,8 @@ def plan_calls(conn: Conn, now: datetime):
         local = store.local(elder, now)
         today = local.date().isoformat()
         payload = {"elder_id": elder["id"], "date": today}
-        if _wants_calls(elder) and _in_hours(local) and elder["next_due"] <= today:
+        due = time(store.hour(conn, elder["id"]))
+        if _wants_calls(elder) and _in_hours(local, due) and elder["next_due"] <= today:
             planned.append((f"elder:{elder['id']}:{today}:1", now, payload | {"try": 1}))
         first = conn.execute(
             "SELECT * FROM elder_call WHERE elder_id = ? AND due_on = ? AND try = 1",
@@ -120,7 +121,9 @@ def _prepare(conn: Conn, elder_id: str, date: str, attempt: int):
         group = conn.execute("SELECT * FROM grp WHERE id = ?", (elder["group_id"],)).fetchone()
         now = clock.now(group["world_id"])
         local = store.local(group, now)
-        if group["world_id"] or not _allowed(elder) or not _in_hours(local):
+        # A second try follows the first by 45 minutes, whatever the hour is set to now.
+        start = time(store.hour(conn, elder_id)) if attempt == 1 else time.min
+        if group["world_id"] or not _allowed(elder) or not _in_hours(local, start):
             return None
         if local.date().isoformat() != date:
             return None

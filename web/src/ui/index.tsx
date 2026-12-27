@@ -1,4 +1,4 @@
-/** Shared components: Button, Header, Sheet and toast. */
+/** Shared components: Button, Sheet and toast. The screen pieces are in ./screen. */
 import {
   useEffect,
   useRef,
@@ -6,36 +6,21 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useT } from '../i18n'
 
-type Variant = 'primary' | 'cta' | 'ghost'
+/** `cta` looks like `primary`. Use one filled button per screen. */
+type Variant = 'primary' | 'cta' | 'ghost' | 'quiet' | 'danger'
+const CLASS: Record<Variant, string> = { primary: 'b1', cta: 'b1', ghost: 'b2', quiet: 'b3', danger: 'b2 danger' }
 
 export function Button({
   variant = 'primary',
   className = '',
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
-  return <button type="button" className={`btn btn-${variant} ${className}`} {...props} />
+  return <button type="button" className={`bt ${CLASS[variant]} ${className}`} {...props} />
 }
 
-export function Header({ title, back, children }: { title: string; back?: string; children?: ReactNode }) {
-  const t = useT()
-  const navigate = useNavigate()
-  return (
-    <header className="header">
-      {back !== undefined && (
-        <button type="button" className="round" aria-label={t('core.back')} onClick={() => navigate(back)}>
-          <span aria-hidden="true" className="flip">‹</span>
-        </button>
-      )}
-      <h1>{title}</h1>
-      {children}
-    </header>
-  )
-}
-
-/** A bottom sheet. Escape, the close button or a tap outside closes it. */
+/** A white sheet at the foot of a layer. Escape, the close button or a tap outside closes it. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
@@ -46,12 +31,12 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className="layer under"
       aria-label={title}
       onClose={onClose}
       onClick={(event) => event.target === ref.current && onClose()}
     >
-      <div className="sheet-body">
+      <div className="panel">
         <h2>{title}</h2>
         {children}
         <Button variant="ghost" onClick={onClose}>
@@ -74,7 +59,7 @@ const announce = (text: string) => {
 export function toast(text: string) {
   clearTimeout(timer)
   announce(text)
-  timer = setTimeout(() => announce(''), 2500)
+  timer = setTimeout(() => announce(''), 3600)
 }
 
 export function Toasts() {
@@ -86,7 +71,7 @@ export function Toasts() {
     () => message,
   )
   return (
-    <div className={`toast ${text ? 'on' : ''}`} role="status">
+    <div className={text ? 'say' : undefined} role="status">
       {text}
     </div>
   )
