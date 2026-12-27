@@ -90,7 +90,9 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
   return (
     <div className="cd" data-testid="quest.card" data-state={state} style={{ padding: 18 }}>
       <div className="rw" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-        <span className="g mu" style={{ fontWeight: 600 }}>{t('quest.title')}</span>
+        <span className="g mu sm" style={{ fontWeight: 600 }}>
+          {t('quest.title')} · <Minutes n={quest.minutes} />
+        </span>
         <Sample source={quest.source}>{t('quest.sample')}</Sample>
       </div>
       <h2 lang={quest.lang} dir="auto">{quest.title}</h2>
@@ -101,12 +103,9 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
         </p>
       ) : (
         <>
-          <Words kind="quest" id={quest.id} text={quest.body} lang={quest.lang} style={{ color: 'var(--mute)', marginTop: 6 }} />
-          <p className="sm" style={{ margin: '2px 0 14px' }}>
-            <Minutes n={quest.minutes} />
-            {quest.group_did && <>. {t('quest.group_did')}</>}
-          </p>
-          <Button onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
+          <Words kind="quest" id={quest.id} text={quest.body} lang={quest.lang} listen={false} style={{ color: 'var(--mute)', marginTop: 6 }} />
+          {quest.group_did && <p className="sm" style={{ marginTop: 6 }}>{t('quest.group_did')}</p>}
+          <Button style={{ marginTop: 14 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
           <Button variant="quiet" disabled={busy} onClick={() => void move('skip')}>{t('quest.skip')}</Button>
         </>
       )}

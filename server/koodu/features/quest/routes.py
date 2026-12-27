@@ -125,6 +125,36 @@ async def _today(g: str, user: User) -> None:
     _making.pop(g, None)
 
 
+@router.get("/quests/today")
+def todays(user: User = Depends(current_user)):
+    """Quests already made today in my groups, with my own state. It never makes one, so
+    opening Home costs nothing."""
+    with db.read() as conn:
+        mine = conn.execute(
+            "SELECT group_id FROM member WHERE user_id = ? AND left_at IS NULL AND removed = 0",
+            (user.id,),
+        ).fetchall()
+        out = []
+        for row in mine:
+            quest = quests.today(conn, row["group_id"])
+            if quest is None:
+                continue
+            part = conn.execute(
+                "SELECT state FROM quest_part WHERE quest_id = ? AND user_id = ?",
+                (quest["id"], user.id),
+            ).fetchone()
+            out.append(
+                {
+                    "group_id": row["group_id"],
+                    "title": quest["title"],
+                    "lang": quest["lang"],
+                    "source": quest["source"],
+                    "state": part["state"] if part else "open",
+                }
+            )
+        return out
+
+
 @router.get("/groups/{g}/quest")
 async def get_quest(g: str, user: User = Depends(current_user)):
     await _today(g, user)

@@ -81,7 +81,7 @@
 .cb { width: 60px; height: 60px; border-radius: 50%; background: #ffffff2b; display: grid !important; place-items: center; margin: auto; }
 .cb.off { background: #fff; color: #101d16; }
 .ph .cl { font-size: 16px; text-align: center; margin-top: 5px; color: #fff !important; }
-.say { position: absolute; left: 16px; right: 16px; top: calc(var(--sb) + 10px); z-index: 40; background: var(--sprout); color: var(--dk); border-radius: 20px; padding: 14px 18px; font-weight: 600; box-shadow: 0 14px 30px #0007; text-align: center; }
+.say { position: absolute; left: 16px; right: 16px; bottom: calc(110px + env(safe-area-inset-bottom)); z-index: 40; pointer-events: none; background: var(--sprout); color: var(--dk); border-radius: 20px; padding: 14px 18px; font-weight: 600; box-shadow: 0 14px 30px #0007; text-align: center; }
 .lk { filter: blur(16px); transform: scale(1.15); }
 .sgs { display: flex; gap: 6px; }
 .sgs i { flex: 1; height: 5px; border-radius: 3px; background: #ffffff2b; }

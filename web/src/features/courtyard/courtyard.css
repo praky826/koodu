@@ -16,4 +16,5 @@
 .ph .court-name svg.i { width: 20px; height: 20px; transform: rotate(90deg); }
 .gr .tx b { font-size: 21px; line-height: 1.15; }
 .ph .gr .mini { border-radius: 0 !important; }
-.gr .tx .st5 { color: var(--sprout); font-weight: 600; }
+.gr .tx .home-line { margin-top: 4px; font-size: 16.5px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.gr .tx .home-line.on { color: var(--sprout); font-weight: 600; }

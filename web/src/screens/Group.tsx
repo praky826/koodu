@@ -174,13 +174,13 @@ function Courtyard({ id }: { id: string }) {
 
   return (
     <>
-      {plant && <PlantStage pose={{ h: 452, y: 312, s: 176, m: 'night', live: 1 }} group={plant} scroll={scroll} handle={stage} />}
-      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 350)}>
-        <div style={{ height: 'calc(var(--ky) * 418px)' }} />
+      {plant && <PlantStage pose={{ h: 400, y: 276, s: 160, m: 'night', live: 1 }} group={plant} scroll={scroll} handle={stage} />}
+      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 296)}>
+        <div style={{ height: 'calc(var(--ky) * 364px)' }} />
         <div className="sheet">
           <div className="z">
             {plant && <Stage plant={plant} />}
-            <div className="st" style={{ marginTop: 20 }}>
+            <div className="st" style={{ marginTop: 16 }}>
               {calling && (
                 <button type="button" className="cd rw" onClick={call}>
                   <span className="tl clay"><I.vid /></span>

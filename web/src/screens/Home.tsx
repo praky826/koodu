@@ -145,23 +145,31 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-function Card({ plant, d }: { plant: TulsiState; d: number }) {
+type News = { fresh: number; calling: boolean; quest?: { title: string; lang: string } }
+
+/** The most useful true thing about this courtyard now, and never the same filler on each. */
+function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, quest }: News) {
+  if (calling) return t('courtyard.call_open')
+  if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
+  if (quest) return t('courtyard.line_quest', { title: quest.title })
+  if (plant.blooming) return t('courtyard.line_bloom')
+  if (plant.pots.length <= 1 && !plant.pots[0]?.g) return t('courtyard.line_new')
+  return plant.quiet === 0 ? t('courtyard.line_today') : t(`courtyard.next_${plant.stage}`)
+}
+
+function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) {
   const t = useT()
   const navigate = useNavigate()
-  const never = plant.pots.length <= 1 && !plant.pots[0]?.g
-  const line = never ? 'new' : plant.blooming ? 'bloom' : plant.quiet === 0 ? 'today' : 'quiet'
   return (
     <button type="button" className="gr in" style={{ '--d': d } as React.CSSProperties} data-testid="core.group"
       onClick={() => navigate(`/g/${plant.group_id}`)}>
       <Mini group={plant} w={116} h={138} testid="plant.mini" />
       <span className="tx">
         <b>{plant.name}</b>
-        <span className="st5">{t(`core.stage.${plant.stage}`)}</span>
         <span className="mu sm">
-          {t(`courtyard.line_${line}`)}
-          <br />
-          {plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })}
+          {t(`core.stage.${plant.stage}`)} · {plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })}
         </span>
+        <span className={`home-line ${news.fresh || news.calling ? 'on' : ''}`}>{line(t, plant, news)}</span>
       </span>
     </button>
   )
@@ -170,6 +178,14 @@ function Card({ plant, d }: { plant: TulsiState; d: number }) {
 export function Home() {
   const t = useT()
   const plants = usePlants()
+  const calls = useSync()?.calls
+  const { data: moments } = useLoad<{ id: string; new: number }[]>('/moments', ['plant'])
+  const { data: quests } = useLoad<{ group_id: string; title: string; lang: string; state: string }[]>('/quests/today', ['plant'])
+  const newsOf = (id: string): News => ({
+    fresh: moments?.find((m) => m.id === id)?.new ?? 0,
+    calling: calls?.includes(id) ?? false,
+    quest: quests?.find((q) => q.group_id === id && (q.state === 'open' || q.state === 'doing')),
+  })
   // Someone who tapped "Create a courtyard" before signing up lands here to do it.
   const [params, setParams] = useSearchParams()
   const [open, setOpen] = useState<'create' | 'join' | null>(params.get('account') === 'create' ? 'create' : null)
@@ -191,7 +207,7 @@ export function Home() {
             </div>
           ) : plants.length ? (
             <div className="st">
-              {plants.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} />)}
+              {plants.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
             </div>
           ) : (
             <div className="cd empty">

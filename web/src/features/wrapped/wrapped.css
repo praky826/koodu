@@ -7,7 +7,9 @@
 .wrap-page { position: absolute; inset: 0; overflow: hidden; background: #0a120e; }
 .wrap-page.grew { background: var(--sprout); color: var(--dk); }
 .ph .wrap-page.grew p { color: #2b4735; }
-.wrap-page .full { object-position: 50% 30%; }
+.wrap-page .full.lk { opacity: .6; }
+/* The whole picture, never cropped, above the words. */
+.wrap-photo { position: absolute; top: calc(var(--sb) + 26px); left: 0; width: 100%; height: 50%; object-fit: contain; }
 .wrap-low { position: absolute; left: 22px; right: 22px; bottom: calc(108px + env(safe-area-inset-bottom)); z-index: 4; pointer-events: none; }
 .wrap-low button { pointer-events: auto; }
 .ph .wrap-low p, .ph .wrap-top p { color: #f3f5ec; }

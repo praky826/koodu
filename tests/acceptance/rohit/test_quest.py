@@ -71,3 +71,13 @@ def test_about_takes_known_interests_only(make_user, make_group):
     saved = amma.client.put(url, json={"about": " We  cook ", "interests": ["food"]})
     assert saved.json()["about"] == "We cook" and saved.json()["interests"] == ["food"]
     assert amma.client.put(url, json={"interests": ["gossip"]}).status_code == 400
+
+
+def test_home_reads_quests_without_making_any(make_user, make_group, fake_clock):
+    amma, other = make_user("Amma"), make_user("Other")
+    group = make_group(amma)
+    assert amma.client.get("/api/quests/today").json() == []
+    title = amma.client.get(f"/api/groups/{group['id']}/quest").json()["title"]
+    (found,) = amma.client.get("/api/quests/today").json()
+    assert (found["title"], found["state"]) == (title, "open")
+    assert other.client.get("/api/quests/today").json() == []

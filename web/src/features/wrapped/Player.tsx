@@ -105,8 +105,13 @@ function Show({ story }: { story: Story }) {
     <>
       {onPlant && plant && <PlantStage pose={{ h: 844, y: 520, s: 236, m: 'dawn', live: 1 }} group={plant} />}
       <div key={page.id} className={`wrap-page ${grew ? 'grew' : ''}`} style={onPlant ? { background: 'none' } : undefined} data-testid="wrapped.slide" data-type={page.type}>
-        {image && <img className="full kb" src={image} alt={('caption' in page && page.caption) || ''} />}
-        {(image || onPlant) && <div className="shade" style={{ background: 'linear-gradient(#0009,#0000 26%,#0000 38%,#000d 82%)' }} />}
+        {image && (
+          <>
+            <img className="full lk" src={image} alt="" />
+            <img className="wrap-photo kb" src={image} alt={('caption' in page && page.caption) || ''} />
+          </>
+        )}
+        {(image || onPlant) && <div className="shade" style={{ background: 'linear-gradient(#0009,#0000 20%,#0000 50%,#000c 72%)' }} />}
         <PageWords page={page} story={story} onOpen={(to) => navigate(to)} sample={sample} />
       </div>
       <button type="button" className="wrap-turn" style={{ left: 0, width: '34%' }} aria-label={t('wrapped.prev')} disabled={n === 0} onClick={() => turn(-1)} />

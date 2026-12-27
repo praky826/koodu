@@ -55,11 +55,12 @@ const announce = (text: string) => {
   listeners.forEach((listener) => listener())
 }
 
-/** A short notice. Never for instants: they are silent. */
+/** A short notice, low on the screen, so that it never covers the way back. Longer words
+ *  stay a little longer. Never for instants: they are silent. */
 export function toast(text: string) {
   clearTimeout(timer)
   announce(text)
-  timer = setTimeout(() => announce(''), 3600)
+  timer = setTimeout(() => announce(''), Math.min(5000, 1600 + text.length * 35))
 }
 
 export function Toasts() {

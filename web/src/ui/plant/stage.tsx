@@ -233,7 +233,7 @@ export function PlantStage({
 }
 
 // ---- the small canvases: one animation loop for all of them ----
-const minis = new Set<(t: number) => void>()
+const minis = new Set<(t: number) => unknown>()
 let miniFrame = 0
 let miniTick = 0
 function miniLoop(now: number) {
@@ -267,7 +267,8 @@ export function useMiniPlant(canvas: RefObject<HTMLCanvasElement | null>, group:
   }, [canvas, group])
   useEffect(() => {
     if (calmNow()) return
-    const draw = (t: number) => drawMini(canvas.current!, latest.current, t)
+    // React lets go of the canvas a moment before this effect is cleaned up.
+    const draw = (t: number) => canvas.current && drawMini(canvas.current, latest.current, t)
     minis.add(draw)
     if (!miniFrame) miniRun()
     return () => {

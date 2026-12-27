@@ -5,5 +5,5 @@
 
 /* Undo and "Sending", one above another at the foot. */
 .photos-outbox { position: absolute; left: 0; right: 0; bottom: 24px; z-index: 40; display: flex; flex-direction: column; gap: 8px; padding: 0 16px; }
-.ph .photos-outbox .say { position: static; }
+.ph .photos-outbox .say { position: static; pointer-events: auto; }
 .ph:has(.dk) .photos-outbox { bottom: 112px; }

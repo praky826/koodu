@@ -9,7 +9,6 @@
   "courtyard.line_new": "Waiting for its first hello",
   "courtyard.line_today": "Something happened here today",
   "courtyard.line_bloom": "In flower this week",
-  "courtyard.line_quiet": "Growing at its own pace",
   "courtyard.people_one": "Just you so far",
   "courtyard.people": "{n} people",
   "courtyard.welcome": "Your family's little courtyard.",
@@ -23,7 +22,7 @@
   "courtyard.switch": "Change courtyard",
   "courtyard.switch_to": "Your courtyards",
   "courtyard.progress": "Stage {n} of 5",
-  "courtyard.bloom": "In flower this week, because so many of you came by.",
+  "courtyard.bloom": "Flowering this week, thanks to all of you.",
   "courtyard.next_0": "The first hello wakes it.",
   "courtyard.next_1": "Next, it becomes a young plant.",
   "courtyard.next_2": "Next, it becomes a full plant.",
@@ -102,5 +101,8 @@
   "courtyard.note_elder_text": "Tap to hear the message",
   "courtyard.note_voice": "{name} left you a voice note",
   "courtyard.note_chai": "Chai time",
-  "courtyard.note_chai_text": "What are you up to?"
+  "courtyard.note_chai_text": "What are you up to?",
+  "courtyard.line_moment": "1 new moment",
+  "courtyard.line_moments": "{n} new moments",
+  "courtyard.line_quest": "Today: {title}"
 }
