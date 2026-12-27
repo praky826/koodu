@@ -1,11 +1,10 @@
 {
   "plant.title": "Plant",
   "plant.hint": "Calls, tasks and photos help it grow.",
-  "plant.thirst": "The soil went dry and the leaves are drooping.",
-  "plant.sun": "Harsh sun scorched the leaves.",
-  "plant.pests": "Beetles nibbled the leaves.",
-  "plant.wind": "A strong wind tore off some leaves.",
-  "plant.cold": "A cold night left frost on the leaves.",
-  "plant.recover": "It slipped back a little. A photo, a task or a call today brings it back to health.",
-  "plant.month": "It takes about 30 good days to grow fully. A good day is one when everyone shares or does a task, or you have a group call. On other days it slips back a little."
+  "plant.thirst": "Dry soil",
+  "plant.sun": "Harsh sun",
+  "plant.pests": "Pests",
+  "plant.wind": "Strong wind",
+  "plant.cold": "Cold night",
+  "plant.month": "30 days to grow"
 }

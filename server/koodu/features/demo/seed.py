@@ -13,7 +13,7 @@ from datetime import timedelta
 from koodu import auth, clock, config, db, plant
 from koodu.db import Conn
 from koodu.features.demo import sample
-from koodu.features.plant import month, rule
+from koodu.features.plant import rule
 from koodu.ids import new_id
 
 LASTS = timedelta(hours=48)
@@ -39,29 +39,10 @@ def _event(conn: Conn, group_id: str, kind: str, at, actor=None, ref=None, n=1) 
     )
 
 
-def _tulsi(conn: Conn, group_id: str, days: list, now) -> dict:
-    """The past weeks of a family. A day that is not listed had someone quiet in it."""
-    listed = dict(days)
-    first = max(listed)
-    today = now.astimezone(sample.ZONE).date()
-    state = rule.new_state()
-    for ago in range(first, 0, -1):
-        at, day = now - timedelta(days=ago), today - timedelta(days=ago)
-        before = rule.stage(state)
-        state = month.judge(state, day, lambda _: True, 0)
-        for kind in listed.get(ago, "").split():
-            state = month.apply(state, day, kind)
-        step = rule.stage(state) - before
-        if step:
-            _event(conn, group_id, "stage" if step > 0 else "stage_down", at)
-    state = month.judge(state, today, lambda _: True, 0)
-    plant.save(conn, group_id, state)
-    return state
-
-
 def _plant(conn: Conn, group_id: str, days: list, now) -> dict:
     """The past weeks, played through the real rule, with an event for every stage
-    reached. A kind named twice on a day came from two people."""
+    reached. A kind named twice on a day came from two people. The family has none: its
+    tulsi is a seed, for the visitor to grow from day 1."""
     state = rule.new_state()
     for ago, kinds in days:
         at = now - timedelta(days=ago)
@@ -162,8 +143,7 @@ def create() -> tuple[str, str]:
                 "INSERT INTO member(group_id, user_id, joined_at) VALUES (?, ?, ?)",
                 [(group_id, member, clock.iso(past)) for member in members],
             )
-            grow = _tulsi if spec["type"] == "family" else _plant
-            state = grow(conn, group_id, spec["plant"], now)
+            state = _plant(conn, group_id, spec["plant"], now)
             conn.execute(
                 "INSERT INTO plant_seen(group_id, user_id, pots_json) VALUES (?, ?, ?)",
                 (group_id, guest, json.dumps(state["pots"])),

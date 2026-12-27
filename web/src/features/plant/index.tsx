@@ -30,9 +30,7 @@ function View({ group, live }: { group: Group; live: Live }) {
       </div>
       <p className="plant-stage" data-testid="plant.stage">{stage}</p>
       {live.plant.trouble && (
-        <p className="plant-why" data-testid="plant.why">
-          <b>{t(`plant.${live.plant.trouble}`)}</b> {t('plant.recover')}
-        </p>
+        <p className="plant-why" data-testid="plant.why">{t(`plant.${live.plant.trouble}`)}</p>
       )}
       <p className="hint plant-hint">{t('plant.hint')}</p>
       {kind === 'tulsi' && <p className="hint plant-hint">{t('plant.month')}</p>}

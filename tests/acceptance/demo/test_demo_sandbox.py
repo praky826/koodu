@@ -76,10 +76,12 @@ def test_what_a_guest_finds(start):
     family = mine["Family"]
     plant = guest.client.get(f"/api/groups/{family['id']}/plant").json()
     (pot,) = plant["pots"]
-    assert plant["stage"] == 3 and 480 <= pot["g"] < 500  # any activity makes it flower
+    assert plant["stage"] == 0 and pot["g"] == 0  # a seed: day 1 is the guest's
+    assert plant["trouble"] is None
     old = guest.client.get(f"/api/groups/{mine['College friends']['id']}/plant").json()
     assert old["stage"] == 4 and len(old["pots"]) == 2  # a full pot, and a new one
-    first = rows("SELECT min(local_date) AS d FROM event WHERE group_id = ?", family["id"])
+    college = mine["College friends"]["id"]
+    first = rows("SELECT min(local_date) AS d FROM event WHERE group_id = ?", college)
     assert first[0]["d"] <= (now_of(guest) - timedelta(days=21)).date().isoformat()
     assert family["has_elder"] is True
     card = guest.client.get(f"/api/groups/{family['id']}/elder").json()
@@ -302,16 +304,28 @@ def test_twenty_an_hour_per_address(start, new_client, fake_clock):
 
 
 @pytest.mark.covers("R11", "R30")
-@pytest.mark.parametrize("quiet", [False, True])
-def test_the_next_day_the_tulsi_shows_whether_the_guest_took_part(start, quiet):
+def test_the_guest_grows_the_tulsi_from_day_1(start):
     guest = start()
     family = groups(guest)["Family"]["id"]
-    plant = f"/api/groups/{family}/plant"
-    before = guest.client.get(plant).json()
-    assert before["trouble"] is None
-    if not quiet:
-        assert guest.client.post(f"/api/groups/{family}/tasks/1/done").status_code == 200
-    assert guest.client.post("/api/demo/advance", json={"to": "next_day"}).status_code == 200
-    after = guest.client.get(plant).json()
-    moved = after["pots"][0]["g"] - before["pots"][0]["g"]
-    assert moved == (-13 if quiet else 27) and bool(after["trouble"]) is quiet
+
+    def next_day(active):
+        if active:
+            done = guest.client.post(f"/api/groups/{family}/tasks/1/done")
+            assert done.status_code == 200
+        moved = guest.client.post("/api/demo/advance", json={"to": "next_day"})
+        assert moved.status_code == 200
+        plant = guest.client.get(f"/api/groups/{family}/plant").json()
+        return plant["pots"][0]["g"], plant["trouble"] is not None
+
+    assert next_day(active=False) == (0, False)  # a seed waits
+    assert next_day(active=True) == (27, False)
+    assert next_day(active=True) == (54, False)
+    assert next_day(active=False) == (41, True)  # the guest was quiet
+    assert next_day(active=True) == (68, False)
+    for day in range(26):
+        assert next_day(active=True) == (min(800, 68 + 27 * (day + 1)), False)
+    left = 800 - guest.client.get(f"/api/groups/{family}/plant").json()["pots"][0]["g"]
+    for _ in range(-(-left // 27)):
+        size, _ = next_day(active=True)
+    assert size == 800
+    assert groups(guest)["Family"]["stage"] == 4

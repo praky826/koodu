@@ -315,7 +315,7 @@ test('R11 the tulsi looks different on each of its 30 days, and bigger', async (
 test('R11 a quiet day shows one cause, in words and in the drawing, until someone does something', async ({ people }) => {
   const [{ page }] = people
   const group = await groupOf(people)
-  const words = { thirst: 'went dry', sun: 'scorched', pests: 'Beetles', wind: 'wind', cold: 'frost' }
+  const words = { thirst: 'Dry soil', sun: 'Harsh sun', pests: 'Pests', wind: 'Strong wind', cold: 'Cold night' }
   const today = (await get(page, '/sync')).world.now.slice(0, 10)
   const drawings = new Set<string>()
   const art = page.getByTestId('plant.scene').locator('svg .grow')
@@ -328,7 +328,7 @@ test('R11 a quiet day shows one cause, in words and in the drawing, until someon
     drawings.add(await art.innerHTML())
   }
   await page.getByTestId('plant.tile').click()
-  await expect(page.getByTestId('plant.why')).toContainText('slipped back')
+  await expect(page.getByTestId('plant.why')).toContainText(words.cold)
   await accessible(page)
   await page.keyboard.press('Escape')
   await send(page, 'post', `/groups/${group.id}/tasks/0/done`)
