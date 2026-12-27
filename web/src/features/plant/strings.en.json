@@ -7,8 +7,8 @@
   "plant.kinds_text": "A photo, a memory, a quest, a call or a game. Mixing them helps more than repeating one.",
   "plant.together": "Doing things together",
   "plant.together_text": "Talking on a call, answering a memory or guessing a photo.",
-  "plant.never": "It never shrinks",
-  "plant.never_text": "A quiet week takes nothing away. It waits for you exactly as it is.",
+  "plant.never": "What grew stays",
+  "plant.never_text": "Stages, branches and milestones are kept for good, however quiet it gets.",
   "plant.bloom": "A week at its best",
   "plant.bloom_text": "When many of you come by on a few different days of a week, it shows off for all of you.",
   "plant.nobody": "Nobody is told who came by and who did not.",
@@ -83,5 +83,16 @@
   "plant.now_1": "It has woken up. A few more small moments and it finds its shape.",
   "plant.now_2": "It has found its shape, and it is reaching for more light.",
   "plant.now_3": "It has settled in with you all. One stage to go.",
-  "plant.now_4": "It carries every moment you have shared."
+  "plant.now_4": "It carries every moment you have shared.",
+  "plant.fresh": "How fresh it looks",
+  "plant.fresh_text": "After a few quiet days some leaves begin to dry. They come back, little by little, as you do things together again.",
+  "plant.lately_quiet": "Your courtyard has been a little quiet lately.",
+  "plant.lately_sleeping": "It is resting. Perhaps it's time for another little moment together.",
+  "plant.lately_long": "A few leaves have dried, and everything you grew is still here.",
+  "plant.lately_back": "New leaves are coming in. A few good days and it will be itself again.",
+  "plant.v_active": "Fresh",
+  "plant.v_quiet": "A little quiet",
+  "plant.v_sleeping": "Resting",
+  "plant.v_long": "Fast asleep",
+  "plant.v_back": "Coming back"
 }

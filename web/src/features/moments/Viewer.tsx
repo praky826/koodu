@@ -167,7 +167,7 @@ export function Viewer() {
       </button>
 
       <div className="abs moments-foot">
-        {moment.caption && <Words key={moment.id} kind="moment" id={moment.id} text={moment.caption} lang={moment.lang} style={{ fontSize: 22, fontWeight: 600 }} />}
+        {moment.caption && <Words key={moment.id} kind="moment" id={moment.id} text={moment.caption} lang={moment.lang} style={{ fontSize: 19 }} />}
         {moment.voice_url && (
           <NoteBar len={moment.voice_len ?? 0} playing={playing} onToggle={hear} label={t(playing ? 'ui.words.stop' : 'ui.viewer.voice', { name })} />
         )}

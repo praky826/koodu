@@ -16,6 +16,7 @@ const RULES: [string, ReactNode][] = [
   ['kinds', <I.branch />],
   ['together', <I.heart />],
   ['bloom', <I.leaf />],
+  ['fresh', <I.leaf />],
   ['never', <I.pot />],
 ]
 
@@ -49,18 +50,25 @@ export function PlantPage() {
               ))}
             </ol>
             {full > 0 && <p className="sm" style={{ marginTop: 12 }}>{t(full === 1 ? 'plant.pots_one' : 'plant.pots', { n: full })}</p>}
-            <div className="cd rw" style={{ marginTop: 14, background: 'var(--c2)' }}>
+            <div className="rw" style={{ marginTop: 20 }}>
+              <span className="tl"><I.pot /></span>
+              <span className="g">
+                <span className="mu sm">{t('plant.fresh')}</span>
+                <b style={{ display: 'block' }}>{t(`plant.v_${plant.recovering ? 'back' : plant.vitality}`)}</b>
+              </span>
+            </div>
+            <div className="rw" style={{ marginTop: 14 }}>
               <span className="tl bloom"><I.leaf /></span>
               <span className="g">
                 <span className="mu sm">{t('plant.signature')}</span>
-                <b>{t(`plant.${plant.species}.milestone`)}</b>
+                <b style={{ display: 'block' }}>{t(`plant.${plant.species}.milestone`)}</b>
               </span>
             </div>
             <div className="sec"><h2>{t('plant.title')}</h2></div>
             <p style={{ marginBottom: 14 }}>{t('plant.lead', { group: group.name })}</p>
             <div className="cols">
               {RULES.map(([key, icon]) => (
-                <div key={key} className="cd rw" style={{ alignItems: 'flex-start' }}>
+                <div key={key} className="rw" style={{ alignItems: 'flex-start' }}>
                   <span className="tl">{icon}</span>
                   <div className="g">
                     <h3>{t(`plant.${key}`)}</h3>

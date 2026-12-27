@@ -23,6 +23,33 @@ def mix(a, b, k):
     return np.asarray(a) * (1 - k) + np.asarray(b) * k
 
 
+DRY = rgb("#a07a45")
+CRISP = rgb("#7a5230")
+# How each plant shows a long quiet: which part of its leaves take part (share), whether the
+# outer and lower ones go first (outer), how far the brown comes in from the edge or the tip,
+# how much a leaf curls up, narrows and hangs, and the colour it passes through.
+THIRST = {
+    "tulsi": dict(
+        share=0.60, outer=0.60, edge=1.0, tip=0.3, curl=1.1, narrow=0.35, hang=0.55, pale="#a9a04a"
+    ),
+    "pothos": dict(
+        share=0.42, outer=0.35, edge=0.5, tip=0.5, curl=1.3, narrow=0.40, hang=0.35, pale="#d0b64a"
+    ),
+    "spider": dict(
+        share=0.95, outer=0.15, edge=0.0, tip=1.6, curl=0.2, narrow=0.10, hang=0.18, pale="#c9bf7a"
+    ),
+    "prayer": dict(
+        share=0.50, outer=0.45, edge=0.9, tip=0.5, curl=1.7, narrow=0.45, hang=0.30, pale="#a8a262"
+    ),
+    "peperomia": dict(
+        share=0.40, outer=0.75, edge=0.3, tip=0.2, curl=-0.5, narrow=0.18, hang=0.75, pale="#cdb94e"
+    ),
+    "hibiscus": dict(
+        share=0.45, outer=0.60, edge=0.8, tip=0.5, curl=1.0, narrow=0.35, hang=0.60, pale="#c2a743"
+    ),
+}
+
+
 def ease(x):
     x = min(1.0, max(0.0, x))
     return x * x * (3 - 2 * x)
@@ -55,7 +82,8 @@ class Mesh:
 
 
 class Plant:
-    def __init__(self, seed, g, sig, wind, breeze=1.0):
+    def __init__(self, seed, g, sig, wind, breeze=1.0, dry=0.0, kind="tulsi"):
+        self.dry, self.thirst = dry, THIRST[kind]
         self.rng = np.random.default_rng(seed)
         self.g, self.sig, self.phase, self.breeze = g, sig, wind, breeze
         self.parts = {k: Mesh() for k in ("leaf", "gloss", "stem", "petal", "pot", "soil", "wood")}
@@ -75,6 +103,44 @@ class Plant:
 
     def born(self, at, takes=0.18):
         return ease((self.g - at) / takes)
+
+    def withered(self, at, part):
+        """How dry the leaf at `at` is, 0 to 1. The same leaves every time, more of them the
+        longer it is quiet, and never all: the plant always lives."""
+        if not self.dry:
+            return 0.0
+        x, y, z = (float(q) for q in at)
+        luck = math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453 % 1
+        if part == "petal":
+            return self.dry
+        out = 0.7 * min(1.0, math.hypot(x, y) / 0.55) + 0.3 * min(1.0, max(0.0, (1.9 - z) / 1.0))
+        w = self.thirst["outer"]
+        rank = (1 - w) * luck + w * (1 - out) * 1.25
+        return ease((self.dry * self.thirst["share"] - rank) / 0.16 + 0.25 * self.dry) * (
+            0.35 + 0.65 * self.dry
+        )
+
+    def dried(self, colour, much, part, luck):
+        """The leaf's own colouring, with age laid over it."""
+        t, fade = self.thirst, self.dry
+
+        def aged(U, V):
+            c = np.broadcast_to(colour(U, V), (*U.shape, 3))
+            if part == "petal":  # a bloom fades and browns from its edge
+                c = mix(c, rgb("#a8646a"), np.full(U.shape, 0.75 * fade))
+                return mix(
+                    c, CRISP, 0.8 * fade * np.clip((U - 0.75) * 4 + 0.2 * np.sin(V * 9), 0, 1)
+                )
+            grey = c.mean(-1, keepdims=True) * np.array([1.15, 1.05, 0.55])
+            c = mix(c, grey, np.full(U.shape, 0.38 * fade))  # the whole plant is a little duller
+            c = mix(c, rgb(t["pale"]) * 0.8, np.full(U.shape, 0.75 * much))
+            wander = 0.08 * np.sin(U * 17 + luck * 9) + 0.06 * np.sin(V * 11 + luck * 5)
+            rim = np.clip((np.abs(V) + wander - (1.15 - 0.75 * much * t["edge"])) * 5, 0, 1)
+            tip = np.clip((U + 0.4 * wander - (1.06 - 0.30 * much * t["tip"])) * 9, 0, 1)
+            brown = np.maximum(rim * (t["edge"] > 0), tip) * min(1, 1.6 * much)
+            return mix(c, mix(DRY, CRISP, np.full(U.shape, luck)), brown)
+
+        return aged
 
     # --- shapes
     def tube(self, points, r0, r1, colour, tip=None, part="stem", sides=8):
@@ -128,6 +194,19 @@ class Plant:
         """A blade growing from `at` in the direction `along`, its upper face towards `up`."""
         if length < 0.004:
             return
+        if self.dry:
+            much, t = self.withered(at, part), self.thirst
+            luck = abs(math.sin(float(at[0]) * 91.7 + float(at[1]) * 47.3))
+            colour = self.dried(colour, much, part, luck)
+            if part == "petal":
+                bend, width = bend + 0.7 * self.dry, width * (1 - 0.30 * self.dry)
+                along = unit(np.asarray(along) - UP * 0.35 * self.dry)
+            else:
+                fold += t["curl"] * much
+                width *= 1 - t["narrow"] * much
+                bend += 0.7 * abs(t["curl"]) * much
+                along = unit(unit(along) - UP * (t["hang"] * much + 0.10 * self.dry))
+                twist += (luck - 0.5) * 1.1 * much * min(1, abs(t["curl"]))
         u = np.linspace(0, 1, nu)
         v = np.linspace(-1, 1, nv)
         U, V = np.meshgrid(u, v, indexing="ij")
@@ -165,7 +244,7 @@ class Plant:
         """A pot or stool leg: a profile of (radius, height) turned on a wheel."""
         p = np.asarray(profile, float)
         dense = [p[0]]
-        for a, b in zip(p[:-1], p[1:]):
+        for a, b in zip(p[:-1], p[1:], strict=False):
             n = max(2, int(np.linalg.norm(b - a) / 0.012))
             dense += [a + (b - a) * k / n for k in range(1, n + 1)]
         p = np.array(dense)
@@ -502,7 +581,7 @@ def tulsi(plant):
             mix(rgb("#6b4a34"), rgb("#7a5a48"), 0.5) if depth == 0 and g > 0.5 else rgb("#6e6b3c"),
             rgb("#7f8f4a"),
         )
-        for i, (a, b, c, d) in enumerate(kids):
+        for i, (_a, b, c, d) in enumerate(kids):
             k = (i + 1.0) / nodes
             open_ = ease((grown - k * 0.90) / 0.16)
             if open_ <= 0.02:
@@ -639,7 +718,7 @@ def pothos(plant):
         n = 34
         path = [np.array([math.cos(a) * 0.15, math.sin(a) * 0.15, SOIL + 0.05])]
         wig = rng.random() * 6
-        heading, z = 0.0, 0.0
+        heading, _z = 0.0, 0.0
         seeds = rng.integers(1000, 9999, n)
         total = min(0.98, (0.40 + 0.72 * want) * grown)
         for j in range(1, n + 1):
@@ -1139,8 +1218,8 @@ SPECIES = {
 STAGES = (0.02, 0.25, 0.48, 0.76, 1.0)
 
 
-def make(species, g, sig=0.0, wind=None):
+def make(species, g, sig=0.0, wind=None, dry=0.0):
     build, seed = SPECIES[species]
-    plant = Plant(seed, g, sig, wind)
+    plant = Plant(seed, g, sig, wind, dry=dry, kind=species)
     build(plant)
     return plant.parts

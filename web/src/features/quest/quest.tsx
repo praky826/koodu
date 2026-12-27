@@ -89,19 +89,22 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
       </div>
     )
   return (
-    <div className="cd" data-testid="quest.card" data-state={state} style={{ padding: 18 }}>
+    <div className="cd" data-testid="quest.card" data-state={state} style={{ padding: 20 }}>
       <div className="rw" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-        <span className="g mu sm" style={{ fontWeight: 600 }}>
+        <span className="g mu sm" style={{ fontWeight: 500 }}>
           {t('quest.title')} · <Minutes n={quest.minutes} />
         </span>
         <Sample source={quest.source}>{t('quest.sample')}</Sample>
       </div>
-      <h2 lang={quest.lang} dir="auto">{quest.title}</h2>
+      <h2 className="quest-title" lang={quest.lang} dir="auto">{quest.title}</h2>
       {state === 'done' ? (
-        <p className="rw" style={{ marginTop: 12, color: 'var(--sprout)', fontWeight: 600 }}>
-          <I.chk />
-          <span className="g">{t('quest.done')}</span>
-        </p>
+        <>
+          <p className="rw" style={{ marginTop: 12, color: 'var(--sprout)', gap: 10 }}>
+            <I.chk />
+            <span className="g">{t('quest.done')}</span>
+          </p>
+          <Tell groupId={groupId} quest={quest.id} />
+        </>
       ) : (
         <>
           <Words kind="quest" id={quest.id} text={quest.body} lang={quest.lang} listen={false} style={{ color: 'var(--mute)', marginTop: 6 }} />
@@ -118,6 +121,23 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
       )}
     </div>
   )
+}
+
+const TOLD = 'koodu_told_quest'
+/** Nobody hears who did a quest unless that person says so here. */
+export function Tell({ groupId, quest }: { groupId: string; quest: string }) {
+  const t = useT()
+  const [told, setTold] = useState(() => localStorage.getItem(TOLD) === quest)
+  if (told) return <p className="sm" style={{ marginTop: 6 }}>{t('quest.told')}</p>
+  const tell = () =>
+    api('POST', `/groups/${groupId}/quest-told`).then(
+      () => {
+        localStorage.setItem(TOLD, quest)
+        setTold(true)
+      },
+      (problem: ApiError) => toast(t(problem.messageKey)),
+    )
+  return <button type="button" className="quest-link" style={{ padding: 0 }} data-testid="quest.tell" onClick={() => void tell()}>{t('quest.tell')}</button>
 }
 
 /** Two smaller things, for when the quest is not for you. */

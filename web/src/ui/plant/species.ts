@@ -14,14 +14,17 @@ export const BOTANICAL: Record<Species, string> = {
 /** Change it together with ASSET_VERSION in server/koodu/species.py. */
 const VERSION = 1
 
-export type Plant = { species: Species; stage: number; blooming?: boolean; pots?: unknown[] }
+export type Vitality = 'active' | 'quiet' | 'sleeping' | 'long'
+export type Plant = { species: Species; stage: number; vitality?: Vitality; blooming?: boolean; pots?: unknown[] }
 
 export const known = (id: string | undefined): Species => (SPECIES.includes(id as Species) ? (id as Species) : 'tulsi')
 export const picture = (species: Species, shot: string, small = false) =>
   `/plants/${species}/${small ? 'mini/' : ''}${shot}.webp?v=${VERSION}`
 
-/** What it looks like at rest. A week together shows before full size too. */
-export const shotOf = ({ stage, blooming }: Plant) => (blooming && (stage === 2 || stage === 3) ? `bloom-${stage}` : `stage-${stage}`)
+/** What it looks like at rest: some leaves dry after a quiet time (a seed has none), and a
+ *  week together shows before full size too. The size and the stage are always the same. */
+export const shotOf = ({ stage, blooming, vitality = 'active' }: Plant) =>
+  vitality !== 'active' && stage > 0 ? `dry-${stage}/${vitality}` : blooming && (stage === 2 || stage === 3) ? `bloom-${stage}` : `stage-${stage}`
 
 /**
  * Where the 4:5 picture goes so that the plant, not the picture, fills the space from

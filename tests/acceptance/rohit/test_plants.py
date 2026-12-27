@@ -85,8 +85,8 @@ def test_only_the_maker_chooses_and_the_others_hear(make_user, make_group):
     amma.client.put(path, json={"species": "pothos"})
     told = rows("SELECT user_id, vars_json FROM push_item WHERE kind = 'plant'")
     assert [t["user_id"] for t in told] == [appa.id]
-    line = appa.client.get(f"/api/groups/{group['id']}/timeline").json()
-    assert [i["name"] for i in line if i["kind"] == "plant"] == [None]
+    line = appa.client.get(f"/api/groups/{group['id']}/journal").json()["items"]
+    assert [i["by"] for i in line if i["kind"] == "plant"] == [None]
     assert "selected_by" not in json.dumps(appa.client.get(path).json())
 
 

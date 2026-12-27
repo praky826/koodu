@@ -1,4 +1,5 @@
 /** /quest/:g : today's quest in full. Only your own doing of it is ever shown. */
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import type { RouteDef } from '../../features'
 import { useT } from '../../i18n'
@@ -6,7 +7,7 @@ import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { Foot, Hd, Sample, Scr } from '../../ui/screen'
 import { Words } from '../../ui/Words'
-import { ICON, Minutes, useGo, useQuest } from './quest'
+import { ICON, Minutes, Tell, useGo, useQuest } from './quest'
 
 function QuestPage() {
   const t = useT()
@@ -14,6 +15,7 @@ function QuestPage() {
   const { g = '' } = useParams()
   const { quest, error, move, busy } = useQuest(g)
   const go = useGo(g)
+  const [just, setJust] = useState(false)
   const home = `/g/${g}`
   const head = <Hd title={t('quest.title')} back={home} />
 
@@ -26,7 +28,7 @@ function QuestPage() {
       </>
     )
   const done = async () => {
-    if (await move('done')) navigate(home, { replace: true, state: { contact: 'quest' } })
+    if (await move('done')) setJust(true)
   }
   const act = async () => {
     if (quest.state !== 'doing') await move('start')
@@ -45,12 +47,12 @@ function QuestPage() {
           <Sample source={quest.source}>{t('quest.sample')}</Sample>
         </div>
         <h1 lang={quest.lang} dir="auto">{quest.title}</h1>
-        <Words kind="quest" id={`${quest.id}~all`} text={quest.body} lang={quest.lang} style={{ marginTop: 10, fontSize: 20 }} />
+        <Words kind="quest" id={`${quest.id}~all`} text={quest.body} lang={quest.lang} style={{ marginTop: 10 }} />
         <h2 style={{ margin: '20px 0 10px' }}>{t('quest.steps')}</h2>
         <ol className="st" style={{ listStyle: 'none', padding: 0 }}>
           {quest.steps.map((step, i) => (
-            <li key={i} className="cd rw">
-              <span className="tl" style={{ width: 40, height: 40, borderRadius: 12, fontWeight: 700 }} aria-hidden="true">{i + 1}</span>
+            <li key={i} className="rw">
+              <span className="step-n" aria-hidden="true">{i + 1}</span>
               <span className="g" lang={quest.lang} dir="auto">{step}</span>
             </li>
           ))}
@@ -66,13 +68,14 @@ function QuestPage() {
       <Foot>
         {finished ? (
           <>
-            <p className="ct" style={{ color: 'var(--sprout)', fontWeight: 600, marginBottom: 10 }}>{t('quest.done')}</p>
-            <Button onClick={() => navigate(home)}>{t('ui.common.continue')}</Button>
+            <p className="ct" role="status" style={{ color: 'var(--sprout)' }}>{t('quest.done')}</p>
+            <div className="ct" style={{ marginBottom: 8 }}><Tell groupId={g} quest={quest.id} /></div>
+            <Button data-testid="quest.home" onClick={() => navigate(home, just ? { replace: true, state: { contact: 'quest' } } : undefined)}>{t('quest.see_plant')}</Button>
           </>
         ) : opens ? (
           <>
             <Button disabled={busy} onClick={() => void act()}><Icon />{t(`quest.go_${quest.action}`)}</Button>
-            <Button variant="quiet" data-testid="quest.done" disabled={busy} onClick={() => void done()}>{t('quest.did')}</Button>
+            <Button variant="quiet" data-testid="quest.done" disabled={busy} onClick={() => void done()}>{t(quest.action === 'memory' ? 'quest.did_talk' : 'quest.did')}</Button>
           </>
         ) : (
           <>

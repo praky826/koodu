@@ -62,7 +62,7 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
       {topic.body && <p>{topic.body}</p>}
       <div className="cd" style={{ background: 'var(--c2)' }}>
         <span className="mu sm">{t('connect.ask')}</span>
-        <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ fontSize: 21, fontWeight: 600, color: 'var(--ink)', marginTop: 4 }} />
+        <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ fontSize: 19, fontWeight: 500, color: 'var(--ink)', marginTop: 4 }} />
       </div>
       <p className="sm">{t('connect.then')}</p>
       <ul style={{ paddingInlineStart: 22, margin: 0 }}>
@@ -126,7 +126,7 @@ export function Talk({ groupId }: { groupId: string }) {
   return (
     <>
       {head}
-      <div className="cd" data-testid="connect.card">
+      <div data-testid="connect.card">
         <div className="rw" style={{ gap: 8, flexWrap: 'wrap' }}>
           <span className="chip">{t(`connect.${first.category}`)}</span>
           <span className="g"><Sample source={data.live ? first.source : 'fake'}>{t('connect.sample')}</Sample></span>
@@ -139,8 +139,8 @@ export function Talk({ groupId }: { groupId: string }) {
           <Button variant="quiet" disabled={busy} data-testid="connect.another" onClick={() => void another()}>{t('connect.another')}</Button>
         </div>
         {more && rest.map((topic) => (
-          <button key={topic.id} type="button" className="li" style={{ minHeight: 64 }} onClick={() => setOpen(topic.id)}>
-            <span className="g"><b style={{ fontSize: 18 }}>{topic.title}</b><span className="mu sm">{t(`connect.${topic.category}`)}</span></span>
+          <button key={topic.id} type="button" className="li" onClick={() => setOpen(topic.id)}>
+            <span className="g"><b>{topic.title}</b><span className="mu sm">{t(`connect.${topic.category}`)}</span></span>
             <span className="go"><I.go /></span>
           </button>
         ))}

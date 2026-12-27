@@ -117,7 +117,7 @@ function Open({ note }: { note: Received }) {
       <Scr pad="6px 20px 230px">
         <Av name={name} size={84} />
         <p style={{ marginTop: 18 }}>{t('ui.note.from', { name })}</p>
-        <h1 style={{ fontSize: 36, marginTop: 4 }}>{note.title}</h1>
+        <h1 style={{ fontSize: 31, marginTop: 4 }}>{note.title}</h1>
         <NoteBar len={note.len} playing={!!playing} onToggle={toggle} label={t(playing ? 'ui.note.stop' : 'ui.note.play')} />
         {note.text && <p style={{ fontSize: 20, marginTop: 18, color: 'var(--ink)' }}>“{note.text}”</p>}
       </Scr>

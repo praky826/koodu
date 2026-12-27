@@ -158,22 +158,22 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
       return (
         <div className="wrap-low">
           <p style={{ fontSize: 21, color: '#ffe9cb' }}>{span(story.from, story.to)}</p>
-          <h1 className="in" style={{ fontSize: 54, lineHeight: 0.96 }}>{t(story.so_far ? 'wrapped.intro_so_far' : 'wrapped.intro_week', { group: story.name })}</h1>
-          {!story.so_far && <p className="in" style={{ ...d(3), fontSize: 22, marginTop: 12 }}>{story.title}</p>}
+          <h1 className="in" style={{ fontSize: 44, lineHeight: 1.04 }}>{t(story.so_far ? 'wrapped.intro_so_far' : 'wrapped.intro_week', { group: story.name })}</h1>
+          {!story.so_far && <p className="in" style={{ ...d(3), fontSize: 19, marginTop: 12 }}>{story.title}</p>}
           {!story.so_far && label}
         </div>
       )
     case 'quiet':
       return (
         <div className="wrap-top ct">
-          <h1 className="in" style={{ fontSize: 42 }}>{t('wrapped.nothing')}</h1>
+          <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.nothing')}</h1>
           <p className="in" style={{ ...d(2), fontSize: 20, marginTop: 8 }}>{t('wrapped.nothing_text')}</p>
         </div>
       )
     case 'end':
       return (
         <div className="wrap-top ct">
-          <h1 className="in" style={{ fontSize: 40 }}>{t('wrapped.end')}</h1>
+          <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.end')}</h1>
           <p className="in" style={{ ...d(2), fontSize: 20, marginTop: 8 }}>{t('wrapped.end_text')}</p>
           <button type="button" className="bt b1 in" style={{ ...d(4), marginTop: 22 }} onClick={() => onOpen(`/g/${story.group_id}`)}>
             {t('wrapped.to_courtyard')}
@@ -183,7 +183,7 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
     case 'grew':
       return (
         <div className="wrap-top">
-          <h1 className="in" style={{ fontSize: 44 }}>{t('wrapped.grew')}</h1>
+          <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.grew')}</h1>
           <p className="in" style={{ ...d(1), fontSize: 20, margin: '8px 0 16px' }}>{page.line}</p>
           {(page.parts ?? []).map((part, n) => {
             const Icon = I[PART[part]]
@@ -207,9 +207,9 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
           <p className="wrap-kind" style={{ color: 'var(--bloom)' }}>{t('wrapped.kind.story')}</p>
           <div className="rw in" style={{ margin: '14px 0 18px' }}>
             <Av name={page.name ?? ''} size={64} />
-            <b className="g" style={{ fontSize: 23 }}>{t('wrapped.by', { name: page.name ?? '' })}</b>
+            <b className="g" style={{ fontSize: 18 }}>{t('wrapped.by', { name: page.name ?? '' })}</b>
           </div>
-          <h1 className="in" style={{ ...d(2), fontSize: 46, lineHeight: 1.04 }}>{page.title}</h1>
+          <h1 className="in" style={{ ...d(2), fontSize: 36, lineHeight: 1.1 }}>{page.title}</h1>
           <p className="wrap-quote in" style={d(4)}>{page.line}</p>
           {label}
           {page.memory_id && (
@@ -225,7 +225,7 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
         <div className="wrap-top">
           <p className="wrap-kind" style={{ color: 'var(--clay)' }}>{t('wrapped.kind.quest')}</p>
           <span className="num in" style={{ fontSize: 150, display: 'block', margin: '26px 0 20px', color: 'var(--clay)' }}>{page.n}</span>
-          <h2 className="in" style={{ ...d(3), fontSize: 30 }}>{page.line}</h2>
+          <h2 className="in" style={{ ...d(3), fontSize: 25 }}>{page.line}</h2>
           {label}
         </div>
       )

@@ -68,10 +68,10 @@ def test_a_played_round_counts_and_says_nobody(make_user, make_group):
     assert amma.client.post(f"{path}/done").status_code == 204
     (line,) = [
         i
-        for i in appa.client.get(f"/api/groups/{group['id']}/timeline").json()
+        for i in appa.client.get(f"/api/groups/{group['id']}/journal").json()["items"]
         if i["kind"] == "played"
     ]
-    assert line["name"] is None
+    assert line["by"] is None
     assert appa.client.get("/api/tulsi").json()[0]["stage"] == 1
 
 

@@ -114,7 +114,7 @@ export function Ajji() {
         {note ? (
           <>
             <p>{t('ui.ajji.message', { name, group: group.name })}</p>
-            <p lang={note.lang} dir="auto" style={{ fontSize: 29, lineHeight: 1.4, color: 'var(--ink)', fontWeight: 600, marginTop: 4 }}>
+            <p lang={note.lang} dir="auto" style={{ fontSize: 23, lineHeight: 1.5, color: 'var(--ink)', marginTop: 4 }}>
               “{note.text}”
             </p>
             <div className="rw">

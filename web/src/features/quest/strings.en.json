@@ -11,15 +11,19 @@
   "quest.done": "You did today's quest. The plant felt it.",
   "quest.group_did": "Someone here has done it already. You are still welcome to.",
   "quest.counts": "Doing it counts by itself. You can also tell us with the button.",
-  "quest.only_you": "Only you can see whether you did it.",
+  "quest.only_you": "Only you can see whether you did it, unless you tell them.",
   "quest.steps": "How it goes",
   "quest.why": "Why this one",
   "quest.sample": "Sample quest",
   "quest.go_moment": "Take a moment",
-  "quest.go_memory": "Tell a memory",
+  "quest.go_memory": "Record a memory",
   "quest.go_call": "Start a call",
   "quest.go_game": "Pick an old photo",
   "quest.failed": "Today's quest could not be loaded.",
   "quest.again": "Try again",
-  "quest.ideas": "Something smaller"
+  "quest.ideas": "Something smaller",
+  "quest.did_talk": "I had the conversation",
+  "quest.see_plant": "See the plant",
+  "quest.tell": "Tell the courtyard you did it",
+  "quest.told": "The courtyard knows you did it."
 }

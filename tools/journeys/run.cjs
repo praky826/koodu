@@ -59,8 +59,8 @@ const id = (name) => `[data-testid="${name}"]`
   await task('2b Leave the invite page, begin with today\'s quest', fresh, async (p) => {
     await tap(p.locator(id('invite.done')))
     await tap(p.getByText('Next', { exact: true })); await tap(p.getByText('Next', { exact: true }))
-    await tap(text(p, "Do today's quest")); await tap(p.getByText('I did it', { exact: true }))
-    await see(text(p, 'first contribution'))
+    await tap(text(p, "Do today's quest")); await tap(p.locator(id('quest.done')))
+    await tap(p.locator(id('quest.home'))); await see(text(p, 'first contribution'))
   }, false)
   const guest = await open()
   await task('2c Join from a link, as someone new, in Tamil', guest, async (p) => {
@@ -85,7 +85,7 @@ const id = (name) => `[data-testid="${name}"]`
   await task('3 Find what plant the courtyard has', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await see(text(p, 'Your Golden Pothos')) })
   await task('4 Find who is in it', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.settings'))); await see(text(p, 'Amma Revathi')) })
   await task('5 Share a photo as a moment', meera, async (p) => {
-    await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Moment', { exact: true }))
+    await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Share a moment', { exact: true }))
     await tap(p.locator(id('photos.shutter'))); await tap(text(p, 'Next: who sees it')); await tap(p.locator(id('moments.share'))); await see(p.locator(id('moments.done')))
   })
   await task('6 Record a spoken memory, kept to yourself', meera, async (p) => {
@@ -100,11 +100,11 @@ const id = (name) => `[data-testid="${name}"]`
   })
   await task('8 Read what today\'s quest asks', meera, async (p) => { await tap(yard(p, 'Sunday Cousins')); await see(p.locator(id('quest.card'))); await tap(text(p, "Let's do it")); await p.waitForURL(/quest|moments|memories|play/) })
   await task('9 Finish a quest', meera, async (p) => {
-    await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('quest.card')).getByText(/Let's do it|See the steps/)); await tap(p.getByText('I did it', { exact: true }))
+    await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('quest.card')).getByText(/Let's do it|See the steps/)); await tap(p.locator(id('quest.done')))
     await see(text(p, 'quest'))
   })
-  await task('10 Find the games and begin one', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await tap(p.getByText('Play', { exact: true })); await tap(p.getByText('Riddles', { exact: true })); await see(p.locator(id('games.answer'))) })
-  await task('11 Begin a group call', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Call', { exact: true })); await see(p.locator(id('calls.screen')).or(p.locator(id('calls.person'))).or(p.locator('dialog'))) })
+  await task('10 Find the games and begin one', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await tap(p.getByText('Play a game', { exact: true })); await tap(p.getByText('Riddles', { exact: true })); await see(p.locator(id('games.answer'))) })
+  await task('11 Begin a group call', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Call the group', { exact: true })); await see(p.locator(id('calls.screen')).or(p.locator(id('calls.person'))).or(p.locator('dialog'))) })
   await task('12 Find the weekly wraps', meera, async (p) => { await tap(p.locator(id('dock.memories'))); await tap(p.locator(id('memories.kind-wraps'))); await see(p.locator(id('wraps'))) })
   await task('13 Change to another courtyard from inside one', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByRole('button', { name: /Change courtyard|Namma Veedu/ })); await tap(p.locator('dialog').getByText('Sunday Cousins')); await see(text(p, 'Your Spider Plant')) })
   await task('14 Change the language to Tamil', meera, async (p) => { await tap(p.locator(id('dock.you'))); await tap(p.getByText('Language', { exact: true })); await tap(p.locator(id('setup.lang-ta')).or(p.locator('button', { hasText: 'தமிழ்' }))); await see(text(p, 'மொழி').or(text(p, 'நீங்கள்'))) })

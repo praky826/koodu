@@ -14,7 +14,7 @@ html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; tr
 
 .ph dialog.demo-lock { background: #101713; color: #fff; }
 .demo-lock > div { display: flex; flex-direction: column; gap: 24px; height: 100%; padding: calc(var(--sb) + 40px) 20px 30px; overflow-y: auto; }
-.ph .demo-clock { font-weight: 650; font-size: 6rem; line-height: 1.1; text-align: center; color: #fff; }
+.ph .demo-clock { font-weight: 500; font-size: 6rem; line-height: 1.1; text-align: center; color: #fff; }
 .ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: 18px; background: var(--card); color: var(--ink); padding: 16px; }
 .demo-nudge .g > * { display: block; }
 .ph .demo-lock .bt.b3 { color: #fff !important; margin-top: auto; }

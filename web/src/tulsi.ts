@@ -1,7 +1,7 @@
 /** The plant every screen draws (GET /tulsi), and the few things kept only in this browser. */
 import { useLoad } from './live'
 import type { GroupType } from './api'
-import type { Species } from './ui/plant/species'
+import type { Species, Vitality } from './ui/plant/species'
 
 export type Pot = { g: number; stem: number; leaf: number; branch: number; wood: number }
 export type TulsiState = {
@@ -14,6 +14,10 @@ export type TulsiState = {
   chosen: boolean
   water: number
   quiet: number
+  /** How fresh it looks. Apart from the stage, which a quiet time never changes. */
+  vitality: Vitality
+  /** Something was done lately, and it is on its way back. */
+  recovering: boolean
   stage: number
   seed: number
   pots: Pot[]

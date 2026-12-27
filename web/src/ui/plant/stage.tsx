@@ -70,7 +70,7 @@ function Living({ plant }: { plant: Plant }) {
       if (celebrate) for (const n of [1, 2, 3]) await show(`milestone/frame-0${n}`, 700)
       if (celebrate) await wait(2200)
       if (gone) return
-      if (!(await show(rest, before && !calm ? 700 : 0))) {
+      if (!(await show(rest, before && !calm ? (celebrate || before.stage !== stage ? 700 : 2400) : 0))) {
         if (!gone && !before) setMissing(true)
         return
       }

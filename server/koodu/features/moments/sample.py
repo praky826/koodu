@@ -1,4 +1,4 @@
-"""Sample moments for a new sandbox. The pictures are drawn, and the people are made up."""
+"""Sample moments for a new sandbox. The pictures are computer made, and the people made up."""
 
 from __future__ import annotations
 
@@ -12,16 +12,25 @@ from koodu.ids import new_id
 MOMENTS = (
     ("family", "amma", "dosa", 3, "My dosa became a map", False, ["appa"], ["arjun", "appa"]),
     ("family", "appa", "hibiscus", 20, None, False, ["amma", "paati"], []),
-    ("family", "arjun", "scooter", 52, "Appa's old scooter still starts", True, ["amma"], []),
+    ("family", "arjun", "carrom", 52, "Thatha is still unbeaten", True, ["amma"], []),
     ("family", "amma", "train", 100, "Window seat, as always", True, ["ananya"], ["appa"]),
     ("family", "ananya", "festival", 150, "Our street, all lit up", True, ["amma", "paati"], []),
     ("cousins", "divya", "terrace", 8, "Same terrace, ten years later", False, ["anu"], []),
-    ("cousins", "nithin", "puppy", 75, None, True, ["divya", "priya"], []),
+    (
+        "cousins",
+        "nithin",
+        "rangoli",
+        75,
+        "Four hours and one argument",
+        True,
+        ["divya", "priya"],
+        [],
+    ),
     ("cousins", "anu", "kites", 110, "Mine is the green one", True, ["divya"], ["nithin"]),
     ("college", "sneha", "maggi", 28, None, False, [], ["rohit"]),
     ("college", "rohit", "beach", 120, "One day, no phones. Almost.", True, ["sneha"], ["nisha"]),
-    ("club", "tanya", "sunset", 30, "Orange, from the bus stop", False, ["kabir"], []),
-    ("club", "rohan", "diya", 90, "Orange, one lamp", True, ["aishwarya", "tanya"], []),
+    ("club", "tanya", "sunset", 220, "Orange, from the bus stop", False, ["kabir"], []),
+    ("club", "rohan", "diya", 268, "Orange, one lamp", True, ["aishwarya", "tanya"], []),
 )
 # picture, by, hours ago, words
 REPLIES = (

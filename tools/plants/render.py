@@ -24,11 +24,12 @@ import grow  # noqa: E402
 VERSION = 1
 SIZE = (720, 900)
 MINI = (240, 300)
+QUIET, DRYNESS = ("quiet", "sleeping", "long"), (0.50, 0.78, 1.0)
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "plants"
 
 
 def frames(species=None):
-    """name -> (what it is, stage, index, growth, signature, wind)"""
+    """name -> (what it is, stage, index, growth, signature, wind, dryness)"""
     out = {}
     # A flourishing plant already wears its signature. The prayer plant keeps its leaves
     # open to show their pattern, and lifts them at the milestone.
@@ -62,7 +63,12 @@ def frames(species=None):
         out[f"milestone/frame-0{i + 1}"] = ("milestone", 4, i, 1.0, sig, None)
     for n, sig in ((2, 0.5), (3, 0.6)):  # a group that came together this week, before full size
         out[f"bloom-{n}"] = ("bloom", n, 0, s[n], sig, None)
-    return out
+    # A quiet courtyard: the same plant at the same size, with some of its leaves drying.
+    for n in range(1, 5):
+        for i, dry in enumerate(DRYNESS):
+            name = f"dry-{n}/{QUIET[i]}"
+            out[name] = ("dry", n, i, s[n], full if n == 4 else 0.0, None, dry)
+    return {name: (*shot, 0.0)[:7] for name, shot in out.items()}
 
 
 def material(name):
@@ -220,11 +226,11 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         for name in want.species or grow.SPECIES:
             shots = frames(name)
-            for shot, (_, _, _, g, sig, wind) in shots.items():
+            for shot, (_, _, _, g, sig, wind, dry) in shots.items():
                 file = want.out / name / f"{shot}.webp"
                 if (want.only and shot not in want.only) or (file.exists() and not want.draft):
                     continue
-                made = place(scene, materials, grow.make(name, g, sig, wind))
+                made = place(scene, materials, grow.make(name, g, sig, wind, dry))
                 scene.render.filepath = f"{tmp}/{name}.png"
                 bpy.ops.render.render(write_still=True)
                 for thing, mesh in made:
@@ -233,9 +239,9 @@ def main():
                 file.parent.mkdir(parents=True, exist_ok=True)
                 with Image.open(scene.render.filepath) as image:
                     image.save(file, "WEBP", quality=86, method=6)
-                    if "/" not in shot:
+                    if "/" not in shot or shot.startswith("dry"):
                         small = want.out / name / "mini" / f"{shot}.webp"
-                        small.parent.mkdir(exist_ok=True)
+                        small.parent.mkdir(parents=True, exist_ok=True)
                         image.resize(MINI, Image.LANCZOS).save(small, "WEBP", quality=84, method=6)
                 print(name, shot, flush=True)
     if not want.draft:

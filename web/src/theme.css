@@ -13,10 +13,13 @@
   --bloom: #d3b0ec;
   --night: #0c1712c9; /* round buttons over a picture */
   --wall: #21382c;
-  --font: 'Anek Latin Variable', 'Anek Kannada Variable', 'Anek Devanagari Variable', 'Anek Tamil Variable',
+  --indic: 'Anek Kannada Variable', 'Anek Devanagari Variable', 'Anek Tamil Variable',
     'Anek Telugu Variable', 'Anek Bangla Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable',
     'Anek Gurmukhi Variable', 'Anek Odia Variable', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
-    'Noto Naskh Arabic', system-ui, sans-serif;
+    'Noto Naskh Arabic';
+  --font: 'Instrument Sans Variable', var(--indic), system-ui, sans-serif;
+  /* Only page headings and the titles of stories. */
+  --head-font: 'Newsreader Variable', var(--indic), Georgia, serif;
   /* The status bar's room. Prototype `top: Npx` becomes calc(var(--sb) + (N - 46)px). */
   --sb: max(env(safe-area-inset-top), 12px);
 
@@ -61,7 +64,6 @@
   --shadow: none;
   --shadow-bar: none;
   --body-font: var(--font);
-  --head-font: var(--font);
   --fs-body: 18px;
   --fs-card-title: 23px;
   --fs-title: 34px;

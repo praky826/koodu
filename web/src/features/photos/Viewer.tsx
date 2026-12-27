@@ -126,7 +126,7 @@ function OpenPhoto({ open }: { open: Open }) {
                 <span className="cb" style={{ margin: 0, background: 'var(--sprout)', color: 'var(--dk)', flex: 'none' }}>
                   <I.play />
                 </span>
-                <span className="g" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.3 }}>
+                <span className="g" style={{ fontSize: 20, fontWeight: 500, lineHeight: 1.3 }}>
                   {photo.caption ?? t('ui.viewer.voice', { name: photo.from.name })}
                 </span>
               </button>

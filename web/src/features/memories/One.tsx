@@ -80,7 +80,7 @@ function Said({ memory }: { memory: Memory }) {
   return (
     <>
       {memory.kind === 'voice' && <Sample source={memory.source}>{t('memories.sample_words')}</Sample>}
-      <Words kind="memory" id={memory.id} text={memory.words} lang={memory.lang} style={{ fontSize: 21, lineHeight: 1.45 }} />
+      <Words kind="memory" id={memory.id} text={memory.words} lang={memory.lang} style={{ fontSize: 19, lineHeight: 1.55 }} />
     </>
   )
 }
@@ -90,7 +90,8 @@ function Open({ memory, reload }: { memory: OneMemory; reload: () => Promise<unk
   const navigate = useNavigate()
   const title = useTitle()
   const languages = useLanguages()
-  const fresh = !!(useLocation().state as { fresh?: boolean } | null)?.fresh
+  const came = useLocation().state as { fresh?: boolean; from?: string } | null
+  const fresh = !!came?.fresh
   const { data: group } = useLoad<GroupWithMembers>(`/groups/${memory.group_id}`)
   const [sheet, setSheet] = useState<'who' | 'delete' | 'reply'>()
   const [edit, setEdit] = useState(false)
@@ -116,7 +117,7 @@ function Open({ memory, reload }: { memory: OneMemory; reload: () => Promise<unk
 
   return (
     <>
-      <Hd title={t(fresh ? 'memories.saved' : 'memories.one')} back="/memories" />
+      <Hd title={t(fresh ? 'memories.saved' : 'memories.one')} back={came?.from ?? '/memories'} />
       <Scr pad="6px 16px 40px">
         <div className="rw">
           <Av name={memory.author.name} size={54} />

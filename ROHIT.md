@@ -6,19 +6,26 @@
 
 | Kept from praky | Changed here | New here |
 | --- | --- | --- |
-| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never dries or shrinks; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, seven games, courtyard timeline, "See translation" and "Listen" everywhere |
+| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, seven games, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
+
+## Two separate things
+
+- **The app** is `web/` and `server/`. Run it with `./dev.sh`.
+- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. Double-click it: no install, no server, no internet. It shows the whole idea in 21 screens with made-up people, and shares no code path, data or route with the app. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
 
 ## How the app is laid out
 
 On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a button for the full-width layout.
 
-Four tabs: Home, Moments, Memories, You. Weekly wraps and old photos are inside Memories. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, what happened lately, then people and settings. Maps, journeys and test results are in `docs/PRODUCT.md`.
+Four tabs: Home, Moments, Memories, You. Weekly wraps and old photos are inside Memories. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, the latest of the journal, then people and settings.
+
+"Around the courtyard" (`/g/:id/journal`) is one list of what was shared: moments, memories, activities and milestones, with replies under what they answer. It reads the same records as Moments and Memories, so nothing is stored twice. Memories is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
 ## The six plants
 
 Tulsi, Golden Pothos, Spider Plant, Prayer Plant, Peperomia, Hibiscus. `server/koodu/species.py` lists them and which kind of group each is suggested for. The person who made a courtyard may change its plant at any time; growth, milestones and privacy do not change.
 
-The pictures are our own 3D renders, 144 of them, in `web/public/plants`. `manifest.json` lists exactly what exists. To make them again: `tools/plants/render.py` in Blender's Python, then `tools/plants/finish.py`.
+The pictures are our own 3D renders, 330 of them, in `web/public/plants`. `manifest.json` lists exactly what exists. To make them again: `tools/plants/render.py` in Blender's Python, then `tools/plants/finish.py`.
 
 ## How a plant grows
 
@@ -28,7 +35,20 @@ The pictures are our own 3D renders, 144 of them, in `web/public/plants`. `manif
 - **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, games, the grandparent.
 - **Together, 2 of 10.** Someone did something with someone else.
 
-Doing the same thing again adds nothing. A quiet week takes nothing away. The plant has its best week, in its own way, when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
+Doing the same thing again adds nothing. What has grown is never taken away. The plant has its best week, in its own way, when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
+
+## How a plant looks after quiet days
+
+`server/koodu/vitality.py`, all numbers in `Rule`. This only changes the picture, never the stage or the milestone.
+
+| Days with nothing | Looks | Says |
+| --- | --- | --- |
+| 0 to 2 | fresh | |
+| 3 to 6 | a few dry edges | "Your courtyard has been a little quiet lately." |
+| 7 to 13 | more dry leaves | "It is resting. Perhaps it's time for another little moment together." |
+| 14 or more | driest, still standing | "A few leaves have dried, and everything you grew is still here." |
+
+It comes back over a few good days, not after one tap. It says nothing about who was away, and sends no notification.
 
 ## Which Sarvam model does what
 
@@ -51,7 +71,7 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 
 - A moment goes only to the courtyards its sender tapped. None is chosen for them except the one they were in.
 - A memory is private unless its author says otherwise. Private and selected memories never reach the timeline, the wrap, the plant or a count.
-- Nobody sees who opened, skipped, answered or did something.
+- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal names those who guessed an old photo right, never those who did not, and a call without saying who joined.
 - Something a person may not see answers 404.
 - Deleting a memory, moment or account also deletes sound, transcript, summary and files.
 
@@ -60,6 +80,7 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 - Tables are in `schema.py`. Files that people keep go through `media.py`, so that deleting an account finds them.
 - Tell the plant with `tulsi.add(conn, group, user, kind, together=...)` and the day's quest with `quests.did(...)`.
 - Text a person can translate or hear: `words.register(kind, reader)` on the server, `<Words>` on screen.
+- Sample pictures are our own renders and drawings: `tools/photos/render.py`, `tools/people/draw.js`.
 - Sample data for the demo: `features/<name>/sample.py` with `seed(conn, demo)`.
 
 ## Left for later
@@ -69,7 +90,7 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 ## Known gaps
 
 - Nothing here has run against the real Sarvam yet, nor on a real phone.
-- Hindi and Kannada cover 1,340 of 1,718 lines and Tamil 450: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
+- Hindi and Kannada cover 1,371 of 1,761 lines and Tamil 481: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
 - There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
 - The browser tests in `web/e2e` were written for the old screens and have not been updated or run.
 - `node tools/journeys/run.cjs` does the 15 acceptance tasks by itself. It is not a test with people.

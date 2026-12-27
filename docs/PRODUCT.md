@@ -83,7 +83,8 @@ Found and changed while doing this:
 
 - axe-core 4 (WCAG 2.0 to 2.2, A and AA) on 20 screens at 390 x 844: no violations. Open sheets, the photo viewer and calls were not scanned, and no screen reader was used.
 - Seen at 320, 390, 820 and 1280 pixels wide, in three text sizes, and in Tamil and Hindi.
-- Server and wording tests: 538 pass, 8 fail. Five of the 8 are old limits on how much wording there may be, or on Hindi and Kannada covering all of it; one is the wording check that dislikes "A moment you almost missed"; two are exact lists from before this version (the limits table, the grandparent card). The 6 container tests need Docker and were not run.
+- The walkthrough file (`tools/flow-demo/check.cjs`): 33 of 33 checks at 390, 820 and 1440 pixels, opened from disk with the network off; axe-core finds nothing on its screens.
+- Server and wording tests: 543 pass, 8 fail. Five of the 8 are old limits on how much wording there may be, or on Hindi and Kannada covering all of it; one is the wording check that dislikes "A moment you almost missed"; two are exact lists from before this version (the limits table, the grandparent card). The 6 container tests need Docker and were not run.
 
 ## Known limits
 

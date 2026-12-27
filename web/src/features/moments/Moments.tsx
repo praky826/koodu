@@ -1,4 +1,5 @@
 /** The Moments tab: take one, open the new ones, look back at the rest. */
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '../../i18n'
 import { useLoad, useSync } from '../../live'
@@ -6,30 +7,42 @@ import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { Scr } from '../../ui/screen'
 import { Tip } from '../../ui/Tip'
+import { MomentEntry } from '../journal/Feed'
 import { ago, type Courtyard } from './types'
+
+const STEP = 8
 
 export function Moments() {
   const t = useT()
   const navigate = useNavigate()
   const now = useSync()?.world.now
-  const { data } = useLoad<Courtyard[]>('/moments', ['plant'])
+  const [shown, setShown] = useState(STEP)
+  const { data, reload } = useLoad<Courtyard[]>('/moments', ['plant'])
   const open = (group: string, at?: string) =>
     navigate(`/moments/g/${group}${at ? `?at=${at}` : ''}`, { state: { from: '/moments' } })
   const fresh = data?.filter((yard) => yard.new) ?? []
   const full = data?.filter((yard) => yard.items.length) ?? []
+  // Every courtyard's together, newest first. One sent to several shows once.
+  const once = new Set<string>()
+  const recent = full
+    .flatMap((yard) => yard.items.map((moment) => ({ moment, yard })))
+    .sort((a, b) => b.moment.at.localeCompare(a.moment.at))
+    .filter(({ moment }) => !once.has(moment.id) && once.add(moment.id))
 
   return (
-    <Scr top={0} pad="calc(var(--sb) + 16px) 18px 130px">
+    <Scr top={0} pad="calc(var(--sb) + 18px) 20px 130px">
       <h1>{t('moments.title')}</h1>
-      <p style={{ margin: '6px 0 16px' }}>{t('moments.intro')}</p>
-      <Tip id="moments" />
+      <p style={{ margin: '8px 0 20px' }}>{t('moments.intro')}</p>
       <button type="button" className="bt bc" data-testid="moments.take" onClick={() => navigate('/moments/new', { state: { from: '/moments' } })}>
         <I.cam />
         {t('moments.take')}
       </button>
 
+      <div style={{ marginTop: 14 }}><Tip id="moments" /></div>
+
       {!data && <div className="skel" style={{ marginTop: 24, height: 260 }} />}
 
+      {fresh.length > 0 && <div className="sec"><h2>{t('moments.for_you')}</h2></div>}
       {fresh.length > 0 && (
         <div className={`moments-piles ${fresh.length === 1 ? 'one' : ''}`}>
           {fresh.map((yard) => (
@@ -74,53 +87,17 @@ export function Moments() {
         </div>
       )}
 
-      {full.map((yard) => (
-        <section key={yard.id}>
-          <div className="sec">
-            <h2>{yard.name}</h2>
-          </div>
-          <div className="moments-grid">
-            {yard.items.map((moment) => (
-              <button
-                key={moment.id}
-                type="button"
-                aria-label={t('moments.photo_from', { name: moment.mine ? t('ui.common.you') : moment.from.name, when: ago(moment.at, now) })}
-                onClick={() => open(yard.id, moment.id)}
-              >
-                <img src={moment.image_url} alt="" loading="lazy" />
-                {moment.new && <span className="chip on">{t('moments.new_mark')}</span>}
-                {moment.voice_url && <I.mic />}
-              </button>
+      {recent.length > 0 && (
+        <>
+          <div className="sec"><h2>{t('moments.recent')}</h2></div>
+          <div className="moments-feed">
+            {recent.slice(0, shown).map(({ moment, yard }) => (
+              <MomentEntry key={`${yard.id} ${moment.id}`} moment={moment} group={yard.id} name={yard.name} changed={reload} meta={<>{yard.name} · {ago(moment.at, now)}</>} />
             ))}
           </div>
-        </section>
-      ))}
-
-      <div className="sec">
-        <h2>{t('moments.two_kinds')}</h2>
-      </div>
-      <div className="cd st">
-        <div className="rw">
-          <span className="tl">
-            <I.leaf />
-          </span>
-          <span className="g">
-            <b>{t('moments.kind.moment')}</b>
-            <br />
-            <span className="mu sm">{t('moments.kind.moment_help')}</span>
-          </span>
-        </div>
-        <div className="rw">
-          <span className="tl bloom">
-            <I.pic />
-          </span>
-          <span className="g">
-            <b>{t('moments.kind.snap')}</b>
-            <br />
-            <span className="mu sm">{t('moments.kind.snap_help')}</span>
-          </span>
-        </div>
-      </div>
+          {recent.length > shown && <Button variant="quiet" onClick={() => setShown(shown + STEP)}>{t('journal.earlier')}</Button>}
+        </>
+      )}
     </Scr>
   )
 }

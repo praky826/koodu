@@ -29,7 +29,7 @@ def backdrop(name, top, middle, bottom, light, strength):
     for y in range(h):
         k = y / h
         a, b, x = (top, middle, k / 0.45) if k < 0.45 else (middle, bottom, (k - 0.45) / 0.55)
-        draw.line((0, y, w, y), tuple(round(p + (q - p) * x) for p, q in zip(a, b)))
+        draw.line((0, y, w, y), tuple(round(p + (q - p) * x) for p, q in zip(a, b, strict=False)))
     pick = random.Random(7)
     leaves = Image.new("RGBA", SIZE)
     for i in range(26):

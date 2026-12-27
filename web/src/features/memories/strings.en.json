@@ -1,6 +1,6 @@
 {
   "memories.title": "Memories",
-  "memories.intro": "Stories, weeks and old photos, kept in the voice they were told in.",
+  "memories.intro": "The stories worth keeping, in the voice they were told in.",
   "memories.new": "Tell a story",
   "memories.filter": "Choose a courtyard",
   "memories.all": "All",
@@ -103,17 +103,15 @@
   "memories.write_instead": "Write instead",
   "memories.tell": "Tell a story",
   "memories.tell_text": "Out loud or in writing",
-  "memories.find": "Find something",
+  "memories.find": "Find a memory",
   "memories.find_text": "By courtyard, person or word",
   "memories.narrowed": "Showing what you looked for",
   "memories.show_all": "Show everything",
   "memories.kinds": "Kinds of memory",
-  "memories.kind.all": "All stories",
+  "memories.kind.all": "All",
   "memories.kind.voice": "Voice",
   "memories.kind.written": "Written",
   "memories.kind.replies": "Replies",
-  "memories.kind.wraps": "Weekly wraps",
-  "memories.kind.throwback": "Old photos",
   "memories.find_words": "A word from the story",
   "memories.any_group": "All courtyards",
   "memories.by_person": "Who told it",
@@ -127,5 +125,8 @@
   "memories.no_replies_text": "When someone answers a story, both are kept together.",
   "memories.reply_to": "About: {title}",
   "memories.no_games": "No old photos here yet.",
-  "memories.guess": "What was happening here?"
+  "memories.guess": "What was happening here?",
+  "memories.tab.stories": "Stories",
+  "memories.tab.wraps": "Wraps",
+  "memories.tab.throwback": "Old photos"
 }

@@ -13,7 +13,6 @@
   "moments.no_group": "You are not in a courtyard yet",
   "moments.no_group_help": "Create or join one first, then share a moment with it.",
   "moments.go_home": "Go to my courtyards",
-  "moments.two_kinds": "Two ways to share",
   "moments.kind.moment": "Moment",
   "moments.kind.moment_help": "Stays in your courtyard. You can delete it any time.",
   "moments.kind.snap": "Snap",
@@ -76,5 +75,7 @@
   "moments.reply_none": "Be the first to say something.",
   "moments.reply_hint": "Say something kind",
   "moments.reply_send": "Send",
-  "moments.reply_undo": "Take back"
+  "moments.reply_undo": "Take back",
+  "moments.for_you": "New to you",
+  "moments.recent": "Recent moments"
 }

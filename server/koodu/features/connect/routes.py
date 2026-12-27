@@ -139,7 +139,7 @@ def move(
     step: Literal["save", "unsave", "dismiss", "share", "unshare"],
     user: User = Depends(current_user),
 ):
-    """`share` puts the topic in the courtyard's timeline. Who else likes it stays out."""
+    """`share` puts the topic in the courtyard's journal. Who else likes it stays out."""
     with db.write() as conn:
         row = _find(conn, user, id)
         if row["user_id"] != user.id:

@@ -53,7 +53,7 @@ export function Card({ card, fresh, onChange }: Props) {
         <Av name={name} />
         <b className="g">{name}</b>
         {fresh && (
-          <span className="sm" style={{ background: 'var(--go)', color: 'var(--dk)', borderRadius: 999, padding: '0 12px', fontWeight: 600 }}>
+          <span className="sm" style={{ background: 'var(--go)', color: 'var(--dk)', borderRadius: 999, padding: '0 12px', fontWeight: 500 }}>
             {t('stories.new')}
           </span>
         )}

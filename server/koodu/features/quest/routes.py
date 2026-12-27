@@ -13,7 +13,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends
 
-from koodu import ai, clock, db, policy, quests, stream, words
+from koodu import ai, clock, db, events, policy, quests, stream, words
 from koodu.ai import make
 from koodu.auth import User, current_user
 from koodu.db import Conn
@@ -195,6 +195,30 @@ async def move(g: str, step: str, user: User = Depends(current_user)):
                 ),
             )
         return _shape(conn, quest, group, user)
+
+
+@router.post("/groups/{g}/quest-told", status_code=204)
+def tell(g: str, user: User = Depends(current_user)):
+    """The only way a name is ever put beside a quest: the person who did it asks for it."""
+    with db.write() as conn:
+        policy.require_group(conn, user.id, g)
+        quest = quests.today(conn, g)
+        part = (
+            quest
+            and conn.execute(
+                "SELECT 1 FROM quest_part WHERE quest_id = ? AND user_id = ? AND state = 'done'",
+                (quest["id"], user.id),
+            ).fetchone()
+        )
+        if not part:
+            raise ApiError(409)
+        told = conn.execute(
+            "SELECT 1 FROM event WHERE kind = 'quest_told' AND ref_id = ? AND actor_id = ?",
+            (quest["id"], user.id),
+        ).fetchone()
+        if not told:
+            events.record(conn, g, "quest_told", user.id, quest["id"])
+            stream.hint(policy.active_members(conn, g), "plant", g)
 
 
 def _words(conn: Conn, user: User, id: str) -> tuple[str, str]:

@@ -11,7 +11,7 @@ import hashlib
 import json
 from datetime import date
 
-from koodu import clock, events, growth, species
+from koodu import clock, events, growth, species, vitality
 
 LEAN = {  # the part of the plant that each kind of contact grows
     "snap": "leaf",
@@ -164,7 +164,7 @@ def state(db, group_id: str) -> dict:
     st = _load(db, group_id, _today(db, group_id))
     did = st["did"]
     return {
-        "water": SOAKED,  # a quiet week never dries it
+        "water": SOAKED,  # the old meter: how fresh it looks is `vitality` now
         "quiet": st["quiet"],
         "stage": st["stage"],
         "seed": st["seed"] if st["seed"] is not None else _seed(group_id),
@@ -176,6 +176,7 @@ def state(db, group_id: str) -> dict:
         },
         "blooming": growth.blooming(db, group_id, _today(db, group_id)),
         "progress": progress(st["pots"][-1]["g"]),
+        **vitality.of(db, group_id, _today(db, group_id), st["last"]),
         **species.of(db, group_id),
     }
 

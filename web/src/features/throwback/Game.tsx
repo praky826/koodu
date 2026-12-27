@@ -210,7 +210,7 @@ function GuessBox({ play, onDone }: { play: Play; onDone: () => Promise<unknown>
       <button type="submit" className="bt b1" disabled={busy || !text.trim()}>
         {t(busy ? 'play.checking' : 'play.send')}
       </button>
-      <p role="status" hidden={!said} style={{ color: 'var(--ink)', fontWeight: 600 }}>
+      <p role="status" hidden={!said} style={{ color: 'var(--ink)', fontWeight: 500 }}>
         {said}
       </p>
       {play.tries.length > 0 && (

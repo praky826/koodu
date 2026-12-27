@@ -67,7 +67,7 @@ def test_a_shared_topic_does_not_say_who_likes_it(pair):
     seen = appa.client.get(f"/api/topics/{one['id']}").json()
     assert seen["with"] is None and seen["starter"] == one["starter"] and "state" not in seen
     assert "topic" in [
-        i["kind"] for i in appa.client.get(f"/api/groups/{group['id']}/timeline").json()
+        i["kind"] for i in appa.client.get(f"/api/groups/{group['id']}/journal").json()["items"]
     ]
 
 

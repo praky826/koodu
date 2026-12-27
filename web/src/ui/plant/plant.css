@@ -33,7 +33,7 @@
 /* Choosing a plant. */
 .ph .pick-main { position: relative; display: block; width: 100%; height: clamp(300px, 46dvh, 460px); border-radius: 28px; overflow: hidden; }
 .pick-words { position: absolute; inset: auto 0 0; padding: 60px 18px 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; background: linear-gradient(#0d181300, #0d1813e6 55%); }
-.pick-words b { font-size: 1.9rem; line-height: 1.1; }
+.pick-words b { font: 400 1.75rem/1.15 var(--head-font); }
 .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .pick { background: var(--card); border-radius: 22px; box-shadow: inset 0 0 0 1px var(--line); display: flex; flex-direction: column; }
 .pick.on { box-shadow: inset 0 0 0 2.5px var(--go); }
@@ -42,10 +42,10 @@
 .pick b { margin-top: 6px; }
 .pick-on { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 50%; background: var(--sprout); color: var(--dk); display: grid; place-items: center; }
 .ph .pick-on svg.i { width: 20px; height: 20px; }
-.ph .pick-more { min-height: 48px; padding: 0 14px; color: var(--go); font-weight: 600; }
+.ph .pick-more { min-height: 48px; padding: 0 14px; color: var(--go); font-weight: 500; }
 .pick-stages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; margin-inline: -8px; }
 .ph .pick-stages button { border-radius: 16px; padding: 4px 0 8px; text-align: center; font-size: .78rem; line-height: 1.15; color: var(--mute); min-width: 0; overflow-wrap: normal; }
 .ph .pick-stages .on { background: var(--c2); color: var(--ink); }
 .plant-step { border-radius: 16px; padding: 4px 0 8px; text-align: center; font-size: .78rem; overflow-wrap: normal; line-height: 1.15; color: var(--mute); min-width: 0; }
-.plant-step.on { background: var(--c2); color: var(--ink); font-weight: 600; }
+.plant-step.on { background: var(--c2); color: var(--ink); font-weight: 500; }
 .plant-step.later .mini { opacity: .45; }

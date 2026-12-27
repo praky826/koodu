@@ -5,9 +5,9 @@ import type { GroupWithMembers, Person } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
 import { Slot } from '../features'
-import { Lately } from '../features/courtyard/Lately'
 import { Tour } from '../features/courtyard/Tour'
 import { Talk } from '../features/connect/Talk'
+import { Preview } from '../features/journal/Feed'
 import { expectContact, playContact, usePlants } from '../features/plant/store'
 import { QuestCard, useQuest } from '../features/quest/quest'
 import { elderTime, type Elder } from '../features/tasks/quests'
@@ -24,13 +24,14 @@ import { Av, Hd, Li } from '../ui/screen'
 function Stage({ plant }: { plant: TulsiState }) {
   const t = useT()
   const navigate = useNavigate()
-  const { stage, progress, blooming } = plant
+  const { stage, progress, blooming, vitality, recovering } = plant
+  const state = recovering ? 'back' : vitality
   const kind = t(`plant.${plant.species}.name`)
   return (
     <>
       <div className="rw" style={{ gap: 8 }}>
         <h1 className="g">{t(blooming ? 'plant.your_bloom' : `plant.your_${stage}`, { plant: kind })}</h1>
-        <button type="button" data-testid="plant.tile" style={{ minHeight: 52, color: 'var(--go)', fontWeight: 600 }}
+        <button type="button" data-testid="plant.tile" className="quest-link" style={{ padding: 0 }}
           onClick={() => navigate(`/g/${plant.group_id}/plant`)}>
           {t('courtyard.how')}
         </button>
@@ -42,7 +43,9 @@ function Stage({ plant }: { plant: TulsiState }) {
           </i>
         ))}
       </div>
-      <p style={{ marginTop: 10 }}>{blooming ? t(`plant.${plant.species}.milestone`) : t(`plant.now_${stage}`)}</p>
+      <p style={{ marginTop: 8 }} data-testid="plant.vitality" data-vitality={vitality}>
+        {state !== 'active' && stage > 0 ? t(`plant.lately_${state}`) : blooming ? t(`plant.${plant.species}.milestone`) : t(`plant.now_${stage}`)}
+      </p>
     </>
   )
 }
@@ -87,7 +90,7 @@ function Faces({ members, onOpen }: { members: Person[]; onOpen: () => void }) {
   const shown = members.slice(0, 7)
   return (
     <button type="button" className="faces" aria-label={t('ui.people.title')} onClick={onOpen}>
-      {shown.map((person) => <Av key={person.id} id={person.id} name={person.name} size={46} />)}
+      {shown.map((person) => <Av key={person.id} id={person.id} name={person.name} size={40} />)}
       {members.length > shown.length && <span className="av more">+{members.length - shown.length}</span>}
     </button>
   )
@@ -192,9 +195,9 @@ function Courtyard({ id }: { id: string }) {
 
   return (
     <>
-      {plant && <PlantStage plant={plant} height="49%" floor={0.86} clear={0.2} scroll={scroll} handle={stage} />}
-      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.38)}>
-        <div style={{ height: '44%' }} />
+      {plant && <PlantStage plant={plant} height="42%" floor={0.88} clear={0.24} scroll={scroll} handle={stage} />}
+      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.32)}>
+        <div style={{ height: '38%' }} />
         <div className="sheet" style={{ paddingBottom: 120 }}>
           <div className="z">
             {plant && <Stage plant={plant} />}
@@ -231,10 +234,7 @@ function Courtyard({ id }: { id: string }) {
                 </div>
               )}
             </div>
-            {!alone && <div style={{ marginTop: 18 }}><Tip id="courtyard" /></div>}
-            <Talk groupId={id} />
-            <div className="sec"><h2>{t('courtyard.do')}</h2></div>
-            <div className="court-do">
+            <div className="court-do" role="group" aria-label={t('courtyard.do')}>
               {share.map(({ key, icon, go }) => (
                 <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} onClick={go}>
                   <span className="tl">{icon}</span>
@@ -242,14 +242,11 @@ function Courtyard({ id }: { id: string }) {
                 </button>
               ))}
             </div>
-            <div className="sec">
-              <h2>{t('courtyard.recent')}</h2>
-            </div>
-            <div style={{ marginBottom: 14 }}>
-              <Slot name="group" group={group} />
-            </div>
-            <Lately groupId={id} />
+            <Preview group={id} name={group.name} />
+            <Slot name="group" group={group} />
+            <Talk groupId={id} />
             <div className="sec" style={{ marginBottom: 0 }}><h2>{t('courtyard.here')}</h2></div>
+            {!alone && <Tip id="courtyard" />}
             <Faces members={group.members} onOpen={() => navigate(`/g/${id}/people`)} />
             <Li icon={<I.users />}
               title={alone ? t('ui.group.people_one') : t('ui.group.people', { n: group.members.length })}

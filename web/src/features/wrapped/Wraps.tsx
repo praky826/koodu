@@ -6,7 +6,6 @@ import { useTulsis, type TulsiState } from '../../tulsi'
 import { I } from '../../ui/icons'
 import { Mini } from '../../ui/plant/stage'
 import { Sample } from '../../ui/screen'
-import { Tip } from '../../ui/Tip'
 import { spanOf } from './dates'
 import type { Wrap } from './types'
 import './wrapped.css'
@@ -47,8 +46,6 @@ export function WrapList({ g = '' }: { g?: string }) {
 
   return (
     <div data-testid="wraps">
-      <Tip id="wraps" />
-      <p>{t('wrapped.tab.sub')}</p>
       {!data && (
         <div className="st" style={{ marginTop: 20 }} role="status" aria-label={t('wrapped.tab.wait')}>
           <div className="skel" style={{ minHeight: 230 }} />
@@ -77,14 +74,14 @@ export function WrapList({ g = '' }: { g?: string }) {
             {going.map((w, n) => (
               <button key={w.group_id} type="button" className="gr in" style={{ '--d': n } as React.CSSProperties} data-testid="wraps.so_far" onClick={() => navigate(`/wrapped/${w.group_id}?week=${w.so_far!.week_start}`)}>
                 {w.so_far!.image ? (
-                  <img src={w.so_far!.image} alt="" style={{ width: 116, objectFit: 'cover', flex: 'none' }} />
+                  <img src={w.so_far!.image} alt="" style={{ width: 100, objectFit: 'cover', flex: 'none' }} />
                 ) : (
-                  plant(w.group_id) && <Mini plant={plant(w.group_id)!} w={116} h={138} />
+                  plant(w.group_id) && <Mini plant={plant(w.group_id)!} w={100} h={116} />
                 )}
                 <span className="tx">
-                  <b style={{ fontSize: 21 }}>{w.name}</b>
+                  <b>{w.name}</b>
                   <span className="mu sm">{spanOf(w.so_far!.week_start, true)}</span>
-                  <span style={{ color: 'var(--sprout)', fontWeight: 600, fontSize: 16.5 }}>{t('wrapped.tab.peek')}</span>
+                  <span className="sm" style={{ color: 'var(--sprout)' }}>{t('wrapped.tab.peek')}</span>
                 </span>
               </button>
             ))}

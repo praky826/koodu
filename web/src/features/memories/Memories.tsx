@@ -37,13 +37,13 @@ export function Memories() {
     setSearch(next, { replace: true })
   }
   const told = kind === 'all' || kind === 'voice' || kind === 'written'
+  const [tab, kinds] = told || kind === 'replies' ? ['stories', KINDS.slice(0, 4)] as const : [kind, []] as const
   const narrowed = [g, who, words, old].filter(Boolean).length
 
   return (
-    <Scr top={0} pad="calc(var(--sb) + 14px) 18px 120px" style={{ '--col': '860px' } as React.CSSProperties}>
+    <Scr top={0} pad="calc(var(--sb) + 18px) 20px 120px" style={{ '--col': '860px' } as React.CSSProperties}>
       <h1>{t('memories.title')}</h1>
-      <p style={{ margin: '6px 0 14px' }}>{t('memories.intro')}</p>
-      {kind !== 'wraps' && <Tip id="memories" />}
+      <p style={{ margin: '8px 0 20px' }}>{t('memories.intro')}</p>
       <div className="two">
         <button type="button" className="big-choice" data-testid="memories.new" onClick={() => navigate(`/memories/new${g ? `?g=${g}` : ''}`)}>
           <span className="tl"><I.mic /></span>
@@ -54,14 +54,23 @@ export function Memories() {
           <span><b>{t('memories.find')}</b><span className="mu sm">{narrowed ? t('memories.narrowed') : t('memories.find_text')}</span></span>
         </button>
       </div>
-      <div className="chips" role="group" aria-label={t('memories.kinds')} style={{ margin: '18px 0 14px' }}>
-        {KINDS.map((key) => (
-          <button key={key} type="button" className={`chip ${kind === key ? 'on' : ''}`} aria-pressed={kind === key} data-testid={`memories.kind-${key}`}
-            onClick={() => set({ kind: key === 'all' ? '' : key })}>
-            {t(`memories.kind.${key}`)}
+      <div className="tabs" role="group" aria-label={t('memories.kinds')}>
+        {([['stories', ''], ['wraps', 'wraps'], ['throwback', 'throwback']] as const).map(([key, to]) => (
+          <button key={key} type="button" aria-pressed={tab === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: to })}>
+            {t(`memories.tab.${key}`)}
           </button>
         ))}
       </div>
+      {kinds.length > 0 && (
+        <div className="sub-tabs" role="group" aria-label={t('memories.tab.stories')}>
+          {kinds.map((key) => (
+            <button key={key} type="button" aria-pressed={kind === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: key === 'all' ? '' : key })}>
+              {t(`memories.kind.${key}`)}
+            </button>
+          ))}
+        </div>
+      )}
+      {told && <Tip id="memories" />}
       {narrowed > 0 && (
         <button type="button" className="chip on" style={{ marginBottom: 12 }} onClick={() => set({ g: '', who: '', words: '', old: '' })}>
           {t('memories.show_all')}<I.x />
@@ -95,7 +104,7 @@ function Find({ groups, stories, now, onFind, onClose }: { groups?: Group[]; sto
   const people = [...new Map(stories?.filter((m) => !m.mine && (!pick.g || m.group_id === pick.g)).map((m) => [m.author.id, m.author])).values()]
   const row = (title: string, options: { id: string; name: string }[], key: 'g' | 'who' | 'old') => (
     <fieldset>
-      <legend style={{ fontWeight: 600, marginBottom: 8 }}>{title}</legend>
+      <legend style={{ fontWeight: 500, marginBottom: 8 }}>{title}</legend>
       <div className="chips">
         {options.map((one) => (
           <button key={one.id} type="button" className={`chip ${pick[key] === one.id ? 'on' : ''}`} aria-pressed={pick[key] === one.id} onClick={() => setPick({ ...pick, [key]: one.id })}>{one.name}</button>

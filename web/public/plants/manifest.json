@@ -312,6 +312,246 @@
    "version": 1
   },
   {
+   "species": "tulsi",
+   "stage": 1,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/tulsi/dry-1/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/tulsi/mini/dry-1/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 1,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/tulsi/dry-1/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/tulsi/mini/dry-1/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 1,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/tulsi/dry-1/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/tulsi/mini/dry-1/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 2,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/tulsi/dry-2/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/tulsi/mini/dry-2/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 2,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/tulsi/dry-2/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/tulsi/mini/dry-2/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 2,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/tulsi/dry-2/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/tulsi/mini/dry-2/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 3,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/tulsi/dry-3/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/tulsi/mini/dry-3/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 3,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/tulsi/dry-3/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/tulsi/mini/dry-3/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 3,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/tulsi/dry-3/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/tulsi/mini/dry-3/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 4,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/tulsi/dry-4/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/tulsi/mini/dry-4/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 4,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/tulsi/dry-4/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/tulsi/mini/dry-4/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 4,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/tulsi/dry-4/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "tulsi",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/tulsi/mini/dry-4/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
    "species": "pothos",
    "stage": 0,
    "type": "stage",
@@ -617,6 +857,246 @@
    "type": "mini-bloom",
    "frame": 0,
    "file": "plants/pothos/mini/bloom-3.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 1,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/pothos/dry-1/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/pothos/mini/dry-1/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 1,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/pothos/dry-1/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/pothos/mini/dry-1/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 1,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/pothos/dry-1/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/pothos/mini/dry-1/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 2,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/pothos/dry-2/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/pothos/mini/dry-2/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 2,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/pothos/dry-2/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/pothos/mini/dry-2/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 2,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/pothos/dry-2/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/pothos/mini/dry-2/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 3,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/pothos/dry-3/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/pothos/mini/dry-3/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 3,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/pothos/dry-3/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/pothos/mini/dry-3/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 3,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/pothos/dry-3/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/pothos/mini/dry-3/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 4,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/pothos/dry-4/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/pothos/mini/dry-4/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 4,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/pothos/dry-4/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/pothos/mini/dry-4/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 4,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/pothos/dry-4/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "pothos",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/pothos/mini/dry-4/long.webp",
    "width": 240,
    "height": 300,
    "version": 1
@@ -932,6 +1412,246 @@
    "version": 1
   },
   {
+   "species": "spider",
+   "stage": 1,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/spider/dry-1/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/spider/mini/dry-1/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 1,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/spider/dry-1/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/spider/mini/dry-1/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 1,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/spider/dry-1/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/spider/mini/dry-1/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 2,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/spider/dry-2/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/spider/mini/dry-2/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 2,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/spider/dry-2/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/spider/mini/dry-2/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 2,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/spider/dry-2/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/spider/mini/dry-2/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 3,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/spider/dry-3/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/spider/mini/dry-3/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 3,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/spider/dry-3/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/spider/mini/dry-3/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 3,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/spider/dry-3/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/spider/mini/dry-3/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 4,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/spider/dry-4/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/spider/mini/dry-4/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 4,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/spider/dry-4/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/spider/mini/dry-4/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 4,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/spider/dry-4/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "spider",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/spider/mini/dry-4/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
    "species": "prayer",
    "stage": 0,
    "type": "stage",
@@ -1237,6 +1957,246 @@
    "type": "mini-bloom",
    "frame": 0,
    "file": "plants/prayer/mini/bloom-3.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 1,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/prayer/dry-1/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/prayer/mini/dry-1/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 1,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/prayer/dry-1/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/prayer/mini/dry-1/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 1,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/prayer/dry-1/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/prayer/mini/dry-1/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 2,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/prayer/dry-2/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/prayer/mini/dry-2/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 2,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/prayer/dry-2/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/prayer/mini/dry-2/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 2,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/prayer/dry-2/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/prayer/mini/dry-2/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 3,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/prayer/dry-3/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/prayer/mini/dry-3/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 3,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/prayer/dry-3/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/prayer/mini/dry-3/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 3,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/prayer/dry-3/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/prayer/mini/dry-3/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 4,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/prayer/dry-4/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/prayer/mini/dry-4/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 4,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/prayer/dry-4/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/prayer/mini/dry-4/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 4,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/prayer/dry-4/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "prayer",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/prayer/mini/dry-4/long.webp",
    "width": 240,
    "height": 300,
    "version": 1
@@ -1552,6 +2512,246 @@
    "version": 1
   },
   {
+   "species": "peperomia",
+   "stage": 1,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/peperomia/dry-1/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/peperomia/mini/dry-1/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 1,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/peperomia/dry-1/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/peperomia/mini/dry-1/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 1,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/peperomia/dry-1/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/peperomia/mini/dry-1/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 2,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/peperomia/dry-2/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/peperomia/mini/dry-2/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 2,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/peperomia/dry-2/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/peperomia/mini/dry-2/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 2,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/peperomia/dry-2/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/peperomia/mini/dry-2/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 3,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/peperomia/dry-3/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/peperomia/mini/dry-3/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 3,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/peperomia/dry-3/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/peperomia/mini/dry-3/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 3,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/peperomia/dry-3/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/peperomia/mini/dry-3/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 4,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/peperomia/dry-4/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/peperomia/mini/dry-4/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 4,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/peperomia/dry-4/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/peperomia/mini/dry-4/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 4,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/peperomia/dry-4/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "peperomia",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/peperomia/mini/dry-4/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
    "species": "hibiscus",
    "stage": 0,
    "type": "stage",
@@ -1857,6 +3057,246 @@
    "type": "mini-bloom",
    "frame": 0,
    "file": "plants/hibiscus/mini/bloom-3.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 1,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/hibiscus/dry-1/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/hibiscus/mini/dry-1/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 1,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/hibiscus/dry-1/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/hibiscus/mini/dry-1/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 1,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/hibiscus/dry-1/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 1,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/hibiscus/mini/dry-1/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 2,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/hibiscus/dry-2/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/hibiscus/mini/dry-2/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 2,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/hibiscus/dry-2/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/hibiscus/mini/dry-2/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 2,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/hibiscus/dry-2/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 2,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/hibiscus/mini/dry-2/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 3,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/hibiscus/dry-3/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/hibiscus/mini/dry-3/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 3,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/hibiscus/dry-3/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/hibiscus/mini/dry-3/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 3,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/hibiscus/dry-3/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 3,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/hibiscus/mini/dry-3/long.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 4,
+   "type": "dry",
+   "frame": 0,
+   "file": "plants/hibiscus/dry-4/quiet.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 0,
+   "file": "plants/hibiscus/mini/dry-4/quiet.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 4,
+   "type": "dry",
+   "frame": 1,
+   "file": "plants/hibiscus/dry-4/sleeping.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 1,
+   "file": "plants/hibiscus/mini/dry-4/sleeping.webp",
+   "width": 240,
+   "height": 300,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 4,
+   "type": "dry",
+   "frame": 2,
+   "file": "plants/hibiscus/dry-4/long.webp",
+   "width": 720,
+   "height": 900,
+   "version": 1
+  },
+  {
+   "species": "hibiscus",
+   "stage": 4,
+   "type": "mini-dry",
+   "frame": 2,
+   "file": "plants/hibiscus/mini/dry-4/long.webp",
    "width": 240,
    "height": 300,
    "version": 1

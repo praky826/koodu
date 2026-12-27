@@ -40,7 +40,9 @@ def test_skip_then_done_and_only_my_own_state(make_user, make_group):
     # In a pair, "someone did it" would name them.
     theirs = appa.client.get(url).json()
     assert theirs["state"] == "open" and theirs["group_did"] is False
-    kinds = {i["kind"] for i in appa.client.get(f"/api/groups/{group['id']}/timeline").json()}
+    kinds = {
+        i["kind"] for i in appa.client.get(f"/api/groups/{group['id']}/journal").json()["items"]
+    }
     assert "quest" not in kinds
 
 
@@ -48,7 +50,7 @@ def test_strangers_get_404(make_user, make_group):
     amma, stranger = make_user("Amma"), make_user("Stranger")
     base = f"/api/groups/{make_group(amma)['id']}"
     quest = amma.client.get(f"{base}/quest").json()
-    for path in ("quest", "timeline", "about"):
+    for path in ("quest", "journal", "about"):
         assert stranger.client.get(f"{base}/{path}").status_code == 404
     assert stranger.client.post(f"{base}/quest/done").status_code == 404
     assert stranger.client.put(f"{base}/about", json={"about": "x"}).status_code == 404
@@ -61,8 +63,8 @@ def test_timeline_shows_only_what_was_shared_with_the_group(make_user, make_grou
     for visibility in ("group", "private", "people"):
         _seed_memory(group, amma, visibility, f"m-{visibility}")
     for who in (amma, appa):
-        items = who.client.get(f"/api/groups/{group['id']}/timeline").json()
-        assert [i["title"] for i in items if i["kind"] == "memory"] == ["m-group"]
+        items = who.client.get(f"/api/groups/{group['id']}/journal").json()["items"]
+        assert [i["memory"]["title"] for i in items if i["kind"] == "memory"] == ["m-group"]
 
 
 def test_about_takes_known_interests_only(make_user, make_group):

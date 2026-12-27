@@ -40,6 +40,8 @@ HISTORY = (
     (3, ["quest", "talk"], 3),
     (2, ["elder", "photo"], 2),
 )
+# What the family's journal remembers: kind, days ago, who told it (nobody, for most).
+EVENTS = (("quest_told", 1, "arjun"), ("call", 3, None), ("played", 4, None), ("bloom", 6, None))
 
 
 def seed(conn, demo) -> None:
@@ -98,3 +100,16 @@ def seed(conn, demo) -> None:
         "INSERT OR IGNORE INTO growth_bloom(group_id, week, created_at) VALUES (?, ?, ?)",
         (family["id"], growth.week_of(today).isoformat(), clock.iso(demo.now)),
     )
+    for kind, ago, who in EVENTS:
+        at = demo.now - timedelta(days=ago, hours=1)
+        conn.execute(
+            "INSERT INTO event(group_id, kind, actor_id, n, local_date, created_at)"
+            " VALUES (?, ?, ?, 1, ?, ?)",
+            (
+                family["id"],
+                kind,
+                demo.people.get(who),
+                at.astimezone(ZONE).date().isoformat(),
+                clock.iso(at),
+            ),
+        )

@@ -25,6 +25,7 @@ KINDS = (
     "plant",
     "played",
     "topic",
+    "quest_told",
 )
 
 

@@ -11,6 +11,12 @@ for how the parts fit.
 plant, calls, stories and the grandparent call are being built on top of it; the Sarvam
 models below are planned uses and are faked until then. Nothing needs a key.
 
+## See it without installing anything
+
+Open `koodu-interactive-flow-demo.html` in a browser (double-click it). It is a click-through walkthrough of the idea with made-up people: one file, no server, no npm, no internet. **It is not the app.** It has its own sample data, calls nothing, and nothing in `web/` or `server/` uses it.
+
+The app itself is what the rest of this page is about.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/), Node 24 and, on Windows, Git Bash.

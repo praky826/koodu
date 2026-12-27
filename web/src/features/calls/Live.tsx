@@ -119,7 +119,7 @@ export function Live({ call, onLeave, onFail }: Props) {
           {!one && !game && !noCamera && (
             <button
               type="button"
-              style={{ background: '#ffffff2b', borderRadius: 12, minHeight: 48, padding: '0 12px', fontWeight: 600, fontSize: 16 }}
+              style={{ background: '#ffffff2b', borderRadius: 12, minHeight: 48, padding: '0 12px', fontWeight: 500, fontSize: 16 }}
               onClick={() => void useCamera()}
             >
               {t('ui.call.use_camera')}

@@ -2,8 +2,8 @@
 .wrap-plant { position: absolute; top: 0; inset-inline-end: 0; }
 .wrap-dim { position: absolute; inset: 0; background: linear-gradient(#0000 6%, #000b 62%, #000d); }
 .wrap-words { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
-.wrap-words b { font-size: 2.125rem; line-height: 1; letter-spacing: -.02em; }
-.ph .wrap-play { display: inline-flex; align-items: center; gap: 8px; margin-top: 9px; min-height: 48px; padding: 0 18px; border-radius: 16px; background: var(--sprout); color: var(--dk); font-weight: 700; }
+.wrap-words b { font: 400 1.6875rem/1.12 var(--head-font); }
+.ph .wrap-play { display: inline-flex; align-items: center; gap: 8px; margin-top: 9px; min-height: 48px; padding: 0 18px; border-radius: 16px; background: var(--sprout); color: var(--dk); font-weight: 500; }
 .wrap-page { position: absolute; inset: 0; overflow: hidden; background: #0a120e; }
 .wrap-page.grew { background: var(--sprout); color: var(--dk); }
 .ph .wrap-page.grew p { color: #2b4735; }
@@ -15,7 +15,7 @@
 .ph .wrap-low p, .ph .wrap-top p { color: #f3f5ec; }
 .wrap-top { position: absolute; top: calc(var(--sb) + 40px); left: 22px; right: 22px; bottom: 112px; overflow-y: auto; scrollbar-width: none; z-index: 4; pointer-events: none; }
 .wrap-top button { pointer-events: auto; }
-.ph .wrap-kind { font-size: 1.3125rem; font-weight: 600; margin-bottom: 6px; }
+.ph .wrap-kind { font-size: 1.3125rem; font-weight: 500; margin-bottom: 6px; }
 .wrap-turn { position: absolute; top: calc(var(--sb) + 30px); bottom: 110px; z-index: 3; }
 .wrap-bar { position: absolute; top: calc(var(--sb) + 6px); left: 16px; right: 16px; z-index: 9; }
 .wrap-foot { position: absolute; left: 18px; right: 18px; bottom: max(26px, env(safe-area-inset-bottom)); z-index: 6; }

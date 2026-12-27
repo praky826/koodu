@@ -1,9 +1,11 @@
 /**
- * The Anek family, as in the prototype; Noto only for the scripts Anek lacks.
+ * Instrument Sans for English, Newsreader for its page headings and story titles, the Anek
+ * family for Indian scripts, and Noto only for the scripts Anek lacks.
  * Each face has a unicode-range, so the browser downloads a script's font only when its
  * letters appear.
  */
-import '@fontsource-variable/anek-latin/index.css'
+import '@fontsource-variable/instrument-sans/index.css'
+import '@fontsource-variable/newsreader/opsz.css'
 import '@fontsource-variable/anek-kannada/index.css'
 import '@fontsource-variable/anek-devanagari/index.css'
 import '@fontsource-variable/anek-tamil/index.css'

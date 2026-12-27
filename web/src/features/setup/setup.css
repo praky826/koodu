@@ -1,5 +1,5 @@
 .setup-learning { background: var(--soft); border-radius: 14px; padding: 14px 16px; }
-.ph .setup-listen { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.ph .setup-listen { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .ph .setup-listen select { width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; }
 
 /* See translation, under text written in another language. */
