@@ -1,7 +1,7 @@
 .plant-mini { flex: none; width: min(4.5rem, 20vw); aspect-ratio: 1 / 1.1; padding: 0.2rem; border-radius: 1rem; background: linear-gradient(#fdf0cf, #dcebc6); }
 .plant-mini .plant { width: 100%; height: 100%; }
-.plant-thumb { width: 4.5rem; height: 5rem; }
-.plant-thumb .plant { width: 100%; height: 100%; }
+.plant-tile { width: 100%; display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: transparent; border-radius: var(--radius); color: var(--ink); font-weight: 700; text-align: center; }
+.plant-tile .plant-scene { display: block; width: 100%; height: min(18rem, 40vh); margin-bottom: 0.5rem; }
 .plant-scene { position: relative; height: min(22rem, 45vh); flex: none; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: #6ab8f0; }
 .plant-scene .plant { width: 100%; height: 100%; }
 .plant-stage { text-align: center; font-family: var(--head-font); font-size: 1.5rem; font-weight: 700; }

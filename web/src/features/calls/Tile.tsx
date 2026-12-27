@@ -16,8 +16,8 @@ export function Tile({ group }: { group: Group }) {
   }
   return (
     <>
-      <button type="button" className="tile calls-tile" data-testid="calls.tile" onClick={() => setOpen(true)}>
-        <span className="calls-mark" aria-hidden="true">📞</span>
+      <button type="button" className="menu-item" data-testid="calls.tile" onClick={() => setOpen(true)}>
+        <span className="menu-mark" aria-hidden="true">📞</span>
         <span>{t('calls.title')}</span>
         {live && <span>{t('calls.open')}</span>}
       </button>

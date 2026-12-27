@@ -10,8 +10,9 @@ import './photos.css'
 function Tile({ group }: { group: Group }) {
   const t = useT()
   return (
-    <Link to={`/g/${group.id}/snaps`} className="tile" data-testid="photos.tile">
-      {t('photos.snaps')}
+    <Link to={`/g/${group.id}/snaps`} className="menu-item" data-testid="photos.tile">
+      <span className="menu-mark" aria-hidden="true">🖼️</span>
+      <span>{t('photos.snaps')}</span>
     </Link>
   )
 }
@@ -22,6 +23,6 @@ export const routes: RouteDef[] = [
 ]
 
 export const slots: Partial<Record<SlotName, SlotDef>> = {
-  group: { order: 40, Component: Tile },
+  group_menu: { order: 30, Component: Tile },
   overlay: { order: 10, Component: Overlay },
 }

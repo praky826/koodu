@@ -70,6 +70,24 @@ test('R11 each stage has its own drawing', async ({ people }) => {
   expect(drawings.size).toBe(5)
 })
 
+test('the plant is centered on the group screen, above Call, Snaps and Tasks', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  await page.goto(`/g/${group.id}`)
+  await expect(page.getByTestId('plant.tile').locator('svg')).toBeVisible()
+  await expect(page.getByTestId('tasks.tile')).toContainText('left today')
+  const box = async (id: string) => (await page.getByTestId(id).boundingBox())!
+  const plant = await box('plant.tile')
+  expect(plant.x + plant.width / 2).toBeCloseTo(page.viewportSize()!.width / 2, 0)
+  const items = [await box('calls.tile'), await box('photos.tile'), await box('tasks.tile')]
+  for (const item of items) {
+    expect(item.y).toBeGreaterThanOrEqual(plant.y + plant.height)
+    expect(item.y).toBeCloseTo(items[0].y, 0)
+  }
+  expect(items[0].x).toBeLessThan(items[1].x)
+  expect(items[1].x).toBeLessThan(items[2].x)
+})
+
 test('R12 tomorrow brings three others', async ({ people }) => {
   const [{ page }] = people
   const group = await groupOf(people)

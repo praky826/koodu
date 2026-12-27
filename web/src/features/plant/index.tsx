@@ -1,4 +1,4 @@
-/** The group's tulsi: small in My groups, a tile on the group screen, and its own view. */
+/** The group's tulsi: small in My groups, large at the top of the group screen, and its own view. */
 import { useState } from 'react'
 import type { Group } from '../../api'
 import type { SlotDef } from '../../features'
@@ -18,11 +18,11 @@ function Mini({ group }: { group: Group }) {
   )
 }
 
-function View({ group }: { group: Group }) {
+const progressOf = (data: PlantState) => (data.next_at ? data.drops / data.next_at : 1)
+
+function View({ data }: { data: PlantState }) {
   const t = useT()
-  const { data } = useLoad<PlantState>(`/groups/${group.id}/plant`, ['plant'])
-  if (!data) return null
-  const progress = data.next_at ? data.drops / data.next_at : 1
+  const progress = progressOf(data)
   const stage = t(`core.stage.${data.stage}`)
   return (
     <div className="stack" data-testid="plant.view">
@@ -41,18 +41,20 @@ function View({ group }: { group: Group }) {
 function Tile({ group }: { group: Group }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  // Loaded once for the tile and the view: reading it is what clears `grew`.
+  const { data } = useLoad<PlantState>(`/groups/${group.id}/plant`, ['plant'])
   return (
     <>
-      <button type="button" className="tile" data-testid="plant.tile" onClick={() => setOpen(true)}>
-        <span className="plant-thumb">
-          <Plant stage={group.stage} thumb />
+      <button type="button" className="plant-tile" data-testid="plant.tile" onClick={() => setOpen(true)}>
+        <span className="plant-scene">
+          {data && <Plant stage={data.stage} progress={progressOf(data)} scene unfurl={data.grew} />}
         </span>
         <span>{t('plant.title')}</span>
-        <span>{t(`core.stage.${group.stage}`)}</span>
+        <span className="hint">{t(`core.stage.${data?.stage ?? group.stage}`)}</span>
       </button>
-      {open && (
+      {open && data && (
         <Sheet title={t('plant.title')} onClose={() => setOpen(false)}>
-          <View group={group} />
+          <View data={data} />
         </Sheet>
       )}
     </>
@@ -61,5 +63,5 @@ function Tile({ group }: { group: Group }) {
 
 export const slots: Record<string, SlotDef> = {
   home: { order: 10, Component: Mini },
-  group: { order: 10, Component: Tile },
+  group_top: { order: 10, Component: Tile },
 }
