@@ -4,7 +4,7 @@
  */
 import { useEffect, useImperativeHandle, useRef, type RefObject } from 'react'
 import type { TulsiState } from '../../tulsi'
-import { even, newest, plants, type Mood, type PlantGroup } from './scene'
+import { even, look, newest, plants, type Mood, type PlantGroup } from './scene'
 import Tulsi, { type Shape } from './tulsi.js'
 
 export type Pose = { h: number; y: number; s: number; live?: boolean | number; week?: boolean | number; m?: Mood }
@@ -96,7 +96,7 @@ export function PlantStage({
       const W = ph.clientWidth || 390
       const sx = W / 390
       const sy = (ph.clientHeight || 844) / 844
-      const sh = Tulsi.shape(newest(g))
+      const sh = look(g)
       const size = p.s * Math.min(sx, sy)
       const S = size * sh.zm
       const two = g.pots.length > 1
@@ -252,7 +252,7 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 function drawMini(cv: HTMLCanvasElement, group: PlantGroup, t: number) {
   const q = cv.getContext('2d')!
   const { width: w, height: h } = cv
-  const sh = Tulsi.shape(newest(group))
+  const sh = look(group)
   const two = group.pots.length > 1
   const z = h * (two ? 0.38 : 0.44)
   const S = z * sh.zm

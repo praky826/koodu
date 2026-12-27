@@ -1,3 +1,8 @@
+# This branch: rohits-version
+- This is Rohit's own version. Read `ROHIT.md` first: where it differs from TASKS.md, SPEC.md or the rules below, it wins (one-task-per-session, the prototype's colours, and the drying plant do not apply here).
+- Never push this work to `main` or `ui`.
+- Light testing is enough: build, `tests/acceptance/rohit`, and the tests of what you touched.
+
 # Commands
 - Install: `uv sync && npm --prefix web ci && (cd web && npx playwright install chromium)`
 - Run: `./dev.sh`, then http://localhost:8000 (made in T1; no keys needed)

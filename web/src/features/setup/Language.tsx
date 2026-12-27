@@ -5,14 +5,21 @@ import { api, ApiError } from '../../api'
 import { useAuth } from '../../auth'
 import { setLang, useT } from '../../i18n'
 import { useLanguages, type Language as Choice } from '../../i18n/server'
-import { WelcomeSlot } from '../../screens/Welcome'
+import { Welcome, WelcomeSlot } from '../../screens/Welcome'
 import { toast } from '../../ui'
 import { Foot, Hd, Scr } from '../../ui/screen'
 
 /** Our codes are BCP 47 tags except Odia. */
 export const tag = (code: string) => (code === 'od' ? 'or' : code)
 
+/** Someone who has just arrived is told what Koodu is before being asked anything. */
 export function Language() {
+  const { me } = useAuth()
+  const from = (useLocation().state as { from?: string } | null)?.from
+  return me || from ? <Languages /> : <Welcome />
+}
+
+function Languages() {
   const t = useT()
   const { me } = useAuth()
   const navigate = useNavigate()

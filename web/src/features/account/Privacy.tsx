@@ -11,9 +11,9 @@ export function Privacy() {
     <>
       <Hd title={t('account.privacy')} back={me ? '/settings' : '/'} />
       <Scr pad="0 20px 40px">
-        {['photos', 'kept', 'ai', 'more'].map((part) => (
+        {['account.p_photos', 'ui.privacy.moments', 'account.p_kept', 'account.p_ai', 'ui.privacy.ai', 'account.p_more'].map((part) => (
           <p key={part} style={{ color: 'var(--ink)', padding: '14px 0', borderBottom: '1px solid var(--line)' }}>
-            {t(`account.p_${part}`)}
+            {t(part)}
           </p>
         ))}
       </Scr>

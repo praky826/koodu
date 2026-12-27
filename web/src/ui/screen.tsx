@@ -124,7 +124,7 @@ export function Li({
 
 const FACES = ['#ee9468', '#d9c08a', '#8fc2d8', '#cfe8a6', '#d3b0ec', '#e6b98a']
 /** One person, one colour, on every screen. */
-export const faceOf = (name: string) => FACES[[...name].reduce((n, c) => (n * 5 + c.codePointAt(0)!) % 991, 2) % FACES.length]
+export const faceOf = (name: string) => FACES[[...name].reduce((n, c) => (n * 10 + c.codePointAt(0)!) % 1009, 5) % FACES.length]
 
 /** Says plainly that what is beside it was not made by the real AI. */
 export function Sample({ source, children }: { source?: string | null; children?: ReactNode }) {

@@ -131,8 +131,8 @@ export function Tell() {
               width: 92,
               height: 92,
               borderRadius: '50%',
-              background: recording ? '#b3261e' : 'var(--go)',
-              color: '#fff',
+              background: recording ? 'var(--clay)' : 'var(--go)',
+              color: recording ? 'var(--on-clay)' : 'var(--dk)',
               display: 'inline-grid',
               placeItems: 'center',
             }}

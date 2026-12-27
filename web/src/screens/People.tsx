@@ -49,29 +49,39 @@ export function People() {
 
   // Gone from the list once removed or blocked: the sheet goes with them.
   const shown = picked && group.members.find((p) => p.id === picked.id)
-  const row = { minHeight: 70 }
 
   return (
     <>
       {head}
-      <Scr pad="0 20px 40px">
+      <Scr pad="6px 18px 40px">
+        <Button onClick={() => void invite()}>
+          <I.link />
+          {t('ui.people.invite')}
+        </Button>
+        {url && (
+          <input type="text" readOnly value={url} aria-label={t('core.invite')} data-testid="core.invite-url"
+            style={{ marginTop: 10 }} onFocus={(event) => event.target.select()} />
+        )}
+        <p className="sm" style={{ margin: '10px 2px 20px' }}>{t('ui.people.anyone', { group: group.name })}</p>
+        <div className="st">
         {[...group.members].sort((a, b) => Number(a.id === me.id) - Number(b.id === me.id)).map((person) =>
           person.id === me.id ? (
-            <div key={person.id} className="li" style={row} data-testid="core.member">
+            <div key={person.id} className="cd rw" data-testid="core.member">
               <Av name={t('ui.common.you')} />
               <b className="g">{t('ui.common.you')}</b>
               <Slot name="member" group={group} person={person} />
             </div>
           ) : (
-            <button type="button" key={person.id} className="li" style={row} data-testid="core.member"
+            <button type="button" key={person.id} className="cd rw" data-testid="core.member"
               onClick={() => setPicked(person)}>
               <Av name={person.name} />
               <b className="g">{person.name}</b>
+              <I.go />
             </button>
           ),
         )}
         {elder && elder.status !== 'none' && (
-          <div className="li" style={row}>
+          <div className="cd rw">
             <Av name={elder.name} />
             <span className="g">
               <b>{elder.name}</b>
@@ -81,16 +91,8 @@ export function People() {
             </span>
           </div>
         )}
-        <Button style={{ marginTop: 20 }} onClick={() => void invite()}>
-          <I.link />
-          {t('ui.people.invite')}
-        </Button>
-        {url && (
-          <input type="text" readOnly value={url} aria-label={t('core.invite')} data-testid="core.invite-url"
-            style={{ marginTop: 10 }} onFocus={(event) => event.target.select()} />
-        )}
-        <p className="sm ct" style={{ marginTop: 10 }}>{t('ui.people.anyone', { group: group.name })}</p>
-        <p className="sm ct" data-testid="core.count">{t('core.people', { n: group.count })}</p>
+        </div>
+        <p className="sm ct" style={{ marginTop: 18 }} data-testid="core.count">{t('core.people', { n: group.count })}</p>
         {group.is_creator && (
           <Button variant="quiet" onClick={() => void revoke()}>{t('core.revoke')}</Button>
         )}

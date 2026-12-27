@@ -20,9 +20,9 @@ def today(conn: Conn, group_id: str):
 
 def finish(conn: Conn, quest, user_id: str) -> bool:
     """True the first time this person finishes it. Joins the caller's transaction."""
-    world = conn.execute(
-        "SELECT world_id FROM grp WHERE id = ?", (quest["group_id"],)
-    ).fetchone()["world_id"]
+    world = conn.execute("SELECT world_id FROM grp WHERE id = ?", (quest["group_id"],)).fetchone()[
+        "world_id"
+    ]
     now = clock.iso(clock.now(world))
     with conn.tx():
         old = conn.execute(

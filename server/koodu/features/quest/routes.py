@@ -1,0 +1,181 @@
+"""Today's quest: one small thing a group can do, the same for everyone in it.
+
+Answers carry only the caller's own state. Nobody is told who did, started or skipped it.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import random
+from collections import defaultdict
+from datetime import timedelta
+
+from fastapi import APIRouter, Depends
+
+from koodu import ai, clock, db, policy, quests, stream, words
+from koodu.ai import make
+from koodu.auth import User, current_user
+from koodu.db import Conn
+from koodu.errors import ApiError
+from koodu.ids import new_id
+
+router = APIRouter()
+
+RECENT = timedelta(days=14)
+SMALL_GROUP = 3  # below this, "someone did it" would say who
+_making: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+
+def _about(conn: Conn, group) -> dict:
+    """What the AI may know: what the group wrote about itself, and kinds of activity.
+    Never a private word."""
+    gid = group["id"]
+    row = conn.execute("SELECT * FROM group_about WHERE group_id = ?", (gid,)).fetchone()
+    since = clock.iso(clock.now(group["world_id"]) - RECENT)
+    kinds = conn.execute(
+        "SELECT DISTINCT kind FROM event WHERE group_id = ? AND created_at > ? ORDER BY kind",
+        (gid, since),
+    )
+    return {
+        "type": group["type"],
+        "size": str(len(policy.active_members(conn, gid))),
+        "about": row["about"] if row else "",
+        "interests": json.loads(row["interests_json"]) if row else [],
+        "recent": [r["kind"] for r in kinds],
+    }
+
+
+def _ideas(quest, group_type: str) -> list[dict]:
+    """Two smaller ideas, the same all day. They are written by people, not by AI."""
+    pool = [
+        q
+        for q in make.samples()["quests"]
+        if group_type in q["for"] and q["title"] != quest["title"] and q["action"] != "done"
+    ]
+    random.Random(quest["id"]).shuffle(pool)
+    chosen: list[dict] = []
+    for idea in pool:
+        if idea["action"] not in {quest["action"], *(c["action"] for c in chosen)}:
+            chosen.append({k: idea[k] for k in ("title", "minutes", "action")})
+    return chosen[:2]
+
+
+def _shape(conn: Conn, quest, group, user: User) -> dict:
+    mine = conn.execute(
+        "SELECT state FROM quest_part WHERE quest_id = ? AND user_id = ?", (quest["id"], user.id)
+    ).fetchone()
+    done = conn.execute(
+        "SELECT 1 FROM quest_part WHERE quest_id = ? AND state = 'done'", (quest["id"],)
+    ).fetchone()
+    big = len(policy.active_members(conn, group["id"])) >= SMALL_GROUP
+    return {
+        "id": quest["id"],
+        "title": quest["title"],
+        "body": quest["body"],
+        "why": quest["why"],
+        "steps": json.loads(quest["steps_json"]),
+        "minutes": quest["minutes"],
+        "action": quest["action"],
+        "lang": quest["lang"],
+        "source": quest["source"],
+        "state": mine["state"] if mine else "open",
+        "group_did": bool(done) and big,
+        "ideas": _ideas(quest, group["type"]),
+    }
+
+
+async def _today(g: str, user: User) -> None:
+    """Makes today's quest when there is none. No transaction is open while the AI works."""
+    with db.read() as conn:
+        policy.require_group(conn, user.id, g)
+        if quests.today(conn, g):
+            return
+    async with _making[g]:
+        with db.read() as conn:
+            group = policy.require_group(conn, user.id, g)
+            if quests.today(conn, g):
+                return
+            about = _about(conn, group)
+            past = conn.execute(
+                "SELECT title FROM quest WHERE group_id = ? ORDER BY local_date DESC LIMIT 20", (g,)
+            )
+            avoid = [r["title"] for r in past]
+        made = await make.quest(about, avoid, ai.Ctx("quest", user.id, user.world_id))
+        quest = made.value
+        with db.write() as conn:
+            conn.execute(
+                "INSERT OR IGNORE INTO quest(id, group_id, local_date, title, body, why,"
+                " steps_json, minutes, action, lang, source, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'en', ?, ?)",
+                (
+                    new_id(),
+                    g,
+                    clock.local_date(group["world_id"], group["tz"]).isoformat(),
+                    quest["title"],
+                    quest["body"],
+                    quest["why"],
+                    json.dumps(quest["steps"], ensure_ascii=False),
+                    quest["minutes"],
+                    quest["action"],
+                    made.source,
+                    clock.iso(clock.now(group["world_id"])),
+                ),
+            )
+    _making.pop(g, None)
+
+
+@router.get("/groups/{g}/quest")
+async def get_quest(g: str, user: User = Depends(current_user)):
+    await _today(g, user)
+    with db.read() as conn:
+        group = policy.require_group(conn, user.id, g)
+        return _shape(conn, quests.today(conn, g), group, user)
+
+
+@router.post("/groups/{g}/quest/{step}")
+async def move(g: str, step: str, user: User = Depends(current_user)):
+    """start | done | skip | undo-skip. Skipping costs nothing and can be undone."""
+    if step not in ("start", "done", "skip", "undo-skip"):
+        raise ApiError(404)
+    await _today(g, user)
+    with db.write() as conn:
+        group = policy.require_group(conn, user.id, g)
+        quest = quests.today(conn, g)
+        if step == "done":
+            if quests.finish(conn, quest, user.id):
+                stream.hint(policy.active_members(conn, g), "plant", g)
+        elif step == "undo-skip":
+            conn.execute(
+                "DELETE FROM quest_part WHERE quest_id = ? AND user_id = ? AND state = 'skipped'",
+                (quest["id"], user.id),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO quest_part(quest_id, user_id, state, at) VALUES (?, ?, ?, ?)"
+                " ON CONFLICT(quest_id, user_id) DO UPDATE SET state = excluded.state,"
+                " at = excluded.at WHERE quest_part.state != 'done'",
+                (
+                    quest["id"],
+                    user.id,
+                    "doing" if step == "start" else "skipped",
+                    clock.iso(clock.now(group["world_id"])),
+                ),
+            )
+        return _shape(conn, quest, group, user)
+
+
+def _words(conn: Conn, user: User, id: str) -> tuple[str, str]:
+    """`id` alone is the title and the line under it; `id~all` has the steps too."""
+    quest_id, _, part = id.partition("~")
+    quest = conn.execute("SELECT * FROM quest WHERE id = ?", (quest_id,)).fetchone()
+    if quest is None:
+        raise ApiError(404)
+    policy.require_group(conn, user.id, quest["group_id"])
+    lines = [f"{quest['title']}.", quest["body"]]
+    if part:
+        lines += json.loads(quest["steps_json"])
+    return "\n".join(line for line in lines if line), quest["lang"]
+
+
+words.register("quest", _words)

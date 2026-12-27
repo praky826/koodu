@@ -4,9 +4,14 @@
 .entry-join { left: 20px; right: 20px; top: calc(var(--ky) * 476px); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
 .entry-join > * { flex-shrink: 0; }
 
+/* The first screen: the words and the ways in, over the foot of the courtyard. */
+.entry-welcome { left: 0; right: 0; bottom: 0; padding: 70px 20px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(#0d181300, #0d1813e6 26%, #0d1813 40%); }
+.entry-welcome h1 { margin: 10px 0 6px; }
+.entry-welcome .bt { min-height: 56px; }
+
 /* The account form. */
 .ph .entry-account label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
-.ph .entry-account input[type=password] { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
+.ph .entry-account input[type=password] { width: 100%; font: inherit; font-size: 20px; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 18px; padding: 12px 16px; min-height: 60px; user-select: text; }
 .ph .entry-account .entry-tick { flex-direction: row; align-items: center; gap: 12px; min-height: 56px; }
 .ph .entry-account input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--go); }
 .ph .entry-error { color: var(--error); font-weight: 600; }

@@ -1,0 +1,19 @@
+.court-strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -18px 6px; padding: 0 18px; }
+.court-strip::-webkit-scrollbar { display: none; }
+.ph .court-strip button { position: relative; flex: none; width: 124px; height: 156px; border-radius: 20px; overflow: hidden; background: var(--c2); }
+.court-strip img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.court-strip span { position: absolute; inset: auto 0 0; padding: 26px 12px 9px; color: #fff; font-weight: 600; font-size: 16px; background: linear-gradient(#0000, #000b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.court-list { list-style: none; padding: 0; }
+.court-list > li:not(:last-child) > .li { border-bottom: 1px solid var(--line) !important; }
+.court-list .li { min-height: 74px; }
+.court-list .li b { font-size: 18px; }
+.court-do { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ph .court-do button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 104px; padding: 12px 4px 10px; border-radius: 20px; background: var(--card); font-weight: 600; font-size: 15.5px; line-height: 1.15; text-align: center; }
+.court-do button > span:last-child { min-height: 2.3em; display: grid; place-items: center; }
+.court-do .tl { width: 48px; height: 48px; border-radius: 50%; }
+.ph .court-name { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 48px; font-size: 22px; font-weight: 700; text-shadow: 0 1px 10px #000a; }
+.court-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph .court-name svg.i { width: 20px; height: 20px; transform: rotate(90deg); }
+.gr .tx b { font-size: 21px; line-height: 1.15; }
+.ph .gr .mini { border-radius: 0 !important; }
+.gr .tx .st5 { color: var(--sprout); font-weight: 600; }

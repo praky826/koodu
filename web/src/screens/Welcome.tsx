@@ -2,13 +2,16 @@
  * The signed-out screen, and its account form: create an account or sign in (R3).
  * No email or phone.
  */
-import { useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { Slot } from '../features'
-import { getLang, useT } from '../i18n'
+import { chosenLang, getLang, useT } from '../i18n'
 import { Button } from '../ui'
 import { Mark } from '../ui/icons'
 import { PlantStage } from '../ui/plant/stage'
+import { Hd, Scr } from '../ui/screen'
+import { JoinSheet } from './Home'
 import './entry.css'
 
 /** The `welcome` slot (Try the demo), on every signed-out screen. */
@@ -21,9 +24,9 @@ export function WelcomeSlot() {
 }
 
 /** `token`: signing up from this invite link also says yes to it. */
-export function AccountForm({ token }: { token?: string }) {
+export function AccountForm({ token, start = 'signup' }: { token?: string; start?: 'signup' | 'signin' }) {
   const t = useT()
-  const [mode, setMode] = useState<'signup' | 'signin'>('signup')
+  const [mode, setMode] = useState(start)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -87,23 +90,47 @@ export function AccountForm({ token }: { token?: string }) {
   )
 }
 
+/** Signed out: what Koodu is, and the three ways in. `/?account=create` is the account step. */
 export function Welcome() {
   const t = useT()
-  const scroll = useRef<HTMLDivElement>(null)
+  const navigate = useNavigate()
+  const account = useSearchParams()[0].get('account')
+  const [joining, setJoining] = useState(false)
+  // The language comes first, once, so that the account form can be read.
+  const next = (kind: 'create' | 'signin') => {
+    const to = `/?account=${kind}`
+    if (chosenLang()) navigate(to)
+    else navigate('/language', { state: { from: to } })
+  }
+
+  if (account)
+    return (
+      <>
+        <Hd title="" back={() => navigate('/', { replace: true })} />
+        <Scr pad="0 20px 40px">
+          <h1 style={{ marginBottom: 18 }}>{t(account === 'signin' ? 'courtyard.account_old' : 'courtyard.account_new')}</h1>
+          <AccountForm start={account === 'signin' ? 'signin' : 'signup'} />
+        </Scr>
+      </>
+    )
   return (
     <>
-      <PlantStage pose={{ h: 300, y: 214, s: 140 }} group={null} scroll={scroll} />
-      <div ref={scroll} className="scr">
-        <div style={{ height: 'calc(var(--ky) * 300px)' }} />
-        <div className="z st" style={{ padding: '0 20px 24px' }}>
-          <div className="rw" style={{ justifyContent: 'center' }}>
-            <Mark size={48} />
-            <h1>{t('core.app')}</h1>
-          </div>
-          <AccountForm />
+      <PlantStage pose={{ h: 520, y: 286, s: 184, m: 'dawn' }} group={null} />
+      <div className="abs entry-welcome">
+        <div className="rw" style={{ gap: 10 }}>
+          <Mark size={40} />
+          <b style={{ fontSize: 24 }}>{t('core.app')}</b>
+        </div>
+        <h1>{t('courtyard.welcome')}</h1>
+        <p>{t('courtyard.welcome_sub')}</p>
+        <div className="st" style={{ marginTop: 18 }}>
+          <Button data-testid="welcome.create" onClick={() => next('create')}>{t('courtyard.create')}</Button>
+          <Button variant="ghost" data-testid="welcome.join" onClick={() => setJoining(true)}>{t('courtyard.join')}</Button>
           <WelcomeSlot />
+          <Button variant="quiet" data-testid="welcome.signin" onClick={() => next('signin')}>{t('courtyard.have')}</Button>
         </div>
       </div>
+      {joining && <JoinSheet onClose={() => setJoining(false)} />}
     </>
   )
 }

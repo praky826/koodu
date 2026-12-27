@@ -253,6 +253,17 @@ def delete_account(conn: Conn, user_id: str) -> None:
         row["file"]
         for row in conn.execute("SELECT file FROM media_file WHERE owner_id = ?", (user_id,))
     ]
+    # Voice replies to their memories go with those memories, whoever recorded them.
+    replies = [
+        row["file"]
+        for row in conn.execute(
+            "SELECT r.file FROM memory r JOIN memory m ON m.id = r.reply_to"
+            " WHERE m.author_id = ? AND r.author_id != ? AND r.file IS NOT NULL",
+            (user_id, user_id),
+        )
+    ]
+    conn.executemany("DELETE FROM media_file WHERE file = ?", [(f,) for f in replies])
+    voices += replies
     pair.forget(conn, user_id)
     _strip_wrapped(conn, user_id, photos)
     _strip_pushes(conn, user_id, {me["name"], me["handle"]} - {""}, photos)
@@ -277,6 +288,8 @@ def delete_account(conn: Conn, user_id: str) -> None:
     conn.execute(f"DELETE FROM ai_cache WHERE kind IN ({marks})", UNOWNED_CACHE)
 
     for group_id in groups:
+        # Koodu's captions may quote them; what is left is written again when next opened.
+        conn.execute("DELETE FROM wrap_story WHERE group_id = ?", (group_id,))
         conn.execute(
             "UPDATE member SET left_at = ? WHERE group_id = ? AND user_id = ?",
             (_now(conn, group_id), group_id, user_id),

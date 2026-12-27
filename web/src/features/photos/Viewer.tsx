@@ -125,7 +125,7 @@ function OpenPhoto({ open }: { open: Open }) {
           <div className="abs st" style={{ left: 20, right: 20, bottom: 'max(28px, env(safe-area-inset-bottom))' }}>
             {(photo.voice_url || photo.caption) && (
               <button type="button" className="rw" style={{ width: '100%', textShadow: '0 1px 5px #000' }} onClick={hear}>
-                <span className="cb" style={{ margin: 0, background: '#fff', color: '#15231b', flex: 'none' }}>
+                <span className="cb" style={{ margin: 0, background: 'var(--sprout)', color: 'var(--dk)', flex: 'none' }}>
                   <I.play />
                 </span>
                 <span className="g" style={{ fontSize: 20, fontWeight: 600, lineHeight: 1.3 }}>
@@ -147,7 +147,7 @@ function OpenPhoto({ open }: { open: Open }) {
                   className="bt"
                   data-testid={`photos.${which}`}
                   aria-pressed={open[which]}
-                  style={{ flex: 1, width: 'auto', background: open[which] ? '#fff' : '#1c2520e6', color: open[which] ? '#15231b' : '#fff' }}
+                  style={{ flex: 1, width: 'auto', background: open[which] ? 'var(--sprout)' : 'var(--night)', color: open[which] ? 'var(--dk)' : '#fff' }}
                   onClick={() => toggle(which)}
                 >
                   <Icon />

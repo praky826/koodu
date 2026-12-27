@@ -46,12 +46,16 @@ def get_tulsi(user: User = Depends(current_user)):
             midnight = datetime.combine(today, time(), ZoneInfo(group["tz"]))
             photo = conn.execute(
                 "SELECT 1 FROM photo p JOIN photo_group pg ON pg.photo_id = p.id"
-                " WHERE p.owner_id = ? AND pg.group_id = ? AND p.created_at >= ?",
-                (user.id, group["id"], clock.iso(midnight)),
+                " WHERE p.owner_id = ? AND pg.group_id = ? AND p.created_at >= ?"
+                " UNION SELECT 1 FROM moment m JOIN moment_group mg ON mg.moment_id = m.id"
+                " WHERE m.owner_id = ? AND mg.group_id = ? AND m.created_at >= ?",
+                (user.id, group["id"], clock.iso(midnight)) * 2,
             ).fetchone()
             task = conn.execute(
-                "SELECT 1 FROM task_done WHERE group_id = ? AND local_date = ? AND user_id = ?",
-                (group["id"], today.isoformat(), user.id),
+                "SELECT 1 FROM task_done WHERE group_id = ? AND local_date = ? AND user_id = ?"
+                " UNION SELECT 1 FROM quest q JOIN quest_part p ON p.quest_id = q.id"
+                " WHERE q.group_id = ? AND q.local_date = ? AND p.user_id = ? AND p.state = 'done'",
+                (group["id"], today.isoformat(), user.id) * 2,
             ).fetchone()
             out.append(
                 {

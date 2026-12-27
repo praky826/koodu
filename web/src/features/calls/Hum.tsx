@@ -22,7 +22,7 @@ export function Hum({ others, onStop }: { others: string[]; onStop: () => void }
   return (
     <div
       className="abs"
-      style={{ left: 10, right: 10, bottom: 144, height: 226, overflowY: 'auto', background: '#fff', color: 'var(--ink)', borderRadius: 18, padding: 18 }}
+      style={{ left: 10, right: 10, bottom: 144, height: 226, overflowY: 'auto', background: 'var(--card)', color: 'var(--ink)', borderRadius: 18, padding: 18 }}
     >
       {turn < 0 ? (
         <>

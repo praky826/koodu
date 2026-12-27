@@ -41,8 +41,10 @@ def forget(world_id: str) -> None:
             " UNION ALL SELECT v.file FROM photo_voice v JOIN photo p ON p.id = v.photo_id"
             " JOIN app_user u ON u.id = p.owner_id WHERE u.world_id = ?"
             " UNION ALL SELECT t.file FROM voice_take t JOIN voice_note n ON n.id = t.note_id"
-            " JOIN app_user u ON u.id = n.author_id WHERE u.world_id = ?",
-            (world_id, world_id, world_id),
+            " JOIN app_user u ON u.id = n.author_id WHERE u.world_id = ?"
+            " UNION ALL SELECT f.file FROM media_file f JOIN app_user u ON u.id = f.owner_id"
+            " WHERE u.world_id = ?",
+            (world_id,) * 4,
         ).fetchall()
     for row in files:
         (config.settings().data / row["file"]).unlink(missing_ok=True)

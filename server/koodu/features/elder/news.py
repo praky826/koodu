@@ -1,7 +1,8 @@
 """What there is to tell, and the script that tells it.
 
-Only photos (not those marked "don't use again"), a task total, a new plant stage and
-that there was a group call. Never a reply, reaction, story or who was on a call.
+Only photos (not those marked "don't use again"), moments kept in the group,
+a task total, a new plant stage and that there was a group call. Never a reply,
+reaction, story, memory or who was on a call.
 """
 
 from __future__ import annotations
@@ -51,14 +52,22 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
     members = policy.active_members(conn, group_id)
     photos, held = [], []
     for event in events:
-        if event["kind"] != "photo":
+        if event["kind"] == "moment":
+            row = conn.execute(
+                "SELECT m.id, m.owner_id, COALESCE(m.caption, m.transcript, '') AS caption,"
+                " '' AS description, '' AS file, u.name, u.handle"
+                " FROM moment m JOIN app_user u ON u.id = m.owner_id WHERE m.id = ?",
+                (event["ref_id"],),
+            ).fetchone()
+        elif event["kind"] == "photo":
+            row = conn.execute(
+                "SELECT p.id, p.owner_id, p.caption, p.description, p.file, u.name, u.handle"
+                " FROM photo p JOIN app_user u ON u.id = p.owner_id"
+                " WHERE p.id = ? AND p.no_reuse = 0",
+                (event["ref_id"],),
+            ).fetchone()
+        else:
             continue
-        row = conn.execute(
-            "SELECT p.id, p.owner_id, p.caption, p.description, p.file, u.name, u.handle"
-            " FROM photo p JOIN app_user u ON u.id = p.owner_id"
-            " WHERE p.id = ? AND p.no_reuse = 0",
-            (event["ref_id"],),
-        ).fetchone()
         if row and row["owner_id"] in hidden:
             held.append(event["id"] - 1)
         elif row and row["owner_id"] in members:
@@ -66,7 +75,7 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
     return Found(
         upto=max(min(held, default=upto), cursor),
         photos=photos,
-        tasks=sum(e["n"] for e in events if e["kind"] == "task"),
+        tasks=sum(e["n"] for e in events if e["kind"] in ("task", "quest")),
         call=any(e["kind"] == "call" for e in events),
         stage=any(e["kind"] == "stage" for e in events),
     )

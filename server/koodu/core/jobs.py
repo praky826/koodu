@@ -6,7 +6,7 @@ from __future__ import annotations
 from datetime import timedelta
 from zoneinfo import ZoneInfo
 
-from koodu import clock, config, limits
+from koodu import clock, config, limits, media
 from koodu.scheduler import Job
 
 ZONE = ZoneInfo("Asia/Kolkata")
@@ -21,7 +21,20 @@ def plan(db, now):
     return [(f"clean:core:{local.date()}", due, {})]
 
 
+def sweep_kept(db) -> None:
+    """Pictures and sound that nothing points at any more, such as after a group ended."""
+    with db.tx():
+        db.execute("DELETE FROM moment WHERE id NOT IN (SELECT moment_id FROM moment_group)")
+        gone = db.execute(
+            "SELECT file FROM media_file WHERE file NOT IN (SELECT file FROM moment"
+            " UNION SELECT voice_file FROM moment WHERE voice_file IS NOT NULL"
+            " UNION SELECT file FROM memory WHERE file IS NOT NULL UNION SELECT file FROM game)"
+        ).fetchall()
+        media.drop(db, *(row["file"] for row in gone))
+
+
 def run(db, payload):
+    sweep_kept(db)
     data = config.settings().data.resolve()
     old = clock.iso(clock.now() - timedelta(days=7))
     with db.tx():

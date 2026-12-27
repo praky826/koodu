@@ -14,7 +14,7 @@ import { subscribe, supported } from './push'
 
 const CHECK_MS = 5000
 const SHOWN = 'koodu_chai'
-const BUSY = ['/camera', '/language', '/setup']
+const BUSY = ['/camera', '/moments/new', '/memories/new', '/language', '/setup']
 
 /** The date and minutes past midnight of that moment in the person's timezone. */
 function local(now: number, timeZone: string) {

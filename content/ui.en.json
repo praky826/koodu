@@ -342,5 +342,9 @@
   "ui.words.translate": "See translation",
   "ui.words.hide": "Hide translation",
   "ui.words.no_translation": "The translation is not ready. Please try again later.",
-  "ui.words.sample_translation": "Sample translation"
+  "ui.words.sample_translation": "Sample translation",
+  "ui.profile.who_sees": "Only people in your courtyards see your name.",
+  "ui.profile.demo": "A sample person, for trying things out.",
+  "ui.privacy.moments": "Moments stay in the courtyards you choose, and memories with the people you choose, until you delete them. Deleting takes the sound, the written words and the summary too. A private memory never appears in a list, a wrap or the plant. The words on a moment may be read to your group's grandparent.",
+  "ui.privacy.ai": "Sarvam's AI also gets the stories you tell, to title them, and what your group says it likes. Its Gemma model sees the old photos you pick for Throwback Detective, and is told never to say who is in them."
 }

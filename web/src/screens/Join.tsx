@@ -93,7 +93,7 @@ export function Join() {
 
   return (
     <>
-      <PlantStage pose={{ h: 450, y: 322, s: 214 }} group={null} />
+      <PlantStage pose={{ h: 450, y: 322, s: 214, m: 'dawn' }} group={null} />
       {me && <Hd title="" back="/" clear />}
       <div className="abs entry-join">
         <div className="z st">
@@ -103,7 +103,7 @@ export function Join() {
             invite && (
               <>
                 <h1>{t('ui.join.title', { name: invite.inviter_name, group })}</h1>
-                <p style={{ fontSize: 19 }}>{t(invite.type === 'family' ? 'ui.join.about' : 'ui.join.about_group')}</p>
+                <p style={{ fontSize: 19 }}>{t('courtyard.invited')}</p>
               </>
             )
           )}

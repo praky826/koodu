@@ -242,6 +242,8 @@ def plan_clean(db: Conn, now: datetime):
 
 def run_clean(db: Conn, payload: dict) -> None:
     """Narration audio is in ai_cache, which the foundation empties after 7 days."""
+    from koodu.features.wrapped import story  # it builds on this module
+
     with db.tx():
         rows = db.execute(
             "SELECT w.group_id, w.week_start, w.built_at, g.world_id FROM wrapped w"
@@ -253,6 +255,7 @@ def run_clean(db: Conn, payload: dict) -> None:
             week = (row["group_id"], row["week_start"])
             db.execute("DELETE FROM wrapped_viewer WHERE group_id = ? AND week_start = ?", week)
             db.execute("DELETE FROM wrapped WHERE group_id = ? AND week_start = ?", week)
+        story.tidy(db)
 
 
 jobs = [

@@ -45,6 +45,7 @@ export type Shot = {
   /** For an instant: the group screen on which its plant answers. */
   landing?: string
   voice?: { blob: Blob; seconds: number }
+  caption?: string
   noReuse: boolean
 }
 export type Outgoing = {
@@ -77,6 +78,7 @@ async function upload(item: Outgoing) {
   form.append('kind', shot.kind)
   if (shot.kind === 'snap' && shot.groupId) form.append('group_id', shot.groupId)
   form.append('no_reuse', String(shot.noReuse))
+  if (shot.caption) form.append('caption', shot.caption)
   form.append('file', shot.blob, 'photo.jpg')
   if (shot.voice) {
     form.append('voice', shot.voice.blob, fileName(shot.voice.blob))
@@ -111,11 +113,13 @@ async function upload(item: Outgoing) {
   }
 }
 
+/** randomUUID needs HTTPS or localhost; a phone on the local network has neither. */
+export const newClientId = () =>
+  crypto.randomUUID?.() ??
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+
 export function send(shot: Shot) {
-  // randomUUID needs HTTPS or localhost; a phone on the local network has neither.
-  const clientId =
-    crypto.randomUUID?.() ??
-    Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+  const clientId = newClientId()
   const item: Outgoing = { clientId, shot, state: 'sending' }
   outbox.set([...outbox.get(), item])
   void upload(item)

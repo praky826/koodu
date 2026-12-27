@@ -3,7 +3,7 @@ import type { TulsiState } from '../../tulsi'
 import Tulsi, { type Shape } from './tulsi.js'
 
 type Today = Partial<TulsiState['today']>
-export type PlantGroup = Pick<TulsiState, 'seed' | 'water' | 'pots'> & { today?: Today }
+export type PlantGroup = Pick<TulsiState, 'seed' | 'water' | 'pots'> & { today?: Today; blooming?: boolean }
 export type Scene = {
   x: number
   y: number
@@ -24,6 +24,14 @@ export const newest = (g: PlantGroup) => g.pots[g.pots.length - 1] ?? Tulsi.newP
 export const even = (g: number) => ({ g, stem: g * 0.22, leaf: g * 0.24, branch: g * 0.24, wood: g * 0.08 })
 
 export type Mood = 'night' | 'dawn' | 'chai' | 'day'
+
+/** What the plant looks like now. A group that came together this week sees flowers, on any
+ *  plant old enough to have branches. */
+export function look(g: PlantGroup): Shape {
+  const pot = newest(g)
+  const sh = Tulsi.shape(pot)
+  return g.blooming && pot.g >= 90 ? { ...sh, bl: Math.max(sh.bl, 0.75) } : sh
+}
 
 /** The courtyard with the plant in it. `y` and `z` are the soil line and size in screen
  *  pixels, `k` the canvas pixels per screen pixel. It never droops or dries. */

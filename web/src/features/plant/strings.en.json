@@ -1,6 +1,16 @@
 {
-  "plant.title": "Plant",
-  "plant.hint": "Calls, tasks and photos help it grow.",
-  "plant.week": "Days the plant got a drop",
-  "plant.day_drop": "{day}: a drop"
+  "plant.title": "How it grows",
+  "plant.lead": "Your tulsi grows from what {group} does together, not from how much one person does.",
+  "plant.people": "More of you",
+  "plant.people_text": "Different people coming by is what helps most. Each person counts once a day.",
+  "plant.kinds": "More kinds of things",
+  "plant.kinds_text": "A photo, a memory, a quest, a call or a game. Mixing them helps more than repeating one.",
+  "plant.together": "Doing things together",
+  "plant.together_text": "Talking on a call, answering a memory or guessing a photo.",
+  "plant.never": "It never shrinks",
+  "plant.never_text": "A quiet week takes nothing away. It waits for you exactly as it is.",
+  "plant.bloom": "Flowers",
+  "plant.bloom_text": "When many of you come by on a few different days of a week, it flowers for all of you.",
+  "plant.nobody": "Nobody is told who came by and who did not.",
+  "plant.button": "Share a moment"
 }

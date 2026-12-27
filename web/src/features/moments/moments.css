@@ -1,0 +1,32 @@
+.moments-pick { display: inline-flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; min-width: 60px; font-size: 16px; }
+.moments-shoot { left: 24px; right: 24px; bottom: max(34px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: 1fr 110px 1fr; align-items: center; row-gap: 22px; justify-items: center; }
+.moments-shoot > p { grid-column: 1 / -1; }
+.ph .moments-round { border-radius: 50%; width: 60px; height: 60px; background: var(--sprout); color: var(--dk); }
+.ph .moments-round.rec { background: var(--clay); }
+.moments-stop { width: 22px; height: 22px; border-radius: 6px; background: var(--on-clay); }
+.moments-preview { display: block; width: 100%; height: 300px; object-fit: contain; border-radius: 24px; background: #0a120e; }
+.moments-thumb { width: 76px; height: 76px; object-fit: cover; border-radius: 16px; flex: none; }
+.moments-print { width: 220px; height: 270px; object-fit: cover; border-radius: 24px; border: 4px solid #f3f5ec; box-shadow: 0 10px 26px #0008; rotate: -4deg; }
+.moments-piles { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 10px -18px 0; padding: 0 18px 6px; }
+.moments-piles::-webkit-scrollbar { display: none; }
+.moments-piles > div { flex: none; width: 210px; }
+.moments-piles .pile { width: 160px; height: 200px; }
+.moments-piles.one > div { width: 100%; }
+.moments-piles.one .pile { width: 230px; height: 280px; }
+.ph .moments-count { font-size: 22px; line-height: 1.1; padding: 0 12px 16px; place-content: end center; }
+.moments-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.moments-grid button { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: var(--card); }
+.moments-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.moments-grid .chip { position: absolute; left: 7px; top: 7px; font-size: 14px; padding: 1px 8px !important; }
+.ph .moments-grid svg.i { position: absolute; right: 7px; bottom: 7px; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--night); }
+.moments-shown { object-fit: contain; pointer-events: none; }
+.moments-zone { position: absolute; left: 0; top: calc(var(--sb) + 78px); bottom: 300px; width: 30%; display: flex; align-items: center; padding: 0 10px !important; }
+.moments-zone.right { left: auto; right: 0; width: 50%; justify-content: flex-end; }
+.ph .moments-zone:active { transform: none; }
+.ph .moments-zone:disabled { visibility: hidden; }
+.moments-foot { left: 18px; right: 18px; bottom: max(26px, env(safe-area-inset-bottom)); max-height: 46%; overflow-y: auto; scrollbar-width: none; }
+.moments-foot .note { background: var(--night); margin-top: 8px; }
+.moments-react { background: var(--night) !important; box-shadow: inset 0 0 0 1px #ffffff2b; }
+/* Clipped, not hidden: focus in a sheet must not slide the blurred picture into view. */
+.moments-viewer { overflow: clip; }
+.moments-dim { position: absolute; left: 0; right: 0; bottom: 0; height: 56%; background: linear-gradient(#0a120e00, #0a120ed9 55%, #0a120ef2); pointer-events: none; }

@@ -26,7 +26,7 @@ export function Pile({ group }: { group: Group }) {
   const snaps = useLoad<Snaps>(`/groups/${group.id}/snaps`, ['snaps'])
   if (!instants.data || !snaps.data) return null
   const count = join(instants.data, snaps.data).length
-  if (!count) return <p style={{ marginTop: 8 }}>{t('ui.group.caught_up')}</p>
+  if (!count) return null
 
   const open = () =>
     Promise.all([api<PhotoCard[]>('GET', pilePath(group.id)), api<Snaps>('GET', `/groups/${group.id}/snaps`)]).then(
