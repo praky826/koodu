@@ -5,6 +5,7 @@ import { App } from './App'
 import { AuthProvider } from './auth'
 import './i18n/fonts'
 import './styles.css'
+import './phone.css'
 
 if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => {})
 

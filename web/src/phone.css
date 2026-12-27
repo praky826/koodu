@@ -1,0 +1,33 @@
+/* On a laptop the app is shown inside a phone. On a phone or tablet none of this applies.
+
+   The page is still one document. `contain` keeps everything `position: fixed` inside the
+   phone, but dialogs and popovers are drawn above the page and measured from the window, so
+   each of those is put over the phone's screen here. A new full-screen dialog must be added. */
+@media (min-width: 48rem) and (min-height: 30rem) and (hover: hover) and (pointer: fine) {
+  :root {
+    --bezel: 11px;
+    --status: 44px;
+    --corner: 44px;
+    --phone-w: 390px;
+    --phone-h: min(844px, 100dvh - 2rem - 2 * var(--bezel));
+    --phone-x: calc((100vw - var(--phone-w)) / 2);
+    --phone-y: calc((100dvh - var(--phone-h)) / 2);
+    --screen-y: calc(var(--phone-y) + var(--status));
+    --screen: calc(var(--phone-h) - var(--status));
+    --vh: calc(var(--screen) / 100);
+  }
+  html { height: 100%; overflow: hidden; background: radial-gradient(circle at 50% 40%, #1f4d36, #10261b 75%); }
+  /* The phone, with a drawn status bar. The time is part of the picture, not a clock. */
+  html::before { content: '9:41' / ''; box-sizing: border-box; position: fixed; left: var(--phone-x); top: var(--phone-y); width: var(--phone-w); height: var(--phone-h); padding-inline: 32px; border-radius: var(--corner); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='13' fill='none' stroke='%232a211c'%3E%3Crect x='.75' y='.75' width='21.5' height='11.5' rx='3.5' stroke-width='1.5'/%3E%3Crect x='3.5' y='3.5' width='14' height='6' rx='1.5' fill='%232a211c' stroke='none'/%3E%3Cpath d='M24.5 4.5v4' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 28px top 16px, var(--paper); box-shadow: 0 0 0 var(--bezel) #0a100d, 0 0 0 calc(var(--bezel) + 2px) #4d6b5b, 0 24px 60px #0009; color: var(--ink); font: 700 17px / 45px var(--body-font); }
+  body { position: fixed; left: var(--phone-x); top: var(--screen-y); width: var(--phone-w); height: var(--screen); contain: layout paint; border-radius: 0 0 var(--corner) var(--corner); }
+  #root { height: 100%; overflow-y: auto; scrollbar-width: none; }
+  dialog { scrollbar-width: none; }
+
+  html .sheet { inset: auto auto var(--phone-y) var(--phone-x); margin: 0; width: var(--phone-w); border-end-start-radius: var(--corner); border-end-end-radius: var(--corner); }
+  html[data-demo] .sheet { max-height: calc(var(--screen) - var(--label-h)); }
+  html :is(.calls-full, .elder-full, .photos-viewer, .demo-lock) { --below: 0px; inset: calc(var(--screen-y) + var(--below)) auto auto var(--phone-x); margin: 0; width: var(--phone-w); height: calc(var(--screen) - var(--below)); max-height: none; border-radius: 0 0 var(--corner) var(--corner); }
+  html[data-demo] :is(.calls-full, .elder-full, .photos-viewer, .demo-lock) { --below: var(--label-h); top: calc(var(--screen-y) + var(--below)); height: calc(var(--screen) - var(--below)); max-height: none; }
+  dialog::backdrop { inset: var(--screen-y) auto auto var(--phone-x); width: var(--phone-w); height: var(--screen); border-radius: 0 0 var(--corner) var(--corner); }
+  html .demo-label { inset: var(--screen-y) auto auto var(--phone-x); width: var(--phone-w); }
+  html .plant-stand { margin-inline: -1rem; }
+}

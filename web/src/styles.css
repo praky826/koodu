@@ -20,6 +20,9 @@
     'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
     'Noto Naskh Arabic', system-ui, sans-serif;
   --head-font: 'Newsreader', var(--body-font);
+  /* The height of the screen the app has, for use instead of dvh and vh: see phone.css. */
+  --screen: 100dvh;
+  --vh: 1vh;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
@@ -81,7 +84,7 @@ fieldset { border: 0; }
 .brand { color: var(--green); font-size: 2.5rem; }
 .tagline { font-family: var(--head-font); font-size: 1.375rem; }
 
-.sheet { border: 0; padding: 0; width: 100%; max-width: 32rem; margin: auto auto 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--paper); color: var(--ink); max-height: 90vh; }
+.sheet { border: 0; padding: 0; width: 100%; max-width: 32rem; margin: auto auto 0; border-radius: var(--radius) var(--radius) 0 0; background: var(--paper); color: var(--ink); max-height: calc(90 * var(--vh)); }
 .sheet::backdrop { background: #2a211c99; }
 .sheet-body { display: flex; flex-direction: column; gap: var(--gap); padding: 1.25rem; }
 

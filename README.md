@@ -23,6 +23,9 @@ uv sync && npm --prefix web ci && (cd web && npx playwright install chromium)
 `dev.sh` opens one port. It rebuilds the web app when `web/` or `content/` changes (refresh
 the page) and restarts the server when `server/` changes.
 
+On a laptop the app shows inside a drawn phone; on a phone it fills the screen
+(`web/src/phone.css`).
+
 To open it on a phone on the same network, use your computer's address:
 
 ```sh

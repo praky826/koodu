@@ -7,6 +7,7 @@
  *   tasks.tile    on the group screen, opens three tasks.item, each with
  *                 data-done="true" or "false" and a tasks.done button
  */
+import type { Locator } from '@playwright/test'
 import { send } from './fixtures'
 import { accessible, expect, get, groupOf, rows, run, setClock, at, test } from './helpers'
 import { shape, type Pot } from '../src/ui/plant/shape'
@@ -247,4 +248,46 @@ test('R29 the plant and the tasks are easy to use', async ({ people }) => {
   await page.getByTestId('tasks.tile').click()
   await expect(page.getByTestId('tasks.item')).toHaveCount(3)
   await accessible(page)
+})
+
+test('on a laptop the app is inside a phone, pop-ups too, and a phone still gets the full screen', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await page.goto(`/g/${group.id}`)
+  await expect(page.getByTestId('plant.scene').locator('svg')).toBeVisible()
+  const phone = (await page.locator('body').boundingBox())!
+  expect(phone.width).toBe(390)
+  expect(phone.x + phone.width / 2).toBeCloseTo(1366 / 2, 0)
+  expect(phone.y + phone.height).toBeLessThan(768)
+  // the drawn phone is exactly as wide as the app in it
+  const drawn = await page.evaluate(() => {
+    const { boxSizing, width } = getComputedStyle(document.documentElement, '::before')
+    return [boxSizing, width]
+  })
+  expect(drawn).toEqual(['border-box', '390px'])
+  const inside = async (what: Locator) => {
+    const box = (await what.boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(phone.x - 1)
+    expect(box.x + box.width).toBeLessThanOrEqual(phone.x + phone.width + 1)
+    expect(box.y).toBeGreaterThanOrEqual(phone.y - 1)
+    expect(box.y + box.height).toBeLessThanOrEqual(phone.y + phone.height + 1)
+  }
+  await inside(page.getByTestId('core.menu'))
+  await inside(page.getByTestId('photos.shoot'))
+  await page.getByTestId('tasks.tile').click()
+  await inside(page.locator('dialog[open]'))
+  await page.keyboard.press('Escape')
+  await page.getByTestId('calls.tile').click()
+  await page.getByTestId('calls.start').click()
+  await inside(page.getByTestId('calls.screen'))
+  // The page inside the phone scrolls; the window around it does not.
+  await page.reload()
+  await page.getByTestId('core.member').last().scrollIntoViewIfNeeded()
+  await inside(page.getByTestId('core.member').last())
+  await inside(page.getByTestId('core.menu'))
+  expect(await page.evaluate(() => document.documentElement.scrollTop)).toBe(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.locator('body').evaluate((body) => body.getBoundingClientRect().width)).toBe(390)
+  expect((await page.getByTestId('core.menu').boundingBox())!.x).toBe(0)
 })
