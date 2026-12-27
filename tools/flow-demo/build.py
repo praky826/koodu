@@ -108,9 +108,8 @@ def icons() -> dict[str, str]:
 
 
 def main() -> None:
-    js = "\n".join(
-        (HERE / f).read_text(encoding="utf-8") for f in ("data.js", "app.js", "screens.js", "story.js")
-    )
+    parts = ("data.js", "app.js", "screens.js", "story.js")
+    js = "\n".join((HERE / f).read_text(encoding="utf-8") for f in parts)
     css = (HERE / "demo.css").read_text(encoding="utf-8")
     assets = json.dumps(pictures(), separators=(",", ":"))
     page = (HERE / "page.html").read_text(encoding="utf-8")

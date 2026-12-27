@@ -59,7 +59,7 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
     )
   return (
     <>
-      <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ font: '400 1.5rem/1.3 var(--serif)', color: 'var(--ink)' }} />
+      <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ font: '400 1.5rem/1.3 var(--head-font)', color: 'var(--ink)' }} />
       <Button onClick={() => begin(topic)}>{t(`connect.do_${topic.action}`)}</Button>
       <details className="more">
         <summary>{t('connect.then')}</summary>
