@@ -1,5 +1,6 @@
 /**
- * The call inside the app (R21): a basic phone on this screen, always labelled.
+ * The call inside the app (R21): the grandparent's keypad phone, drawn on this
+ * screen and always labelled.
  * `fake` mode reads fixed lines and offers a sample reply; `web` mode talks to the agent.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -11,7 +12,16 @@ import type { Play } from './types'
 import { start, type Session, type Turn } from './web'
 
 type Step = 'ring' | 'live' | 'consent' | 'news' | 'confirm' | 'done'
+/** A number key: the digit, its test id, its words and what it does. */
+type Option = [digit: string, id: string, label: string, act: () => void]
 type Said = { consent_given?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
+
+const KEYS = [
+  ['1', ''], ['2', 'abc'], ['3', 'def'],
+  ['4', 'ghi'], ['5', 'jkl'], ['6', 'mno'],
+  ['7', 'pqrs'], ['8', 'tuv'], ['9', 'wxyz'],
+  ['*', ''], ['0', '+'], ['#', ''],
+] as const
 
 export function Handset({ call, onClose }: { call: Play; onClose: () => void }) {
   const t = useT()
@@ -133,50 +143,82 @@ export function Handset({ call, onClose }: { call: Play; onClose: () => void }) 
     end({}, lines.bye)
   }
 
+  /** What the number keys do now. The screen lists them, as a keypad phone's menu does. */
+  const again: Option = ['3', 'elder.again', 'elder.again', () => speak(screen, call.lang, { rate: 0.9 })]
+  const stop: Option = ['9', 'elder.stop', 'elder.stop_calls', () => end({ stop: true }, lines.bye)]
+  const options: Option[] = {
+    ring: [],
+    live: [],
+    consent: [
+      ['1', 'elder.consent-yes', 'elder.yes', () => show('news')],
+      ['2', 'elder.consent-no', 'elder.no', () => end({ consent_given: false }, lines.consent_no)],
+      again,
+      stop,
+    ] satisfies Option[],
+    news: [
+      ['1', 'elder.reply', 'elder.reply', () => show('confirm')],
+      ['2', 'elder.call-me', 'elder.call_me', () => end({ wants_call: true }, lines.bye)],
+      again,
+      stop,
+    ] satisfies Option[],
+    confirm: [
+      ['1', 'elder.send-yes', 'elder.send', () => end({ message: lines.sample_reply }, `${lines.sent} ${lines.bye}`)],
+      ['2', 'elder.send-no', 'elder.dont', () => end({}, lines.bye)],
+    ] satisfies Option[],
+    done: [],
+  }[step]
+
+  /** A computer's own number keys work too. */
+  const press = (key: string) => {
+    if (!busy) options.find(([digit]) => digit === key)?.[3]()
+  }
+
   const button = (id: string, label: string, onClick: () => void, variant: 'primary' | 'cta' | 'ghost' = 'primary') => (
     <Button variant={variant} data-testid={id} disabled={busy} onClick={onClick}>{t(label)}</Button>
   )
 
   return (
     <dialog ref={dialog} className="elder-full" aria-label={t('elder.play')}
+      onKeyDown={(event) => { if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) press(event.key) }}
       onCancel={(event) => { event.preventDefault(); close() }}>
       <div className="elder-phone">
+        <span className="elder-earpiece" aria-hidden="true" />
         <p className="elder-label" data-testid="elder.simulated">{t(web ? 'elder.here' : 'elder.simulated')}</p>
-        <p className="elder-screen" data-testid="elder.screen" lang={step === 'ring' ? undefined : call.lang}
-          aria-live="polite">{screen}</p>
-        {step === 'ring' && (
-          <>
-            {button('elder.answer', 'elder.answer', answer)}
-            {button('elder.not-now', 'elder.not_now', onClose, 'ghost')}
-          </>
-        )}
-        {step === 'consent' && (
-          <>
-            {button('elder.consent-yes', 'elder.yes', () => show('news'))}
-            {button('elder.consent-no', 'elder.no', () => end({ consent_given: false }, lines.consent_no), 'ghost')}
-          </>
-        )}
-        {step === 'news' && (
-          <>
-            {button('elder.reply', 'elder.reply', () => show('confirm'))}
-            {button('elder.call-me', 'elder.call_me', () => end({ wants_call: true }, lines.bye))}
-          </>
-        )}
-        {step === 'confirm' && (
-          <>
-            {button('elder.send-yes', 'elder.send', () => end({ message: lines.sample_reply }, `${lines.sent} ${lines.bye}`))}
-            {button('elder.send-no', 'elder.dont', () => end({}, lines.bye), 'ghost')}
-          </>
-        )}
-        {(step === 'consent' || step === 'news') && (
-          <>
-            {button('elder.again', 'elder.again', () => speak(screen, call.lang, { rate: 0.9 }), 'ghost')}
-            {button('elder.stop', 'elder.stop_calls', () => end({ stop: true }, lines.bye), 'ghost')}
-          </>
-        )}
-        {step !== 'ring' && step !== 'done' &&
-          button('elder.hangup', 'elder.hangup', () => (step === 'live' ? hangUp() : end({}, lines.bye)), 'cta')}
-        {step === 'done' && button('elder.back', 'elder.back', onClose)}
+        <div className="elder-display">
+          <p className="elder-screen" data-testid="elder.screen" lang={step === 'ring' ? undefined : call.lang}
+            aria-live="polite" tabIndex={0}>{screen}</p>
+          {options.length > 0 && (
+            <div className="elder-menu">
+              {options.map(([digit, id, label, act]) => (
+                <button key={id} type="button" data-testid={id} disabled={busy} onClick={act}>
+                  <b>{digit}</b> <span>{t(label)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="elder-calls">
+          {step === 'ring' && (
+            <>
+              {button('elder.answer', 'elder.answer', answer)}
+              {button('elder.not-now', 'elder.not_now', onClose, 'cta')}
+            </>
+          )}
+          {step !== 'ring' && step !== 'done' &&
+            button('elder.hangup', 'elder.hangup', () => (step === 'live' ? hangUp() : end({}, lines.bye)), 'cta')}
+          {step === 'done' && button('elder.back', 'elder.back', onClose, 'ghost')}
+        </div>
+        <div className="elder-keys" dir="ltr">
+          {KEYS.map(([key, letters]) => {
+            const option = options.find(([digit]) => digit === key)
+            return (
+              <button key={key} type="button" data-testid={`elder.key-${key}`} disabled={busy || !option}
+                aria-label={option ? `${key}, ${t(option[2])}` : key} onClick={() => press(key)}>
+                <b>{key}</b>{letters && <span>{letters}</span>}
+              </button>
+            )
+          })}
+        </div>
       </div>
     </dialog>
   )
