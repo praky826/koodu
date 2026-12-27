@@ -105,7 +105,7 @@ def test_nothing_of_the_person_remains(family, settings, seed, fake_clock, tick)
     fresh = sent_photo(meena, caption="Unopened mango")
     let_go(fake_clock, tick)
     assert pile(amma) == pile(appa) == 1
-    drops = rows("SELECT * FROM plant_day ORDER BY local_date")
+    grown = rows("SELECT * FROM plant ORDER BY group_id")
     files = {r["file"] for r in rows("SELECT file FROM photo WHERE owner_id = ?", meena.id)}
     files = {name.replace("\\", "/") for name in files}
     assert len(files) == 2 and files <= stored_files(settings)
@@ -115,7 +115,7 @@ def test_nothing_of_the_person_remains(family, settings, seed, fake_clock, tick)
     assert mentions(meena.id, meena.handle, "Meenakshi", hers, fresh) == []
     assert mentions("mango", "Meena wrote", "Meena's story", "To Meena", "push.test") == []
     assert [c["key"] for c in rows("SELECT key FROM ai_cache WHERE key IN ('k1', 'k2')")] == ["k2"]
-    assert rows("SELECT * FROM plant_day ORDER BY local_date") == drops  # it never shrinks
+    assert rows("SELECT * FROM plant ORDER BY group_id") == grown  # it never shrinks
     assert not files & stored_files(settings)
     # What the others see.
     assert pile(amma) == pile(appa) == 0

@@ -1,10 +1,17 @@
 /**
- * The tulsi as pixel art, painted from code: a terracotta pot that gets bigger, a bush that
- * fills out, and purple flower spikes at the end. It takes the stage (0 to 4) and the
- * progress towards the next one (0 to 1), nothing else about how the plant grows.
+ * The tulsi as pixel art, painted from code: terracotta pots, a bush that fills out, and
+ * purple flower spikes that open from the bottom. `shape.ts` says what has grown; this
+ * paints it. The newest pot stands in the middle and earlier ones keep blooming beside it.
  */
-import { dice, hex, Pixels, type RGB } from './pixels'
-import { SCENE, sceneUrl } from './scene'
+import { hex, Pixels, type RGB } from './pixels'
+import { sceneBox, sceneUrl } from './scene'
+import { hash, shape, stageOf, typical, type Leaf, type Pot } from './shape'
+
+export type { Pot } from './shape'
+export type Look = { light: boolean; dew: boolean; wet: boolean }
+/** What just happened while someone was watching: 3 seconds, then only `Look` is left. */
+export type Effect = 'sun' | 'water' | 'stir' | 'glow'
+export type Growing = { seed: number; pots: Pot[]; today: Look }
 
 const W = 96
 const H = 116
@@ -15,16 +22,19 @@ const GROUND = 111
 const GREEN = ['#0f4a44', '#14604a', '#1f7a48', '#35963f', '#5fb23c', '#96cc45', '#cbe262', '#eef29a'].map(hex)
 const CLAY = ['#6e2a1c', '#94391f', '#b84a26', '#d2602f', '#e67f48', '#f6ab78'].map(hex)
 const BLOOM = ['#6f3596', '#9c47b0', '#c062c6', '#dc86d8', '#f3b6ea'].map(hex)
-const SOIL = [hex('#43231a'), hex('#5f3524'), hex('#80492d')]
+const SOIL = ['#43231a', '#5f3524', '#80492d'].map(hex)
+const WET = ['#24130f', '#351c15', '#4a2a1f'].map(hex)
+const DEW = ['#ffffff', '#a6e3f7'].map(hex)
 const CREAM = hex('#ffe3c4')
 const TWIG = hex('#7a4a35')
 const SHADE = hex('#4a2a20')
+const PUDDLE = hex('#7fb4cc')
 
-const lerp = (a: number, b: number, t: number) => a + (b - a) * t
 const pick = (list: RGB[], i: number) => list[Math.max(0, Math.min(list.length - 1, Math.round(i)))]
 
 /** Half-width and height of the pot, and how many cream bands are painted on it. */
-function pot(p: Pixels, half: number, tall: number, bands: number) {
+function pot(p: Pixels, half: number, tall: number, bands: number, wet: boolean) {
+  const soil = wet ? WET : SOIL
   const top = GROUND - tall
   const lip = tall > 24 ? 6 : 5
   for (let i = 0; i < 4; i++) p.row(MID - half * 0.6, MID + half * 1.25 - i * 2, GROUND - 1 + i, SHADE, 0.28)
@@ -62,9 +72,14 @@ function pot(p: Pixels, half: number, tall: number, bands: number) {
       p.set(x, top + y, pick(CLAY, tone))
     }
   p.row(MID - half + 3, MID + half - 3, top - 1, CLAY[1])
-  p.row(MID - half + 4, MID + half - 4, top, SOIL[0])
-  p.row(MID - half + 6, MID + half - 7, top - 1, SOIL[1])
-  p.row(MID - half * 0.4, MID + half * 0.3, top - 2, SOIL[1])
+  p.row(MID - half + 4, MID + half - 4, top, soil[0])
+  p.row(MID - half + 6, MID + half - 7, top - 1, soil[1])
+  p.row(MID - half * 0.4, MID + half * 0.3, top - 2, soil[1])
+  if (wet) {
+    for (const [x, n] of [[-0.55, 5], [0.1, 3], [0.62, 7]]) p.line(MID + half * x, top + lip, MID + half * x, top + lip + n, CLAY[1])
+    p.row(MID - half * 0.7, MID - half * 0.1, GROUND + 2, PUDDLE, 0.7)
+    p.row(MID - half * 0.5, MID + half * 0.2, GROUND + 3, PUDDLE, 0.7)
+  }
   return top - 2
 }
 
@@ -87,13 +102,14 @@ function leaf(p: Pixels, x: number, y: number, a: number, len: number, half: num
     }
 }
 
-/** A flower spike: florets in rows, wide at the foot and pointed at the tip. */
-function spike(p: Pixels, x: number, y: number, a: number, len: number, half: number) {
+/** A flower spike: whorls wide at the foot, pointed at the tip, open from the bottom. */
+function spike(p: Pixels, x: number, y: number, a: number, len: number, half: number, open: number) {
   const dx = Math.sin(a)
   const dy = -Math.cos(a)
   for (let i = 0; i <= len; i++) {
     const t = i / len
-    const w = half * (1 - t) ** 0.7
+    const bud = t > 0.25 + open * 0.8
+    const w = half * (1 - t) ** 0.7 * (bud ? 0.6 : 1)
     const cx = x + dx * i
     const cy = y + dy * i
     for (let j = Math.round(-w); j <= Math.round(w); j++) {
@@ -102,137 +118,128 @@ function spike(p: Pixels, x: number, y: number, a: number, len: number, half: nu
       let c = 2.6 - s * 1.1 + t * 0.8
       if (gap === 0) c -= 1.8
       if (gap === 2) c += 0.9
-      p.set(cx + j, cy, pick(BLOOM, c))
+      p.set(cx + j, cy, bud ? pick(GREEN, c + 2) : pick(BLOOM, c))
     }
   }
-  p.set(x + dx * (len + 1), y + dy * (len + 1), BLOOM[1])
+  p.set(x + dx * (len + 1), y + dy * (len + 1), open < 1 ? GREEN[4] : BLOOM[1])
 }
 
-// Where each leaf of the bush goes. A younger bush has the first of the same leaves.
-const LEAVES = (() => {
-  const r = dice(11)
-  return Array.from({ length: 270 }, (_, i) => {
-    const turn = i * 2.39996 + r() * 0.5
-    const far = Math.sqrt((i % 19) / 19 + r() * 0.05)
-    return { x: Math.cos(turn) * far, y: Math.sin(turn) * far, tilt: r() - 0.5, size: r(), tone: r() - 0.5, back: i % 3 === 0 }
-  })
-})()
+const POTS = [[14, 20, 0], [15, 21, 0], [17, 25, 1], [19, 28, 3], [19, 28, 3]]
 
-/** `young` (1 to 0) shows more bare stem and paler leaves. */
-function bush(p: Pixels, soil: number, tall: number, half: number, count: number, size: number, young = 0) {
-  const foot = soil + size * 0.3 - 1 - young * 4
-  const place = (x: number, y: number) => {
-    const up = (1 - y) / 2 // 0 at the foot, 1 at the crown
-    const wide = up < 0.42 ? 0.7 + 0.72 * up : 1 - 0.6 * ((up - 0.42) / 0.58) ** 1.4
-    return [MID + x * half * wide, foot - size * 0.4 - up * (tall - size)] as const
-  }
-  p.line(MID, soil, MID, foot - tall * 0.5, TWIG)
-  p.line(MID + 1, soil, MID + 1, foot - tall * 0.3, SHADE)
-  for (const [x, y] of [[-1.05, -0.15], [1.02, -0.3], [-0.6, -0.65], [0.6, -0.75], [0.85, 0.3], [-0.85, 0.4]]) {
-    const [ex, ey] = place(x, y)
-    p.line(MID, foot - tall * 0.12, ex, ey, TWIG)
-  }
-  const leaves = LEAVES.slice(0, count).map((l, i) => {
-    const fresh = i >= count - 7 // the newest leaves are pale and in front, so a day's growth shows
-    const out = i % 23 === 7 ? 1.18 : 1 // a few shoots stick out, so the outline is not a ball
-    return { ...l, fresh, back: l.back && !fresh, at: place(l.x * out, l.y * out) }
-  })
-  leaves.sort((a, b) => Number(b.back) - Number(a.back) || Number(a.fresh) - Number(b.fresh) || a.at[1] + a.tilt * 14 - b.at[1] - b.tilt * 14)
-  for (const l of leaves) {
-    const [x, y] = l.at
-    const a = Math.atan2(l.x, -l.y + 0.75) * 1.05 + l.tilt * 1.5
-    const len = size * (0.8 + l.size * 0.45)
-    const sun = 2.9 - l.x * 1.3 - l.y * 1.6 + l.tone * 2 + young * 1.2
-    leaf(p, x - Math.sin(a) * len * 0.4, y + Math.cos(a) * len * 0.4, a, len, len * 0.3, l.fresh ? 5.6 : l.back ? sun - 2 : sun)
-  }
-  return place
-}
-
-function sprout(p: Pixels, soil: number, tall: number, pairs: number, size: number) {
-  p.line(MID, soil, MID, soil - tall, GREEN[3])
-  p.line(MID + 1, soil, MID + 1, soil - tall * 0.6, GREEN[2])
-  for (let i = 0; i < pairs; i++) {
-    const up = pairs === 1 ? 1 : 0.4 + (0.6 * i) / (pairs - 1)
-    const len = size * (1.1 - 0.3 * up)
-    for (const d of [-1, 1])
-      leaf(p, MID + (d > 0 ? 1 : 0), soil - tall * up + (d > 0 ? 1 : 0), d * lerp(1.45, 0.85, up), len, len * 0.33, d < 0 ? 5.4 : 4.4)
-  }
-  if (pairs > 1) leaf(p, MID, soil - tall + 1, 0.1, size * 0.7, size * 0.24, 6)
-}
-
-// x, y in the bush (-1 to 1), heading, length, half-width
-const SPIKES = [
-  [0.7, 0.55, 0.8, 9, 2.6], [-0.72, 0.5, -0.8, 9, 2.6], [0.3, 0.5, 0.3, 6, 2.2], [-0.25, 0.42, -0.2, 7, 2.2],
-  [0.92, 0.1, 0.6, 14, 3.4], [-0.93, 0.02, -0.55, 14, 3.4], [0.45, 0.05, 0.3, 9, 2.8], [-0.5, 0, -0.3, 10, 2.8],
-  [0.05, -0.05, 0.1, 9, 2.8], [0.82, -0.4, 0.42, 19, 3.9], [-0.86, -0.42, -0.38, 19, 3.9], [0.4, -0.4, 0.2, 12, 3.2],
-  [-0.4, -0.45, -0.2, 13, 3.2], [0.66, -0.8, 0.3, 22, 4.1], [-0.72, -0.78, -0.28, 23, 4.1], [0.2, -0.82, 0.12, 20, 4],
-  [-0.26, -0.84, -0.08, 24, 4.2],
-]
-
-function paint(stage: number, progress: number) {
-  // A big plant is well on its way to the next stage when it enters one, so it spends its
-  // growing on the progress that is left. Otherwise each day would be too little to see.
-  const k = stage < 2 ? progress : Math.max(0, (progress - 0.35) / 0.65)
+/** `before` is this pot when the viewer last looked: what is new since then is bright. */
+function paint(now: Pot, before: Pot | undefined, seed: number, today: Look) {
   const p = new Pixels(W, H)
+  const stage = stageOf(now.g)
+  const [half, tall, bands] = POTS[stage]
+  const soil = pot(p, half, tall, bands, today.wet)
   if (stage === 0) {
-    const soil = pot(p, 14, 20, 0)
     p.row(MID - 4, MID + 4, soil, SOIL[2])
     p.row(MID - 2, MID + 2, soil - 1, SOIL[2])
-    if (k > 0) sprout(p, soil - 1, 2 + k * 4, 1, 3 + k * 3)
-    else p.row(MID - 1, MID + 1, soil - 2, hex('#c98d5a'))
-  } else if (stage === 1) {
-    sprout(p, pot(p, 15, 21, 0), 9 + k * 7, k < 0.5 ? 2 : 3, 8 + k * 2)
-  } else if (stage === 2) {
-    bush(p, pot(p, 17, 25, 1), 25 + k * 21, 14 + k * 8, Math.round(26 + k * 74), 7 + k, 1 - k)
-  } else {
-    const grown = stage === 4 ? 1 : k
-    const place = bush(p, pot(p, 19, 28, 3), 44 + grown * 19, 22 + grown * 10, Math.round(80 + grown * 190), 8.3)
-    if (stage === 3) {
-      // buds come one after another, the promise of the next stage
-      for (const [x, y, a] of SPIKES.slice(SPIKES.length - Math.round(k * 9))) spike(p, ...place(x, y), a, 5, 1.8)
-    } else {
-      for (const [x, y, a, len, half] of SPIKES) spike(p, ...place(x, y), a, len, half)
-      for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
-    }
+    p.row(MID - 1, MID + 1, soil - 2, hex('#c98d5a'))
+    return p
   }
+  const plant = shape(now, seed, MID, soil)
+  const had = new Map(before ? shape(before, seed, MID, soil).leaves.map((l) => [l.id, l.len]) : [])
+  const fresh = (l: Leaf) => l.len > 2.2 && (had.get(l.id) ?? 0) < 1.6
+  const top = Math.min(...plant.leaves.map((l) => l.y - l.len / 2))
+  const middle = (soil + top) / 2
+  const paintLeaf = (l: Leaf) => {
+    const up = (middle - l.y) / Math.max(8, soil - middle)
+    const sun = 3 - ((l.x - MID) / 26) * 1.2 + up * 1.4 + l.front * 0.9 + (hash(seed, l.id) - 0.5) * 2 + (stage < 3 ? 1.6 - stage * 0.5 : 0)
+    leaf(p, l.x, l.y, l.a, l.len, l.len * 0.31, fresh(l) ? 6 : sun)
+  }
+  const grown = plant.leaves.filter((l) => l.len > 1.2)
+  const order = (a: Leaf, b: Leaf) => a.front - b.front || a.y - b.y
+  const back = grown.filter((l) => l.front < 0 && !fresh(l)).sort(order)
+  const front = grown.filter((l) => l.front >= 0 || fresh(l)).sort((a, b) => Number(fresh(a)) - Number(fresh(b)) || order(a, b))
+  back.forEach(paintLeaf)
+  for (const s of plant.stems) {
+    const bark = plant.wood > [0.12, 0.3, 0.7][s.order]
+    p.line(s.x, s.y, s.ex, s.ey, bark ? TWIG : GREEN[3])
+    if (s.order > 0) continue
+    for (let n = 1; n <= Math.round(plant.wood * 2.4); n++) p.line(s.x + n, s.y, s.ex + n, s.ey, SHADE)
+  }
+  front.forEach(paintLeaf)
+  for (const s of plant.spikes) spike(p, s.x, s.y, s.a, s.len, s.half, s.open)
+  if (stage === 4) for (const [x, y] of [[20, 113], [27, 110], [31, 114], [70, 114], [77, 112], [72, 110]]) p.row(x, x + 1, y, BLOOM[3])
+  if (today.dew)
+    for (const l of grown) {
+      if (hash(seed, `${l.id}dew`) > 14 / grown.length) continue
+      const x = l.x + Math.sin(l.a) * l.len * 0.8
+      const y = l.y - Math.cos(l.a) * l.len * 0.8
+      p.set(x, y, DEW[0])
+      p.set(x + 1, y, DEW[1])
+      p.set(x, y + 1, DEW[1])
+      p.set(x + 1, y + 1, DEW[1])
+    }
   return p
 }
 
-const BOX = { full: `0 0 ${W} ${H}`, mid: '14 32 68 82', small: '23 63 50 52' }
 const image = (y: number, h: number, url: string, cls = '') =>
   `<image class="${cls}" y="${y}" width="${W}" height="${h}" href="${url}"/>`
 
-const MOTES = (() => {
-  const r = dice(7)
-  const one = (_: unknown, i: number) =>
-    `<rect x="${Math.round(14 + r() * 68)}" y="${Math.round(44 + r() * 50)}" width="2" height="2" fill="${['#fff3b8', '#eef29a', '#ffffff'][i % 3]}" style="animation-delay:${(r() * 0.9).toFixed(2)}s"/>`
-  return `<g class="motes">${Array.from({ length: 16 }, one).join('')}</g>`
-})()
+/** The bush sways in slices, a whole pixel at a time. Each slice hides the seam below it. */
+function slices(p: Pixels, stage: number) {
+  const cuts = [0, 34, 54, 72]
+  const potTop = [89, 88, 84, 81, 81][stage]
+  let html = image(potTop, H - potTop, p.url(potTop))
+  for (let i = cuts.length - 1; i >= 0; i--) {
+    const end = (cuts[i + 1] ?? potTop) + 1
+    html += image(cuts[i], end - cuts[i], p.url(cuts[i], end), `sway sway-${i}`)
+  }
+  return `<g class="grow">${html}</g>`
+}
 
 const drawn = new Map<string, string>()
-
-/** The SVG's view box and its inside. Without the scene it is cropped closer while the plant is small. */
-export function drawPlant(stage: number, progress: number, { thumb = false, scene = false, grew = false } = {}) {
-  const k = stage === 4 ? 1 : Math.max(0, Math.min(1, progress))
-  const key = `${stage} ${k} ${thumb}`
+const once = (key: string, make: () => string) => {
   let html = drawn.get(key)
   if (!html) {
-    const p = paint(stage, k)
-    if (thumb) html = image(0, H, p.url())
-    else {
-      // The bush sways in slices, a whole pixel at a time. Each slice hides the seam below it.
-      const cuts = [0, 34, 54, 72]
-      const potTop = [89, 88, 84, 81, 81][stage]
-      html = image(potTop, H - potTop, p.url(potTop))
-      for (let i = cuts.length - 1; i >= 0; i--) {
-        const end = (cuts[i + 1] ?? potTop) + 1
-        html += image(cuts[i], end - cuts[i], p.url(cuts[i], end), `sway sway-${i}`)
-      }
-      html = `<g class="grow">${html}</g>`
-    }
-    drawn.set(key, html)
+    if (drawn.size > 40) drawn.clear() // each is a few small pictures
+    drawn.set(key, (html = make()))
   }
-  if (grew) html += MOTES
-  if (scene) return { box: SCENE.box, html: sceneUrl() + html }
-  return { box: stage < 2 ? BOX.small : stage === 2 ? BOX.mid : BOX.full, html }
+  return html
+}
+
+const seeds = Array.from({ length: 16 }, (_, i) => [hash(3, `x${i}`), hash(5, `y${i}`), hash(9, `t${i}`)])
+const specks = (cls: string, colours: string[], spread: number, height: number) =>
+  `<g class="${cls}">${seeds
+    .map(([x, y, t], i) => `<rect x="${Math.round(MID - spread + x * spread * 2)}" y="${Math.round(82 - y * height)}" width="2" height="2" fill="${colours[i % colours.length]}" style="animation-delay:${(t * 1.1).toFixed(2)}s"/>`)
+    .join('')}</g>`
+
+const EFFECTS: Record<Effect, () => string> = {
+  sun: () => '<g class="fx-sun"><path d="M-60 -160H-20L40 130H0Z" fill="#fff3b8"/></g>',
+  water: () =>
+    '<g class="fx-water"><path d="M70 36h9v2h3v2h2v8h-2v2h-3v2h-9v-2h-3v-2h-2v-8h2v-2h3Z" fill="#c98a3a"/><path d="M70 38h7v2h-3v2h-4v3h-3v-5h3Z" fill="#f6cf7c"/><path d="M79 38h3v2h2v8h-2v2h-3v-2h2v-8h-2Z" fill="#8f5a22"/><path d="M71 32h8v2h2v2h-2v-2h-8v2h-2v-2h2Z" fill="#8f5a22"/><path d="M61 42h4v3h-2v2h-3v2h-3v2h-4v-3h3v-2h3v-2h2Z" fill="#c98a3a"/></g>' +
+    specks('fx-drops', ['#7cc7ee', '#c4ecfb', '#4fa5ea'], 8, 26),
+  stir: () => specks('motes', ['#fff3b8', '#eef29a', '#ffffff'], 34, 50),
+  glow: () => specks('fx-glow', ['#ffb347', '#ffd98a', '#ff9a3c'], 5, 34),
+}
+
+// Where earlier pots stand: the one before the newest at its left, then in turns.
+const PLACES = [[0, 0], [-62, -3], [62, -3], [-122, -1], [122, -1]]
+const CROP = ['23 63 50 52', '23 63 50 52', '16 44 64 71', `0 0 ${W} ${H}`, `0 0 ${W} ${H}`]
+
+/** The rooftop with every pot. `seen` is the pots when the viewer last looked. */
+export function drawCourtyard({ seed, pots, today }: Growing, seen: Pot[], effect: Effect | null) {
+  let html = sceneUrl()
+  if (today.light) html += '<rect class="warm" x="-400" y="-300" width="900" height="600" fill="#ffc65c" opacity=".17"/>'
+  const shown = PLACES.slice(0, pots.length)
+  for (let n = shown.length - 1; n >= 0; n--) {
+    const i = pots.length - 1 - n
+    const look = { ...today, wet: today.wet && n === 0 }
+    const key = JSON.stringify([seed, i, pots[i], seen[i], look])
+    html += `<g transform="translate(${shown[n].join(' ')})">${once(key, () => slices(paint(pots[i], seen[i], seed + i, look), stageOf(pots[i].g)))}</g>`
+  }
+  if (effect) html += EFFECTS[effect]()
+  return { box: sceneBox(shown.length), html }
+}
+
+/** One plant alone, as it usually looks at this stage. */
+export function drawStage(stage: number, thumb: boolean) {
+  const none = { light: false, dew: false, wet: false }
+  const html = once(`${stage} ${thumb}`, () => {
+    const p = paint(typical(stage), typical(stage), 11, none)
+    return thumb ? image(0, H, p.url()) : slices(p, stage)
+  })
+  return { box: CROP[stage], html }
 }

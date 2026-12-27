@@ -8,6 +8,7 @@
  */
 import { send } from './fixtures'
 import { accessible, expect, get, groupOf, rows, run, setClock, at, test } from './helpers'
+import { shape, type Pot } from '../src/ui/plant/shape'
 import tasks from '../../content/tasks.en.json' with { type: 'json' }
 
 const titles = new Map([...tasks.any, ...tasks.family].map((task) => [task.id, task.title]))
@@ -49,41 +50,81 @@ test('R11 the plant grows for everyone, live, and shows no names or counts', asy
   await expect(ravi.page.getByTestId('plant.view')).not.toContainText(/Asha|Ravi/)
 })
 
-test('R11 every single drop changes the drawing', async ({ people }) => {
+const NONE = { light: false, dew: false, wet: false }
+const pot = (g: number): Pot => ({ g, stem: g * 0.2, leaf: g * 0.2, branch: g * 0.15, wood: g * 0.05 })
+
+/** Save a plant as if it had grown to this on days gone by. */
+function plantOf(group: string, pots: Pot[]) {
+  run('DELETE FROM plant WHERE group_id = ?', group)
+  run('DELETE FROM plant_seen WHERE group_id = ?', group)
+  run('INSERT INTO plant (group_id, state_json) VALUES (?, ?)', group, JSON.stringify({ pots, last: null, today: null }))
+}
+
+test('R11 no stem, leaf or flower ever gets smaller, and a full plant is not too much to draw', () => {
+  for (const seed of [1, 77, 123456]) {
+    let before = shape(pot(0), seed, 0, 0)
+    for (let g = 5; g <= 885; g += 5) { // the most a pot can hold: 799 and one best day
+      const now = shape(pot(g), seed, 0, 0)
+      const size = new Map(now.leaves.map((leaf) => [leaf.id, leaf.len]))
+      expect(before.leaves.filter((leaf) => !(size.get(leaf.id)! >= leaf.len - 1e-9)), `at ${g}`).toEqual([])
+      expect(now.stems.length).toBeGreaterThanOrEqual(before.stems.length)
+      expect(now.spikes.length).toBeGreaterThanOrEqual(before.spikes.length)
+      before = now
+    }
+    expect(before.leaves.length).toBeGreaterThan(300)
+    expect(before.leaves.length).toBeLessThan(900)
+    expect(shape(pot(885), seed, 0, 0)).toEqual(before) // the same every time
+  }
+})
+
+test('R11 the smallest active day changes the drawing', async ({ people }) => {
   const [{ page }] = people
   const group = await groupOf(people)
   const drawings = new Set<string>()
-  for (let drops = 0; drops <= 30; drops++) {
-    run('DELETE FROM plant_day WHERE group_id = ?', group.id)
-    run('INSERT INTO plant_day (group_id, local_date, drops) VALUES (?, ?, ?)', group.id, '2026-01-01', drops)
+  let days = 0
+  for (let g = 0; g <= 800; g += 20, days++) {
+    plantOf(group.id, [pot(g)])
     await page.goto(`/g/${group.id}`)
     await page.getByTestId('plant.tile').click()
     const art = page.getByTestId('plant.view').locator('svg .grow')
     await expect(art).toBeVisible()
     drawings.add(await art.innerHTML())
   }
-  expect(drawings.size).toBe(31)
+  expect(drawings.size).toBe(days)
 })
 
-test('R11 each stage has its own drawing', async ({ people }) => {
+test('R11 each stage has its own drawing, and a full pot stays beside a new one', async ({ people }) => {
   const [{ page }] = people
   const group = await groupOf(people)
   const drawings = new Set<string>()
-  for (const [drops, stage] of [[0, 'Seed'], [1, 'Sprout'], [6, 'Young plant'], [15, 'Full plant'], [30, 'Flowering']] as const) {
-    run('DELETE FROM plant_day WHERE group_id = ?', group.id)
-    // One or two drops a day, on days gone by.
-    for (let left: number = drops, day = 1; left > 0; day++, left -= 2) {
-      const date = new Date(at(-day, '12:00')).toISOString().slice(0, 10)
-      run('INSERT INTO plant_day (group_id, local_date, drops) VALUES (?, ?, ?)', group.id, date, Math.min(2, left))
-    }
+  const stages = [[[0], 'Seed'], [[1], 'Sprout'], [[90], 'Young plant'], [[250], 'Full plant'], [[500], 'Flowering'], [[820, 25], 'Flowering']] as const
+  for (const [pots, stage] of stages) {
+    plantOf(group.id, pots.map(pot))
     await page.goto(`/g/${group.id}`)
     await page.getByTestId('plant.tile').click()
     await expect(page.getByTestId('plant.stage')).toHaveText(stage)
-    drawings.add(await page.getByTestId('plant.view').locator('svg').first().innerHTML())
+    const art = page.getByTestId('plant.view').locator('svg').first()
+    await expect(art.locator('.grow')).toHaveCount(pots.length)
+    drawings.add(await art.innerHTML())
     await page.goto('/')
     await expect(page.getByTestId('plant.mini').locator('svg')).toBeVisible()
   }
-  expect(drawings.size).toBe(5)
+  expect(drawings.size).toBe(stages.length)
+})
+
+test('R11 a task is seen as water while someone watches, then only as wet soil', async ({ people }) => {
+  const [asha, ravi] = people
+  const group = await groupOf(people)
+  plantOf(group.id, [pot(120)])
+  await ravi.page.goto(`/g/${group.id}`)
+  await ravi.page.getByTestId('plant.tile').click()
+  const art = ravi.page.getByTestId('plant.view').locator('svg')
+  await expect(art.locator('.grow')).toBeVisible()
+  await expect(art.locator('[class^="fx-"], .motes')).toHaveCount(0)
+  await send(asha.page, 'post', `/groups/${group.id}/tasks/0/done`)
+  await expect(art.locator('.fx-water')).toHaveCount(1, { timeout: 5000 })
+  await expect(art.locator('.fx-water')).toHaveCount(0, { timeout: 5000 })
+  expect((await get(ravi.page, `/groups/${group.id}/plant`)).today).toEqual({ ...NONE, wet: true })
 })
 
 test('the plant is centered on the group screen, above Call, Snaps and Tasks', async ({ people }) => {

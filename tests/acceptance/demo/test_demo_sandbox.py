@@ -76,8 +76,11 @@ def test_what_a_guest_finds(start):
     ]
     family = mine["Family"]
     plant = guest.client.get(f"/api/groups/{family['id']}/plant").json()
-    assert plant["next_at"] - plant["drops"] == 1  # so growing shows at once
-    first = rows("SELECT min(local_date) AS d FROM plant_day WHERE group_id = ?", family["id"])
+    (pot,) = plant["pots"]
+    assert plant["stage"] == 3 and 480 <= pot["g"] < 500  # any activity makes it flower
+    old = guest.client.get(f"/api/groups/{mine['College friends']['id']}/plant").json()
+    assert old["stage"] == 4 and len(old["pots"]) == 2  # a full pot, and a new one
+    first = rows("SELECT min(local_date) AS d FROM event WHERE group_id = ?", family["id"])
     assert first[0]["d"] <= (now_of(guest) - timedelta(days=21)).date().isoformat()
     assert family["has_elder"] is True
     card = guest.client.get(f"/api/groups/{family['id']}/elder").json()

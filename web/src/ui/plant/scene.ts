@@ -5,13 +5,14 @@
 import { dice, hex, Pixels, type RGB } from './pixels'
 
 const X = -240
-const Y = -84
+const Y = -150
 const W = 576
-const H = 230
+const H = 296
 const WALL = 80 - Y
 const FLOOR = 98 - Y
 
-export const SCENE = { box: '-10 -8 116 132' }
+/** What to show of it: room for one pot, for two, or for a row. */
+export const sceneBox = (pots: number) => ['-10 -8 116 132', '-62 -8 164 132', '-68 -8 232 132'][Math.min(pots, 3) - 1]
 
 const WHITE = hex('#ffffff')
 const SKY = ['#2f86dc', '#3b94e4', '#4fa5ea', '#6ab8f0', '#8accf5', '#aedff8'].map(hex)

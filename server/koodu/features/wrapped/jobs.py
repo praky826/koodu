@@ -103,7 +103,7 @@ def _plant(db: Conn, group_id: str, start: str, end: str) -> dict:
             (group_id, after, upto),
         ).fetchone()["n"]
 
-    stage = plant.state(db, group_id)[0]
+    stage = plant.stage(db, group_id)
     to_stage = max(stage - steps(end, "9999"), 0)
     return {
         "type": "plant",

@@ -53,9 +53,10 @@ def counted(group) -> list[dict]:
     return rows("SELECT * FROM event WHERE group_id = ? AND kind = 'call'", group["id"])
 
 
-def drops(group) -> int:
-    found = rows("SELECT drops FROM plant_day WHERE group_id = ?", group["id"])
-    return sum(row["drops"] for row in found)
+def growth(group) -> int:
+    """The plant's points from calls."""
+    found = rows("SELECT state_json FROM plant WHERE group_id = ?", group["id"])
+    return sum(pot["branch"] for row in found for pot in json.loads(row["state_json"])["pots"])
 
 
 @pytest.mark.covers("R13", "R26")
@@ -154,16 +155,16 @@ def test_two_people_for_thirty_seconds_count_once_a_day(family, fake_clock, tick
     amma, appa = Call(family.amma, family.group), Call(family.appa, family.group)
     amma.join()
     talk(fake_clock, tick, 60, amma)  # waiting alone is not a call
-    assert counted(family.group) == [] and drops(family.group) == 0
+    assert counted(family.group) == [] and growth(family.group) == 0
     appa.join()
     talk(fake_clock, tick, 20, amma, appa)
-    assert counted(family.group) == [] and drops(family.group) == 0
+    assert counted(family.group) == [] and growth(family.group) == 0
     with listening(family.ravi) as ravi:
         talk(fake_clock, tick, 20, amma, appa)
         assert "plant" in ravi.types()
     (event,) = counted(family.group)
     assert (event["actor_id"], event["ref_id"]) == (None, None)
-    assert drops(family.group) == 2
+    assert growth(family.group) == 15
     talk(fake_clock, tick, 60, amma, appa)
     amma.leave()
     appa.leave()
@@ -173,13 +174,13 @@ def test_two_people_for_thirty_seconds_count_once_a_day(family, fake_clock, tick
     talk(fake_clock, tick, 40, amma, appa)
     amma.leave()
     appa.leave()
-    assert len(counted(family.group)) == 1 and drops(family.group) == 2
+    assert len(counted(family.group)) == 1 and growth(family.group) == 15
     # The next day counts again.
     fake_clock.advance(days=1)
     amma.join()
     appa.join()
     talk(fake_clock, tick, 40, amma, appa)
-    assert len(counted(family.group)) == 2 and drops(family.group) == 4
+    assert len(counted(family.group)) == 2 and growth(family.group) == 30
 
 
 @pytest.mark.covers("R13")
@@ -212,7 +213,7 @@ def test_one_account_on_two_devices_does_not_count(family, new_client, fake_cloc
     phone.join()
     assert tablet.join()["present"] == ["Amma"]
     talk(fake_clock, tick, 60, phone, tablet)
-    assert counted(family.group) == [] and drops(family.group) == 0
+    assert counted(family.group) == [] and growth(family.group) == 0
 
 
 @pytest.mark.covers("R13")
