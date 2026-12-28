@@ -62,11 +62,29 @@ def drop_photo(user: User = Depends(current_user)):
 
 @router.get("/people")
 def everyone(user: User = Depends(current_user)):
-    """The photos of people in my courtyards, mine, and my own words for them."""
+    """The people in my courtyards and I: names, photos, my own words for them, and the
+    courtyards we share."""
     with db.read() as conn:
         near = policy.near(conn, user.id) | {user.id}
+        names: dict[str, str] = {user.id: user.person()["name"]}
+        shared: dict[str, list[str]] = {}
+        for row in conn.execute(
+            "SELECT m.user_id, m.group_id, u.name, u.handle FROM member m"
+            " JOIN app_user u ON u.id = m.user_id"
+            " JOIN member mine ON mine.group_id = m.group_id AND mine.user_id = ?"
+            " WHERE m.left_at IS NULL AND m.removed = 0"
+            " AND mine.left_at IS NULL AND mine.removed = 0 ORDER BY m.group_id",
+            (user.id,),
+        ):
+            names[row["user_id"]] = row["name"] or row["handle"]
+            shared.setdefault(row["user_id"], []).append(row["group_id"])
         return {
-            id: {"photo": people.photo_url(conn, id), "called": people.called(conn, user.id, id)}
+            id: {
+                "name": names[id],
+                "photo": people.photo_url(conn, id),
+                "called": people.called(conn, user.id, id),
+                "groups": shared.get(id, []),
+            }
             for id in near
         }
 

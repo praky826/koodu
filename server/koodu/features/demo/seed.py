@@ -326,13 +326,21 @@ def create() -> tuple[str, str]:
                 clock.iso(said if said <= now else said - timedelta(days=1)),
             ),
         )
-        conn.execute("UPDATE elder SET wants_call = ? WHERE id = ?", (max(heard, 1), elder_id))
+        when = content["elder_call_time"]
+        conn.execute(
+            "INSERT INTO elder_call_time(elder_id, said, lang) VALUES (?, ?, ?)",
+            (elder_id, when["text"], when["lang"]),
+        )
 
         # Each feature adds its own samples: features/<name>/sample.py, seed(conn, demo).
         demo = Demo(world, guest, people, groups, now)
         for info in pkgutil.iter_modules(features.__path__):
             if info.name != "demo" and find_spec(f"koodu.features.{info.name}.sample"):
                 import_module(f"koodu.features.{info.name}.sample").seed(conn, demo)
+        # He asked after all of that, so no call has met it yet.
+        conn.execute(
+            "UPDATE elder SET wants_call = (SELECT MAX(id) FROM event) WHERE id = ?", (elder_id,)
+        )
 
         folder = config.settings().data
         (folder / "photos").mkdir(parents=True, exist_ok=True)

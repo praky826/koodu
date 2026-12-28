@@ -6,8 +6,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers } from '../../api'
 import { useMe } from '../../auth'
-import { emit } from '../../bus'
-import { useT } from '../../i18n'
+import { getLang, useT } from '../../i18n'
 import { SeeTranslation } from '../../i18n/SeeTranslation'
 import { useLoad, useSync } from '../../live'
 import { mark } from '../../tulsi'
@@ -15,6 +14,8 @@ import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av, Foot, Hd, Li, Scr } from '../../ui/screen'
 import { useWordAudio, Words } from '../../ui/Words'
+import { dropTel } from '../calls/kept'
+import { RingElder } from '../calls/RingElder'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
 import { ModelsCall } from './ModelsCall'
@@ -25,12 +26,12 @@ type Note = { id: string; kind: 'elder'; text: string; lang: string; sent_at: st
 /** The word for each time a call can be at; 18 is what a group gets without choosing. */
 const HOURS: Record<number, string> = { 10: 'ui.ajji.ten_am', 18: 'ui.ajji.six_pm', 19: 'ui.ajji.seven_pm' }
 
-/** The prototype's sample call, in Kannada. Its English is in content/. */
-const SAMPLE = [
-  { elder: false, kn: 'ನಮಸ್ಕಾರ ಅಜ್ಜಿ. ಕುಟುಂಬದ ಸುದ್ದಿ ಹೇಳಲೇ?', key: 'ui.ajji.sample_hello' },
-  { elder: true, kn: 'ಹೇಳು, ಹೇಳು.', key: 'ui.ajji.sample_yes' },
-  { elder: false, kn: 'ಅಮ್ಮ ಒಂದು ಫೋಟೋ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ.', key: 'ui.ajji.sample_photo' },
-  { elder: true, kn: 'ಸರಿಯಾಗಿ ಊಟ ಮಾಡಿ ಅಂತ ಹೇಳು.', key: 'ui.ajji.sample_reply' },
+/** A short sample call, in the languages it has been written in. Its English is in content/. */
+const SAMPLE: { elder: boolean; key: string; said: Record<string, string> }[] = [
+  { elder: false, key: 'ui.ajji.sample_hello', said: { kn: 'ನಮಸ್ಕಾರ. ಕುಟುಂಬದ ಸುದ್ದಿ ಹೇಳಲೇ?', ta: 'வணக்கம். குடும்பச் செய்தி சொல்லட்டுமா?', hi: 'नमस्ते। परिवार की ख़बर सुनाऊँ?' } },
+  { elder: true, key: 'ui.ajji.sample_yes', said: { kn: 'ಹೇಳು, ಹೇಳು.', ta: 'சொல்லு, சொல்லு.', hi: 'सुनाओ, सुनाओ।' } },
+  { elder: false, key: 'ui.ajji.sample_photo', said: { kn: 'ಅಮ್ಮ ಒಂದು ಫೋಟೋ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ.', ta: 'அம்மா ஒரு புகைப்படம் பகிர்ந்தார்.', hi: 'अम्मा ने एक फ़ोटो साझा की।' } },
+  { elder: true, key: 'ui.ajji.sample_reply', said: { kn: 'ಸರಿಯಾಗಿ ಊಟ ಮಾಡಿ ಅಂತ ಹೇಳು.', ta: 'நேரத்துக்குச் சாப்பிடச் சொல்லு.', hi: 'कहना, खाना ठीक से खाएँ।' } },
 ]
 
 export function Ajji() {
@@ -46,6 +47,7 @@ export function Ajji() {
   const [removing, setRemoving] = useState(false)
   const [call, setCall] = useState<Play>()
   const [busy, setBusy] = useState(false)
+  const [ringing, setRinging] = useState(false)
   const voice = useWordAudio('elder_note', snaps?.items.find((item) => item.kind === 'elder')?.id ?? '')
   const back = `/g/${id}`
 
@@ -91,6 +93,7 @@ export function Ajji() {
   }
   const remove = () =>
     api('DELETE', path).then(() => {
+      dropTel(id)
       setRemoving(false)
       void reload()
     }, report)
@@ -110,6 +113,13 @@ export function Ajji() {
     <>
       <Hd title={t('ui.ajji.title', { name })} back={back} />
       <Scr pad="6px 20px 120px">
+        <div className="elder-top">
+          <Av name={name} src={card.photo} size={84} />
+          <div className="g">
+            <h1>{name}</h1>
+            <span className="mu sm">{t(`elder.${card.status}`)}</span>
+          </div>
+        </div>
         {note ? (
           <>
             <p>{t('ui.ajji.message', { name, group: group.name })}</p>
@@ -130,17 +140,19 @@ export function Ajji() {
           snaps && <p>{t('ui.ajji.none', { name })}</p>
         )}
         {card.wants_call && (
-          <div className="rw" style={{ background: 'var(--soft)', borderRadius: 14, padding: '14px 16px', marginTop: 14 }}>
-            <I.call />
-            <span className="g">{t('ui.ajji.call_back', { names: group.name })}</span>
+          <div style={{ background: 'var(--soft)', borderRadius: 18, padding: '14px 16px', marginTop: 14 }}>
+            <p style={{ color: 'var(--ink)' }}>{t('ui.ajji.call_back', { names: group.name })}</p>
+            {card.call_time && <Words kind="call_time" id={id} text={card.call_time.text} lang={card.call_time.lang} />}
           </div>
         )}
-        {card.call_time && (
-          <div style={{ marginTop: 10 }}>
-            <p className="sm">{t('ui.ajji.call_time')}</p>
-            <Words kind="call_time" id={id} text={card.call_time.text} lang={card.call_time.lang} />
-          </div>
-        )}
+        <div className="st" style={{ marginTop: 18 }}>
+          <Button data-testid="elder.ring" onClick={() => setRinging(true)}><I.call />{t('calls.call_one', { name })}</Button>
+          {card.status !== 'off' && (card.news_ready ? (
+            <Button variant="ghost" data-testid="elder.play" disabled={busy} onClick={play}><I.play />{t('elder.play')}</Button>
+          ) : (
+            <p className="sm ct" data-testid="elder.nothing-new">{t('elder.nothing_new')}</p>
+          ))}
+        </div>
 
         <p className="sm" style={{ marginTop: 22 }}>{t('ui.ajji.how', { time })}</p>
         <details className="more">
@@ -150,10 +162,10 @@ export function Ajji() {
           return (
             <div key={line.key} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
               <b className="sm" style={{ color: 'var(--go)' }}>{line.elder ? name : t('ui.common.koodu')}</b>
-              {card.lang === 'kn' ? (
+              {line.said[card.lang] ? (
                 <>
-                  <p lang="kn" style={{ color: 'var(--ink)', fontSize: 20 }}>{line.kn}</p>
-                  <p className="sm">{english}</p>
+                  <p lang={card.lang} style={{ color: 'var(--ink)', fontSize: 20 }}>{line.said[card.lang]}</p>
+                  {card.lang !== getLang() && <p className="sm">{english}</p>}
                 </>
               ) : (
                 <p style={{ color: 'var(--ink)', fontSize: 20 }}>{english}</p>
@@ -165,24 +177,8 @@ export function Ajji() {
         <p className="sm" style={{ marginTop: 14 }}>{t('ui.ajji.private')}</p>
 
         <section data-testid="elder.card" style={{ marginTop: 28 }}>
-          <div className="li">
-            <Av name={name} />
-            <span className="g">
-              <b>{name}</b>
-              <span className="mu sm">{t(`elder.${card.status}`)}</span>
-            </span>
-          </div>
           {card.mode !== 'phone' && card.status !== 'off' && <p className="sm" style={{ marginTop: 10 }}>{t('elder.no_phones')}</p>}
           {card.phone_masked && <p className="sm" style={{ marginTop: 6 }}>{card.phone_masked}</p>}
-          {card.status !== 'off' && (card.news_ready ? (
-            <Li icon={<I.play />} title={t('elder.play')} testid="elder.play" onClick={play} />
-          ) : (
-            <p className="sm" data-testid="elder.nothing-new" style={{ marginTop: 10 }}>{t('elder.nothing_new')}</p>
-          ))}
-          {card.wants_call && (
-            <Li icon={<I.call />} title={t('elder.call_group')} sub={t('elder.wants_call', { name })}
-              onClick={() => emit('open_call', { group_id: id })} />
-          )}
           {removing ? (
             <Button variant="danger" style={{ marginTop: 12 }} onClick={() => void remove()}>{t('elder.remove_yes')}</Button>
           ) : (
@@ -190,11 +186,12 @@ export function Ajji() {
           )}
         </section>
       </Scr>
+      {ringing && <RingElder group={id} elder={card} onClose={() => setRinging(false)} />}
       <Foot>
-        <Button onClick={effect}>{t('ui.ajji.effect')}</Button>
+        <Button variant="ghost" onClick={effect}>{t('ui.ajji.effect')}</Button>
       </Foot>
-      {call?.mode === 'models' && <ModelsCall call={call} name={name} onClose={closed} />}
-      {call && call.mode !== 'models' && <Handset call={call} name={name} onClose={closed} />}
+      {call?.mode === 'models' && <ModelsCall call={call} name={name} photo={card.photo} onClose={closed} />}
+      {call && call.mode !== 'models' && <Handset call={call} name={name} photo={card.photo} onClose={closed} />}
     </>
   )
 }

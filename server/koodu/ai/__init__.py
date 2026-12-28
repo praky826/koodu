@@ -318,8 +318,11 @@ def _sample_book() -> dict[str, dict[str, str]]:
 
 
 def _sample_words(text: str, lang: str) -> str | None:
-    """The demo's own lines, translated by hand, for while no real model is asked."""
-    return _sample_book().get(text.strip(), {}).get(lang)
+    """The demo's own lines, translated by hand, for while no real model is asked. A line
+    read out as part of the news has lost its full stop."""
+    book = _sample_book()
+    said = book.get(text.strip()) or book.get(f"{text.strip()}.") or {}
+    return said.get(lang)
 
 
 async def translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> AiResult:
@@ -488,7 +491,7 @@ def plain_news(facts: list[dict], lang: str) -> str:
 def _sample_facts(facts: list[dict], lang: str) -> list[dict]:
     """With the demo's captions in the language of the call."""
     return [
-        fact | {"caption": _sample_words(fact["caption"], lang) or fact["caption"]}
+        fact | {"caption": (_sample_words(fact["caption"], lang) or fact["caption"]).rstrip(" .।")}
         if "caption" in fact
         else fact
         for fact in facts

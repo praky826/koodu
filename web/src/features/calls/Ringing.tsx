@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import type { Person } from '../../api'
 import { Av } from '../../ui/screen'
 
-type Props = { kind: 'group' | 'person'; name: string; members: Person[]; line: string; children: ReactNode }
+type Props = { kind: 'group' | 'person'; id: string; name: string; members: Person[]; line: string; children: ReactNode }
 
-export function Ringing({ kind, name, members, line, children }: Props) {
+export function Ringing({ kind, id, name, members, line, children }: Props) {
   return (
     <>
       <div className="full dark" />
@@ -13,9 +13,9 @@ export function Ringing({ kind, name, members, line, children }: Props) {
         <div className="abs ct" style={{ top: 'calc(var(--sb) + 134px)', left: 20, right: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginBottom: 26 }}>
             {kind === 'person' ? (
-              <Av name={name} size={120} />
+              <Av id={id} name={name} size={132} />
             ) : (
-              members.slice(0, 4).map((person) => <Av key={person.id} name={person.name} size={76} />)
+              members.slice(0, 4).map((person) => <Av key={person.id} id={person.id} name={person.name} size={76} />)
             )}
           </div>
           <h1>{name}</h1>

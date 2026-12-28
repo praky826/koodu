@@ -1,17 +1,40 @@
-/* The grandparent's page: the form, and the call played here in the prototype's ringing style. */
+/* The grandparent's page: the form, and the call played here on a drawn keypad phone. */
 .ph .elder-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
 .ph .elder-form :is(input[type=text], input[type=tel], select) { width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
 .ph .elder-form .elder-tick { flex-direction: row; align-items: center; gap: 14px; min-height: 60px; font-weight: 550; }
 .ph .elder-tick input { width: 24px; height: 24px; flex: none; accent-color: var(--go); }
 .ph .elder-error { color: var(--error); font-weight: 500; }
 
-.ph dialog.elder-call { background: #101713; color: #fff; }
-.ph dialog.elder-call[open] { display: flex; flex-direction: column; }
-.elder-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: calc(var(--sb) + 40px) 20px 20px; }
-.elder-who { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.ph .elder-screen { margin: 22px 0; font-size: 1.375rem; line-height: 1.45; color: #fff; text-align: center; }
-.elder-keys { display: flex; justify-content: center; gap: 70px; padding: 10px 20px max(40px, env(safe-area-inset-bottom)); }
-.ph .elder-round { width: 72px; height: 72px; }
-.ph .elder-call .bt.b1 { background: #fff !important; color: #15231b !important; }
-.ph .elder-call .bt.b2 { background: #ffffff2b !important; box-shadow: none; }
-.ph .elder-call :focus-visible { outline-color: #fff; }
+.ph dialog.elder-call { background: #0b120e radial-gradient(90% 60% at 50% 30%, #22352a, #0b120e); color: #fff; }
+.elder-scroll { position: absolute; inset: 0; overflow-y: auto; padding: calc(var(--sb) + 8px) 16px max(20px, env(safe-area-inset-bottom)); }
+.elder-label { text-align: center; margin-bottom: 12px !important; }
+.elder-phone { max-width: 23rem; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 18px 24px; border-radius: 42px 42px 52px 52px; background: linear-gradient(#46514b, #232b27 38%, #1a211d); box-shadow: inset 0 0 0 2px #5f6b64, 0 24px 50px #0009; }
+.elder-earpiece { width: 64px; height: 7px; margin: 0 auto; border-radius: 8px; background: #0c100e; }
+.elder-display { border: 5px solid #0c100e; border-radius: 18px; background: #d5e6b4; color: #16240e; overflow: hidden; }
+.elder-who { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid #16240e33; }
+.elder-who:has(+ .elder-said .dot) { flex-direction: column; padding-top: 18px; border: 0; }
+.elder-who:has(+ .elder-said .dot) b { font: 500 1.5rem/1.2 var(--head-font); }
+.elder-said { max-height: min(17rem, 33dvh); overflow-y: auto; }
+.ph .dark .elder-screen { padding: 10px 14px; font-size: 1.1875rem; line-height: 1.45; color: #16240e; }
+.ph .dark .elder-screen.dot { text-align: center; padding-bottom: 22px; }
+.ph .dark .elder-sub { padding: 0 14px 12px; font-size: .9375rem; line-height: 1.4; color: #34472a; }
+.elder-sub::before { content: ''; display: block; width: 34px; border-top: 2px solid #16240e55; margin-bottom: 8px; }
+.elder-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); border-top: 2px solid #16240e; }
+.ph .elder-menu button { min-height: 50px; display: flex; align-items: center; gap: 9px; padding: 5px 12px; font-weight: 600; line-height: 1.2; font-size: .9375rem; }
+.elder-menu b { flex: none; width: 27px; border-radius: 6px; background: #16240e; color: #d5e6b4; text-align: center; line-height: 27px; }
+.elder-calls { display: flex; gap: 12px; }
+.ph .elder-round { flex: 1; min-height: 58px; border-radius: 29px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 6px 12px; color: #fff; font-weight: 600; line-height: 1.15; }
+.elder-round.green { background: #1f7a3a; }
+.elder-round.red { background: #b93426; }
+.elder-round > span { display: grid; }
+.elder-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ph .elder-keys button { min-height: 46px; display: flex; align-items: baseline; justify-content: center; gap: 5px; padding-top: 9px; border-radius: 14px; background: #f2ece2; color: #1a211d; box-shadow: 0 3px 0 #0c100e; }
+.elder-keys b { font-size: 1.3125rem; line-height: 1.2; }
+.elder-keys span { font-size: .8125rem; }
+.ph .elder-keys button:disabled { opacity: 1; background: #59645e; color: #d9e0dc; }
+.ph .dark .elder-state { min-height: 24px; text-align: center; color: #fff; }
+.elder-state.listening::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-inline-end: 8px; border-radius: 50%; background: #ff7a66; animation: dot .8s infinite alternate; }
+.ph .elder-phone :focus-visible { outline-color: #fff; }
+.ph .elder-display :focus-visible { outline-color: #16240e; outline-offset: -3px; }
+/* The top of their page. */
+.elder-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }

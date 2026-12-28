@@ -1,26 +1,27 @@
 /**
- * The call inside the app (R21): a basic phone on this screen, always labelled.
+ * The call inside the app (R21), on the grandparent's keypad phone, always labelled.
  * `fake` mode reads fixed lines and offers a sample reply; `web` mode talks to the agent.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { Button, toast } from '../../ui'
-import { I } from '../../ui/icons'
-import { Av } from '../../ui/screen'
 import { hush, speak } from '../../ui/speak'
+import { Keypad, type Option } from './Keypad'
 import type { Play } from './types'
 import { start, type Session, type Turn } from './web'
 
-type Step = 'ring' | 'live' | 'consent' | 'news' | 'confirm' | 'done'
+type Step = 'ring' | 'live' | 'consent' | 'hello' | 'news' | 'confirm' | 'done'
+type Closing = 'consent_no' | 'later' | 'sent' | 'bye'
 type Said = { consent_given?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
 
-export function Handset({ call, name, onClose }: { call: Play; name: string; onClose: () => void }) {
+export function Handset({ call, name, photo, onClose }: { call: Play; name: string; photo?: string; onClose: () => void }) {
   const t = useT()
   const [step, setStep] = useState<Step>('ring')
-  const [last, setLast] = useState('')
+  /** The closing words: which of the fixed lines. */
+  const [last, setLast] = useState<Closing[]>([])
   const [busy, setBusy] = useState(false)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const open = useRef(true)
   const started = useRef(0)
   const heard = useRef(false)
   const { lines } = call
@@ -31,23 +32,29 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
   const ending = useRef(false)
 
   useEffect(() => {
-    if (dialog.current && !dialog.current.open) dialog.current.showModal()
+    open.current = true
     return () => {
+      open.current = false
       hush()
       void session.current?.stop().catch(() => {})
     }
   }, [])
 
-  const news = [call.news, lines.ask_message].filter(Boolean).join(' ')
-  const screen = {
-    ring: t('elder.ringing'),
-    live: turn || call.first_message,
-    consent: call.first_message,
-    news: call.kind === 'news' ? `${call.first_message} ${news}` : news,
-    // The line around it ends the sentence itself.
-    confirm: lines.read_back.replace('{message}', () => lines.sample_reply.replace(/[.।]+$/, '')),
-    done: last,
-  }[step]
+  /** The words of this step, in either language. */
+  const words = ({ lines, first_message, news }: Pick<Play, 'lines' | 'first_message' | 'news'>) => {
+    const told = [news, lines.ask_message].filter(Boolean).join(' ')
+    return {
+      ring: '',
+      live: turn ? '' : first_message,
+      consent: first_message,
+      hello: first_message,
+      news: told,
+      // The line around it ends the sentence itself.
+      confirm: lines.read_back.replace('{message}', () => lines.sample_reply.replace(/[.।]+$/, '')),
+      done: last.map((key) => lines[key]).join(' '),
+    }[step]
+  }
+  const screen = step === 'ring' ? t('elder.ringing') : words(call) || turn
 
   useEffect(() => {
     if (step !== 'ring' && !web) speak(screen, call.lang, { rate: 0.9 })
@@ -65,7 +72,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
     void session.current?.stop().catch(() => {})
     api('POST', `/elder-calls/${call.call_id}/finish`, { transcript: turns.current.slice(-300) }).then(
       () => {
-        setLast(lines.bye)
+        setLast(['bye'])
         setStep('done')
         setBusy(false)
       },
@@ -79,7 +86,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
 
   const answer = () => {
     started.current = Date.now()
-    if (!web) return show(call.kind)
+    if (!web) return show(call.kind === 'news' ? 'hello' : 'consent')
     setStep('live')
     setBusy(true)
     const hear = (said: Turn) => {
@@ -91,7 +98,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
         session.current = opened
         setBusy(false)
         // The screen was closed while the call was opening.
-        if (!dialog.current?.isConnected || ending.current) void opened.stop().catch(() => {})
+        if (!open.current || ending.current) void opened.stop().catch(() => {})
       },
       () => {
         toast(t('errors.unavailable'))
@@ -101,7 +108,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
   }
 
   /** Hanging up and every ending come here: what was said, then the last line. */
-  const end = (said: Said, closing: string) => {
+  const end = (said: Said, ...closing: Closing[]) => {
     setBusy(true)
     api('POST', `/elder-calls/${call.call_id}/finish`, {
       connected: true,
@@ -132,76 +139,62 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
   const close = () => {
     if (step === 'ring' || step === 'done') return onClose()
     if (step === 'live') return hangUp()
-    end({}, lines.bye)
+    end({}, 'bye')
   }
 
-  const button = (id: string, label: string, onClick: () => void, variant: 'primary' | 'ghost' = 'primary') => (
-    <Button variant={variant} data-testid={id} disabled={busy} onClick={onClick}>{t(label)}</Button>
-  )
-  /** The prototype's round call button with its word under it. */
-  const round = (id: string, label: string, onClick: () => void, colour: string, icon: ReactNode) => (
-    <div>
-      <button type="button" className="cb elder-round" style={{ background: colour }} data-testid={id}
-        aria-label={t(label)} disabled={busy} onClick={onClick}>
-        {icon}
-      </button>
-      <p className="cl" aria-hidden="true">{t(label)}</p>
-    </div>
-  )
+  /** What the number keys do now. The display lists them, as a keypad phone's menu does. */
+  const again: Option = ['3', 'elder.again', 'elder.again', () => speak(screen, call.lang, { rate: 0.8 })]
+  const stop: Option = ['9', 'elder.stop', 'elder.stop_calls', () => end({ stop: true }, 'consent_no')]
+  const menus: Record<Step, Option[]> = {
+    ring: [],
+    live: [],
+    consent: [
+      ['1', 'elder.consent-yes', 'elder.yes', () => show('news')],
+      ['2', 'elder.consent-no', 'elder.no', () => end({ consent_given: false }, 'consent_no')],
+      again,
+      stop,
+    ],
+    hello: [
+      ['1', 'elder.hear-news', 'elder.yes', () => show('news')],
+      ['2', 'elder.no-news', 'elder.not_now', () => end({}, 'later', 'bye')],
+      again,
+      stop,
+    ],
+    news: [
+      ['1', 'elder.reply', 'elder.reply', () => show('confirm')],
+      ['2', 'elder.call-me', 'elder.call_me', () => end({ wants_call: true }, 'sent', 'bye')],
+      again,
+      stop,
+    ],
+    confirm: [
+      ['1', 'elder.send-yes', 'elder.send', () => end({ message: lines.sample_reply }, 'sent', 'bye')],
+      ['2', 'elder.send-no', 'elder.dont', () => end({}, 'bye')],
+    ],
+    done: [],
+  }
 
   return (
-    <dialog ref={dialog} className="layer dark elder-call" aria-label={t('elder.play')}
-      onCancel={(event) => { event.preventDefault(); close() }}>
-      <div className="elder-scroll">
-        <div className="z">
-          <div className="elder-who">
-            <Av name={name} size={step === 'ring' ? 120 : 76} />
-            <h1>{name}</h1>
-          </div>
-          <p className="sm ct" data-testid="elder.simulated">{t(web ? 'elder.here' : 'elder.simulated')}</p>
-          <p className={`elder-screen ${step === 'ring' ? 'dot' : ''}`} data-testid="elder.screen"
-            lang={step === 'ring' ? undefined : call.lang} aria-live="polite">{screen}</p>
-          <div className="st">
-            {step === 'consent' && (
-              <>
-                {button('elder.consent-yes', 'elder.yes', () => show('news'))}
-                {button('elder.consent-no', 'elder.no', () => end({ consent_given: false }, lines.consent_no), 'ghost')}
-              </>
-            )}
-            {step === 'news' && (
-              <>
-                {button('elder.reply', 'elder.reply', () => show('confirm'))}
-                {button('elder.call-me', 'elder.call_me', () => end({ wants_call: true }, lines.bye))}
-              </>
-            )}
-            {step === 'confirm' && (
-              <>
-                {button('elder.send-yes', 'elder.send', () => end({ message: lines.sample_reply }, `${lines.sent} ${lines.bye}`))}
-                {button('elder.send-no', 'elder.dont', () => end({}, lines.bye), 'ghost')}
-              </>
-            )}
-            {(step === 'consent' || step === 'news') && (
-              <>
-                {button('elder.again', 'elder.again', () => speak(screen, call.lang, { rate: 0.9 }), 'ghost')}
-                {button('elder.stop', 'elder.stop_calls', () => end({ stop: true }, lines.bye), 'ghost')}
-              </>
-            )}
-            {step === 'done' && button('elder.back', 'elder.back', onClose)}
-          </div>
-        </div>
-      </div>
-      {step !== 'done' && (
-        <div className="elder-keys">
-          {step === 'ring' ? (
-            <>
-              {round('elder.not-now', 'elder.not_now', onClose, '#c93c2b', <I.end />)}
-              {round('elder.answer', 'elder.answer', answer, 'var(--go)', <I.call />)}
-            </>
-          ) : (
-            round('elder.hangup', 'elder.hangup', () => (step === 'live' ? hangUp() : end({}, lines.bye)), '#c93c2b', <I.end />)
-          )}
-        </div>
-      )}
-    </dialog>
+    <Keypad
+      name={name}
+      photo={photo}
+      label={t(web ? 'elder.here' : 'elder.simulated')}
+      text={screen}
+      lang={step === 'ring' ? undefined : call.lang}
+      subtitle={call.subtitles && step !== 'ring' ? words(call.subtitles) : undefined}
+      ringing={step === 'ring'}
+      busy={busy}
+      options={menus[step]}
+      onAnswer={step === 'ring' ? answer : undefined}
+      onHangUp={
+        step === 'ring'
+          ? { id: 'elder.not-now', label: 'elder.not_now', act: onClose }
+          : step === 'done'
+            ? undefined
+            : { id: 'elder.hangup', label: 'elder.hangup', act: () => (step === 'live' ? hangUp() : end({}, 'bye')) }
+      }
+      onClose={close}
+    >
+      {step === 'done' && <Button data-testid="elder.back" onClick={onClose}>{t('elder.back')}</Button>}
+    </Keypad>
   )
 }

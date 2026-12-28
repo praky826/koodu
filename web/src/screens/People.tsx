@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers, type Person } from '../api'
 import { useMe } from '../auth'
 import { Slot } from '../features'
+import { ringPerson } from '../features/calls/ring'
 import { elderTime, type Elder } from '../features/tasks/quests'
 import { getLang, useT } from '../i18n'
 import { useLoad } from '../live'
@@ -90,7 +91,7 @@ export function People() {
         )}
         {elder && elder.status !== 'none' && (
           <button type="button" className="cd rw" data-testid="elder.tile" onClick={() => navigate(`/g/${id}/ajji`)}>
-            <Av name={elder.name} />
+            <Av name={elder.name} src={elder.photo} />
             <span className="g">
               <b>{elder.name}</b>
               <span className="mu sm">
@@ -115,6 +116,9 @@ export function People() {
       </Scr>
       {shown && (
         <Sheet title={shown.called || shown.name} onClose={() => setPicked(null)}>
+          <Button data-testid="people.call" onClick={() => { setPicked(null); ringPerson({ id: shown.id, name: shown.called || shown.name, group: id }) }}>
+            <I.call />{t('calls.call_one', { name: shown.called || shown.name })}
+          </Button>
           <Called person={shown} onSaved={() => { void reload(); setPicked(null) }} />
           <Slot name="member" group={group} person={shown} />
         </Sheet>

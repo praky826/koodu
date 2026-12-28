@@ -10,6 +10,7 @@ import { fileName, record, type Recording } from '../../ui/recorder'
 import { Av, Foot, Hd, NoteBar, Scr } from '../../ui/screen'
 import { useWordAudio } from '../../ui/Words'
 import { newId, playChain, takeUrls, TAKE_MAX_S, usePlayer, type Circle, type Notes, type Received } from './voice'
+import { ringPerson } from '../calls/ring'
 
 export function Note() {
   const { id = '' } = useParams()
@@ -143,7 +144,7 @@ function Open({ note }: { note: Received }) {
           <Button
             variant="quiet"
             onClick={() =>
-              window.dispatchEvent(new CustomEvent('koodu:call-person', { detail: { id: note.from.id, name, title: note.title } }))
+              ringPerson({ id: note.from.id, name, title: note.title })
             }
           >
             <I.call />

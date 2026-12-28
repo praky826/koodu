@@ -18,7 +18,7 @@
     {"id": "snap.1", "plain": true, "title": "{name} sent a peek", "body": "Just for {group}. You can open it once."},
     {"id": "snap.2", "title": "Fresh from {name}", "body": "One look only, so put your glasses on."},
     {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The plant has seen it. It is saying nothing."},
-    {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a scene."},
+    {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a photo."},
     {"id": "snap.5", "title": "Exhibit A, from {name}", "body": "Opens once. Laugh responsibly."}
   ],
   "snap_many": [

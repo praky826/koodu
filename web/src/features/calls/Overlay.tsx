@@ -9,10 +9,13 @@ import { useMe } from '../../auth'
 import { emit, on } from '../../bus'
 import { useT } from '../../i18n'
 import { useHint } from '../../live'
-import { mark } from '../../tulsi'
 import { toast } from '../../ui'
+import type { Memory } from '../memories/memory'
+import { heard } from './after'
 import { CallScreen } from './CallScreen'
+import { talked } from './kept'
 import { Ring } from './Ring'
+import type { Ringing } from './ring'
 import type { Joined, Target } from './types'
 
 const BEAT_MS = 10000
@@ -25,6 +28,9 @@ const paths = ({ kind, id }: Target) => {
   const base = kind === 'group' ? `/groups/${id}/call` : `/people/${id}`
   return { join: kind === 'group' ? base : `${base}/call`, beat: `${base}/beat`, leave: `${base}/leave` }
 }
+/** The newest story of theirs that this person may read: something to ask about. */
+const lately = (id: string) =>
+  api<Memory[]>('GET', '/memories').then((all) => all.find((one) => one.author.id === id && one.title)?.title, () => undefined)
 const same = (a: Target | undefined, b: Target) => a?.kind === b.kind && a.id === b.id
 
 export function Overlay() {
@@ -75,13 +81,15 @@ export function Overlay() {
       if (!target) return
       count(0)
       close(tell, together.current.enough)
-      if (target.kind === 'person') {
-        navigate('/')
-        toast(t('ui.call.good'))
-        return
-      }
       const { enough } = together.current
-      if (enough) mark(target.id, 'call')
+      if (target.kind === 'person') {
+        if (enough) talked(target.id)
+        if (!enough || !target.group) return toast(t('ui.call.good'))
+        // They see what the call did for the plant they share.
+        void heard(target.group)
+        return navigate(`/g/${target.group}`, { state: { contact: 'call' } })
+      }
+      if (enough) void heard(target.id)
       if (here.current !== `/g/${target.id}`)
         navigate(`/g/${target.id}`, enough ? { state: { contact: 'call' } } : undefined)
       else if (enough) emit('contact', { group_id: target.id, kind: 'call' })
@@ -116,7 +124,7 @@ export function Overlay() {
         if (target.kind === 'group') emit('plant_hold', { group_id: target.id, hold: true })
         together.current = { enough: false }
         count(answer.present.length)
-        const group = target.kind === 'group' ? await others(target.id) : { members: [] }
+        const group = target.kind === 'group' ? await others(target.id) : { members: [], title: target.title ?? (await lately(target.id)) }
         if (same(current.current, target))
           setCall({
             ...target,
@@ -137,7 +145,7 @@ export function Overlay() {
   useEffect(() => on('open_call', ({ group_id }) => void join({ kind: 'group', id: group_id, name: '' }, true)), [join])
   useEffect(() => {
     const person = (event: Event) => {
-      const detail = (event as CustomEvent<{ id: string; name: string; title?: string }>).detail
+      const detail = (event as CustomEvent<Ringing>).detail
       void join({ kind: 'person', ...detail }, true)
     }
     window.addEventListener('koodu:call-person', person)

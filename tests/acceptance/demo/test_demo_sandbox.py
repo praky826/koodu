@@ -233,7 +233,8 @@ def test_the_grandparents_call_can_be_played(start):
     items = guest.client.get(f"/api/groups/{family}/snaps").json()["items"]
     assert "ಊಟ ಮಾಡಿ" in [item.get("text") for item in items]
     again = guest.client.post(f"/api/groups/{family}/elder/play")
-    assert again.status_code == 409 and again.json()["error"]["code"] == "nothing_new"
+    # It can be shown to the next person too. A real grandparent hears no news twice.
+    assert again.status_code == 200 and again.json()["news"] == call.json()["news"]
 
 
 @pytest.mark.covers("R30", "R22")

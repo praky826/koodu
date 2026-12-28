@@ -93,7 +93,7 @@ export function Join() {
 
   return (
     <>
-      {invite && <PlantStage plant={{ species: known(invite.species), day: invite.day }} mood="dawn" height="54%" floor={0.84} clear={0.14} />}
+      {invite && <PlantStage plant={{ species: known(invite.species), day: invite.day }} mood="dawn" height="54%" floor={0.72} clear={0.16} yard />}
       {me && <Hd title="" back="/" clear />}
       <div className="abs entry-join">
         <div className="z st">

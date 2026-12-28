@@ -14,7 +14,7 @@ export const BOTANICAL: Record<Species, string> = {
 /** Change it together with ASSET_VERSION in server/koodu/species.py. */
 const VERSION = 5
 
-/** Fresh, dry after one date without everyone's task, and drier after more. */
+/** Fresh, drooping after two quiet dates, and dry after five. */
 export type Vitality = 'active' | 'quiet' | 'long'
 /** A plant is a seed on day 1 and fully grown on day 30, with a picture for every day. */
 export const GROWN = 30

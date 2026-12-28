@@ -2,6 +2,11 @@
 .plant-scene.dawn { background: #2c4a3a; }
 .plant-back { position: absolute; inset: 0; background: url(/plants/backdrop-night.webp?v=1) center 30% / cover; }
 .dawn .plant-back { background-image: url(/plants/backdrop-dawn.webp?v=1); }
+/* The yard in front of an old house, from content/demo/oldhouse.webp. */
+.yard .plant-back { background: url(/plants/yard-dusk.webp) center 22% / cover; }
+.yard.dawn .plant-back { background-image: url(/plants/yard-day.webp); }
+.plant-scene.yard > .plant-ledge { border: 0; background: linear-gradient(#0d181300, #0d181366 50%, #0d1813 97%); }
+.yard > .plant-shadow { height: 12%; }
 /* Fingers going sideways over the plant are for the plant (stage.tsx). */
 .plant-scene ~ .scr { touch-action: pan-y pinch-zoom; }
 /* What it stands on: a dark, slightly shining ledge. */
@@ -49,11 +54,10 @@
 .ph .pick-days [aria-current] .mini + span { color: var(--go); font-weight: 600; }
 .pick-days .later .mini { opacity: .5; }
 .pick-days small { display: block; margin-top: 3px; font-size: .8125rem; font-weight: 400; white-space: nowrap; }
-/* The circle of light under the pot: how far the plant has grown (ring.tsx draws it). */
-.plant-box canvas.plant-ring { left: -20%; top: -10%; width: 140%; height: 120%; }
-.plant-box canvas.plant-ring.front { z-index: 1; pointer-events: none; }
+/* The kolam on the ground: how far the plant has grown (kolam.tsx draws it). */
+.plant-kolam { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plant-how { position: relative; height: 38%; }
-.plant-how button { position: absolute; right: 14px; bottom: 12px; }
+.ph .plant-how button { position: absolute; right: 16px; top: calc(var(--sb) + 58px); background: #0c1712d9; }
 
 .plant-tip { display: flex; align-items: center; gap: 10px; margin: 0 0 18px !important; padding: 10px 14px; border-radius: 16px; background: var(--c2); color: var(--ink) !important; font-size: 1rem; }
 .ph .plant-tip svg.i { width: 21px; height: 21px; color: var(--sprout); }

@@ -1,12 +1,6 @@
 /** The prototype's screen pieces. */
 import { useEffect, useRef, useSyncExternalStore, type ComponentProps, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import fanPoster from '../../../content/demo/fan.jpg'
-import fanMp4 from '../../../content/demo/fan.mp4'
-import fanWebm from '../../../content/demo/fan.webm'
-import stovePoster from '../../../content/demo/stove.jpg'
-import stoveMp4 from '../../../content/demo/stove.mp4'
-import stoveWebm from '../../../content/demo/stove.webm'
 import { getLang, useT } from '../i18n'
 import { I } from './icons'
 import { usePhoto } from './people'
@@ -145,10 +139,12 @@ export function Sample({ source, children }: { source?: string | null; children?
   return <span className="sample">{children ?? t('ui.sample')}</span>
 }
 
-/** Their photo, or two letters, in a circle. Decoration only: write the name beside it. */
-export function Av({ name, id, size = 48 }: { name: string; id?: string; size?: number }) {
+/** Their photo, or two letters, in a circle. Decoration only: write the name beside it.
+ *  `src`: a picture of someone without an account. */
+export function Av({ name, id, src, size = 48 }: { name: string; id?: string; src?: string; size?: number }) {
   const t = useT()
-  const photo = usePhoto(id)
+  const known = usePhoto(id)
+  const photo = src ?? known
   if (photo) return <img className="av" src={photo} alt="" style={{ width: size, height: size, objectFit: 'cover' }} />
   const letters =
     name === 'You' || name === t('ui.common.you')
@@ -219,23 +215,3 @@ export function Op({
   )
 }
 
-const CLIPS = {
-  fan: { poster: fanPoster, mp4: fanMp4, webm: fanWebm },
-  stove: { poster: stovePoster, mp4: stoveMp4, webm: stoveWebm },
-}
-
-/** A sample video (a computer render). */
-export function Clip({ name }: { name: keyof typeof CLIPS }) {
-  const video = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
-    video.current!.muted = true
-    video.current!.play().catch(() => {})
-  }, [name])
-  const clip = CLIPS[name]
-  return (
-    <video key={name} ref={video} muted loop autoPlay playsInline poster={clip.poster} aria-hidden="true">
-      <source type="video/mp4" src={clip.mp4} />
-      <source type="video/webm" src={clip.webm} />
-    </video>
-  )
-}

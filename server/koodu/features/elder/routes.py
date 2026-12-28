@@ -61,6 +61,11 @@ def _elder(conn: Conn, group_id: str):
     return conn.execute("SELECT * FROM elder WHERE group_id = ?", (group_id,)).fetchone()
 
 
+def _is_sample(group, elder) -> bool:
+    """The grandparent every demo has: drawn, and without a number."""
+    return bool(group["world_id"] and not elder["phone_hash"])
+
+
 def _card(conn: Conn, user: User, group) -> dict:
     mode = config.settings().voice_mode
     elder = _elder(conn, group["id"])
@@ -92,7 +97,7 @@ def _card(conn: Conn, user: User, group) -> dict:
     phone = store.masked(elder["phone_enc"]) if elder["added_by"] == user.id else None
     if phone:
         card["phone_masked"] = phone
-    if group["world_id"] and not elder["phone_hash"]:  # the sample grandparent of a demo
+    if _is_sample(group, elder):
         card["photo"] = f"/api/groups/{group['id']}/elder/photo"
     said = store.call_time(conn, elder["id"]) if card["wants_call"] else None
     if said:
@@ -113,7 +118,7 @@ def photo(g: str, user: User = Depends(current_user)):
     with db.read() as conn:
         group = policy.require_group(conn, user.id, g)
         elder = _elder(conn, g)
-        if not group["world_id"] or elder is None or elder["phone_hash"]:
+        if elder is None or not _is_sample(group, elder):
             raise ApiError(404)
     content = sample.picture(sample.data()["elder"]["picture"])
     return Response(content, media_type="image/webp", headers={"Cache-Control": "private"})
@@ -239,7 +244,8 @@ async def play(g: str, user: User = Depends(current_user)):
                 elder["id"],
                 kind,
                 mode,
-                found.upto,
+                # The demo's grandparent can hear the same news again, for the next person.
+                elder["news_cursor"] if _is_sample(group, elder) else found.upto,
                 user.id,
                 clock.iso(clock.now(group["world_id"])),
             ),

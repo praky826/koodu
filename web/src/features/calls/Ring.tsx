@@ -40,7 +40,7 @@ export function Ring({ target, members, onJoin, onDismiss }: Props) {
       }}
       onClose={reopen(ref)}
     >
-      <Ringing kind={target.kind} name={target.name} members={members} line={line}>
+      <Ringing kind={target.kind} id={target.id} name={target.name} members={members} line={line}>
         <div style={{ flex: 1 }}>
           <button type="button" className="cb" data-testid="calls.dismiss" aria-label={t('calls.dismiss')} style={{ background: '#c93c2b', width: 72, height: 72 }} onClick={onDismiss}>
             <I.end />

@@ -21,7 +21,7 @@ export function CallScreen({ call, onCancel, onLeave, onFail }: Props) {
       onClose={reopen(ref)}
     >
       {call.phase === 'ringing' ? (
-        <Ringing kind={call.kind} name={call.name} members={call.members} line={t('ui.call.ringing')}>
+        <Ringing kind={call.kind} id={call.id} name={call.name} members={call.members} line={t('ui.call.ringing')}>
           <div>
             <button
               type="button"

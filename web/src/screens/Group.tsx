@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { GroupWithMembers } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
+import { WouldLike } from '../features/calls/Who'
 import { Today } from '../features/courtyard/Today'
 import { Tour } from '../features/courtyard/Tour'
 import { Recent } from '../features/journal/Recent'
@@ -174,7 +175,7 @@ function Courtyard({ id }: { id: string }) {
 
   return (
     <>
-      {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} ring />}
+      {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} yard />}
       <div className="scr" ref={scroll} onScroll={scrolling}>
         <div className="plant-how" ref={how} onFocus={() => scroll.current!.scrollTo({ top: 0 })}>
           {plant && (
@@ -196,6 +197,7 @@ function Courtyard({ id }: { id: string }) {
               ))}
             </div>
             <div className="st in" style={{ marginTop: 14, '--d': 4 } as React.CSSProperties}>
+              {group.has_elder && <WouldLike group={id} />}
               <Today group={id} name={group.name} quest={quest} />
               {calling && (
                 <button type="button" className="cd rw" onClick={call}>

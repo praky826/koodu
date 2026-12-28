@@ -5,6 +5,7 @@ import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
 import { Button } from '../../ui'
+import { keepTel } from '../calls/kept'
 
 /** The languages a call can be in (SPEC Languages). */
 const CALL = ['en', 'hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te', 'as']
@@ -24,7 +25,10 @@ export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void 
     event.preventDefault()
     setBusy(true)
     setError('')
-    api('POST', `/groups/${group.id}/elder`, { name, phone, lang, asked, hour: 19 }).then(onSaved, (problem: ApiError) => {
+    api('POST', `/groups/${group.id}/elder`, { name, phone, lang, asked, hour: 19 }).then(() => {
+      keepTel(group.id, phone) // so that this phone can ring them with one tap
+      onSaved()
+    }, (problem: ApiError) => {
       setError(problem.messageKey)
       setBusy(false)
     })

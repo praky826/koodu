@@ -15,7 +15,7 @@
       "steps": [
         "Call them, or sit beside them.",
         "Ask what they could see from the front door.",
-        "Record what they say as an echo."
+        "Record what they say as a story."
       ],
       "minutes": 5,
       "action": "memory"
@@ -353,7 +353,7 @@
       "steps": [
         "Call him, or sit beside him.",
         "Ask which game he played until it was dark.",
-        "Record his answer as an echo."
+        "Record his answer as a story."
       ],
       "minutes": 5,
       "action": "memory"

@@ -1,6 +1,8 @@
 export type ElderCard = {
   name: string
   lang: string
+  /** The drawn portrait of a demo's grandparent. */
+  photo?: string
   phone_masked?: string
   status: 'none' | 'asking' | 'on' | 'off'
   news_ready: boolean
@@ -23,5 +25,10 @@ export type Play = {
   elder_name?: string
   first_message: string
   news: string
-  lines: Record<'consent_no' | 'ask_message' | 'ask_call' | 'ask_time' | 'read_back' | 'sent' | 'bye' | 'urgent' | 'sample_reply', string>
+  lines: Record<LineKey, string>
+  /** The same words in the viewer's language, when it is not the grandparent's. */
+  subtitles?: { first_message: string; news: string; lines: Record<LineKey, string> }
 }
+type LineKey =
+  | 'consent_no' | 'who' | 'who_consent' | 'who_news' | 'ask_stop' | 'later' | 'ask_message' | 'ask_call'
+  | 'ask_time' | 'read_back' | 'sent' | 'bye' | 'urgent' | 'sample_reply'

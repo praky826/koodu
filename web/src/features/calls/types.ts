@@ -1,7 +1,7 @@
 import type { Person } from '../../api'
 
 /** Who is being called: a group, or one person with an optional thing to ask them about. */
-export type Target = { kind: 'group' | 'person'; id: string; name: string; title?: string }
+export type Target = { kind: 'group' | 'person'; id: string; name: string; title?: string; group?: string }
 
 export type Joined = Target & {
   mode: 'fake' | 'livekit'

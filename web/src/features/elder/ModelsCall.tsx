@@ -7,20 +7,18 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { Button, toast } from '../../ui'
-import { I } from '../../ui/icons'
-import { Av } from '../../ui/screen'
 import { hush, speak } from '../../ui/speak'
+import { Keypad } from './Keypad'
 import { listen, type Listening } from './listen'
 import type { Play } from './types'
 
 type Step = 'ring' | 'thinking' | 'speaking' | 'listening' | 'stuck' | 'done'
 type Line = { say: string; audio: string | null; listen: boolean }
 
-export function ModelsCall({ call, name, onClose }: { call: Play; name: string; onClose: () => void }) {
+export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: string; photo?: string; onClose: () => void }) {
   const t = useT()
   const [step, setStep] = useState<Step>('ring')
   const [text, setText] = useState('')
-  const dialog = useRef<HTMLDialogElement>(null)
   const sound = useRef<HTMLAudioElement>(undefined)
   const ear = useRef<Listening>(undefined)
   const over = useRef(false)
@@ -33,7 +31,6 @@ export function ModelsCall({ call, name, onClose }: { call: Play; name: string; 
   }
   useEffect(() => {
     over.current = false
-    if (dialog.current && !dialog.current.open) dialog.current.showModal()
     return quiet
   }, [])
 
@@ -98,58 +95,43 @@ export function ModelsCall({ call, name, onClose }: { call: Play; name: string; 
     api('POST', `/elder-calls/${call.call_id}/finish`, {}).then(onClose, onClose)
   }
 
+  // The server says whole lines; those it can know beforehand have their translation here.
+  const under = () => {
+    const theirs = call.subtitles
+    if (!theirs || step === 'ring') return undefined
+    let words = text
+    const swap = (from: string, to: string) => from && (words = words.replace(from, () => to))
+    swap(call.first_message, theirs.first_message)
+    swap(call.news, theirs.news)
+    for (const key of Object.keys(call.lines) as (keyof Play['lines'])[]) swap(call.lines[key], theirs.lines[key])
+    return words === text ? undefined : words
+  }
+
   return (
-    <dialog ref={dialog} className="layer dark elder-call" aria-label={t('elder.play')}
-      onCancel={(event) => { event.preventDefault(); hangUp() }}>
-      <div className="elder-scroll">
-        <div className="z">
-          <div className="elder-who">
-            <Av name={name} size={step === 'ring' ? 120 : 76} />
-            <h1>{name}</h1>
-          </div>
-          <p className="sm ct" data-testid="elder.simulated">{t('elder.here')}</p>
-          <p className={`elder-screen ${step === 'ring' ? 'dot' : ''}`} data-testid="elder.screen"
-            lang={step === 'ring' ? undefined : call.lang} aria-live="polite">
-            {step === 'ring' ? t('elder.ringing') : text}
-          </p>
-          <p className="sm ct" data-testid="elder.state">
-            {step === 'listening' && t('elder.listening')}
-            {step === 'speaking' && t('elder.speaking')}
-            {step === 'thinking' && t('elder.thinking')}
-          </p>
-          <div className="st">
-            {step === 'listening' && (
-              <Button data-testid="elder.finished" onClick={() => ear.current?.finish()}>{t('elder.finished')}</Button>
-            )}
-            {step === 'stuck' && (
-              <Button data-testid="elder.listen-again" onClick={() => void (text ? hear() : answer())}>
-                {t('elder.listen_again')}
-              </Button>
-            )}
-            {step === 'done' && <Button data-testid="elder.back" onClick={onClose}>{t('elder.back')}</Button>}
-          </div>
-        </div>
-      </div>
-      {step !== 'done' && (
-        <div className="elder-keys">
-          {step === 'ring' && (
-            <div>
-              <button type="button" className="cb elder-round" style={{ background: 'var(--go)' }}
-                data-testid="elder.answer" aria-label={t('elder.answer')} onClick={answer}>
-                <I.call />
-              </button>
-              <p className="cl" aria-hidden="true">{t('elder.answer')}</p>
-            </div>
-          )}
-          <div>
-            <button type="button" className="cb elder-round" style={{ background: '#c93c2b' }}
-              data-testid="elder.hangup" aria-label={t('elder.hangup')} onClick={hangUp}>
-              <I.end />
-            </button>
-            <p className="cl" aria-hidden="true">{t('elder.hangup')}</p>
-          </div>
-        </div>
+    <Keypad
+      name={name}
+      photo={photo}
+      label={t('elder.here')}
+      text={step === 'ring' ? t('elder.ringing') : text}
+      lang={step === 'ring' ? undefined : call.lang}
+      subtitle={under()}
+      ringing={step === 'ring'}
+      onAnswer={step === 'ring' ? answer : undefined}
+      onHangUp={step === 'done' ? undefined : { id: 'elder.hangup', label: step === 'ring' ? 'elder.not_now' : 'elder.hangup', act: hangUp }}
+      onClose={hangUp}
+    >
+      <p className={`elder-state ${step}`} data-testid="elder.state">
+        {step === 'listening' && t('elder.listening')}
+        {step === 'speaking' && t('elder.speaking')}
+        {step === 'thinking' && t('elder.thinking')}
+      </p>
+      {step === 'listening' && (
+        <Button data-testid="elder.finished" onClick={() => ear.current?.finish()}>{t('elder.finished')}</Button>
       )}
-    </dialog>
+      {step === 'stuck' && (
+        <Button data-testid="elder.listen-again" onClick={() => void (text ? hear() : answer())}>{t('elder.listen_again')}</Button>
+      )}
+      {step === 'done' && <Button data-testid="elder.back" onClick={onClose}>{t('elder.back')}</Button>}
+    </Keypad>
   )
 }

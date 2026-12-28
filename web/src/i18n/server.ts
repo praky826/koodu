@@ -31,4 +31,4 @@ function once<T>(path: string) {
 }
 
 export const useLanguages = once<Language[]>('/languages')
-export const useHealth = once<{ ai: 'fake' | 'live' }>('/health')
+export const useHealth = once<{ ai: 'fake' | 'live'; calls: 'fake' | 'livekit' }>('/health')

@@ -1,4 +1,5 @@
 /** The plant every screen draws (GET /tulsi), and the few things kept only in this browser. */
+import { clearKept } from './features/calls/kept'
 import { getLang } from './i18n'
 import { useLoad } from './live'
 import type { GroupType } from './api'
@@ -15,18 +16,18 @@ export type TulsiState = {
   chosen: boolean
   water: number
   quiet: number
-  /** Dry after a date on which not everyone did a task, drier after two or more. */
+  /** Its leaves droop after two quiet dates, more after five. */
   vitality: Vitality
-  /** Everyone did a task today, after dates that went by without. */
+  /** People came by today, after quiet dates. */
   recovering: boolean
-  /** 1 (a seed) to 30 (fully grown): up on a date when everyone did a task, down on one that
-   *  went by without. */
+  /** 1 (a seed) to 30 (fully grown). A date when people talked is two days, one when two of
+   *  them came by is one, and it never goes back. */
   day: number
   /** The date on which each day of it grew, from day 1; null where it is not known. */
   dates: (string | null)[]
   /** Today, for this courtyard. */
   date: string
-  /** Everyone did a task today, so it has grown. */
+  /** It has grown today. */
   kept: boolean
   stage: number
   seed: number
@@ -45,7 +46,7 @@ export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'mome
 
 export const useTulsis = () => useLoad<TulsiState[]>('/tulsi', ['plant', 'snaps', 'pile', 'call_end', 'elder'])
 
-/** Which of the words for a quiet plant fits: after one date without, and after more. */
+/** Which of the words for a quiet plant fits: after a few quiet dates, and after more. */
 export const wordOf = (vitality: Vitality) => (vitality === 'long' ? 'sleeping' : vitality)
 /** "28 Dec", from 2026-12-28. */
 export const dateOf = (date: string) =>
@@ -77,6 +78,7 @@ export const marked = (groupId: string, kind: 'call' | 'elder', now?: string) =>
   localStorage.getItem(`${PREFIX}${groupId}_${kind}`) === today(now)
 /** On sign-out: the next person here must not see them. */
 export function clearMarks() {
+  clearKept()
   Object.keys(localStorage)
     .filter((key) => key.startsWith(PREFIX))
     .forEach((key) => localStorage.removeItem(key))

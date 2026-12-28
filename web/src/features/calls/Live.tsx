@@ -1,16 +1,16 @@
 /**
- * Who is in the call now. With LiveKit there is sound and video; without it the sample
- * clips and initials stand in, and a label says so (R26).
+ * Who is in the call now. With LiveKit there is sound and video; without it their portraits
+ * stand in, and a label says so (R26).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
-import { Av, Clip } from '../../ui/screen'
+import { useNear } from '../../ui/people'
+import { Av } from '../../ui/screen'
 import type { Media, Video, Voice } from './livekit'
 import type { Joined } from './types'
 
-const CLIPS = ['stove', 'fan'] as const
 /** The prototype's rhythm of who is speaking, where nobody can be heard. */
 const RHYTHM = [0, 2, 0, 9]
 
@@ -105,6 +105,13 @@ export function Live({ call, onLeave, onFail }: Props) {
     return { name, video: i < 0 ? undefined : free.splice(i, 1)[0] }
   })
   const speaking = fake && !one ? RHYTHM[Math.floor(seconds / 2.2) % 4] : -1
+  const near = useNear()
+  /** The server lists names; the face is found by it, if one person here has it. */
+  const idOf = (name: string) => {
+    if (one) return call.id
+    const found = Object.keys(near).filter((id) => near[id].name === name && near[id].groups.includes(call.id))
+    return found.length === 1 ? found[0] : undefined
+  }
   const voiceOf = (name: string) => voices.find((v) => !v.mine && v.name === name)
 
   const myVideo = videos.find((v) => v.mine)
@@ -113,7 +120,7 @@ export function Live({ call, onLeave, onFail }: Props) {
     <>
       {picture ?? (
         <span className="full" style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 10 }}>
-          <Av name={t('ui.common.you')} size={60} />
+          <Av id={me.id} name={t('ui.common.you')} size={60} />
           {!one && !noCamera && (
             <button
               type="button"
@@ -132,15 +139,13 @@ export function Live({ call, onLeave, onFail }: Props) {
     </>
   )
 
-  const theirTile = (name: string, shown: Video | undefined, i: number, size: number): ReactNode => (
+  const theirTile = (name: string, shown: Video | undefined, size: number): ReactNode => (
     <>
       {shown ? (
         <Picture video={shown} />
-      ) : fake && CLIPS[one ? 1 : i] ? (
-        <Clip name={CLIPS[one ? 1 : i]} />
       ) : (
         <span className="full" style={{ display: 'grid', placeItems: 'center' }}>
-          <Av name={name} size={size} />
+          <Av id={idOf(name)} name={name} size={size} />
         </span>
       )}
       <span className="nm">
@@ -155,7 +160,7 @@ export function Live({ call, onLeave, onFail }: Props) {
       key: `${name}-${i}`,
       person: true,
       sp: voiceOf(name)?.speaking || speaking === i,
-      body: theirTile(name, shown, i, 76),
+      body: theirTile(name, shown, 96),
     })),
     ...free.map((shown) => ({ key: shown.id, person: false, sp: false, body: <Picture video={shown} /> })),
     { key: 'me', person: true, sp: !!voices.find((v) => v.mine)?.speaking, body: myTile },
@@ -184,10 +189,10 @@ export function Live({ call, onLeave, onFail }: Props) {
               style={{ left: 10, right: 10, top: 'calc(var(--sb) + 58px)', bottom: 152 }}
             >
               {others.length ? (
-                theirTile(others[0], theirs[0].video, 0, 120)
+                theirTile(others[0], theirs[0].video, 168)
               ) : (
                 <span className="full" style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 10 }}>
-                  <Av name={call.name} size={120} />
+                  <Av id={call.id} name={call.name} size={168} />
                   <span>{t('ui.call.ringing')}</span>
                 </span>
               )}
@@ -238,11 +243,11 @@ export function Live({ call, onLeave, onFail }: Props) {
         )}
         {fake && (
           <p
-            className="abs ct sm"
+            className="abs ct"
             data-testid="calls.fake-label"
-            style={{ left: 10, right: 10, bottom: 128, color: '#d5ddd7', fontSize: 13 }}
+            style={{ left: 10, right: 10, bottom: 120 }}
           >
-            {t('calls.fake')}
+            <span className="sample">{t(me.is_demo ? 'calls.sample' : 'calls.fake')}</span>
           </p>
         )}
         {noCamera && (

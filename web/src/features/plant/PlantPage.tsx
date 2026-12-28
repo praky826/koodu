@@ -40,7 +40,7 @@ export function PlantPage() {
   const shown = looked ?? plant.day
   return (
     <>
-      <PlantStage plant={shown === plant.day ? plant : { ...plant, day: shown, vitality: 'active' }} mood="dawn" height="42%" floor={0.86} clear={0.22} />
+      <PlantStage plant={shown === plant.day ? plant : { ...plant, day: shown, vitality: 'active' }} mood="dawn" height="42%" floor={0.7} clear={0.2} yard />
       <Scr top={0} pad="0">
         <div style={{ height: '38dvh' }} />
         <div className="sheet" style={{ paddingBottom: 130 }}>

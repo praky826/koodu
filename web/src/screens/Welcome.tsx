@@ -115,7 +115,7 @@ export function Welcome() {
     )
   return (
     <>
-      <PlantStage plant={{ species: 'tulsi', day: GROWN }} mood="dawn" height="50%" floor={0.86} clear={0.08} />
+      <PlantStage plant={{ species: 'tulsi', day: GROWN }} mood="dawn" height="50%" floor={0.76} clear={0.1} yard />
       <div className="abs entry-welcome">
         <div className="z">
           <div className="rw" style={{ gap: 10 }}>

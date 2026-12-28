@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Group } from '../api'
 import { useMe } from '../auth'
+import { WhoToRing } from '../features/calls/Who'
 import { useUnread } from '../features/journal/unread'
 import { usePeeks } from '../features/photos/Pile'
 import { usePlants } from '../features/plant/store'
@@ -303,7 +304,8 @@ export function Home() {
             </div>
           ) : plants.length ? (
             <>
-              <h2 style={{ margin: '12px 0 14px' }}>{t('courtyard.mine')}</h2>
+              <WhoToRing />
+              <h2 style={{ margin: '26px 0 14px' }}>{t('courtyard.mine')}</h2>
               <div className="cols yards" ref={slide}>
                 {sorted!.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
               </div>

@@ -10,7 +10,7 @@ import { I } from '../icons'
 import { Alive, type Layers } from './alive'
 import { GROWN, picture, place, shotOf, stageOf, tallness, type Plant, type Species } from './species'
 import './plant.css'
-import { Ring } from './ring'
+import { Kolam } from './kolam'
 
 export type PlantHandle = {
   play(kind: ContactKind): void
@@ -172,7 +172,7 @@ export function PlantStage({
   clear = 0.22,
   handle,
   scroll,
-  ring = false,
+  yard = false,
 }: {
   plant: Plant
   mood?: 'night' | 'dawn'
@@ -182,8 +182,8 @@ export function PlantStage({
   clear?: number
   handle?: RefObject<PlantHandle | null>
   scroll?: RefObject<HTMLElement | null>
-  /** The circle of light under the pot that shows how far it has grown. */
-  ring?: boolean
+  /** In front of the house, with the kolam around the pot that shows how far it has grown. */
+  yard?: boolean
 }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
@@ -217,7 +217,7 @@ export function PlantStage({
   const earlier = (plant.pots?.length ?? 1) > 1
   const spot = place(plant.species, plant.day, floor, clear, wide * (earlier ? 0.8 : 1))
   return (
-    <div ref={box} className={`stage plant-scene ${mood}`} style={{ height }} role={ring ? 'group' : 'img'} data-testid="plant.stage"
+    <div ref={box} className={`stage plant-scene ${mood} ${yard ? 'yard' : ''}`} style={{ height }} role={yard ? 'group' : 'img'} data-testid="plant.stage"
       aria-label={t('plant.alt', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${stageOf(plant.day)}`) })}>
       <div className="plant-back" />
       <div className="plant-ledge" style={{ top: `${floor * 100 - 5}%` }} />
@@ -226,9 +226,9 @@ export function PlantStage({
           <img src={picture(plant.species, shotOf({ species: plant.species, day: GROWN }), true)} alt="" />
         </div>
       )}
+      {yard && <Kolam species={plant.species} day={plant.day} label={t('plant.ring')} />}
       <div className="plant-shadow" style={{ top: `${floor * 100 - 3}%`, left: earlier ? '60%' : '50%' }} />
       <div className="plant-box main" style={{ ...spot, left: earlier ? '60%' : '50%' }}>
-        {ring && <Ring species={plant.species} day={plant.day} label={t('plant.ring')} />}
         <Living plant={plant} alive={alive} />
       </div>
       {fx && <span key={fx.n} className={`plant-fx ${fx.kind}`}><i /><i /><i /><i /><i /></span>}
