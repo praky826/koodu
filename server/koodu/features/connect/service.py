@@ -6,7 +6,8 @@ Interests of someone who has not said yes are never read into an answer.
 
 Topics come from `content/topics.en.json`, written by people, and are marked as samples
 (`source` "fake"). When Sarvam is connected, `draft` is the one place to write new ones, and
-`happenings` the one place to add verified events.
+`happenings` the one place to add verified events. What the team writes for this week
+(`this_week`, `source` "koodu") comes before both.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from functools import cache
 
 from koodu import clock, config, policy
 from koodu.db import Conn
-from koodu.features.connect import happenings
+from koodu.features.connect import happenings, this_week
 from koodu.ids import new_id
 
 CATEGORIES = (
@@ -79,6 +80,17 @@ def draft(conn: Conn, category: str, used: set[str], pick: random.Random, now) -
     return topic
 
 
+def _now(mine: dict, shared: list, used: set[str], today: str) -> tuple[dict, str | None] | None:
+    """(topic, who also likes it) from this week's list, in the team's order."""
+    for item in this_week.showing(today):
+        liked = [c for c in item["categories"] if c in mine and c in CATEGORIES]
+        if item["key"] in used or not liked:
+            continue
+        category, person = next((m for m in shared if m[0] in liked), (liked[0], None))
+        return item | {"category": category, "happening": None, "source": "koodu"}, person
+    return None
+
+
 def suggest(conn: Conn, user, group, today: str) -> dict | None:
     """Make and keep the next topic for this person here, or None when there is no more."""
     gid = group["id"]
@@ -100,8 +112,9 @@ def suggest(conn: Conn, user, group, today: str) -> dict | None:
     alone: list[tuple[str, str | None]] = [(c, None) for c in mine]
     pick.shuffle(alone)
     now = clock.now(group["world_id"])
-    for category, person in [*shared, *alone]:
-        made = draft(conn, category, used, pick, now)
+    current = _now(mine, shared, used, today)
+    drafts = ((draft(conn, c, used, pick, now), person) for c, person in [*shared, *alone])
+    for made, person in [current] if current else drafts:
         if made is None:
             continue
         id = new_id()
@@ -115,7 +128,7 @@ def suggest(conn: Conn, user, group, today: str) -> dict | None:
                 gid,
                 person,
                 made["key"],
-                category,
+                made["category"],
                 made["title"],
                 made["body"],
                 made["starter"],
@@ -143,6 +156,7 @@ def shape(conn: Conn, topic, viewer_id: str) -> dict:
         "shared": topic["shared_at"] is not None,
         "with": None,
         "reference": None,
+        "now": topic["source"] == "koodu",
     }
     if mine:
         out["state"] = topic["state"]
@@ -159,6 +173,10 @@ def shape(conn: Conn, topic, viewer_id: str) -> dict:
                     "SELECT name, handle FROM app_user WHERE id = ?", (person,)
                 ).fetchone()
                 out["with"] = row["name"] or row["handle"]
+    if out["now"]:
+        item = this_week.find(topic["key"])
+        if item and item.get("url"):
+            out["reference"] = {"source": item["source"], "url": item["url"]}
     if topic["happening_id"]:
         event = conn.execute(
             "SELECT source, url, retrieved_at FROM happening WHERE id = ?", (topic["happening_id"],)

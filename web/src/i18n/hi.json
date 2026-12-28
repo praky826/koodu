@@ -1203,6 +1203,7 @@
  "connect.both": "आपको और {name} को पसंद: {what}",
  "connect.yours": "आपको पसंद: {what}",
  "connect.from_group": "आप सबके लिए",
+ "connect.now": "अभी की बात: {what}",
  "connect.sample": "नमूना विषय",
  "connect.open": "बातचीत शुरू करें",
  "connect.another": "कोई और विषय",

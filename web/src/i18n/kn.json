@@ -1203,6 +1203,7 @@
  "connect.both": "ನಿಮಗೂ {name} ಅವರಿಗೂ ಇಷ್ಟ: {what}",
  "connect.yours": "ನಿಮಗೆ ಇಷ್ಟ: {what}",
  "connect.from_group": "ನಿಮ್ಮೆಲ್ಲರಿಗಾಗಿ",
+ "connect.now": "ಈಗಿನ ವಿಷಯ: {what}",
  "connect.sample": "ಮಾದರಿ ವಿಷಯ",
  "connect.open": "ಮಾತುಕತೆ ಶುರುಮಾಡಿ",
  "connect.another": "ಇನ್ನೊಂದು ವಿಷಯ",

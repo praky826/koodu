@@ -23,6 +23,8 @@ type Topic = {
   source: string
   mine: boolean
   shared: boolean
+  /** Written by the team about something going on now. */
+  now: boolean
   with: string | null
   reference: { source: string; url: string } | null
   state?: 'open' | 'saved'
@@ -43,6 +45,12 @@ function Why({ topic }: { topic: Topic }) {
   const t = useT()
   const what = t(`connect.${topic.category}`).toLocaleLowerCase()
   return <>{topic.with ? t('connect.both', { name: topic.with, what }) : topic.mine ? t('connect.yours', { what }) : t('connect.from_group')}</>
+}
+
+function Source({ topic }: { topic: Topic }) {
+  const t = useT()
+  if (!topic.reference) return null
+  return <p className="sm"><a href={topic.reference.url} target="_blank" rel="noopener noreferrer">{t('connect.source', { source: topic.reference.source })}</a></p>
 }
 
 /** The question itself, two ways to go on, and what can be done with it. */
@@ -67,13 +75,17 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
           {topic.follow.map((one) => <li key={one} style={{ padding: '3px 0' }}>{one}</li>)}
         </ul>
       </details>
-      {(topic.body || topic.reference) && (
+      {topic.now && (
+        <div>
+          <p>{topic.body}</p>
+          <Source topic={topic} />
+        </div>
+      )}
+      {!topic.now && (topic.body || topic.reference) && (
         <details className="more">
           <summary>{t('connect.about')}</summary>
           {topic.body && <p>{topic.body}</p>}
-          {topic.reference && (
-            <p className="sm"><a href={topic.reference.url} target="_blank" rel="noopener noreferrer">{t('connect.source', { source: topic.reference.source })}</a></p>
-          )}
+          <Source topic={topic} />
         </details>
       )}
       {topic.mine && (
@@ -132,10 +144,11 @@ export function Talk({ groupId }: { groupId: string }) {
       {head}
       <div data-testid="connect.card">
         <div className="rw" style={{ gap: 8 }}>
-          <span className="g chips" style={{ gap: 8 }}><span className="chip"><Why topic={first} /></span><Sample source={data.live ? first.source : 'fake'}>{t('connect.sample')}</Sample></span>
+          <span className="g chips" style={{ gap: 8 }}><span className="chip"><Why topic={first} /></span><Sample source={data.live || first.now ? first.source : 'fake'}>{t('connect.sample')}</Sample></span>
           <button type="button" className="rd" style={{ background: 'none', boxShadow: 'none' }} aria-label={t('connect.dismiss')} onClick={() => void dismiss(first)}><I.x /></button>
         </div>
-        <h3 className="talk-ask" style={{ margin: '12px 0 16px' }}>{first.starter}</h3>
+        {first.now && <p data-testid="connect.now" style={{ marginTop: 12 }}>{t('connect.now', { what: first.title })}</p>}
+        <h3 className="talk-ask" style={{ margin: first.now ? '4px 0 16px' : '12px 0 16px' }}>{first.starter}</h3>
         <Button variant="ghost" data-testid="connect.open" onClick={() => setOpen(first.id)}><I.chat />{t('connect.open')}</Button>
         <div className="ct"><button type="button" className="quest-link" disabled={busy} data-testid="connect.another" onClick={() => void another()}>{t('connect.another')}</button></div>
         {more && rest.map((topic) => (

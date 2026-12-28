@@ -8,11 +8,11 @@ import json
 from koodu import clock
 
 LIKES = {
-    "guest": ("cricket", "photography", "music"),
+    "guest": ("cricket", "festivals", "technology", "photography", "music"),
     "thatha": ("cricket", "history", "music"),
-    "paati": ("food", "music", "stories"),
+    "paati": ("food", "music", "stories", "festivals"),
     "arjun": ("cricket", "technology", "films"),
-    "amma": ("food", "nature", "films"),
+    "amma": ("food", "nature", "films", "festivals"),
     "rohit": ("technology", "cricket", "photography"),
     "aditya": ("cricket", "films", "games"),
     "nisha": ("music", "photography", "travel"),

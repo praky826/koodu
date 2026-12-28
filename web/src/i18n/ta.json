@@ -229,6 +229,7 @@
  "connect.both": "உங்களுக்கும் {name}-க்கும் பிடித்தது: {what}",
  "connect.yours": "உங்களுக்குப் பிடித்தது: {what}",
  "connect.from_group": "உங்கள் எல்லோருக்கும்",
+ "connect.now": "இப்போது: {what}",
  "connect.sample": "மாதிரி விஷயம்",
  "connect.open": "பேச்சைத் தொடங்குங்கள்",
  "connect.another": "வேறொரு தலைப்பு",

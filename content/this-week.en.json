@@ -1,0 +1,53 @@
+{
+ "_note": "What is going on now, written by the team each week. The first item in the list is offered first. `from` and `until` are the first and last day it shows. `categories` are interests in topics.en.json: only people who picked one of them see it. `action` is call, memory, moment or game. News needs `source` and an https `url`, and must be true: open the link and check it. No restart is needed.",
+ "items": [
+  {
+   "key": "2026-12.india-sri-lanka",
+   "categories": ["cricket"],
+   "from": "2026-12-27",
+   "until": "2027-01-10",
+   "title": "India beat Sri Lanka 3-0",
+   "body": "India won the last T20 in Pune on 27 December by 17 runs. India made 259 and Sri Lanka got to 242.",
+   "starter": "Only 17 runs in it! Did you think Sri Lanka would get there?",
+   "follow": ["Who played best for you?", "Which India and Sri Lanka match do you still remember?"],
+   "action": "call",
+   "source": "News On Air",
+   "url": "https://www.newsonair.gov.in/t20i-india-defeats-sri-lanka-in-final-matchm-wins-series-3-0/"
+  },
+  {
+   "key": "2026-12.year-end",
+   "categories": ["festivals", "stories"],
+   "from": "2026-12-26",
+   "until": "2026-12-31",
+   "title": "The last days of 2026",
+   "body": "A new year is almost here. A good time to keep one thing from this one.",
+   "starter": "Which moment from 2026 do you want us to remember?",
+   "follow": ["Who was with you?", "What did this year teach you?"],
+   "action": "memory"
+  },
+  {
+   "key": "2027-01.new-year",
+   "categories": ["festivals", "stories"],
+   "from": "2027-01-01",
+   "until": "2027-01-10",
+   "title": "Happy New Year, 2027",
+   "body": "The first days of the year are a good time to plan something together.",
+   "starter": "What is one thing we should all do together in 2027?",
+   "follow": ["Who should we visit first?", "How did you welcome the new year when you were small?"],
+   "action": "call"
+  },
+  {
+   "key": "2026-12.sarvam-105b",
+   "categories": ["technology"],
+   "from": "2026-11-22",
+   "until": "2027-01-10",
+   "title": "Sarvam's new AI model",
+   "body": "Sarvam, an AI company from India, released a new version of its Sarvam-105B model on 22 November. Koodu uses it to write its questions.",
+   "starter": "If a computer spoke your mother tongue perfectly, what would you ask it first?",
+   "follow": ["Which word in your language has no English word?", "What should a computer never do for us?"],
+   "action": "call",
+   "source": "Sarvam",
+   "url": "https://docs.sarvam.ai/api/changelog"
+  }
+ ]
+}
