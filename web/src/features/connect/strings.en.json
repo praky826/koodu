@@ -42,6 +42,7 @@
   "connect.do_call": "Call the group",
   "connect.do_memory": "Record it as an echo",
   "connect.do_moment": "Share a scene about it",
+  "connect.do_game": "Make a guessing game",
   "connect.share_it": "Share here",
   "connect.unshare": "Take it back",
   "connect.shared": "Your courtyard can see this topic now.",

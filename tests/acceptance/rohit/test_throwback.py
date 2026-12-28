@@ -3,6 +3,7 @@
 import io
 
 import pytest
+from koodu import db
 from PIL import Image
 
 ANSWER = "Our Ooty holiday"
@@ -56,3 +57,19 @@ def test_outsiders_and_deleting(family):
     assert appa.client.get(paths[1]).status_code == 200
     assert amma.client.delete(f"/api/games/{id}").status_code == 204
     assert appa.client.get(paths[1]).status_code == 404
+
+
+def test_a_quest_can_ask_for_an_old_photo_and_the_week_remembers_it(family, fake_clock, tick):
+    amma, appa, _, group, id = family
+    quest = f"/api/groups/{group['id']}/quest"
+    appa.client.get(quest)
+    with db.write() as conn:
+        conn.execute("UPDATE quest SET action = 'game' WHERE group_id = ?", (group["id"],))
+    assert appa.client.get(quest).json()["action"] == "game"
+    appa.client.post(f"/api/games/{id}/guess", json={"text": ANSWER})
+    assert appa.client.get(quest).json()["state"] == "done"  # by playing, with nothing to press
+    amma.client.post(f"/api/games/{id}/reveal")
+    fake_clock.advance(days=4)
+    tick()
+    slides = appa.client.get(f"/api/groups/{group['id']}/wrap-story").json()["slides"]
+    assert ANSWER in next(s["line"] for s in slides if s["type"] == "game")

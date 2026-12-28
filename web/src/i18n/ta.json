@@ -488,5 +488,9 @@
  "photos.new_one": "1 புதிய பார்வை",
  "photos.new": "{n} புதிய பார்வைகள்",
  "journal.new_messages_one": "1 புதிய செய்தி",
- "journal.new_messages": "{n} புதிய செய்திகள்"
+ "journal.new_messages": "{n} புதிய செய்திகள்",
+ "quest.go_game": "பழைய படத்தைத் தேர்ந்தெடு",
+ "connect.do_game": "யூக விளையாட்டு உருவாக்கு",
+ "play.title": "பழைய பட ரகசியம்",
+ "memories.tab.throwback": "பழைய படங்கள்"
 }

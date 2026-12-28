@@ -18,7 +18,7 @@ type Topic = {
   body: string
   starter: string
   follow: string[]
-  action: 'call' | 'memory' | 'moment'
+  action: 'call' | 'memory' | 'moment' | 'game'
   lang: string
   source: string
   mine: boolean
@@ -37,6 +37,7 @@ const useBegin = () => {
     if (topic.action === 'call') emit('open_call', { group_id: topic.group_id })
     if (topic.action === 'memory') navigate(`/memories/new?g=${topic.group_id}&q=${encodeURIComponent(topic.starter)}`)
     if (topic.action === 'moment') navigate(`/moments/new?g=${topic.group_id}`)
+    if (topic.action === 'game') navigate(`/play/new?g=${topic.group_id}`)
   }
 }
 
@@ -120,7 +121,7 @@ export function Talk({ groupId, use, came }: { groupId: string; use: (question: 
   if (!data?.on) return null
   if (!data.ready)
     return (
-      <button type="button" className="cd rw talk-in" data-testid="connect.start" onClick={() => navigate('/interests')}>
+      <button type="button" className="cd rw talk-in" data-testid="connect.start" onClick={() => navigate('/interests', { state: { from: `/g/${groupId}/chat` } })}>
         <span className="tl bloom"><I.chat /></span>
         <b className="g">{t('connect.start')}</b>
         <I.go />

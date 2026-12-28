@@ -132,4 +132,5 @@ def test_the_written_topics_are_whole():
                 "call",
                 "memory",
                 "moment",
+                "game",
             )

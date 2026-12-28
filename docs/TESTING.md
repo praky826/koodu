@@ -54,15 +54,16 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | # | Steps | Expected | Result |
 |---|---|---|---|
 | 1.1 | Sign in as `meena` | Three groups are listed | |
-| 1.2 | Open Family, tap Ajji's row, **Play the call**, **Answer** | A greeting in Kannada asks permission. In live mode it does not say the call is recorded | |
+| 1.2 | Open Family, tap the button at the top right, tap Ajji's row, **Play the call**, **Answer** | A greeting in Kannada asks permission. In live mode it does not say the call is recorded | |
 | 1.3 | Say yes (ಹೌದು) | The news: dosas, the walk, and the red t-shirt (no caption, so the AI describes it) | |
 | 1.4 | Give a message, then agree to send it | It is read back, sent only after your yes, and shown in the app | |
 | 1.5 | Say yes to a phone call, then give a time | Ajji's page shows the request and your words about the time | |
 | 1.6 | On Ajji's message and time, press **See translation** and **Listen** | English text; spoken audio | |
-| 1.7 | **Echoes** tab, **Tell a story**: take a question | A new question appears; it can be read aloud | |
+| 1.7 | **Echoes** tab, **Record an echo**: take a question | A new question appears; it can be read aloud | |
 | 1.8 | Record the story with your voice and save it | Your words are written down, with a short title | |
 | 1.9 | Share a scene and record up to 5 seconds of voice | The scene is saved with your voice and its words | |
 | 1.10 | Open Family and start today's quest | A quest suited to the group | |
+| 1.11 | **Scenes** tab, **Throwback Detective**, then **Use an old photo**: choose one and add the answer | Clues about what can be seen. Nobody is named | |
 
 ## Test case 2: Ravi (and Meena)
 
@@ -70,6 +71,7 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 |---|---|---|---|
 | 2.1 | As Ravi, sign in. In You / Settings, change the language to Hindi | The screens change to Hindi | |
 | 2.2 | As Ravi, open Meena's photo and press **See translation** on the caption | The caption in Hindi | |
+| 2.3 | As Ravi, open Meena's old photo (**Scenes**, **Throwback Detective**) and guess in your own words | A right guess in other words is accepted | |
 | 2.4 | As Ravi, type http://localhost:8000/stories and answer by voice | Your speech is written down, tidied | |
 | 2.5 | As Meena, open http://localhost:8000/stories, answer this week's question yourself, then press **See translation** on Ravi's story | Ravi's story stays closed until Meena answers. Then it shows in Meena's language | |
 | 2.6 | As Meena, open http://localhost:8000/wraps, play the week and tap **Hear it** | A short story of the week, read aloud. Before Saturday 8 pm there is no wrap yet, only a note saying when it comes | |

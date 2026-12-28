@@ -6,7 +6,7 @@
 
 | Kept from praky | Changed here | New here |
 | --- | --- | --- |
-| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
+| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, Throwback Detective, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
 
 ## Two separate things
 
@@ -17,7 +17,7 @@
 
 On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a button for the full-width layout.
 
-Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memories Echoes, snaps Peeks, and the shared story question This week's question; the code, addresses and data keep the old names. Weekly wraps are inside Echoes. The Hindi, Kannada and Tamil names carry the meaning and still need someone who speaks each language to check them. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts (one opens Around the courtyard), then people and settings.
+Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memories Echoes, snaps Peeks, and the shared story question This week's question; the code, addresses and data keep the old names. Weekly wraps and old photos are inside Echoes; Throwback Detective also has its own button in Scenes. The Hindi, Kannada and Tamil names carry the meaning and still need someone who speaks each language to check them. A courtyard has its name and switcher, its plant with a ring that shows its growth, four boxes (scene, echo, call, text chat), one card for today (waiting photos, otherwise the quest), then the latest three of Around the courtyard. People, the grandparent and settings are behind the button at the top right. Something to talk about is in the chat (`/g/:id/chat`).
 
 "Around the courtyard" (`/g/:id/journal`) is one list of what was shared: scenes, echoes, activities and milestones, with replies under what they answer. It reads the same records as Scenes and Echoes, so nothing is stored twice. Echoes is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
@@ -41,7 +41,7 @@ A full plant stays for 10 more such dates, then a new pot starts. The app shows 
 `server/koodu/growth.py` scores each day. The score does not change how fast the plant grows; who came by decides only when it flowers. It holds every number, in `Rule`.
 
 - **People, 6 of 10.** How many different people came by today, against a fair target: half the group, at least 2, at most 6.
-- **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, the grandparent.
+- **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, games, the grandparent.
 - **Together, 2 of 10.** Someone did something with someone else.
 
 Doing the same thing again adds nothing. The plant has its best week, in its own way, when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
@@ -79,7 +79,7 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 
 - A moment goes only to the courtyards its sender tapped. None is chosen for them except the one they were in.
 - A memory is private unless its author says otherwise. Private and selected memories never reach the timeline, the wrap, the plant or a count.
-- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal mentions a call without saying who joined.
+- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal names those who guessed an old photo right, never those who did not, and a call without saying who joined.
 - Something a person may not see answers 404.
 - Deleting a memory, moment or account also deletes sound, transcript, summary and files.
 
@@ -104,8 +104,8 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - Nothing here has run against the real Sarvam yet, nor on a real phone.
 - Hindi and Kannada cover 1,371 of 1,761 lines and Tamil 481: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
 - There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
-- The browser tests in `web/e2e` were written for the old screens and have not been updated or run.
-- `node tools/journeys/run.cjs` does the 15 acceptance tasks by itself. It is not a test with people.
+- The browser tests in `web/e2e` were written for older screens: most fail, here and before the new layout alike (13 pass). They need rewriting.
+- `node tools/journeys/run.cjs` does the acceptance tasks by itself, on the new screens. It is not a test with people.
 - "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds is written down by a Dictate job (up to 3 minutes).
 
 ## Words on screen

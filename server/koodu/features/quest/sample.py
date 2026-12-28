@@ -24,7 +24,7 @@ GROUPS = {
     "cousins": (
         "Every summer at the same house.",
         ["games", "family memories"],
-        "Tell the story of one family function you all remember.",
+        "Guess which family function this photograph was taken at.",
     ),
     "club": (
         "Five people, one shared love of good light.",

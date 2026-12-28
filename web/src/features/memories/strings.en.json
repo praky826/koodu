@@ -120,6 +120,9 @@
   "memories.no_match_text": "Try fewer choices.",
   "memories.no_replies_text": "When someone answers a story, both are kept together.",
   "memories.reply_to": "About: {title}",
+  "memories.no_games": "No old photos here yet.",
+  "memories.guess": "What was happening here?",
   "memories.tab.stories": "Stories",
-  "memories.tab.wraps": "Wraps"
+  "memories.tab.wraps": "Wraps",
+  "memories.tab.throwback": "Old photos"
 }

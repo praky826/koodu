@@ -41,6 +41,7 @@ The four tabs stay in sight inside a courtyard too. They hide only for the camer
 | Shares a moment, a snap or the 4 pm photo | photo | yes |
 | Tells a memory to the whole courtyard | memory | yes |
 | Takes part in a call | talking | yes |
+| Plays a game | game | yes |
 | Finishes the day's quest | quest | yes |
 | Opens, reads, skips, or is shown a topic | nothing | no |
 

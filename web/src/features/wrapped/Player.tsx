@@ -1,4 +1,4 @@
-/** One courtyard's week, a page at a time: photos, a story, quests, the plant. */
+/** One courtyard's week, a page at a time: photos, a story, quests, a game, the plant. */
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useT } from '../../i18n'

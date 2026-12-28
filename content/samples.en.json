@@ -58,6 +58,25 @@
     },
     {
       "for": [
+        "family",
+        "cousins"
+      ],
+      "likes": [
+        "games"
+      ],
+      "title": "Play Throwback Detective with an old photo",
+      "body": "Find a photo from before the youngest of you was born.",
+      "why": "Everybody can guess, whatever their age.",
+      "steps": [
+        "Pick an old photo.",
+        "Write what was happening.",
+        "Let the others guess."
+      ],
+      "minutes": 5,
+      "action": "game"
+    },
+    {
+      "for": [
         "cousins"
       ],
       "likes": [
@@ -227,16 +246,16 @@
         "games",
         "family memories"
       ],
-      "title": "Tell the story of one family function you all remember.",
-      "body": "At least three people are sure they know how it went.",
+      "title": "Guess which family function this photograph was taken at.",
+      "body": "An old photo, and at least three people who are sure they know.",
       "why": "You were all there, and nobody agrees.",
       "steps": [
-        "Pick a wedding, a naming or a festival.",
-        "Tell it the way you remember it.",
-        "Let the others put you right."
+        "Pick an old photo.",
+        "Write what was happening.",
+        "Let the others guess."
       ],
       "minutes": 5,
-      "action": "memory"
+      "action": "game"
     },
     {
       "for": [

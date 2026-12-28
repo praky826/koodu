@@ -14,7 +14,7 @@ from datetime import date
 from koodu import config
 
 log = logging.getLogger("koodu.connect")
-ACTIONS = ("call", "memory", "moment")
+ACTIONS = ("call", "memory", "moment", "game")
 
 
 def _checked(item: dict) -> dict:

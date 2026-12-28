@@ -1,6 +1,6 @@
 /** What a person enjoys. Asked once after sign-up (`first`), and changed under You. */
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
@@ -14,13 +14,14 @@ const OWN_MOST = 5
 export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?: () => void; onDone?: () => void }) {
   const t = useT()
   const navigate = useNavigate()
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/profile'
   const { data } = useLoad<Profile>('/connect/profile')
   const [form, setForm] = useState<Profile>()
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     if (data && !form) setForm(data)
   }, [data, form])
-  const leave = onDone ?? (() => navigate('/profile'))
+  const leave = onDone ?? (() => navigate(from))
   const save = async () => {
     setBusy(true)
     try {
@@ -51,7 +52,7 @@ export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?:
   const some = !!form && (Object.keys(form.interests).length > 0 || form.own.length > 0)
   return (
     <>
-      <Hd title={<span data-testid="connect.interests">{t('connect.enjoy')}</span>} back={onBack ?? '/profile'} />
+      <Hd title={<span data-testid="connect.interests">{t('connect.enjoy')}</span>} back={onBack ?? from} />
       <Scr pad={`0 18px ${first ? 220 : 140}px`}>
         <p style={{ margin: '4px 0 18px' }}>{t('connect.enjoy_hint')}</p>
         {!form ? (

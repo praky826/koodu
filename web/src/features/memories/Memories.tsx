@@ -1,4 +1,4 @@
-/** Everything a family keeps: stories, answers to them and weekly wraps. One
+/** Everything a family keeps: stories, answers to them, weekly wraps and old photos. One
  *  big button to record, a small one to find, then one kind at a time. */
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -10,13 +10,14 @@ import { Button, Sheet } from '../../ui'
 import { I } from '../../ui/icons'
 import { useCalled } from '../../ui/people'
 import { Av, Scr, Top } from '../../ui/screen'
+import type { Play } from '../play/types'
 import { WrapList } from '../wrapped/Wraps'
 import { day, useTitle, type Memory } from './memory'
 import { playChain, takeUrls, time, usePlayer, type Notes } from './voice'
 import { Privacy } from './Who'
 import './memories.css'
 
-const KINDS = ['all', 'voice', 'written', 'replies', 'wraps'] as const
+const KINDS = ['all', 'voice', 'written', 'replies', 'wraps', 'throwback'] as const
 type Kind = (typeof KINDS)[number]
 
 export function Memories() {
@@ -50,7 +51,7 @@ export function Memories() {
       <div className="tabs" role="group" aria-label={t('memories.kinds')}>
         {KINDS.map((key) => (
           <button key={key} type="button" aria-pressed={kind === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: key === 'all' ? '' : key })}>
-            {t(key === 'wraps' ? 'memories.tab.wraps' : `memories.kind.${key}`)}
+            {t(`memories.${key === 'wraps' || key === 'throwback' ? 'tab' : 'kind'}.${key}`)}
           </button>
         ))}
       </div>
@@ -63,6 +64,7 @@ export function Memories() {
       {told && kind !== 'written' && !narrowed && <VoiceNotes />}
       {kind === 'replies' && <Replies pick={{ g, who, words, old }} />}
       {kind === 'wraps' && <WrapList g={g} />}
+      {kind === 'throwback' && <Throwbacks groups={groups?.filter((group) => !g || group.id === g)} />}
       {finding && (
         <Find groups={groups} stories={stories} now={{ g, who, words, old }} onClose={() => setFinding(false)}
           onFind={(changes) => { set(changes); setFinding(false) }} />
@@ -145,6 +147,33 @@ function Replies({ pick }: { pick: Pick }) {
         </button>
       ))}
     </div>
+  )
+}
+
+function Throwbacks({ groups }: { groups?: Group[] }) {
+  return <div className="st">{groups?.map((group) => <Told key={group.id} group={group} />)}</div>
+}
+/** A courtyard's photo games, the told ones and those still open to guess. */
+function Told({ group }: { group: Group }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const { data } = useLoad<Play[]>(`/groups/${group.id}/games`, ['plant'])
+  return (
+    <section>
+      <div className="sec"><h2>{group.name}</h2><button type="button" className="chip" onClick={() => navigate(`/play?g=${group.id}`)}>{t('memories.play')}</button></div>
+      {data?.length === 0 && <p>{t('memories.no_games')}</p>}
+      <div className="cols">
+        {data?.map((p) => (
+          <button key={p.id} type="button" className="cd rw play-row" onClick={() => navigate(`/play/${p.id}`)}>
+            <img src={`/api/games/${p.id}/image`} alt="" loading="lazy" />
+            <span className="g">
+              <b>{p.state === 'done' || p.mine ? (p.answer ?? t('memories.guess')) : t('memories.guess')}</b>
+              <span className="mu sm">{p.mine ? t('play.by_you') : t('play.by', { name: p.by })}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
 }
 

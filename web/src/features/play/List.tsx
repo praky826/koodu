@@ -1,4 +1,4 @@
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import type { Group } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
@@ -9,6 +9,7 @@ import type { Play } from './types'
 export function List() {
   const t = useT()
   const navigate = useNavigate()
+  const from = (useLocation().state as { from?: string } | null)?.from
   const g = useSearchParams()[0].get('g') ?? ''
   const { data: group } = useLoad<Group>(`/groups/${g}`)
   const { data, error } = useLoad<Play[]>(`/groups/${g}/games`, ['plant'])
@@ -41,7 +42,7 @@ export function List() {
     )
   return (
     <>
-      <Hd title={t('play.title')} back="/moments" />
+      <Hd title={t('play.title')} back={from ?? '/moments'} />
       <Scr pad="0 18px 130px">
         <p className="mu">{group && `${group.name} · `}{t('play.how')}</p>
         {!data && !error && <div className="skel" style={{ marginTop: 20 }} role="status" aria-label={t('play.loading')} />}

@@ -82,10 +82,12 @@ const id = (name) => `[data-testid="${name}"]`
   await meera.locator(id('core.group')).first().waitFor()
   await meera.evaluate(() => { localStorage.setItem('koodu_tour_seen', '1') })
   const yard = (p, name) => p.locator(id('core.group'), { hasText: name })
+  // The way to the quest: on its own card, or under the photos that are waiting.
+  const quest = (p) => p.locator(id('today.quest')).or(p.locator(id('quest.card')).getByText(/Let's do it|See the steps/))
   await task('3 Find what plant the courtyard has', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await see(p.locator(id('plant.ring'))) })
   await task('4 Find who is in it', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.settings'))); await see(text(p, 'Amma Revathi')) })
   await task('5 Share a photo as a moment', meera, async (p) => {
-    await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Share a moment', { exact: true }))
+    await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.moment')))
     await tap(p.locator(id('photos.shutter'))); await tap(text(p, 'Next: who sees it')); await tap(p.locator(id('moments.share'))); await see(p.locator(id('moments.done')))
   })
   await task('6 Record a spoken memory, kept to yourself', meera, async (p) => {
@@ -98,15 +100,16 @@ const id = (name) => `[data-testid="${name}"]`
     await tap(p.locator(id('dock.memories'))); await tap(p.locator(id('memories.find'))); await p.locator(id('memories.words')).fill('scooter')
     await tap(p.locator(id('memories.go'))); await tap(p.locator(id('memories.card'))); await see(text(p, 'scooter'))
   })
-  await task('8 Read what today\'s quest asks', meera, async (p) => { await tap(yard(p, 'Sunday Cousins')); await see(p.locator(id('quest.card'))); await tap(text(p, "Let's do it")); await p.waitForURL(/quest|moments|memories|play/) })
+  await task('8 Read what today\'s quest asks', meera, async (p) => { await tap(yard(p, 'Sunday Cousins')); await tap(quest(p)); await p.waitForURL(/quest/); await see(p.locator('ol li')) })
   await task('9 Finish a quest', meera, async (p) => {
-    await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('quest.card')).getByText(/Let's do it|See the steps/)); await tap(p.locator(id('quest.done')))
+    await tap(yard(p, 'VIT Room 204')); await tap(quest(p)); await tap(p.locator(id('quest.done')))
     await see(text(p, 'quest'))
   })
   await task('10 Open Around the courtyard', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('courtyard.journal'))); await see(p.locator(id('journal'))) })
+  await task('10b Find Throwback Detective', meera, async (p) => { await tap(p.locator(id('dock.moments'))); await tap(p.locator(id('moments.throwback'))); await tap(p.locator('dialog').getByText('Namma Veedu')); await see(p.locator(id('play.new'))) })
   await task('11 Begin a group call', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Call the group', { exact: true })); await see(p.locator(id('calls.screen')).or(p.locator(id('calls.person'))).or(p.locator('dialog'))) })
   await task('12 Find the weekly wraps', meera, async (p) => { await tap(p.locator(id('dock.memories'))); await tap(p.locator(id('memories.kind-wraps'))); await see(p.locator(id('wraps'))) })
-  await task('13 Change to another courtyard from inside one', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByRole('button', { name: /Change courtyard|Namma Veedu/ })); await tap(p.locator('dialog').getByText('Sunday Cousins')); await see(p.locator(id('plant.ring'))) })
+  await task('13 Change to another courtyard from inside one', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.switch'))); await tap(p.locator('dialog').getByText('Sunday Cousins')); await see(p.locator(id('plant.ring'))) })
   await task('14 Change the language to Tamil', meera, async (p) => { await tap(p.locator(id('dock.you'))); await tap(p.getByText('Language', { exact: true })); await tap(p.locator(id('setup.lang-ta')).or(p.locator('button', { hasText: 'தமிழ்' }))); await see(text(p, 'மொழி').or(text(p, 'நீங்கள்'))) })
   await task('15 Get back to Home', meera, async (p) => { await p.goto(`${root}/memories`); taps = 0; await tap(p.locator(id('dock.home'))); await see(p.locator(id('core.group'))) }, false)
 
