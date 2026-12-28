@@ -618,6 +618,101 @@ CREATE TABLE IF NOT EXISTS topic (
 );
 CREATE INDEX IF NOT EXISTS topic_mine ON topic(user_id, group_id);
 
+-- Ask Koodu: who and what the echoes speak of, and the words each link came from. A link is
+-- only ever shown to someone who may open the echo it is from (features/ask/graph.py).
+CREATE TABLE IF NOT EXISTS ask_entity (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  kind TEXT NOT NULL,
+  key TEXT NOT NULL,
+  user_id TEXT REFERENCES app_user(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',
+  merged_into TEXT REFERENCES ask_entity(id) ON DELETE SET NULL,
+  UNIQUE (group_id, key)
+);
+CREATE TABLE IF NOT EXISTS ask_mention (
+  entity_id TEXT NOT NULL REFERENCES ask_entity(id) ON DELETE CASCADE,
+  memory_id TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+  name TEXT NOT NULL DEFAULT '',
+  kin TEXT NOT NULL DEFAULT '',
+  PRIMARY KEY (entity_id, memory_id, name)
+);
+CREATE INDEX IF NOT EXISTS ask_mention_memory ON ask_mention(memory_id);
+CREATE TABLE IF NOT EXISTS ask_fact (
+  id TEXT PRIMARY KEY,
+  memory_id TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+  subject TEXT NOT NULL REFERENCES ask_entity(id) ON DELETE CASCADE,
+  relation TEXT NOT NULL,
+  object TEXT REFERENCES ask_entity(id) ON DELETE CASCADE,
+  quote TEXT NOT NULL,
+  removed INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS ask_fact_memory ON ask_fact(memory_id);
+CREATE TABLE IF NOT EXISTS ask_vector (
+  memory_id TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
+  model TEXT NOT NULL,
+  vector BLOB NOT NULL
+);
+-- What has been read. `n` goes up when the words change, so they are read again.
+CREATE TABLE IF NOT EXISTS ask_done (
+  memory_id TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
+  n INTEGER NOT NULL DEFAULT 0,
+  engine TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS ask_apart (
+  a TEXT NOT NULL REFERENCES ask_entity(id) ON DELETE CASCADE,
+  b TEXT NOT NULL REFERENCES ask_entity(id) ON DELETE CASCADE,
+  PRIMARY KEY (a, b)
+);
+-- Questions are private to the person who asked.
+CREATE TABLE IF NOT EXISTS ask_thread (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ask_turn (
+  id TEXT PRIMARY KEY,
+  thread_id TEXT NOT NULL REFERENCES ask_thread(id) ON DELETE CASCADE,
+  question TEXT NOT NULL,
+  answer TEXT NOT NULL DEFAULT '',
+  state TEXT NOT NULL,
+  source TEXT NOT NULL,
+  steps_json TEXT NOT NULL DEFAULT '[]',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ask_turn_thread ON ask_turn(thread_id);
+-- Every echo that was read for an answer, cited or not.
+CREATE TABLE IF NOT EXISTS ask_turn_source (
+  turn_id TEXT NOT NULL REFERENCES ask_turn(id) ON DELETE CASCADE,
+  memory_id TEXT NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+  n INTEGER NOT NULL,
+  cited INTEGER NOT NULL,
+  PRIMARY KEY (turn_id, memory_id)
+);
+CREATE INDEX IF NOT EXISTS ask_turn_source_memory ON ask_turn_source(memory_id);
+
+-- When an echo's words change or go, so does everything made from them.
+CREATE TRIGGER IF NOT EXISTS ask_words AFTER UPDATE OF text, transcript ON memory
+WHEN coalesce(old.transcript, old.text) IS NOT coalesce(new.transcript, new.text) BEGIN
+  DELETE FROM ask_fact WHERE memory_id = old.id;
+  DELETE FROM ask_mention WHERE memory_id = old.id;
+  DELETE FROM ask_vector WHERE memory_id = old.id;
+  UPDATE ask_done SET n = n + 1, engine = ''
+    WHERE memory_id = old.id OR memory_id IN (SELECT id FROM memory WHERE reply_to = old.id);
+  UPDATE ask_turn SET answer = '', steps_json = '[]', state = 'gone'
+    WHERE id IN (SELECT turn_id FROM ask_turn_source WHERE memory_id = old.id);
+END;
+CREATE TRIGGER IF NOT EXISTS ask_forget BEFORE DELETE ON memory BEGIN
+  UPDATE ask_turn SET answer = '', steps_json = '[]', state = 'gone'
+    WHERE id IN (SELECT turn_id FROM ask_turn_source WHERE memory_id = old.id);
+END;
+CREATE TRIGGER IF NOT EXISTS ask_orphans AFTER DELETE ON memory BEGIN
+  DELETE FROM ask_entity WHERE group_id = old.group_id AND user_id IS NULL
+    AND NOT EXISTS (SELECT 1 FROM ask_mention WHERE entity_id = ask_entity.id);
+END;
+
 CREATE TRIGGER IF NOT EXISTS forget_user AFTER DELETE ON app_user BEGIN
   DELETE FROM rate WHERE who = old.id;
   UPDATE ai_spend SET user_id = NULL, world_id = NULL

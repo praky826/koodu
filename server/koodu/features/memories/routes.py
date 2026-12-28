@@ -13,7 +13,19 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field
 
-from koodu import ai, clock, db, events, limits, media, policy, quests, stream, tulsi
+from koodu import (
+    ai,
+    clock,
+    db,
+    events,
+    limits,
+    media,
+    policy,
+    quests,
+    scheduler,
+    stream,
+    tulsi,
+)
 from koodu.ai import make
 from koodu.auth import User, current_user
 from koodu.db import Conn
@@ -249,6 +261,7 @@ async def _write_down(id: str, clip: bytes | None, user: User) -> None:
                 ).fetchone()
             people = store.audience(conn, above) | {above["author_id"], user.id}
             stream.hint(people, "plant", memory["group_id"])
+    scheduler.wake(clock.real_now())  # Ask Koodu reads it now, not at the next minute
 
 
 # --- the library ------------------------------------------------------------------------

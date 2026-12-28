@@ -336,6 +336,13 @@ class Sarvam:
             )
         if path == "/v2/chat/completions":
             return httpx.Response(200, json=self._chat(body))
+        if path == "/v2/embeddings":
+            data = [
+                {"object": "embedding", "index": n, "embedding": [1.0] + [0.0] * 767}
+                for n, _ in enumerate(body["input"])
+            ]
+            usage = {"prompt_tokens": 10, "total_tokens": 10}
+            return httpx.Response(200, json={"model": body["model"], "data": data, "usage": usage})
         if path == "/v2/systemone":
             return httpx.Response(200, json=self._decide(body))
         return httpx.Response(404, json={"error": {"message": f"no {path}"}})

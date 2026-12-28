@@ -355,7 +355,13 @@ async def _chat(model: str, messages: list, max_tokens: int, feature: str, ctx: 
 
 
 async def _chat_json(
-    system: str, data: dict, name: str, schema: dict, max_tokens: int, ctx: Ctx
+    system: str,
+    data: dict,
+    name: str,
+    schema: dict,
+    max_tokens: int,
+    ctx: Ctx,
+    feature: str = "text",
 ) -> dict | None:
     messages = [{"role": "system", "content": system}, {"role": "user", "content": _data(data)}]
     wanted = {
@@ -363,7 +369,7 @@ async def _chat_json(
         "json_schema": {"name": name, "strict": True, "schema": schema},
     }
     content = await _chat(
-        CHAT_MODEL, messages, max_tokens, _feature(ctx, "text"), ctx, response_format=wanted
+        CHAT_MODEL, messages, max_tokens, _feature(ctx, feature), ctx, response_format=wanted
     )
     if content is None:
         return None
@@ -507,7 +513,9 @@ async def news(facts: list[dict], lang: str, ctx: Ctx) -> AiResult:
 # --- the gates and the picture ------------------------------------------------------------
 
 
-async def _ask(state: dict, question: str, yes: str, no: str, ctx: Ctx) -> AiResult:
+async def _ask(
+    state: dict, question: str, yes: str, no: str, ctx: Ctx, feature: str = "gate"
+) -> AiResult:
     """A yes or no from Prism. Anything but a clear yes is no."""
     questions = {
         "ok": {"type": "noul", "instructions": question, "criteria": {"true": yes, "false": no}}
@@ -522,7 +530,7 @@ async def _ask(state: dict, question: str, yes: str, no: str, ctx: Ctx) -> AiRes
         usage = answer.usage
         return answer, worst if usage is None else usage.input_tokens * price
 
-    answers = await run(_feature(ctx, "gate"), ctx, [(worst, send)])
+    answers = await run(_feature(ctx, feature), ctx, [(worst, send)])
     try:
         probability = float(answers[0].answers["ok"].noul)
     except (TypeError, KeyError, IndexError, AttributeError, ValueError):

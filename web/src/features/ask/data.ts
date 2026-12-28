@@ -1,0 +1,71 @@
+/** The family map and answers as the server gives them. */
+import { useSearchParams } from 'react-router-dom'
+import type { Group, Person } from '../../api'
+import { useT } from '../../i18n'
+import { useLoad } from '../../live'
+
+export const KINDS = ['person', 'place', 'event', 'thing', 'time'] as const
+export type Kind = (typeof KINDS)[number]
+/** `kin` and `of`: "Arjun's father", when nobody has given him another name. */
+export type Label = { name: string; kin?: string; of?: string }
+export type Entity = Label & { id: string; kind: Kind; user_id: string | null; echoes: number }
+export type Echo = {
+  id: string
+  /** Where to read it: a reply is shown under its story. */
+  open: string
+  reply: boolean
+  title: string
+  words: string
+  lang: string
+  audio: boolean
+  at: string
+  author: Person
+}
+export type Fact = { id: string; a: Entity; relation: string; b: Entity | null; quote: string; echo: Echo }
+export type MapData = {
+  all: Entity[]
+  /** People in the courtyard whom no echo speaks of yet. */
+  quiet: Entity[]
+  links: { a: string; b: string; n: number }[]
+  same: { a: Entity; b: Entity }[]
+  waiting: number
+  source: string
+}
+export type OneData = Entity & {
+  group_id: string
+  called: string[]
+  facts: Fact[]
+  also: Echo[]
+  joined: { id: string; name: string }[]
+  source: string
+}
+export type Step = {
+  do: 'search' | 'follow' | 'replies'
+  words: string
+  who: Entity | null
+  found: Pick<Echo, 'id' | 'open' | 'title' | 'author' | 'reply'>[]
+}
+export type Turn = {
+  id: string
+  question: string
+  at: string
+  state: 'found' | 'none' | 'unsure' | 'failed' | 'gone'
+  answer: string
+  source: string
+  echoes: Echo[]
+  steps: Step[]
+}
+export type Thread = { id: string; group_id: string; turns: Turn[] }
+
+export function useLabel() {
+  const t = useT()
+  return (one: Label) => (one.kin && one.of ? t(`ask.kin.${one.kin}`, { name: one.of }) : one.name)
+}
+
+/** The courtyard in the address, else the first one. */
+export function useCourtyard() {
+  const [search, setSearch] = useSearchParams()
+  const { data: groups } = useLoad<Group[]>('/groups')
+  const g = search.get('g') || groups?.[0]?.id || ''
+  return { groups, g, choose: (id: string) => setSearch({ g: id }, { replace: true }) }
+}

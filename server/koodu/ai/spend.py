@@ -27,6 +27,7 @@ PRICES = {
     "sarvam-105b-conversations": {"in": 10, "out": 25},  # per token
     "gemma4": {"in": 35, "out": 90},  # per token
     "sarvam-prism": {"in": 4, "out": 0},  # per token
+    "embeddinggemma-2": {"in": 2, "out": 0},  # per token
     "translate": 2_000,  # per character
     "tts": 2_000,  # per character
     "stt": 490_000,  # per minute, billed per second
@@ -46,6 +47,7 @@ CAPS = {
     "text": 25,
     "gate": 10,
     "describe": 30,
+    "ask": 100,
     "sandbox": 100,
 }
 GLOBAL_CAP = 2_500

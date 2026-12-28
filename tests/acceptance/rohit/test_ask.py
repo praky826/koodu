@@ -1,0 +1,514 @@
+"""Ask Koodu: what the family map and an answer may show, to whom, and what is left when an
+echo changes or goes. The AI is the plain rules, or a pretended Sarvam; nothing here says how
+good real answers are (tools/ask_eval.py measures that)."""
+
+import array
+import asyncio
+import json
+import sys
+import uuid
+from datetime import timedelta
+from pathlib import Path
+
+import httpx
+import pytest
+from conftest import START
+from helpers import KEY, live_settings, pretend_sarvam, rows
+from koodu import ai, config, db
+from koodu.ai import ask, spend, words
+from koodu.features.ask import agent, sample
+from koodu.features.ask.graph import Graph
+from koodu.features.memories import sample as stories
+
+SEWING = "Our wedding was in Madurai. My brother Raman brought a sewing machine."
+SCHOOL = "Raman played the harmonium at the temple festival in 1979."
+
+
+@pytest.fixture
+def family(make_user, make_group):
+    paati, appa, arjun, other = (make_user(n) for n in ("Lakshmi", "Appa", "Arjun", "Other"))
+    group = make_group(paati, members=[appa, arjun])
+    make_group(other)
+    return paati, appa, arjun, other, group
+
+
+def tell(user, group, text, visibility="group", to=(), **extra) -> str:
+    data = {
+        "g": group["id"],
+        "client_id": str(uuid.uuid4()),
+        "kind": "text",
+        "text": text,
+        "visibility": visibility,
+        "to": json.dumps(list(to)),
+        **extra,
+    }
+    response = user.client.post("/api/memories", data=data)
+    assert response.status_code == 200, response.text
+    return response.json()["id"]
+
+
+def see(user, group) -> dict:
+    response = user.client.get(f"/api/groups/{group['id']}/map")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def names(user, group) -> set[str]:
+    return {one["name"] for one in see(user, group)["all"]}
+
+
+def find(user, group, name) -> dict:
+    return next(one for one in see(user, group)["all"] if one["name"] == name)
+
+
+def put(user, group, question, thread=None):
+    body = {"question": question, "thread": thread}
+    return user.client.post(f"/api/groups/{group['id']}/ask", json=body)
+
+
+def asked(user, group, question, thread=None) -> dict:
+    response = put(user, group, question, thread)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+# --- who may see what ---------------------------------------------------------------------
+
+
+def test_the_map_holds_only_what_each_person_may_open(family, tick):
+    paati, appa, arjun, other, group = family
+    tell(paati, group, "I hid the ring at Kanchipuram.", "private")
+    tell(paati, group, "We walked to Rameswaram.", "selected", [appa.id])
+    tell(paati, group, "We lived in Madurai.")
+    assert see(arjun, group)["waiting"] == 1  # not 3: that would tell of the others
+    tick()
+    assert {"Kanchipuram", "Rameswaram", "Madurai"} <= names(paati, group)
+    assert names(appa, group) == {"Lakshmi", "Rameswaram", "Madurai"}
+    assert names(arjun, group) == {"Lakshmi", "Madurai"}
+    assert other.client.get(f"/api/groups/{group['id']}/map").status_code == 404
+
+    hidden = find(paati, group, "Kanchipuram")["id"]
+    fact = paati.client.get(f"/api/map/{hidden}").json()["facts"][0]["id"]
+    for user in (appa, other):
+        assert user.client.get(f"/api/map/{hidden}").status_code == 404
+        assert user.client.patch(f"/api/map/{hidden}", json={"name": "x"}).status_code == 404
+        assert user.client.patch(f"/api/facts/{fact}", json={"removed": True}).status_code == 404
+        assert user.client.post(f"/api/map/{hidden}/part").status_code == 404
+    mine = find(appa, group, "Madurai")["id"]
+    for way in ("same", "apart"):
+        refused = appa.client.post(f"/api/map/{mine}/{way}", json={"other": hidden})
+        assert refused.status_code == 404
+
+
+def test_an_answer_never_rests_on_an_echo_the_asker_may_not_open(family, tick):
+    paati, _, arjun, other, group = family
+    tell(paati, group, "The gold ring is hidden at Kanchipuram.", "private")
+    tick()
+    question = "Where is the gold ring hidden?"
+    assert asked(paati, group, question)["turns"][0]["state"] == "found"
+    mine = asked(arjun, group, question)["turns"][0]
+    assert mine["state"] == "none" and not mine["echoes"]
+    assert "Kanchipuram" not in json.dumps(mine)
+    assert put(other, group, question).status_code == 404
+
+
+def test_questions_are_private_and_can_be_removed(family, tick):
+    paati, _, arjun, _, group = family
+    tell(paati, group, SEWING)
+    tick()
+    thread = asked(arjun, group, "Who brought the sewing machine?")["id"]
+    assert paati.client.get(f"/api/ask/{thread}").status_code == 404
+    assert paati.client.delete(f"/api/ask/{thread}").status_code == 404
+    assert put(paati, group, "And then?", thread).status_code == 404
+    assert paati.client.get(f"/api/groups/{group['id']}/ask").json() == []
+    assert [t["id"] for t in arjun.client.get(f"/api/groups/{group['id']}/ask").json()] == [thread]
+    assert arjun.client.delete(f"/api/ask/{thread}").status_code == 204
+    assert not rows("SELECT * FROM ask_turn") and not rows("SELECT * FROM ask_turn_source")
+
+
+def test_someone_blocked_is_on_neither_map(family, tick):
+    paati, appa, arjun, _, group = family
+    tell(paati, group, "Arjun and I went to Madurai.")
+    tell(appa, group, "I saw rain in Salem.")
+    tick()
+    assert {"Arjun", "Salem"} <= names(paati, group)
+    assert paati.client.post("/api/blocks", json={"user_id": appa.id}).status_code < 300
+    assert "Salem" not in names(paati, group) and "Appa" not in names(paati, group)
+    assert paati.client.post("/api/blocks", json={"user_id": arjun.id}).status_code < 300
+    assert "Arjun" not in names(paati, group)
+
+
+# --- when an echo changes or goes ------------------------------------------------------------
+
+
+def test_an_answer_goes_with_the_echo_it_came_from(family, tick):
+    paati, _, arjun, _, group = family
+    tell(paati, group, SCHOOL)
+    id = tell(paati, group, SEWING)
+    tick()
+    thread = asked(arjun, group, "Who brought the sewing machine?")
+    assert thread["turns"][0]["echoes"][0]["id"] == id
+
+    def now() -> dict:
+        return arjun.client.get(f"/api/ask/{thread['id']}").json()["turns"][0]
+
+    def share(visibility):
+        changed = paati.client.patch(f"/api/memories/{id}", json={"visibility": visibility})
+        assert changed.status_code == 200
+
+    share("private")
+    assert now()["state"] == "gone" and "sewing" not in now()["answer"]
+    assert not now()["steps"] and not now()["echoes"]
+    share("group")
+    assert now()["state"] == "found"
+    paati.client.patch(f"/api/memories/{id}", json={"words": "It was a quiet wedding."})
+    assert now()["state"] == "gone"
+    assert not [t for t in rows("SELECT * FROM ask_turn") if "sewing machine." in t["answer"]]
+
+
+def test_a_deleted_echo_leaves_nothing_on_the_map(family, tick):
+    paati, _, arjun, _, group = family
+    id = tell(paati, group, SEWING)
+    tell(paati, group, SCHOOL)
+    tick()
+    asked(arjun, group, "Who brought the sewing machine?")
+    assert "Madurai" in names(arjun, group)
+    assert paati.client.delete(f"/api/memories/{id}").status_code == 204
+    assert "Madurai" not in names(arjun, group) and "1979" in names(arjun, group)
+    for table in ("ask_mention", "ask_fact", "ask_vector", "ask_done", "ask_turn_source"):
+        assert not rows(f"SELECT * FROM {table} WHERE memory_id = ?", id), table
+    assert not rows("SELECT * FROM ask_entity WHERE key LIKE '%madurai%'")
+    assert not [t for t in rows("SELECT * FROM ask_turn") if t["answer"]]
+
+
+def test_changed_words_are_read_again_each_time(family, tick):
+    paati, _, _, _, group = family
+    id = tell(paati, group, "We lived in Madurai.")
+    tick()
+    for place, old in (("Salem", "Madurai"), ("Madurai", "Salem"), ("Salem", "Madurai")):
+        change = {"words": f"We lived in {place}."}
+        assert paati.client.patch(f"/api/memories/{id}", json=change).status_code == 200
+        assert old not in names(paati, group)  # at once, before it is read again
+        tick()
+        assert place in names(paati, group) and old not in names(paati, group)
+    tick()
+    assert len(rows("SELECT * FROM ask_vector")) == 1
+
+
+# --- names ---------------------------------------------------------------------------------------
+
+
+def test_my_father_is_not_your_father_until_the_family_says_so(family, tick):
+    paati, appa, arjun, _, group = family
+    tell(paati, group, "என் அப்பா காலையில் வானொலி கேட்பார்.")
+    tell(arjun, group, "My father fixed the radio.")
+    tick()
+    fathers = [one for one in see(arjun, group)["all"] if one.get("kin") == "father"]
+    assert {one["of"] for one in fathers} == {"Lakshmi", "Arjun"}
+    # The member called Appa may be either one's father. It is asked, never assumed.
+    pairs = see(arjun, group)["same"]
+    assert all("Appa" in (p["a"]["name"], p["b"]["name"]) for p in pairs) and len(pairs) == 2
+
+    his = next(one["id"] for one in fathers if one["of"] == "Arjun")
+    hers = next(one["id"] for one in fathers if one["of"] == "Lakshmi")
+    tell(appa, group, "I like the rain.")
+    tick()
+    dad = find(arjun, group, "Appa")["id"]
+    assert arjun.client.post(f"/api/map/{hers}/apart", json={"other": dad}).status_code == 204
+    joined = arjun.client.post(f"/api/map/{his}/same", json={"other": dad})
+    assert joined.status_code == 200 and joined.json()["user_id"] == appa.id
+    assert "fixed the radio" in json.dumps(joined.json()["facts"])
+    assert see(paati, group)["same"] == []
+    # And undone.
+    assert arjun.client.post(f"/api/map/{his}/part").status_code == 204
+    assert arjun.client.get(f"/api/map/{his}").json()["id"] == his
+    assert see(paati, group)["same"] == []
+
+
+def test_a_name_can_be_changed_but_not_a_members(family, tick):
+    paati, _, arjun, _, group = family
+    tell(paati, group, "We lived in Madurai with Arjun.")
+    tick()
+    place = find(arjun, group, "Madurai")["id"]
+    assert (
+        arjun.client.patch(f"/api/map/{place}", json={"name": "Old Madurai"}).json()["name"]
+        == "Old Madurai"
+    )
+    assert "Old Madurai" in names(paati, group)
+    assert arjun.client.patch(f"/api/map/{place}", json={"name": " "}).json()["name"] == "Madurai"
+    him = find(paati, group, "Arjun")["id"]
+    assert paati.client.patch(f"/api/map/{him}", json={"name": "x"}).status_code == 400
+
+
+def test_a_name_only_a_private_echo_uses_stays_private(family, tick):
+    paati, _, arjun, _, group = family
+    tell(paati, group, "The market in Madurai was loud.")
+    tell(paati, group, "Only I call it that, in Madura town.", "private")
+    tick()
+    a, b = find(paati, group, "Madurai")["id"], find(paati, group, "Madura")["id"]
+    assert any({p["a"]["id"], p["b"]["id"]} == {a, b} for p in see(paati, group)["same"])
+    assert paati.client.post(f"/api/map/{a}/same", json={"other": b}).status_code == 200
+    seen = arjun.client.get(f"/api/map/{a}").json()
+    assert seen["called"] == ["Madurai"] and seen["joined"] == [] and seen["echoes"] == 1
+
+
+def test_a_fact_taken_away_can_come_back(family, tick):
+    paati, _, arjun, _, group = family
+    tell(paati, group, "We lived in Madurai.")
+    tick()
+    place = find(arjun, group, "Madurai")["id"]
+    fact = arjun.client.get(f"/api/map/{place}").json()["facts"][0]
+    assert fact["quote"] == "We lived in Madurai."
+    for removed, left in ((True, 0), (False, 1)):
+        done = arjun.client.patch(f"/api/facts/{fact['id']}", json={"removed": removed})
+        assert done.status_code == 204
+        assert len(paati.client.get(f"/api/map/{place}").json()["facts"]) == left
+
+
+# --- finding and answering, by the plain rules ---------------------------------------------------
+
+
+def test_a_link_leads_to_an_echo_that_search_alone_does_not_find(family, tick):
+    paati, _, arjun, _, group = family
+    for n in range(6):  # nearer in words, and no help
+        tell(paati, group, f"The sewing machine needed oil again, week {n}.")
+    tell(paati, group, "The sewing machine came with Raman, from Madurai.")
+    far = tell(paati, group, "In Madurai he ate four laddus and slept.")
+    tick()
+    with db.read() as conn:
+        graph = Graph(conn, arjun.id, group["id"])
+    asker = agent.Asker(graph, ai.Ctx("ask"))
+    question = "Raman sewing machine laddus"
+    linked = asyncio.run(agent.run(asker, question))
+    assert far in linked.read
+    assert {s["do"] for s in linked.steps} <= {"search", "follow", "replies"}
+
+
+def test_the_reply_is_read_with_its_story(family, tick):
+    paati, appa, arjun, _, group = family
+    story = tell(appa, group, "The first thing I bought was a light blue scooter.")
+    reply = tell(paati, group, "He has left out that we both walked home.", reply_to=story)
+    tick()
+    turn = asked(arjun, group, "Who walked home when the blue scooter was bought?")["turns"][0]
+    assert {e["id"] for e in turn["echoes"]} == {story, reply}
+    assert turn["source"] == "fake"  # and the screen says it is a sample
+    assert next(e for e in turn["echoes"] if e["id"] == reply)["open"] == story
+
+
+def test_a_follow_up_goes_on_from_the_last_question(family, tick):
+    paati, _, arjun, _, group = family
+    id = tell(paati, group, "Raman sang at the wedding in Madurai. Selvi danced there too.")
+    tick()
+    first = asked(arjun, group, "Who sang at the wedding?")
+    second = asked(arjun, group, "Who else?", first["id"])
+    assert len(second["turns"]) == 2
+    turn = second["turns"][1]
+    assert turn["echoes"][0]["id"] == id and "Selvi" in turn["answer"]
+
+
+def test_a_group_with_no_echoes_and_a_bad_question(family):
+    _, _, arjun, _, group = family
+    assert asked(arjun, group, "Where was the wedding?")["turns"][0]["state"] == "none"
+    assert put(arjun, group, "   ").status_code == 400
+    assert put(arjun, group, "x" * 301).status_code in (400, 422)
+    assert put(arjun, group, "Again?", "no-such-thread").status_code == 404
+
+
+def test_questions_have_a_limit(family):
+    _, _, arjun, _, group = family
+    codes = [put(arjun, group, "Where?").status_code for _ in range(61)]
+    assert codes[0] == 200 and codes[-1] == 429
+
+
+# --- the checks on what a model says --------------------------------------------------
+
+
+def test_a_fact_must_quote_the_echo():
+    text = "மதுரைக்குப் போனோம். Raman sang there."
+    line = {"name": "", "latin": "", "kind": "person", "kin": ""}
+    found = {
+        "names": [
+            line | {"name": "மதுரை", "latin": "Madurai", "kind": "place"},
+            line | {"name": "Raman", "latin": "Raman"},
+            line | {"name": "Krishnan", "latin": "Krishnan"},  # nobody said this
+            "not an object",
+        ],
+        "facts": [
+            {"a": "Raman", "relation": "went_to", "b": "மதுரை", "quote": "Raman sang"},
+            {"a": "Raman", "relation": "went_to", "b": "மதுரை", "quote": "Raman flew there"},
+            {"a": "Raman", "relation": "stole", "b": "", "quote": "Raman sang"},
+            {"a": "Krishnan", "relation": "met", "b": "Raman", "quote": "Raman sang"},
+            {"a": "teller", "relation": "met", "b": "Raman", "quote": "Raman sang"},
+            {"a": "", "relation": "met", "b": "Raman", "quote": "Raman sang"},
+        ],
+    }
+    out = ask.tidy(found, text)
+    assert [n["name"] for n in out["names"]] == ["மதுரை", "Raman"]
+    assert out["facts"] == [{"a": 2, "relation": "went_to", "b": 1, "quote": "Raman sang there."}]
+
+
+def test_family_words_beat_the_models_reading_of_them():
+    one = {"name": "அண்ணன் ராமன்", "latin": "Raman", "kind": "person", "kin": "mother"}
+    out = ask.tidy({"names": [one], "facts": []}, "என் அண்ணன் ராமன் வந்தார்.")
+    assert out["names"][0]["kin"] == "brother"
+
+
+def test_words_with_other_endings_are_the_same_word():
+    assert words.same("மதுரையில்", "மதுரைக்கு") and words.same("walk", "walked")
+    assert not words.same("மதுரை", "மகள்") and not words.same("ring", "rain")
+    assert words.split("காலையில் ஐந்து மணி!") == ["காலையில்", "ஐந்து", "மணி"]
+
+
+def test_the_sample_family_is_read_by_hand_and_true_to_its_words():
+    told = {s["key"]: s["words"] for s in stories.STORIES}
+    assert set(sample.BY_KEY) == set(told)
+    for key, found in [*sample.BY_KEY.items(), ("reply", sample.REPLY)]:
+        text = told.get(key) or stories.REPLY["words"]
+        assert all(f["quote"] in text for f in found["facts"]), key
+        assert all(f["relation"] in ask.RELATIONS for f in found["facts"]), key
+        top = len(found["names"])
+        assert all(-2 <= n <= top for f in found["facts"] for n in (f["a"], f["b"])), key
+
+
+# --- with a pretended Sarvam ------------------------------------------------------
+
+
+@pytest.fixture
+def live(tmp_path, fake_clock, monkeypatch):
+    fake_clock.set(START + timedelta(days=400))
+    live_settings(monkeypatch, tmp_path)
+    env = {"SARVAM_MODE": "live", "SARVAM_API_KEY": KEY}
+    config.use(config.load({"KOODU_DATA": str(tmp_path), "KOODU_TEST": "1", **env}))
+    db.init()
+    with pretend_sarvam() as fake:
+        yield fake
+
+
+def says(live, *answers):
+    """Chat answers, in order; the last one repeats."""
+    left = [json.dumps(a, ensure_ascii=False) if isinstance(a, dict) else a for a in answers]
+    usual = type(live)._chat.__get__(live)
+
+    def chat(body):
+        live.text = left.pop(0) if len(left) > 1 else left[0]
+        return usual(body)
+
+    live._chat = chat
+
+
+def test_embeddings_are_asked_for_in_the_way_the_model_needs(live):
+    found = asyncio.run(ask.embed(["one", "two"], False, ai.Ctx("ask")))
+    sent = live.at("/v2/embeddings")
+    assert sent == [
+        {
+            "model": "embeddinggemma-2",
+            "input": ["title: none | text: one", "title: none | text: two"],
+        }
+    ]
+    assert found.source == "sarvam" and len(array.array("f", found.value[0])) == 768
+    asyncio.run(ask.embed(["who"], True, ai.Ctx("ask")))
+    assert live.at("/v2/embeddings")[1]["input"] == ["task: search result | query: who"]
+    assert live.requests[0].headers["api-subscription-key"] == KEY
+
+
+def test_an_answer_must_name_its_echoes_and_pass_the_second_check(live):
+    evidence = {"echoes": [{"n": 1, "by": "Paati", "told": "We lived in Madurai."}], "links": []}
+    good = {"known": True, "answer": "Paati lived in Madurai.", "from": [1]}
+
+    def answer(said):
+        says(live, said)
+        return asyncio.run(ask.answer("Where?", evidence, ai.Ctx("ask"))).value
+
+    assert answer(good) == {"answer": "Paati lived in Madurai.", "from": [1]}
+    assert answer(good | {"from": [7]})["answer"] == ""  # no such echo
+    assert answer(good | {"known": False})["answer"] == ""
+    assert answer("not json") is None
+    live.yes = 0.2  # Prism is not sure
+    assert answer(good) == {"answer": "", "from": [1], "unsure": True}
+
+
+def small(*echoes) -> Graph:
+    """Me and you in one courtyard, and what you told: (id, words, visibility). As I see it."""
+    now = "2026-12-01T00:00:00Z"
+    with db.write() as conn:
+        for id in ("me", "you"):
+            conn.execute(
+                "INSERT INTO app_user(id, handle, name, created_at) VALUES (?1, ?1, ?1, ?2)",
+                (id, now),
+            )
+        conn.execute("INSERT INTO grp(id, name, creator_id) VALUES ('g', 'G', 'me')")
+        conn.executemany(
+            "INSERT INTO member(group_id, user_id) VALUES ('g', ?)", [("me",), ("you",)]
+        )
+        conn.executemany(
+            "INSERT INTO memory(id, client_id, author_id, group_id, kind, lang, text, state,"
+            " visibility, created_at)"
+            " VALUES (?1, ?1, 'you', 'g', 'text', 'en', ?2, 'ready', ?3, ?4)",
+            [(*echo, now) for echo in echoes],
+        )
+        return Graph(conn, "me", "g")
+
+
+def test_no_model_can_reach_an_echo_by_asking_for_it(live):
+    graph = small(("open", "The open story.", "group"), ("shut", "The shut story.", "private"))
+    says(
+        live,
+        {"question": "What is shut?", "searches": ["shut story", "you"]},
+        {"do": "follow", "who": 99, "words": "shut"},
+        {"known": True, "answer": "It is shut.", "from": [2]},
+    )
+    out = asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), "What is shut?"))
+    assert out.read == ["open"] and out.state == "none" and not out.answer
+    assert "The open story" in live.raw and "The shut story" not in live.raw
+
+
+def test_the_loop_ends_and_its_money_has_a_cap(live):
+    graph = small(("m", "A story.", "group"))
+    asks = [{"do": "search", "who": 0, "words": f"story {n}"} for n in range(20)]
+    says(live, {"question": "Which story?", "searches": ["story"]}, *asks)
+    asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), "Which story?"))
+    assert len(live.at("/v2/chat/completions")) == 1 + agent.MOST_ROUNDS + 1
+    assert {r["feature"] for r in rows("SELECT DISTINCT feature FROM ai_spend")} == {"ask"}
+
+    before = len(live.requests)
+    with db.write() as conn:
+        conn.execute(
+            "INSERT INTO ai_spend(id, feature, micro_inr, state, created_at)"
+            " VALUES ('x', 'ask', ?, 'final', '2026-12-01T00:00:00Z')",
+            (spend.CAPS["ask"] * spend.RUPEE,),
+        )
+    out = asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), "Which story?"))
+    assert out.state == "failed" and len(live.requests) == before
+
+
+def test_no_story_is_sent_to_a_tracing_service(family, tick, monkeypatch):
+    paati, _, arjun, _, group = family
+    for name in ("LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2"):
+        monkeypatch.setenv(name, "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "made-up")
+    sent = []
+    monkeypatch.setattr(httpx.Client, "send", lambda *a, **k: sent.append(a))
+    from langsmith import Client
+
+    monkeypatch.setattr(Client, "create_run", lambda *a, **k: sent.append(a))
+    tell(paati, group, SEWING)
+    tick()
+    with db.read() as conn:
+        graph = Graph(conn, arjun.id, group["id"])
+    asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask")), "Who brought the machine?"))
+    assert not sent
+
+
+def test_the_invented_family_is_consistent():
+    root = Path(__file__).resolve().parents[3]
+    sys.path.insert(0, str(root / "eval" / "ask"))
+    import family as made
+
+    ids = {e[0] for e in made.ECHOES}
+    assert len(ids) == len(made.ECHOES) and {e[1] for e in made.ECHOES} <= set(made.MEMBERS)
+    told = {e[0]: e[3].casefold() for e in made.ECHOES}
+    for id, hops, _, needs, accept in made.QUESTIONS:
+        assert set(needs) <= ids and len(needs) == hops, id
+        everything = " ".join([told[n] for n in needs] + list(made.MEMBERS.values())).casefold()
+        for group in accept:
+            assert any(one.casefold() in everything for one in group), (id, group)
