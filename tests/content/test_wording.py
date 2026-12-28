@@ -31,7 +31,7 @@ LENGTH = {
 KINDS = {
     "plant",
     *("chai", "snap", "snap_many", "call", "elder_message", "elder_call_me"),
-    *("wrapped", "stage", "question", "spark"),
+    *("joined", "wrapped", "stage", "question", "spark"),
 }
 
 
@@ -111,6 +111,7 @@ def test_notifications_only_use_what_a_push_may_say():
         "snap_many": {"n", "group"},
         "elder_message": {"elder", "group"},
         "elder_call_me": {"elder", "group"},
+        "joined": {"name", "group"},
         "chai": set(),
         "question": set(),
     }

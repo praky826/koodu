@@ -5,7 +5,8 @@ import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { useTulsis } from '../../tulsi'
 import { I } from '../../ui/icons'
-import { PlantStage } from '../../ui/plant/stage'
+import type { Plant } from '../../ui/plant/species'
+import { Mini, PlantStage } from '../../ui/plant/stage'
 import { Av, Hd, Sample, Scr } from '../../ui/screen'
 import { useWordAudio } from '../../ui/Words'
 import { span } from './dates'
@@ -115,7 +116,7 @@ function Show({ story }: { story: Story }) {
         )}
         {(image || onPlant) && <div className="shade" style={{ background: 'linear-gradient(#0009,#0000 20%,#0000 50%,#000c 72%)' }} />}
         {night && <div className="wrap-night" />}
-        <PageWords page={page} story={story} onOpen={(to) => navigate(to)} sample={sample} />
+        <PageWords page={page} story={story} plant={plant} onOpen={(to) => navigate(to)} sample={sample} />
       </div>
       <button type="button" className="wrap-turn" style={{ left: 0, width: '34%' }} aria-label={t('wrapped.prev')} disabled={n === 0} onClick={() => turn(-1)} />
       <button type="button" className="wrap-turn" style={{ right: 0, width: '66%' }} aria-label={t('wrapped.next_page')} data-testid="wrapped.next" onClick={() => turn(1)} />
@@ -146,7 +147,7 @@ function Show({ story }: { story: Story }) {
   )
 }
 
-function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; sample: boolean; onOpen: (to: string) => void }) {
+function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: Story; plant?: Plant; sample: boolean; onOpen: (to: string) => void }) {
   const t = useT()
   const label = sample && (
     <div style={{ marginTop: 12 }}>
@@ -185,6 +186,21 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
         <div className="wrap-top">
           <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.grew')}</h1>
           <p className="in" style={{ ...d(1), fontSize: 20, margin: '8px 0 16px' }}>{page.line}</p>
+          {(page.to_day ?? 0) > 0 && (
+            <div className="wrap-span in" style={d(2)} data-testid="wrapped.span">
+              {[page.from_day!, page.to_day!].map((day, n) => (
+                <span key={n}>
+                  <Mini plant={{ species: plant?.species ?? 'tulsi', day: Math.max(1, day) }} w="100%" h={120} />
+                  <b>{t('wrapped.day', { n: day })}</b>
+                </span>
+              ))}
+            </div>
+          )}
+          {!!page.talked && (
+            <p className="in" style={{ ...d(3), fontSize: 22, margin: '4px 0 14px' }} data-testid="wrapped.talked">
+              <b>{page.talked === 1 ? t('wrapped.talked_one') : t('wrapped.talked', { n: page.talked })}</b>
+            </p>
+          )}
           {(page.parts ?? []).map((part, n) => {
             const Icon = I[PART[part]]
             return (

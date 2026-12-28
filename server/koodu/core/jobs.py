@@ -28,7 +28,8 @@ def sweep_kept(db) -> None:
         gone = db.execute(
             "SELECT file FROM media_file WHERE file NOT IN (SELECT file FROM moment"
             " UNION SELECT voice_file FROM moment WHERE voice_file IS NOT NULL"
-            " UNION SELECT file FROM memory WHERE file IS NOT NULL UNION SELECT file FROM game)"
+            " UNION SELECT file FROM memory WHERE file IS NOT NULL UNION SELECT file FROM game"
+            " UNION SELECT file FROM elder_voice)"
         ).fetchall()
         media.drop(db, *(row["file"] for row in gone))
 

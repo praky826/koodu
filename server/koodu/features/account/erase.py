@@ -187,7 +187,8 @@ def _strip_pushes(conn: Conn, user_id: str, names: set[str], photos: set[str]) -
     for row in rows:
         values = json.loads(row["vars_json"])
         named = row["user_id"] in near and values.get("name") in names
-        pointed = row["dedupe"] in dedupes
+        joined = (row["dedupe"] or "").startswith("joined:")
+        pointed = row["dedupe"] in dedupes or (joined and row["dedupe"].endswith(f":{user_id}"))
         if not (named or pointed):
             continue
         if row["state"] == "queued":

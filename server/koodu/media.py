@@ -31,6 +31,10 @@ def own(conn: Conn, file: str, owner_id: str, mime: str) -> None:
     )
 
 
+def owned(conn: Conn, file: str) -> bool:
+    return bool(conn.execute("SELECT 1 FROM media_file WHERE file = ?", (file,)).fetchone())
+
+
 def drop(conn: Conn, *files: str | None) -> None:
     """Remove files once the transaction has committed."""
     gone = [f for f in files if f]

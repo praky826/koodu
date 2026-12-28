@@ -83,3 +83,5 @@
 .ph .jr-chat { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; margin: 6px 0; padding: 6px 14px; border-radius: 16px; background: #d3b0ec1f; }
 .ph .jr-chat svg.i { color: var(--bloom); }
 .ph .jr-chat > svg.i:last-child { width: 18px; height: 18px; }
+.jr-older > summary { width: 100%; gap: 10px; }
+.jr-older > summary .jr-day { margin: 0; }

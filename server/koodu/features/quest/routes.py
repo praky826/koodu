@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import json
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends
@@ -46,7 +46,30 @@ def _about(conn: Conn, group) -> dict:
     }
 
 
-def _ideas(quest, group_type: str) -> list[dict]:
+def _language(conn: Conn, group_id: str) -> str:
+    """What most people in the group read Koodu in; the first to join settles a tie."""
+    rows = conn.execute(
+        "SELECT u.lang FROM member m JOIN app_user u ON u.id = m.user_id WHERE m.group_id = ?"
+        " AND m.left_at IS NULL AND m.removed = 0 ORDER BY m.joined_at, m.rowid",
+        (group_id,),
+    )
+    found = Counter(row["lang"] for row in rows).most_common(1)
+    return found[0][0] if found else "en"
+
+
+def _in(lang: str, quest: dict) -> dict:
+    """A sample is shown in the reader's language when all of it has been translated."""
+    texts = [quest["title"], quest.get("body"), quest.get("why"), *quest.get("steps", [])]
+    said = {text: ai.sample_words(text, lang) for text in texts if text}
+    if quest.get("lang", "en") == lang or not all(said.values()):
+        return quest
+    told = {key: said.get(quest[key], "") for key in ("title", "body", "why") if key in quest}
+    if "steps" in quest:
+        told["steps"] = [said[step] for step in quest["steps"]]
+    return quest | told | {"lang": lang}
+
+
+def _ideas(quest, group_type: str, lang: str) -> list[dict]:
     """Two smaller ideas, the same all day. They are written by people, not by AI."""
     pool = [
         q
@@ -59,7 +82,7 @@ def _ideas(quest, group_type: str) -> list[dict]:
     chosen: list[dict] = []
     for idea in pool:
         if idea["action"] not in {quest["action"], *(c["action"] for c in chosen)}:
-            chosen.append({k: idea[k] for k in ("title", "minutes", "action")})
+            chosen.append(_in(lang, {k: idea[k] for k in ("title", "minutes", "action")}))
     return chosen[:2]
 
 
@@ -71,19 +94,17 @@ def _shape(conn: Conn, quest, group, user: User) -> dict:
         "SELECT 1 FROM quest_part WHERE quest_id = ? AND state = 'done'", (quest["id"],)
     ).fetchone()
     big = len(policy.active_members(conn, group["id"])) >= SMALL_GROUP
+    words = {key: quest[key] for key in ("title", "body", "why", "lang")}
+    words["steps"] = json.loads(quest["steps_json"])
     return {
         "id": quest["id"],
-        "title": quest["title"],
-        "body": quest["body"],
-        "why": quest["why"],
-        "steps": json.loads(quest["steps_json"]),
+        **(_in(user.lang, words) if quest["source"] == "fake" else words),
         "minutes": quest["minutes"],
         "action": quest["action"],
-        "lang": quest["lang"],
         "source": quest["source"],
         "state": mine["state"] if mine else "open",
         "group_did": bool(done) and big,
-        "ideas": _ideas(quest, group["type"]),
+        "ideas": _ideas(quest, group["type"], user.lang),
     }
 
 
@@ -99,17 +120,18 @@ async def _today(g: str, user: User) -> None:
             if quests.today(conn, g):
                 return
             about = _about(conn, group)
+            lang = _language(conn, g)
             past = conn.execute(
                 "SELECT title FROM quest WHERE group_id = ? ORDER BY local_date DESC LIMIT 20", (g,)
             )
             avoid = [r["title"] for r in past]
-        made = await make.quest(about, avoid, ai.Ctx("quest", user.id, user.world_id))
+        made = await make.quest(about, avoid, ai.Ctx("quest", user.id, user.world_id), lang)
         quest = made.value
         with db.write() as conn:
             conn.execute(
                 "INSERT OR IGNORE INTO quest(id, group_id, local_date, title, body, why,"
                 " steps_json, minutes, action, lang, source, created_at)"
-                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'en', ?, ?)",
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     new_id(),
                     g,
@@ -120,11 +142,17 @@ async def _today(g: str, user: User) -> None:
                     json.dumps(quest["steps"], ensure_ascii=False),
                     quest["minutes"],
                     quest["action"],
+                    quest.get("lang", "en"),
                     made.source,
                     clock.iso(clock.now(group["world_id"])),
                 ),
             )
     _making.pop(g, None)
+
+
+def _title(quest, lang: str) -> dict:
+    words = {"title": quest["title"], "lang": quest["lang"]}
+    return _in(lang, words) if quest["source"] == "fake" else words
 
 
 @router.get("/quests/today")
@@ -148,8 +176,7 @@ def todays(user: User = Depends(current_user)):
             out.append(
                 {
                     "group_id": row["group_id"],
-                    "title": quest["title"],
-                    "lang": quest["lang"],
+                    **_title(quest, user.lang),
                     "source": quest["source"],
                     "state": part["state"] if part else "open",
                 }

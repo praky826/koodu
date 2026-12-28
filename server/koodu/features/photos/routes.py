@@ -252,7 +252,8 @@ def _elder_notes(conn: Conn, user: User, group_id: str) -> list[dict]:
     hidden = policy.hidden(conn, user.id)
     rows = conn.execute(
         "SELECT n.id, n.text, n.lang, n.created_at, n.via_user, e.name AS elder_name,"
-        " u.name, u.handle FROM elder_note n"
+        " u.name, u.handle, v.file AS voice FROM elder_note n"
+        " LEFT JOIN elder_voice v ON v.note_id = n.id"
         " LEFT JOIN elder e ON e.id = n.elder_id"
         " LEFT JOIN app_user u ON u.id = n.via_user WHERE n.group_id = ?",
         (group_id,),
@@ -267,6 +268,8 @@ def _elder_notes(conn: Conn, user: User, group_id: str) -> list[dict]:
             "lang": row["lang"],
             "sent_at": row["created_at"],
         }
+        if row["voice"]:
+            note["voice_url"] = f"/api/elder-notes/{row['id']}/voice"
         if row["via_user"] and row["via_user"] not in hidden:
             note["via"] = row["name"] or row["handle"]
         notes.append(note)

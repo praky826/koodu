@@ -223,7 +223,9 @@ async def _write_down(id: str, clip: bytes | None, user: User) -> None:
     title, summary, source = "", "", ""
     if clip is not None:
         ctx = ai.Ctx("stt", user.id, user.world_id)
-        result = await make.dictate(clip, memory["lang"], memory["len_s"], ctx)
+        with db.read() as conn:
+            names = policy.names(conn, memory["group_id"], but=policy.hidden(conn, user.id))
+        result = await make.dictate(clip, memory["lang"], memory["len_s"], ctx, names)
         source = result.source
         if result.value:
             heard, said = result.value["heard"], result.value["text"]

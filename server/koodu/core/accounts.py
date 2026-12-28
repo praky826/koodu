@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import unicodedata
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, Request, Response
@@ -18,7 +19,10 @@ from koodu.languages import LANGUAGES
 
 router = APIRouter()
 
-HANDLE = re.compile(r"[a-z0-9_.]{3,20}")
+# Latin, or one of the scripts people write their names in (Devanagari to Malayalam, and
+# Arabic for Urdu). Never both, so that one name cannot be made to look like another.
+HANDLE = re.compile(r"[a-z0-9_.]{3,20}|[\u0900-\u0d7f0-9_.]{3,20}|[\u0620-\u06ff0-9_.]{3,20}")
+JOINERS = str.maketrans("", "", "\u200c\u200d")  # keyboards differ in these, and nobody sees them
 PIN = r"^[0-9]{6}$"
 
 
@@ -48,7 +52,8 @@ class MePatch(BaseModel):
 
 
 def _handle(value: str) -> str:
-    return value.strip().lower().removeprefix("@")
+    plain = unicodedata.normalize("NFC", value).translate(JOINERS)
+    return plain.strip().lower().removeprefix("@")
 
 
 def _check(lang: str | None = None, voice_lang: str | None = None, tz: str | None = None):
@@ -138,4 +143,12 @@ def patch_me(body: MePatch, user: User = Depends(current_user)):
         if "name" in changes:
             for group_id, members in groups.circle_of(conn, user.id):
                 groups.changed(members, group_id)
+        if changes.get("setup_done") and not user.setup_done:
+            for joined in conn.execute(
+                "SELECT m.group_id FROM member m JOIN grp g ON g.id = m.group_id"
+                " WHERE m.user_id = ? AND m.left_at IS NULL AND m.removed = 0"
+                " AND g.creator_id IS NOT m.user_id",
+                (user.id,),
+            ).fetchall():
+                groups.welcome(conn, user.id, joined["group_id"])
     return User.from_row(row).me()

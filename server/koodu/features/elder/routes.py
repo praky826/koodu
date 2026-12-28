@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from koodu import ai, clock, config, db, i18n, policy, stream, tulsi, words
+from koodu import ai, clock, config, db, i18n, media, policy, stream, tulsi, words
 from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
@@ -182,12 +182,18 @@ def set_time(g: str, body: Time, user: User = Depends(current_user)):
 
 @router.delete("/groups/{g}/elder", status_code=204)
 def remove(g: str, user: User = Depends(current_user)):
-    """The grandparent, their number, their calls and their messages all go."""
+    """The grandparent, their number, their calls, their messages and their voice all go."""
     with db.write() as conn:
         policy.require_group(conn, user.id, g)
         elder = _elder(conn, g)
         if elder is None:
             return
+        sounds = conn.execute(
+            "SELECT v.file FROM elder_voice v JOIN elder_note n ON n.id = v.note_id"
+            " WHERE n.elder_id = ?",
+            (elder["id"],),
+        ).fetchall()
+        media.drop(conn, *(row["file"] for row in sounds))
         conn.execute("DELETE FROM elder_note WHERE elder_id = ?", (elder["id"],))
         conn.execute("DELETE FROM elder WHERE id = ?", (elder["id"],))
         members = policy.active_members(conn, g)
@@ -216,6 +222,7 @@ async def play(g: str, user: User = Depends(current_user)):
         adder = conn.execute(
             "SELECT name, handle FROM app_user WHERE id = ?", (elder["added_by"],)
         ).fetchone()
+        names = policy.names(conn, g, but=hidden) + [elder["name"], group["name"]]
     if kind == "news" and not found:
         return _nothing_new()
 
@@ -262,6 +269,7 @@ async def play(g: str, user: User = Depends(current_user)):
         "ask_call",
         "ask_time",
         "read_back",
+        "read_back_voice",
         "sent",
         "bye",
         "urgent",
@@ -269,7 +277,8 @@ async def play(g: str, user: User = Depends(current_user)):
     lines = {key: i18n.text(lang, f"elder.{key}", values) for key in keys}
     sample = "elder.sample_reply"
     lines["sample_reply"] = i18n.text(lang, sample)
-    # Koodu keeps no sound of a call it holds itself; Sarvam's voice agent does, and says so.
+    # Koodu does not record a call it holds itself, only a message they agree to send in their
+    # own voice. Sarvam's voice agent records the call, and says so.
     greeting = f"elder.greet_{kind}" + ("_here" if mode == "models" else "")
     answer = {
         "call_id": call_id,
@@ -288,8 +297,10 @@ async def play(g: str, user: User = Depends(current_user)):
             "lines": {key: i18n.text(reads, f"elder.{key}", values) for key in lines},
         }
     if mode == "models":
-        held = talk.Talk(lang, kind, answer["first_message"], told, lines)
+        held = talk.Talk(lang, kind, answer["first_message"], told, lines, names)
         talk.begin(call_id, held)
+        # The greeting is made while the phone rings, and the news while the greeting is heard.
+        talk.prepare(held, held.first, ai.Ctx("agent", user.id, user.world_id))
     if mode == "web":
         answer["language_name"] = LANGUAGES[lang].english_name
         answer["elder_name"] = elder["name"]
@@ -390,17 +401,19 @@ async def turn(
     ctx = ai.Ctx("agent", user.id, user.world_id)
     if start:
         text, listen = talk.line_to_start(held)
+        talk.prepare(held, " ".join(filter(None, (held.news, held.lines["ask_message"]))), ctx)
     else:
-        heard = ""
+        heard, clip = "", b""
         if audio is not None:
             clip = await audio.read(MAX_CLIP + 1)
             if len(clip) > MAX_CLIP:
                 raise ApiError(413)
-            found = (await ai.transcribe(clip, held.lang, ctx, "agent")).value
+            found = (await ai.transcribe(clip, held.lang, ctx, "agent", held.names)).value
             if found is None:  # not the same as silence, which would count against them
                 raise ApiError(503)
             heard = found
-        text, listen = await talk.answer(held, heard, ctx)
+        text, listen = await talk.answer(held, heard, ctx, clip)
+        talk.prepare_next(held, ctx)
     sound = await talk.voice(held, text, ctx)
     if not listen:
         talk.end(c)
@@ -445,6 +458,21 @@ async def voice(user: User = Depends(current_user)):
             settle_hold(conn, call_id, 0)
         raise ApiError(503)
     return found
+
+
+@router.get("/elder-notes/{n}/voice")
+def note_voice(n: str, user: User = Depends(current_user)):
+    """A message in the grandparent's own voice, for their family's courtyard only."""
+    with db.read() as conn:
+        row = conn.execute(
+            "SELECT n.group_id, v.file FROM elder_note n JOIN elder_voice v ON v.note_id = n.id"
+            " WHERE n.id = ?",
+            (n,),
+        ).fetchone()
+        if row is None:
+            raise ApiError(404)
+        policy.require_group(conn, user.id, row["group_id"])
+        return media.reply(conn, row["file"])
 
 
 def _time_words(conn: Conn, user: User, group_id: str):

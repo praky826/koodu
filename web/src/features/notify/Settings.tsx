@@ -40,6 +40,9 @@ export function Settings() {
       {needsHomeScreen() && <p className="sm">{t('notify.ios')}</p>}
       {permission === 'denied' && <p className="sm">{t('notify.blocked')}</p>}
       {permission === 'default' && <Button onClick={() => void turnOn()}>{t('notify.allow')}</Button>}
+      <details className="more">
+      <summary>{t('notify.which')}</summary>
+      <div className="st">
       {KINDS.map((kind) => (
         <Tick key={kind} on={prefs[kind]} testid={`notify.pref-${kind}`} onClick={() => change({ [kind]: !prefs[kind] })}>
           {t(`notify.${kind}`)}
@@ -64,6 +67,8 @@ export function Settings() {
             </Tick>
           )
         })}
+      </div>
+      </details>
     </section>
   )
 }

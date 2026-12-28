@@ -103,7 +103,11 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
     const swap = (from: string, to: string) => from && (words = words.replace(from, () => to))
     swap(call.first_message, theirs.first_message)
     swap(call.news, theirs.news)
-    for (const key of Object.keys(call.lines) as (keyof Play['lines'])[]) swap(call.lines[key], theirs.lines[key])
+    for (const key of Object.keys(call.lines) as (keyof Play['lines'])[]) {
+      // Around their own words, which stay as they said them.
+      const there = theirs.lines[key].split('{message}')
+      call.lines[key].split('{message}').forEach((part, n) => swap(part.trim(), (there[n] ?? '').trim()))
+    }
     return words === text ? undefined : words
   }
 

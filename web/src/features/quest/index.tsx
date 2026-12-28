@@ -60,7 +60,7 @@ function QuestPage() {
         {quest.why && (
           <p style={{ marginTop: 20 }}>
             <b style={{ color: 'var(--ink)' }}>{t('quest.why')}: </b>
-            {quest.why}
+            <span lang={quest.lang}>{quest.why}</span>
           </p>
         )}
         {!finished && <p className="sm" style={{ marginTop: 12 }}>{t('quest.only_you')}</p>}

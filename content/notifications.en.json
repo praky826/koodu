@@ -40,6 +40,10 @@
     {"id": "elder_call_me.1", "plain": true, "title": "{elder} would like a call", "body": "Whoever is free first."},
     {"id": "elder_call_me.2", "title": "{elder} would like to talk", "body": "Eat first, or you'll be asked."}
   ],
+  "joined": [
+    {"id": "joined.1", "plain": true, "title": "{name} is here", "body": "Give them a call and say hello."},
+    {"id": "joined.2", "title": "{name} just walked in", "body": "Someone in {group} should ring and say hello."}
+  ],
   "wrapped": [
     {"id": "wrapped.1", "plain": true, "title": "{group}'s week is ready", "body": "Your weekly wrapped is here."},
     {"id": "wrapped.2", "title": "And the award goes to…", "body": "{group}'s weekly wrapped is out. Speeches optional."},

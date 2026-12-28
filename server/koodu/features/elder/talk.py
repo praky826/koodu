@@ -11,16 +11,18 @@ before any call is stopped. Two unclear answers to the first question are not a 
 says goodbye kindly, and the family's plan stays as it was.
 
 What was said lives in memory only until the call ends (one server process), and no line
-with a person's words in it is cached.
+with a person's words in it is cached. The one sound that is kept is their message, and only
+after they were asked "shall I send this in your own voice?" and said yes.
 """
 
 from __future__ import annotations
 
+import asyncio
 import base64
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
-from koodu import ai, clock, config
+from koodu import ai, clock, config, media
 from koodu.errors import ApiError
 from koodu.features.elder import transcript
 from koodu.features.elder.outcome import MESSAGE_MAX, TIME_MAX, Outcome, apply_outcome
@@ -39,6 +41,7 @@ class Talk:
     first: str  # the greeting
     news: str
     lines: dict[str, str]
+    names: list[str] = field(default_factory=list)  # helps Saaras hear the family's names
     at: datetime = field(default_factory=clock.real_now)
     step: str = "greet"
     said: str = ""  # the line being answered
@@ -47,6 +50,7 @@ class Talk:
     consent: bool = False
     heard: bool = False
     message: str = ""
+    clip: bytes = b""  # the sound of the message, until the call ends
     confirmed: bool = False
     wants_call: bool = False
     call_time: str = ""
@@ -56,6 +60,8 @@ class Talk:
     loud: bool = False  # they asked for it louder or slower, for the rest of the call
     back: str = ""  # the step to go back to after "shall I stop?", and its question
     asked: str = ""
+    # Lines whose sound is being made before it is needed: text -> the work.
+    ready: dict[str, asyncio.Task] = field(default_factory=dict)
 
     def outcome(self) -> Outcome:
         return Outcome(
@@ -92,6 +98,8 @@ def end(call_id: str) -> None:
     """Record how it went and forget what was said. Safe to call twice."""
     talk = _talks.pop(call_id, None)
     outcome = talk.outcome() if talk else Outcome()
+    if outcome.message and talk.clip:
+        outcome = replace(outcome, voice_file=media.keep(talk.clip, "wav"))
     apply_outcome(call_id, outcome, consent_known=not (talk and talk.unclear))
 
 
@@ -152,8 +160,9 @@ def _aside(talk: Talk, said: str) -> tuple[str, bool] | None:
     return None
 
 
-async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
-    """(what to say next, whether to listen after it). `heard` is empty for silence."""
+async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tuple[str, bool]:
+    """(what to say next, whether to listen after it). `heard` is empty for silence; `clip` is
+    its sound, which is held only while it may become their message."""
     said = " ".join(heard.split())
     if not said:
         if not talk.again:
@@ -211,7 +220,9 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
         if transcript.asks_for_a_call(said):  # "and ask Arjun to call me"
             talk.wants_call = True
         talk.message = said[:MESSAGE_MAX].rstrip(" .।")
-        return _line(talk, "confirm", lines["read_back"].replace("{message}", talk.message))
+        talk.clip = clip
+        shall = lines["read_back_voice" if clip else "read_back"]
+        return _line(talk, "confirm", shall.replace("{message}", talk.message))
     if talk.step == "confirm":
         yes = bool(said) and await _yes(talk, said, ctx)
         if yes is None and not talk.again:
@@ -239,8 +250,33 @@ def line_to_start(talk: Talk) -> tuple[str, bool]:
     return _line(talk, "greet", talk.first)
 
 
+def prepare(talk: Talk, text: str, ctx: ai.Ctx) -> None:
+    """Start making a line's sound before it is needed, so nobody waits in silence."""
+    if text and text not in talk.ready:
+        talk.ready[text] = asyncio.create_task(_sound(talk, text, ctx))
+
+
+def prepare_next(talk: Talk, ctx: ai.Ctx) -> None:
+    """The line that follows when they say yes, made while they are still answering."""
+    lines = talk.lines
+    after = {
+        "message": (lines["ask_call"],),
+        "confirm": (lines["sent"], lines["ask_time" if talk.wants_call else "ask_call"]),
+        "call": (lines["ask_time"],),
+        "time": (lines["sent"], lines["bye"]),
+    }.get(talk.step, ())
+    prepare(talk, " ".join(after), ctx)
+
+
 async def voice(talk: Talk, text: str, ctx: ai.Ctx) -> str | None:
     """The line as audio, base64 WAV. None when there is no voice; the browser may speak."""
+    early = talk.ready.get(text)  # kept, so that "say it again" is quick too
+    if early and not talk.loud and early.get_loop() is asyncio.get_running_loop():
+        return await early
+    return await _sound(talk, text, ctx)
+
+
+async def _sound(talk: Talk, text: str, ctx: ai.Ctx) -> str | None:
     # Only fixed lines are kept on disk. The others carry names or people's words.
     fixed = text in (talk.lines["ask_message"], talk.lines["ask_call"], talk.lines["ask_time"])
     pace, loudness = (SLOWER, LOUDER) if talk.loud else (PACE, LOUD)

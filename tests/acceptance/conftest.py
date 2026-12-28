@@ -130,6 +130,11 @@ def make_group():
                 joined = member.client.post(f"/api/invites/{link.rsplit('/', 1)[1]}/accept")
                 assert joined.status_code == 200, joined.text
                 group = joined.json() | {"is_creator": True}
+            # They were always here: a test starts without the "someone is here" notices.
+            with db.write() as conn:
+                conn.execute(
+                    "DELETE FROM push_item WHERE kind = 'joined' AND group_id = ?", (group["id"],)
+                )
         return group
 
     return make

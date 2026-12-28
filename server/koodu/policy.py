@@ -20,6 +20,16 @@ def is_member(db: Conn, group_id: str, user_id: str) -> bool:
     return user_id in active_members(db, group_id)
 
 
+def names(db: Conn, group_id: str, but: set[str] = frozenset()) -> list[str]:
+    """What the group's people are called, for hearing names right in speech."""
+    marks = db.execute(
+        "SELECT u.id, u.name FROM member m JOIN app_user u ON u.id = m.user_id"
+        " WHERE m.group_id = ? AND m.left_at IS NULL AND m.removed = 0 ORDER BY m.joined_at",
+        (group_id,),
+    )
+    return [row["name"] for row in marks if row["name"] and row["id"] not in but]
+
+
 def require_group(db: Conn, user_id: str, group_id: str):
     """The group row, or 404 for anyone who is not an active member."""
     row = db.execute("SELECT * FROM grp WHERE id = ?", (group_id,)).fetchone()

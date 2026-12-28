@@ -244,6 +244,11 @@ CREATE TABLE IF NOT EXISTS elder_note (
   via_user TEXT REFERENCES app_user(id) ON DELETE SET NULL,
   created_at TEXT
 );
+-- A message in the grandparent's own voice, kept because they said yes to that.
+CREATE TABLE IF NOT EXISTS elder_voice (
+  note_id TEXT PRIMARY KEY REFERENCES elder_note(id) ON DELETE CASCADE,
+  file TEXT NOT NULL REFERENCES media_file(file) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS push_sub (
   endpoint TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,

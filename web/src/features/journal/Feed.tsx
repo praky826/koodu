@@ -31,6 +31,7 @@ export type Entry = { id: string; at: string; by: Person | null; mine: boolean }
 )
 export type Player = ReturnType<typeof usePlayer>
 const DAY = 24 * 60 * 60 * 1000
+const OPEN_DAYS = 2 // days shown in full; the older ones are folded
 
 /** "Today", "Yesterday" or the date, and the time, by the app's own clock and theirs. */
 export function useWhen() {
@@ -166,8 +167,9 @@ export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line
   return to ? <button type="button" className="jr jr-line" onClick={() => navigate(to)}>{body}</button> : <div className="jr jr-line">{body}</div>
 }
 
-/** One line through time: each day named once, and what happened on it, newest first. */
-export function Days({ items, children }: { items: Entry[]; children: (entry: Entry, clock: string) => ReactNode }) {
+/** One line through time: each day named once, and what happened on it, newest first. After
+ *  the first `open` days a day is only its name, until it is tapped. */
+export function Days({ items, open = Infinity, children }: { items: Entry[]; open?: number; children: (entry: Entry, clock: string) => ReactNode }) {
   const when = useWhen()
   const days: { key: string; first: number; items: Entry[] }[] = []
   items.forEach((entry, i) => {
@@ -177,9 +179,9 @@ export function Days({ items, children }: { items: Entry[]; children: (entry: En
   })
   return (
     <div className="jr-time">
-      {days.map((day) => (
-        <section key={day.key} aria-labelledby={`day-${day.key}`}>
-          <h3 className="jr-day" id={`day-${day.key}`} data-testid="journal.day">{when.day(day.items[0].at)}</h3>
+      {days.map((day, n) => {
+        const head = <h3 className="jr-day" id={`day-${day.key}`} data-testid="journal.day">{when.day(day.items[0].at)}</h3>
+        const list = (
           <ol>
             {day.items.map((entry, i) => (
               <li key={entry.id} className="in" style={{ '--d': Math.min(day.first + i, 6) } as CSSProperties}>
@@ -187,8 +189,18 @@ export function Days({ items, children }: { items: Entry[]; children: (entry: En
               </li>
             ))}
           </ol>
-        </section>
-      ))}
+        )
+        return (
+          <section key={day.key} aria-labelledby={`day-${day.key}`}>
+            {n < open ? <>{head}{list}</> : (
+              <details className="more jr-older" data-testid="journal.older">
+                <summary>{head}<span className="mu sm">{day.items.length}</span></summary>
+                {list}
+              </details>
+            )}
+          </section>
+        )
+      })}
     </div>
   )
 }
@@ -197,7 +209,7 @@ export function Days({ items, children }: { items: Entry[]; children: (entry: En
 export function Feed({ items, group, name, changed }: { items: Entry[]; group: string; name: string; changed: () => unknown }) {
   const player = usePlayer()
   return (
-    <Days items={items}>
+    <Days items={items} open={OPEN_DAYS}>
       {(entry, clock) =>
         entry.kind === 'message' ? null : entry.kind === 'moment' ? (
           <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} />

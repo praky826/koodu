@@ -12,9 +12,11 @@ import contextlib
 import json
 import math
 import random
+from collections.abc import Iterable
 from functools import cache
 
 import httpx
+from sarvamai import DictateVocabularyEntry
 from sarvamai.core.api_error import ApiError
 
 from koodu import ai, config
@@ -22,7 +24,7 @@ from koodu.ai import AiResult, Ctx, spend
 from koodu.ai.client import run
 from koodu.languages import LANGUAGES
 
-DICTATE_CLIP_S = 30  # one request; a longer recording goes to a job
+DICTATE_CLIP_S = 29  # one request takes 30 s; a phone may count a little less than there is
 DICTATE_MAX_S = 180  # the longest recording the app takes
 JOB_POLL_S = 5  # Sarvam asks for 5 s or more
 JOB_WAIT_S = 120  # under store.WRITING_FOR, so the screen is still waiting
@@ -44,9 +46,11 @@ def _text(value, most: int) -> str | None:
 # --- Dictate: speech to text ---------------------------------------------------------------
 
 
-async def _job(sdk, options: dict, file: tuple, code: str):
+async def _job(sdk, options: dict, file: tuple, code: str, **extra):
     """One long recording: start a job, wait for it, then remove it from Sarvam."""
-    created = await sdk.dictate.jobs.create(file=file, language_code=code, request_options=options)
+    created = await sdk.dictate.jobs.create(
+        file=file, language_code=code, request_options=options, **extra
+    )
     # From here the job is billed, so no error may look like a refusal (which costs nothing).
     try:
         async with asyncio.timeout(JOB_WAIT_S):
@@ -67,7 +71,9 @@ async def _job(sdk, options: dict, file: tuple, code: str):
     return job.result
 
 
-async def dictate(audio: bytes, lang: str, seconds: float, ctx: Ctx) -> AiResult:
+async def dictate(
+    audio: bytes, lang: str, seconds: float, ctx: Ctx, names: Iterable[str] = ()
+) -> AiResult:
     """{"heard": the words as spoken, "text": the tidied words, "lang": code}."""
     if not ai._live():
         return ai._fake({"heard": samples()["heard"], "text": samples()["heard"], "lang": "en"})
@@ -80,12 +86,15 @@ async def dictate(audio: bytes, lang: str, seconds: float, ctx: Ctx) -> AiResult
     price = spend.PRICES["dictate"]
     worst = math.ceil(max(seconds, 1) * price / 60)
 
+    words = [DictateVocabularyEntry(word=name) for name in ai.spellings(names, lang)]
+    extra = {"vocabulary": words} if words else {}
+
     async def send(sdk, options):
-        if seconds > DICTATE_CLIP_S + 1:
-            answer = await _job(sdk, options, file, code)
+        if seconds > DICTATE_CLIP_S:
+            answer = await _job(sdk, options, file, code, **extra)
         else:
             answer = await sdk.dictate.transcribe(
-                file=file, language_code=code, request_options=options
+                file=file, language_code=code, request_options=options, **extra
             )
         heard_s = getattr(getattr(answer, "usage", None), "audio_duration_s", None)
         if isinstance(heard_s, int | float) and heard_s > 0:
@@ -165,14 +174,17 @@ def _sample_quest(about: dict, avoid: list[str]) -> dict:
     return _quest(random.choice(fresh))
 
 
-async def quest(about: dict, avoid: list[str], ctx: Ctx) -> AiResult:
-    """about: {type, about, interests, size, recent (kinds of activity, no private words)}."""
+async def quest(about: dict, avoid: list[str], ctx: Ctx, lang: str = "en") -> AiResult:
+    """about: {type, about, interests, size, recent (kinds of activity, no private words)}.
+    The value's `lang` says what it is written in: English when `lang` is not one that 105B
+    writes well, or when it is one of the samples."""
     if not ai._live():
         return ai._fake(_sample_quest(about, avoid))
+    writes = ai._writes_in(lang)
     system = (
         "You suggest small shared activities for an Indian family or friend group in an app "
-        "called Koodu. Suggest 4 different ones, in simple warm English. Each takes under 15 "
-        "minutes, costs nothing, needs no travel, asks for nothing sensitive, is fine for "
+        f"called Koodu. Suggest 4 different ones, in simple, warm, spoken {writes}. Each takes "
+        "under 15 minutes, costs nothing, needs no travel, asks for nothing sensitive, is fine for "
         "every age, and brings people into conversation. Never guilt anyone. `steps` are 2 or "
         "3 short sentences that tell people what to do, in order. `action` is "
         "what the app opens: moment (a photo), memory (a voice or text story), call, game (only "
@@ -186,7 +198,7 @@ async def quest(about: dict, avoid: list[str], ctx: Ctx) -> AiResult:
         {"group": {k: _tidy(v) for k, v in about.items()}, "avoid": avoid[-20:]},
         "quests",
         ai._object(quests={"type": "array", "items": _QUEST}),
-        1200,
+        1200 if writes == "English" else 3000,
         ctx,
     )
     listed = found.get("quests") if found else None
@@ -203,7 +215,8 @@ async def quest(about: dict, avoid: list[str], ctx: Ctx) -> AiResult:
             ctx,
         )
         pick = int(choice) if choice is not None else 0
-    return AiResult(options[pick], "sarvam")
+    written = "en" if writes == "English" else lang
+    return AiResult(options[pick] | {"lang": written}, "sarvam")
 
 
 def _tidy(value):

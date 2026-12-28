@@ -26,7 +26,7 @@ def away(since: str | None = None, user: User = Depends(current_user)):
     with db.read() as conn:
         hidden = policy.hidden(conn, user.id)
         groups = conn.execute(
-            "SELECT g.id, g.name FROM grp g JOIN member m ON m.group_id = g.id"
+            "SELECT g.id, g.name, m.joined_at FROM grp g JOIN member m ON m.group_id = g.id"
             " WHERE m.user_id = ? AND m.left_at IS NULL AND m.removed = 0"
             " ORDER BY m.joined_at, m.rowid",
             (user.id,),
@@ -59,6 +59,17 @@ def away(since: str | None = None, user: User = Depends(current_user)):
                         ref=row["id"],
                         voice=row["kind"] == "voice",
                     )
+                    break
+            # Someone who came after them. It is on the People page too, and is a reason to ring.
+            for row in conn.execute(
+                "SELECT m.user_id, m.joined_at, u.name, u.handle FROM member m"
+                " JOIN app_user u ON u.id = m.user_id WHERE m.group_id = ? AND m.joined_at > ?"
+                " AND m.joined_at > ? AND u.setup_done = 1 ORDER BY m.joined_at DESC",
+                (g, clock.iso(start), group["joined_at"]),
+            ):
+                if row["user_id"] in shown:
+                    who = row["name"] or row["handle"]
+                    add("joined", row["joined_at"], -1, name=who, ref=row["user_id"])
                     break
             fresh = [
                 row

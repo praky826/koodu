@@ -16,6 +16,7 @@ import json
 import math
 import re
 import wave
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -34,6 +35,7 @@ __all__ = [
     "faithful",
     "news",
     "safe_to_read",
+    "sample_words",
     "speak",
     "spend",
     "subtitles",
@@ -182,7 +184,17 @@ def _clip(audio: bytes) -> tuple[str, str, int]:
     return name, kind, min(MAX_CLIP_S, math.ceil(len(audio) / LOW_BYTES_PER_S))
 
 
-async def transcribe(audio: bytes, lang: str, ctx: Ctx, feature: str = "") -> AiResult:
+def spellings(names: Iterable[str], lang: str) -> list[str]:
+    """Names to listen for: at most 50 of 64 characters (Saaras `keyterms`), and only those in
+    the script the words will be written in, or an "Arjun" could end up inside Tamil text."""
+    latin = lang == "en"
+    kept = (_clean(name)[:64].strip() for name in names)
+    return list(dict.fromkeys(n for n in kept if n and n.isascii() == latin))[:50]
+
+
+async def transcribe(
+    audio: bytes, lang: str, ctx: Ctx, feature: str = "", names: Iterable[str] = ()
+) -> AiResult:
     if not _live():
         return _fake("This is a sample answer.")
     language = LANGUAGES.get(lang)
@@ -190,6 +202,8 @@ async def transcribe(audio: bytes, lang: str, ctx: Ctx, feature: str = "") -> Ai
         return _fallback()
     name, kind, seconds = _clip(audio)
     cost = math.ceil(max(seconds, 1) * spend.PRICES["stt"] / 60)
+    terms = spellings(names, lang)
+    extra = {"keyterms": terms} if terms else {}
 
     async def send(sdk, options):
         answer = await sdk.speech_to_text.transcribe(
@@ -198,6 +212,7 @@ async def transcribe(audio: bytes, lang: str, ctx: Ctx, feature: str = "") -> Ai
             mode="transcribe",
             language_code=language.sarvam,
             request_options=options,
+            **extra,
         )
         return answer, cost
 
@@ -317,7 +332,7 @@ def _sample_book() -> dict[str, dict[str, str]]:
     return {text: said for text, said in book.items() if not text.startswith("_")}
 
 
-def _sample_words(text: str, lang: str) -> str | None:
+def sample_words(text: str, lang: str) -> str | None:
     """The demo's own lines, translated by hand, for while no real model is asked. A line
     read out as part of the news has lost its full stop."""
     book = _sample_book()
@@ -327,7 +342,7 @@ def _sample_words(text: str, lang: str) -> str | None:
 
 async def translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> AiResult:
     if not _live():
-        return _fake(_sample_words(text, dst) or f"[{dst}] {text}")
+        return _fake(sample_words(text, dst) or f"[{dst}] {text}")
     if src not in LANGUAGES or dst not in LANGUAGES:
         return _fallback()
     if src == dst or not text.strip():
@@ -491,7 +506,7 @@ def plain_news(facts: list[dict], lang: str) -> str:
 def _sample_facts(facts: list[dict], lang: str) -> list[dict]:
     """With the demo's captions in the language of the call."""
     return [
-        fact | {"caption": (_sample_words(fact["caption"], lang) or fact["caption"]).rstrip(" .।")}
+        fact | {"caption": (sample_words(fact["caption"], lang) or fact["caption"]).rstrip(" .।")}
         if "caption" in fact
         else fact
         for fact in facts

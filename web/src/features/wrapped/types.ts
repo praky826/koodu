@@ -24,6 +24,9 @@ export type StorySlide = {
   n?: number
   stage?: number
   bloomed?: boolean
+  from_day?: number
+  to_day?: number
+  talked?: number
   parts?: Part[]
 }
 export type Story = {

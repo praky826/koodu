@@ -175,6 +175,7 @@
   "ui.ajji.sample_photo": "{name} shared a photo.",
   "ui.ajji.sample_reply": "Tell them to eat properly.",
   "ui.ajji.private": "The family gets only what they agree to send. Nobody is told if they do not pick up.",
+  "ui.ajji.own_voice": "Hear it in {name}'s own voice",
   "ui.ajji.effect": "See what it did for the plant",
   "ui.ajji.none": "No message from {name} yet.",
   "ui.ajji.add": "Add a grandparent",

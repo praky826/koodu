@@ -140,7 +140,7 @@ function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) 
   )
 }
 
-type Missed = { kind: 'memory' | 'moments' | 'bloom' | 'stage'; group_id: string; group: string; name?: string; ref?: string; voice?: boolean; n?: number }
+type Missed = { kind: 'joined' | 'memory' | 'moments' | 'bloom' | 'stage'; group_id: string; group: string; name?: string; ref?: string; voice?: boolean; n?: number }
 const AWAY = 'koodu_away_since'
 
 /** `group`: the courtyard it belongs to; without one it was sent to this person alone. */
@@ -162,11 +162,12 @@ function useNotices(plants: TulsiState[]) {
   const kind = (id: string) => t(`plant.${plants.find((p) => p.group_id === id)?.species ?? 'tulsi'}.name`)
   const at = now ? new Date(now).getTime() : 0
   const say = (m: Missed) => {
+    if (m.kind === 'joined') return t('courtyard.away_joined', { name: m.name ?? '' })
     if (m.kind === 'memory') return t(m.voice ? 'courtyard.away_voice' : 'courtyard.away_memory', { name: m.name ?? '' })
     if (m.kind === 'moments') return m.n === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: m.n ?? 0 })
     return t(m.kind === 'bloom' ? 'courtyard.away_bloom' : 'courtyard.away_stage', { plant: kind(m.group_id) })
   }
-  const ICON = { memory: <I.mic />, moments: <I.cam />, bloom: <I.leaf />, stage: <I.pot /> }
+  const ICON = { joined: <I.call />, memory: <I.mic />, moments: <I.cam />, bloom: <I.leaf />, stage: <I.pot /> }
   const lines: Line[] = [
     ...messages
       .filter((m) => at - new Date(m.sent_at).getTime() < DAY_MS && localStorage.getItem(`koodu_elder_heard_${m.id}`) === null)
@@ -179,7 +180,7 @@ function useNotices(plants: TulsiState[]) {
       .map((w) => ({ key: `wrap ${w.group_id} ${w.week_start}`, group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` })),
     ...(data?.items ?? []).map((m) => ({
       key: '', group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
-      to: m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`,
+      to: m.kind === 'joined' ? `/g/${m.group_id}/people` : m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`,
     })),
   ].filter((line) => !gone.includes(line.key))
   const seen = () => {

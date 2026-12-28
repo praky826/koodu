@@ -21,6 +21,7 @@ ORDER = (
     "call",
     "elder_call_me",
     "elder_message",
+    "joined",
     "wrapped",
     "snap",
     "chai",
@@ -31,12 +32,14 @@ ORDER = (
 )
 SWITCH = {kind: kind for kind in ORDER} | {"elder_call_me": "elder", "elder_message": "elder"}
 SWITCH["plant"] = "stage"
-MORNING_KINDS = {"wrapped", "elder_message", "elder_call_me"}  # wait out the night
+SWITCH["joined"] = "call"  # it is there so that somebody rings them
+MORNING_KINDS = {"wrapped", "elder_message", "elder_call_me", "joined"}  # wait out the night
 PATHS = {
     "chai": "/moments/new",
     "snap": "/g/{g}",
     "elder_message": "/g/{g}/ajji",
     "elder_call_me": "/g/{g}/ajji",
+    "joined": "/g/{g}/people",
     "wrapped": "/g/{g}/wrapped",
     "question": "/",
 }

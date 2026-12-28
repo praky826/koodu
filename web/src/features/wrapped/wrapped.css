@@ -27,3 +27,6 @@
 .wrap-quote { font-size: 1.75rem; line-height: 1.36; font-weight: 500; margin-top: 12px !important; }
 .ph .wrap-foot .bt.wrap-next { flex: none; width: 72px; background: var(--sprout) !important; color: var(--dk); }
 .ph .wrap-foot .bt.wrap-next.on-light { background: var(--dk) !important; color: var(--sprout); }
+.wrap-span { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; text-align: center; }
+.wrap-span .mini { border-radius: 20px; }
+.wrap-span b { display: block; margin-top: 6px; }

@@ -8,7 +8,19 @@ from typing import Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
-from koodu import clock, config, db, limits, people, plant, policy, species, stream, tulsi
+from koodu import (
+    clock,
+    config,
+    db,
+    limits,
+    notify_queue,
+    people,
+    plant,
+    policy,
+    species,
+    stream,
+    tulsi,
+)
 from koodu.auth import User, current_user, optional_user
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -150,7 +162,7 @@ def revoke_invites(g: str, user: User = Depends(current_user)):
 def _find(conn: Conn, value: str):
     return conn.execute(
         "SELECT i.*, g.name AS group_name, g.type AS group_type, g.world_id,"
-        " u.name AS inviter_name, u.handle AS inviter_handle"
+        " u.name AS inviter_name, u.handle AS inviter_handle, u.lang AS inviter_lang"
         " FROM invite i JOIN grp g ON g.id = i.group_id"
         " LEFT JOIN app_user u ON u.id = i.created_by WHERE i.token_hash = ?",
         (digest(value),),
@@ -226,7 +238,36 @@ def join(value: str, user: User) -> dict:
             (invite["token_hash"],),
         )
         changed(policy.active_members(conn, gid), gid)
+        if user.setup_done:  # someone new has no name yet: `welcome` waits for it
+            welcome(conn, user.id, gid)
         return shape(conn, group, user)
+
+
+def welcome(conn: Conn, user_id: str, group_id: str) -> None:
+    """Tell the others that someone is here, so that somebody can ring them."""
+    person = conn.execute("SELECT name, handle FROM app_user WHERE id = ?", (user_id,)).fetchone()
+    group = conn.execute("SELECT name FROM grp WHERE id = ?", (group_id,)).fetchone()
+    notify_queue.push(
+        conn,
+        "joined",
+        policy.recipients(conn, user_id, [group_id]),
+        group_id,
+        vars={"name": person["name"] or person["handle"], "group": group["name"]},
+        dedupe=f"joined:{group_id}:{user_id}",
+    )
+
+
+def preview(value: str) -> dict | None:
+    """What a chat app may show for an invite link: no more than its page says to anyone."""
+    with db.read() as conn:
+        invite = _find(conn, value)
+        if not _usable(conn, invite, None):
+            return None
+        return {
+            "group": invite["group_name"],
+            "name": invite["inviter_name"] or invite["inviter_handle"] or "",
+            "lang": invite["inviter_lang"] or "en",
+        }
 
 
 @router.post("/invites/{token}/accept")

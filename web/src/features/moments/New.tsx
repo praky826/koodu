@@ -136,9 +136,18 @@ export function New() {
           </p>
         </Scr>
         <Foot>
-          <Button disabled={recording} onClick={() => setStep('who')}>
-            {t('moments.next')}
-          </Button>
+          {problem && <p className="error ct" role="alert" style={{ marginBottom: 8 }}>{problem}</p>}
+          {/* From a courtyard it goes there at once; who else may see it is a choice, not a step. */}
+          {here && !touched && names.length === 1 ? (
+            <>
+              <Button disabled={recording || busy} data-testid="moments.share" onClick={() => void share()}>
+                {busy ? t('moments.sharing') : t('moments.share_one', { group: names[0] })}
+              </Button>
+              {groups!.length > 1 && <Button variant="quiet" disabled={recording || busy} data-testid="moments.others" onClick={() => setStep('who')}>{t('moments.others')}</Button>}
+            </>
+          ) : (
+            <Button disabled={recording} data-testid="moments.next" onClick={() => setStep('who')}>{t('moments.next')}</Button>
+          )}
         </Foot>
       </>
     )

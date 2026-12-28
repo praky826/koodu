@@ -7,6 +7,29 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { useT } from './i18n'
 import './desk.css'
 
+/** What it is, for someone who sees only the laptop, and a way onto their own phone. */
+function Beside() {
+  const t = useT()
+  const [code, setCode] = useState('')
+  const near = ['localhost', '127.0.0.1'].includes(location.hostname) // a phone cannot open that
+  useEffect(() => {
+    if (!near) void import('qrcode-generator').then(({ default: qrcode }) => {
+      const made = qrcode(0, 'M')
+      made.addData(`${location.origin}/`)
+      made.make()
+      setCode(made.createSvgTag({ cellSize: 4, margin: 8, scalable: true }))
+    })
+  }, [near])
+  return (
+    <div className="desk-beside" data-testid="desk.beside">
+      <strong>Koodu</strong>
+      <h1>{t('core.desk_title')}</h1>
+      <p>{t('core.desk_text')}</p>
+      {code && <div className="desk-code"><span role="img" aria-label={t('core.on_phone')} dangerouslySetInnerHTML={{ __html: code }} /><p>{t('core.on_phone')}</p></div>}
+    </div>
+  )
+}
+
 const WIDE = 'koodu_wide'
 const W = 390
 const H = 844
@@ -59,6 +82,7 @@ function Phone() {
   }, [])
   return (
     <div className="desk">
+      <Beside />
       <div style={{ width: (W + EDGE * 2) * scale, height: (H + EDGE * 2) * scale }}>
         <div className="desk-phone" style={{ transform: `scale(${scale})`, padding: EDGE }}>
           <iframe ref={frame} src={start} title="Koodu" width={W} height={H} allow="camera; microphone; autoplay; clipboard-write; clipboard-read; web-share" />

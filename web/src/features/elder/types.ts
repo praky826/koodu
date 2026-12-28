@@ -31,4 +31,4 @@ export type Play = {
 }
 type LineKey =
   | 'consent_no' | 'who' | 'who_consent' | 'who_news' | 'ask_stop' | 'later' | 'ask_message' | 'ask_call'
-  | 'ask_time' | 'read_back' | 'sent' | 'bye' | 'urgent' | 'sample_reply'
+  | 'ask_time' | 'read_back' | 'read_back_voice' | 'sent' | 'bye' | 'urgent' | 'sample_reply'

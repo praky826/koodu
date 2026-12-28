@@ -16,12 +16,13 @@ import { Av, Foot, Hd, Li, Scr } from '../../ui/screen'
 import { useWordAudio, Words } from '../../ui/Words'
 import { dropTel } from '../calls/kept'
 import { RingElder } from '../calls/RingElder'
+import { playChain, usePlayer } from '../memories/voice'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
 import { ModelsCall } from './ModelsCall'
 import type { ElderCard, Play } from './types'
 
-type Note = { id: string; kind: 'elder'; text: string; lang: string; sent_at: string }
+type Note = { id: string; kind: 'elder'; text: string; lang: string; sent_at: string; voice_url?: string }
 
 /** The word for each time a call can be at; 18 is what a group gets without choosing. */
 const HOURS: Record<number, string> = { 10: 'ui.ajji.ten_am', 18: 'ui.ajji.six_pm', 19: 'ui.ajji.seven_pm' }
@@ -49,6 +50,7 @@ export function Ajji() {
   const [busy, setBusy] = useState(false)
   const [ringing, setRinging] = useState(false)
   const voice = useWordAudio('elder_note', snaps?.items.find((item) => item.kind === 'elder')?.id ?? '')
+  const own = usePlayer()
   const back = `/g/${id}`
 
   if (error)
@@ -126,6 +128,13 @@ export function Ajji() {
             <p lang={note.lang} dir="auto" style={{ fontSize: 23, lineHeight: 1.5, color: 'var(--ink)', marginTop: 4 }}>
               “{note.text}”
             </p>
+            {note.voice_url && (
+              <Button data-testid="elder.voice" style={{ marginTop: 12 }}
+                onClick={() => (own.playing ? own.stop() : own.play(note.id, (done) => playChain([note.voice_url!], done)))}>
+                {own.playing ? <I.x /> : <I.play />}
+                {own.playing ? t('ui.words.stop') : t('ui.ajji.own_voice', { name })}
+              </Button>
+            )}
             <div className="rw">
               <div className="g">
                 <SeeTranslation kind="elder" id={note.id} lang={note.lang} />

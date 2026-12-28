@@ -7,7 +7,6 @@ import { useMe } from '../auth'
 import { Slot } from '../features'
 import { CallTimes } from '../features/elder/CallTimes'
 import { usePlants } from '../features/plant/store'
-import { Chai } from '../features/notify/Chai'
 import { useT } from '../i18n'
 import { Button, Sheet, toast } from '../ui'
 import { I } from '../ui/icons'
@@ -105,7 +104,6 @@ export function Settings() {
           ))}
         </div>
         <Slot name="settings" />
-        <Chai />
         <CallTimes />
         <Button variant="ghost" style={{ marginTop: 24 }} onClick={() => void api('POST', '/auth/signout')}>
           {t('core.signout')}

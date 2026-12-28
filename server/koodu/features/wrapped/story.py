@@ -186,15 +186,18 @@ def _plant(conn: Conn, week: Week) -> dict:
     zone = ZoneInfo(week.group["tz"])
     first = week.start.astimezone(zone).date().isoformat()
     last = week.end.astimezone(zone).date().isoformat()
-    kinds = {
-        kind
+    dates = [
+        set(json.loads(row["kinds_json"]))
         for row in conn.execute(
             "SELECT kinds_json FROM growth_day WHERE group_id = ? AND local_date > ?"
             " AND local_date <= ?",
             (week.group["id"], first, last),
         )
-        for kind in json.loads(row["kinds_json"])
-    }
+    ]
+    kinds = set().union(*dates)
+    now = tulsi.state(conn, week.group["id"])
+    # The days of the plant that grew after the week's first or last evening are not counted.
+    was, is_ = (sum(1 for d in now["dates"] if d is None or d <= end) for end in (first, last))
     bloomed = conn.execute(
         "SELECT 1 FROM growth_bloom WHERE group_id = ? AND created_at > ? AND created_at <= ?",
         (week.group["id"], *week.span),
@@ -202,7 +205,11 @@ def _plant(conn: Conn, week: Week) -> dict:
     return {
         "id": "grew",
         "type": "grew",
-        "stage": tulsi.state(conn, week.group["id"])["stage"],
+        "stage": now["stage"],
+        # How the plant stood at both ends, and on how many days people talked. Nobody is named.
+        "from_day": was,
+        "to_day": is_,
+        "talked": sum(1 for did in dates if tulsi.VOICES & did),
         "bloomed": bloomed is not None,
         "parts": [p for p in ("branch", "leaf", "stem", "trunk") if p in {PART[k] for k in kinds}],
         "kinds": sorted(kinds),
@@ -399,7 +406,17 @@ def show(conn: Conn, user, week: Week) -> dict:
                 out["caption"] = source["text"]
         if item["type"] == "story":
             out |= {"memory_id": item["ref"], "title": source["title"]}
-        for key in ("n", "title", "stage", "bloomed", "parts", "kinds"):
+        for key in (
+            "n",
+            "title",
+            "stage",
+            "bloomed",
+            "parts",
+            "kinds",
+            "from_day",
+            "to_day",
+            "talked",
+        ):
             if key in item:
                 out[key] = item[key]
         slides.append(out)

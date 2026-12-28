@@ -12,7 +12,7 @@ import logging
 import math
 from dataclasses import dataclass
 
-from koodu import clock, db, events, notify_queue, policy, stream, tulsi
+from koodu import clock, db, events, media, notify_queue, policy, stream, tulsi
 from koodu.ai import spend
 from koodu.db import Conn
 from koodu.features.elder import store
@@ -39,6 +39,7 @@ class Outcome:
     duration_s: float = 0
     message_lang: str = ""
     call_time: str = ""  # their words, never turned into a clock time
+    voice_file: str = ""  # their message in their own voice, already in `kept/`
 
 
 def cost(seconds: float) -> int:
@@ -98,6 +99,12 @@ def _post_message(conn: Conn, elder, group, call, outcome: Outcome) -> bool:
             clock.iso(clock.now(group["world_id"])),
         ),
     )
+    if outcome.voice_file:
+        # It belongs to whoever held the phone, so deleting that account takes the sound too.
+        media.own(conn, outcome.voice_file, call["started_by"], "audio/wav")
+        conn.execute(
+            "INSERT INTO elder_voice(note_id, file) VALUES (?, ?)", (note_id, outcome.voice_file)
+        )
     events.record(conn, group["id"], "elder_note", ref_id=note_id)
     tulsi.add(conn, group["id"], None, "elder")
     members = policy.active_members(conn, group["id"])
@@ -127,6 +134,17 @@ def _keep_time(conn: Conn, elder, outcome: Outcome) -> None:
 def apply_outcome(
     call_id: str, outcome: Outcome, *, failed: bool = False, consent_known: bool = True
 ) -> bool:
+    """`_apply`, and no sound is left behind when the message was not kept."""
+    try:
+        return _apply(call_id, outcome, failed, consent_known)
+    finally:
+        if outcome.voice_file:
+            with db.read() as conn:
+                if not media.owned(conn, outcome.voice_file):
+                    media.discard(outcome.voice_file)
+
+
+def _apply(call_id: str, outcome: Outcome, failed: bool, consent_known: bool) -> bool:
     """In one transaction, only if the call is not final. False when nothing was done.
 
     `failed` marks a call that could not be placed. `consent_known` is False when we

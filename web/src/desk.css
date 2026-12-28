@@ -1,5 +1,12 @@
-.desk { position: fixed; inset: 0; display: grid; place-items: center; background: radial-gradient(70% 80% at 50% 45%, #24402f, #0b1510 75%); }
+.desk { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; gap: clamp(32px, 7vw, 120px); background: radial-gradient(70% 80% at 50% 45%, #24402f, #0b1510 75%); }
 .desk-phone { box-sizing: content-box; width: max-content; transform-origin: 0 0; border-radius: 58px; background: #050807; box-shadow: 0 0 0 2px #3b4a41, 0 40px 90px #000a; }
 .desk-phone iframe { display: block; border: 0; border-radius: 46px; background: #0d1813; }
 .desk-switch { position: fixed; right: 20px; bottom: 20px; z-index: 50; min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; font: 500 15px/1 "Nunito Variable", system-ui, sans-serif; color: #f3f5ec; background: #21382c; box-shadow: inset 0 0 0 1px #ffffff24; cursor: pointer; }
 .desk-switch:focus-visible { outline: 3px solid #cfe8a6; outline-offset: 3px; }
+.desk-beside { display: none; width: 340px; color: #dfe8d6; font: 400 19px/1.5 "Nunito Variable", system-ui, sans-serif; }
+.desk-beside strong { font-size: 20px; color: #cfe8a6; }
+.desk-beside h1 { margin: 10px 0 14px; font: 500 52px/1.08 "Fraunces Variable", Georgia, serif; color: #f6f7ef; }
+.desk-code { display: flex; align-items: center; gap: 16px; margin-top: 28px; }
+.desk-code span { width: 116px; height: 116px; border-radius: 14px; overflow: hidden; background: #fff; }
+.desk-code svg { display: block; width: 100%; height: 100%; }
+@media (min-width: 960px) { .desk-beside { display: block; } }
