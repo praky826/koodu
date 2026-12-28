@@ -30,4 +30,15 @@ What to know before quoting this:
 - The first run went over the plan's calls a minute. Questions 16 to 44 were asked again
   slowly, and a question during which any call was refused does not count.
 
-To run it again: `uv run python tools/ask_eval.py`, which says what it would cost.
+## Since then
+
+These numbers are of the feature as it was on that day, commit `9f8ba1f`. Afterwards it was
+changed: it first tries the 12 closest echoes and uses the map for the rest, the check on an answer
+is told who is who, and it must be surer (0.8, not 0.7). Tried on 12 of these 44 questions, mostly
+ones that some way had missed, 11 came out right and one was "I am not sure". That is not a
+measurement: the changes were made while looking at these very questions.
+
+`family2.py` is for that: 64 other echoes and 48 other questions, written before the changes and
+not used while making them. It has not been run.
+
+To run it again: `uv run python tools/ask_eval.py` (`--family family2` for the other), which says what it would cost.

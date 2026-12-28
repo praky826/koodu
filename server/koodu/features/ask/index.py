@@ -1,4 +1,5 @@
-"""Reads echoes in the background and puts them on the map.
+"""Reads echoes in the background and puts them on the map: only those of people who said that
+Koodu may read theirs (the `ask_agree` table).
 
 An echo is read when the current engine has not read it yet: a new one, one whose words
 changed (a trigger in schema.py sees to that), and every one again when the real AI is
@@ -17,7 +18,7 @@ from datetime import timedelta
 from koodu import ai, clock, db, policy
 from koodu.ai import ask
 from koodu.db import Conn
-from koodu.features.ask import by_hand, graph
+from koodu.features.ask import agent, by_hand, graph
 from koodu.scheduler import Job
 
 log = logging.getLogger("koodu.ask")
@@ -40,7 +41,9 @@ READY = (
 
 # Not read by the engine in use, and not given up on.
 _LEFT = (
-    " FROM memory m JOIN grp g ON g.id = m.group_id LEFT JOIN ask_done d ON d.memory_id = m.id"
+    " FROM memory m JOIN grp g ON g.id = m.group_id"
+    " JOIN ask_agree y ON y.user_id = m.author_id AND y.yes = 1"
+    " LEFT JOIN ask_done d ON d.memory_id = m.id"
     f" WHERE {READY} AND coalesce(d.engine, '') NOT IN (?, 'sample')"
     f" AND coalesce(d.tries, 0) <= {len(AGAIN)}"
 )
@@ -64,12 +67,22 @@ def _due(conn: Conn, world_id: str | None) -> list[tuple[str, int]]:
     return [(row["id"], row["n"]) for row in rows]
 
 
+async def _let_questions_go_first() -> None:
+    """The provider counts calls a minute for the whole app. Someone waiting for an answer
+    matters more than a map that is a little later."""
+    for _ in range(100):
+        if not agent.answering:
+            return
+        await asyncio.sleep(0.2)
+
+
 async def read_all(world_id: str | None = None) -> None:
     """Every echo that is due, a few at a time, until none is left."""
     gate = asyncio.Semaphore(AT_ONCE)
 
     async def one(id: str, n: int) -> None:
         async with gate:
+            await _let_questions_go_first()
             conn = db.connect()
             try:
                 await read(conn, id, n)
@@ -131,6 +144,7 @@ async def read(conn: Conn, id: str, n: int) -> None:
         )
     memory = conn.execute(
         "SELECT m.*, d.n, u.name, u.handle, u.world_id FROM memory m"
+        " JOIN ask_agree y ON y.user_id = m.author_id AND y.yes = 1"
         " JOIN ask_done d ON d.memory_id = m.id JOIN app_user u ON u.id = m.author_id"
         " WHERE m.id = ?",
         (id,),
@@ -149,10 +163,14 @@ async def read(conn: Conn, id: str, n: int) -> None:
         if memory["reply_to"]:
             row = conn.execute(
                 "SELECT m.text, m.transcript, u.name, u.handle FROM memory m"
-                " JOIN app_user u ON u.id = m.author_id WHERE m.id = ?",
+                " JOIN app_user u ON u.id = m.author_id"
+                " JOIN ask_agree y ON y.user_id = m.author_id AND y.yes = 1 WHERE m.id = ?",
                 (memory["reply_to"],),
             ).fetchone()
-            above = {"by": row["name"] or row["handle"], "words": row["transcript"] or row["text"]}
+            above = row and {
+                "by": row["name"] or row["handle"],
+                "words": row["transcript"] or row["text"],
+            }
         family = [
             row["name"] or row["handle"]
             for row in conn.execute(

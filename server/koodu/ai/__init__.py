@@ -514,7 +514,13 @@ async def news(facts: list[dict], lang: str, ctx: Ctx) -> AiResult:
 
 
 async def _ask(
-    state: dict, question: str, yes: str, no: str, ctx: Ctx, feature: str = "gate"
+    state: dict,
+    question: str,
+    yes: str,
+    no: str,
+    ctx: Ctx,
+    feature: str = "gate",
+    least: float = GATE_THRESHOLD,
 ) -> AiResult:
     """A yes or no from Prism. Anything but a clear yes is no."""
     questions = {
@@ -535,7 +541,7 @@ async def _ask(
         probability = float(answers[0].answers["ok"].noul)
     except (TypeError, KeyError, IndexError, AttributeError, ValueError):
         return _fallback(False)
-    return AiResult(probability >= GATE_THRESHOLD, "sarvam")
+    return AiResult(probability >= least, "sarvam")
 
 
 async def safe_to_read(text: str, ctx: Ctx) -> AiResult:

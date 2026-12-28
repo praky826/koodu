@@ -10,6 +10,7 @@ import { I } from '../../ui/icons'
 import { Foot, Hd, Sample, Scr } from '../../ui/screen'
 import { useVoice } from '../../ui/Words'
 import { day } from '../memories/memory'
+import { Agree } from './Agree'
 import { Bar } from './Bar'
 import { useCourtyard, useLabel, type Asked, type MapData, type Step, type Thread, type Turn } from './data'
 import { Keeper } from './Keeper'
@@ -106,6 +107,8 @@ function Start({ g, onAsk }: { g: string; onAsk: (question: string) => void }) {
     <div className="st">
       <h1>{t('ask.start')}</h1>
       <p className="mu">{t('ask.start_text')}</p>
+      <p className="mu sm">{t('ask.goes')}</p>
+      <Agree />
       {data && !data.all.length ? (
         <div className="cd empty"><I.book /><h3>{t('ask.nothing')}</h3><p>{t(data.waiting ? 'ask.reading' : 'ask.nothing_text')}</p></div>
       ) : (

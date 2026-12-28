@@ -4,6 +4,7 @@ good real answers are (tools/ask_eval.py measures that)."""
 
 import array
 import asyncio
+import importlib
 import io
 import json
 import sys
@@ -16,7 +17,7 @@ import pytest
 from conftest import START
 from helpers import KEY, live_settings, pretend_sarvam, rows, wav
 from koodu import ai, config, db, scheduler
-from koodu.ai import ask, spend, words
+from koodu.ai import ask, client, spend, words
 from koodu.features.ask import agent, by_hand, index
 from koodu.features.ask.graph import Graph, take_away
 from koodu.features.memories import sample as stories
@@ -31,6 +32,8 @@ def family(make_user, make_group):
     paati, appa, arjun, other = (make_user(n) for n in ("Lakshmi", "Appa", "Arjun", "Other"))
     group = make_group(paati, members=[appa, arjun])
     make_group(other)
+    for user in (paati, appa, arjun, other):
+        agree(user)
     return paati, appa, arjun, other, group
 
 
@@ -38,6 +41,10 @@ def family(make_user, make_group):
 def reads(new_client):
     """The echoes are read, as they are in the background of the running app."""
     return lambda: asyncio.run(index.read_all())
+
+
+def agree(user, yes=True) -> None:
+    assert user.client.put("/api/reading", json={"yes": yes}).json() == {"yes": yes}
 
 
 def tell(user, group, text, visibility="group", to=(), **extra) -> str:
@@ -559,7 +566,7 @@ def test_an_answer_must_name_its_echoes_and_pass_the_second_check(live):
         says(live, said)
         return asyncio.run(ask.answer("Where?", evidence, ai.Ctx("ask"))).value
 
-    assert answer(good) == {"answer": "Paati lived in Madurai.", "from": [1]}
+    assert answer(good) == {"answer": "Paati lived in Madurai.", "from": [1], "missing": ""}
     assert answer(good | {"from": [7]})["answer"] == ""  # no such echo
     assert answer(good | {"known": False})["answer"] == ""
     assert answer("not json") is None
@@ -576,6 +583,7 @@ def small(*echoes) -> Graph:
                 "INSERT INTO app_user(id, handle, name, created_at) VALUES (?1, ?1, ?1, ?2)",
                 (id, now),
             )
+            conn.execute("INSERT INTO ask_agree(user_id, yes, at) VALUES (?, 1, ?)", (id, now))
         conn.execute("INSERT INTO grp(id, name, creator_id) VALUES ('g', 'G', 'me')")
         conn.executemany(
             "INSERT INTO member(group_id, user_id) VALUES ('g', ?)", [("me",), ("you",)]
@@ -616,7 +624,7 @@ def test_the_loop_ends_and_its_money_has_a_cap(live):
     asks = [{"do": "search", "who": 0, "words": f"story {n}"} for n in range(20)]
     says(live, {"question": "Which story?", "searches": ["story"]}, *asks)
     asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), "Which story?"))
-    assert len(live.at("/v2/chat/completions")) == 1 + agent.MOST_ROUNDS + 1
+    assert len(live.at("/v2/chat/completions")) == 1 + 1 + agent.MOST_ROUNDS + 1
     assert {r["feature"] for r in rows("SELECT DISTINCT feature FROM ai_spend")} == {"ask"}
 
     before = len(live.requests)
@@ -648,10 +656,11 @@ def test_no_story_is_sent_to_a_tracing_service(family, reads, monkeypatch):
     assert not sent
 
 
-def test_the_invented_family_is_consistent():
+@pytest.mark.parametrize("which", ["family", "family2"])
+def test_the_invented_families_are_consistent(which):
     root = Path(__file__).resolve().parents[3]
     sys.path.insert(0, str(root / "eval" / "ask"))
-    import family as made
+    made = importlib.import_module(which)
 
     ids = {e[0] for e in made.ECHOES}
     assert len(ids) == len(made.ECHOES) and {e[1] for e in made.ECHOES} <= set(made.MEMBERS)
@@ -903,3 +912,171 @@ def test_the_model_only_picks_a_number_and_words(live):
         assert keep({"who": bad, "why": "", "question": "Who?"}).value is None
     assert keep({"who": 2, "why": "", "question": "See http://x.example"}).value is None
     assert keep({"who": 2, "why": "", "question": ""}).value is None
+
+
+# --- quick answers, and many people at once ---------------------------------------------------
+
+PLAN = {"question": "Who had a sewing machine?", "searches": ["sewing machine"]}
+SAID = {"known": True, "answer": "Raman brought one.", "missing": "", "from": [1]}
+
+
+def answers(live, graph, *said, question="Who had a sewing machine?"):
+    """The plan and the first answer are asked for side by side, so they are told apart by
+    what they ask."""
+    left = list(said)
+
+    def chat(body):
+        plan = "`searches`" in body["messages"][0]["content"]
+        reply = PLAN if plan else left.pop(0) if len(left) > 1 else left[0]
+        live.text = json.dumps(reply, ensure_ascii=False)
+        return usual(body)
+
+    usual = type(live)._chat.__get__(live)
+    live._chat = chat
+    asker = agent.Asker(graph, ai.Ctx("ask", "me"))
+    return asyncio.run(agent.run(asker, question))
+
+
+def test_the_closest_echoes_answer_at_once_when_they_can(live):
+    graph = small(("m", "Raman brought a sewing machine.", "group"))
+    out = answers(live, graph, SAID)
+    assert out.state == "found" and out.cited == ["m"]
+    assert len(live.at("/v2/chat/completions")) == 2  # the plan, and the answer
+
+
+def test_a_part_of_an_answer_sends_it_on_to_the_map(live):
+    graph = small(("m", "Raman brought a sewing machine.", "group"))
+    part = SAID | {"missing": "where it is now"}
+    done = {"do": "answer", "who": 0, "words": ""}
+    out = answers(live, graph, part, done, SAID | {"answer": "Raman brought one from Salem."})
+    assert out.answer == "Raman brought one from Salem."
+    # When the map adds nothing, the part is still worth telling.
+    out = answers(live, graph, part, done, {"known": False, "answer": "", "from": []})
+    assert out.state == "found" and out.answer == "Raman brought one."
+
+
+def test_the_check_knows_who_is_who(live):
+    small(("m", "Raman brought a sewing machine.", "group"))
+    raman = {"name": "Raman", "latin": "Raman", "kind": "person", "kin": "brother"}
+    says(live, {"names": [raman], "facts": []})
+    asyncio.run(index.read_all())
+    with db.read() as conn:
+        graph = Graph(conn, "me", "g")
+    answers(live, graph, SAID)
+    people = live.at("/v2/systemone")[0]["state"]["people"]
+    assert "Raman" in [one["name"] for one in people]
+    assert all(set(one) == {"name", "also"} for one in people)
+    assert "அப்பா" in words.also_called("Appa Suresh") and not words.also_called("Suresh")
+
+
+def test_a_refusal_for_asking_too_often_is_waited_out(live, monkeypatch):
+    waited = []
+
+    async def sleep(seconds):
+        waited.append(seconds)
+        if len(waited) == 2:
+            live.fail = None
+
+    monkeypatch.setattr(client.asyncio, "sleep", sleep)
+    live.fail = 429
+    assert asyncio.run(ask.embed(["one"], True, ai.Ctx("ask"))).source == "sarvam"
+    assert len(waited) == 2
+    live.fail = 503  # it may have been billed: not sent again
+    assert asyncio.run(ask.embed(["one"], True, ai.Ctx("ask"))).value is None
+    assert len(waited) == 2
+
+
+def test_reading_echoes_lets_questions_go_first(family, monkeypatch):
+    paati, _, _, _, group = family
+    tell(paati, group, SEWING)
+    slept = []
+
+    async def sleep(seconds):
+        slept.append(seconds)
+        agent.answering = 0
+
+    monkeypatch.setattr(index.asyncio, "sleep", sleep)
+    monkeypatch.setattr(agent, "answering", 1)
+    asyncio.run(index.read_all())
+    assert len(slept) == 1 and see(paati, group)["waiting"] == 0
+
+
+# --- may Koodu read my echoes? -------------------------------------------------------------
+
+
+def test_nothing_is_read_before_its_teller_says_yes(make_user, make_group, reads):
+    paati, arjun = make_user("Lakshmi"), make_user("Arjun")
+    group = make_group(paati, members=[arjun])
+    agree(arjun)
+    assert paati.client.get("/api/reading").json() == {"yes": None}
+    first = tell(paati, group, SEWING)
+    tell(arjun, group, "It still works.", reply_to=first)
+    reads()
+    assert [r["memory_id"] for r in rows("SELECT memory_id FROM ask_done")] != [first]
+    assert not rows("SELECT 1 FROM ask_vector WHERE memory_id = ?", first)
+    # Nor is anyone told that there is an echo which Koodu may not read, or whose it is.
+    seen = see(arjun, group)
+    assert seen["waiting"] == 0 and "Madurai" not in names(arjun, group)
+    turn = asked(arjun, group, "Who brought a sewing machine?")["turns"][0]
+    assert turn["state"] == "none" and not turn["echoes"]
+    assert "Raman" not in json.dumps(turn)
+
+    agree(paati, False)
+    reads()
+    assert not rows("SELECT 1 FROM ask_vector WHERE memory_id = ?", first)
+    agree(paati)
+    reads()
+    assert "Madurai" in names(arjun, group)
+
+
+def test_a_yes_taken_back_takes_everything_back(family, reads):
+    paati, appa, arjun, _, group = family
+    first = tell(paati, group, SEWING)
+    tell(appa, group, "We went to Salem.")
+    reads()
+    question = "Who brought a sewing machine?"
+    thread = asked(arjun, group, question)
+    assert thread["turns"][0]["state"] == "found"
+    agree(paati, False)
+    assert "Madurai" not in names(arjun, group) and "Madurai" not in names(paati, group)
+    assert "Salem" in names(arjun, group)  # another person's stays
+    turn = arjun.client.get(f"/api/ask/{thread['id']}").json()["turns"][0]
+    assert turn["state"] == "gone" and turn["answer"] == ""
+    for table in ("ask_fact", "ask_mention", "ask_vector"):
+        assert not rows(f"SELECT 1 FROM {table} WHERE memory_id = ?", first)
+    left = " ".join(r["key"] + r["name"] for r in rows("SELECT key, name FROM ask_entity"))
+    assert "madurai" not in left.lower() and "raman" not in left.lower()
+    # The echo itself is as it was.
+    assert arjun.client.get(f"/api/memories/{first}").status_code == 200
+    agree(paati)
+    reads()
+    assert "Madurai" in names(arjun, group)
+
+
+def test_a_no_while_an_echo_is_being_read_drops_what_was_found(family, monkeypatch):
+    paati, _, arjun, _, group = family
+    tell(paati, group, SEWING)
+    real = ask.facts
+
+    async def slow(*args, **more):
+        found = await real(*args, **more)
+        agree(paati, False)
+        return found
+
+    monkeypatch.setattr(ask, "facts", slow)
+    asyncio.run(index.read_all())
+    assert not rows("SELECT 1 FROM ask_vector") and "Madurai" not in names(arjun, group)
+
+
+def test_an_echo_told_for_a_question_reaches_the_asker_without_a_yes(family, reads):
+    """Koodu may not read it, but the person it was told to may."""
+    paati, _, arjun, _, group = family
+    agree(paati, False)
+    thread = asked(arjun, group, "Who painted the door?")
+    turn = thread["turns"][0]
+    body = {"to": paati.id, "text": "Who painted the door?", "turn": turn["id"]}
+    assert arjun.client.post(f"/api/groups/{group['id']}/requests", json=body).status_code == 201
+    tell(paati, group, "Selvam painted it blue.", question="Who painted the door?")
+    reads()
+    sent = arjun.client.get(f"/api/ask/{thread['id']}").json()["turns"][0]["sent"]
+    assert sent[0]["echo"]["words"] == "Selvam painted it blue."

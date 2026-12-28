@@ -1,9 +1,10 @@
 """The loop that answers a question: read it, search, follow links, check, answer.
 
-    plan -> search -> check -> answer
-              ^         |
+    start -> search -> check -> answer
+      |       ^         |
               |         +-> follow a person, place or thing to other echoes -> check
-              +---------+
+      |       +---------+
+      +-> answered already by the closest echoes: most questions end here
 
 It works on a `Graph` that was loaded for the asker, so every tool can only reach what the
 asker may open, and the model picks from numbered choices, never ids. Each round costs one
@@ -12,6 +13,7 @@ small call, and MOST_ROUNDS ends it. No database connection is open while it run
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 from functools import cached_property
 from typing import TypedDict
@@ -25,6 +27,7 @@ MOST_READ = 12  # echoes in one answer
 PER_LOOK = 4
 MOST_LINKS = 40
 MOST_MORE = 20
+MOST_NAMES = 12  # other names of one person
 ECHO_CHARS = 1500
 RULES_ENOUGH = 0.34  # the share of the question that plain rules must find
 
@@ -38,6 +41,7 @@ class State(TypedDict):
     next: dict
     rounds: int
     result: dict
+    first: dict  # the first look, when it was not enough
 
 
 @dataclass
@@ -74,6 +78,41 @@ class Asker:
             return {"searches": [asked, *(self.photo["things"][:2] if self.photo else [])]}
         full = found.value["question"]
         return {"question": full, "searches": found.value["searches"] or [full]}
+
+    async def start(self, state: State) -> dict:
+        """The closest echoes, read all at once, answer most questions by themselves and in half
+        the time. The loop over the map is for the rest, and is planned meanwhile."""
+        if ask.engine() == "fake":
+            return await self.plan(state)
+        if self.before or self.photo:  # the question may lean on them: complete it first
+            planned = await self.plan(state)
+            quick = await self._quick(planned.get("question", state["question"]))
+        else:
+            planned, quick = await asyncio.gather(self.plan(state), self._quick(state["question"]))
+        return planned | quick
+
+    async def _quick(self, question: str) -> dict:
+        vector = (await self._vectors([question]))[0]
+        ranked = self.finder.rank(question, vector, least=0.12)
+        read = [id for id in self.before_echoes if id in self.graph.echoes]
+        new = self._add(read, [id for _, id in ranked[:MOST_READ]])
+        if not read:
+            return {}
+        steps = [{"do": "search", "words": question, "found": new}]
+        result = (await self.answer({"question": question, "read": read}))["result"]
+        out = {"first": {"read": read, "steps": steps, "result": result}}
+        if result["state"] == "found" and not result["missing"]:
+            return out | {"read": read, "steps": steps, "result": result}
+        return out
+
+    async def close(self, state: State) -> dict:
+        """What to say when the loop is done. If it found nothing, a part that the first look
+        did find is better than nothing, and "not sure" is truer than "never told"."""
+        out, first = await self.answer(state), state.get("first")
+        if first and out["result"]["state"] != "found":
+            if first["result"]["state"] in ("found", "unsure"):
+                return {"result": first["result"], "read": first["read"], "steps": first["steps"]}
+        return out
 
     async def search(self, state: State) -> dict:
         read, steps, looked = list(state["read"]), list(state["steps"]), list(state["looked"])
@@ -143,6 +182,7 @@ class Asker:
                 "answer": found.value["answer"],
                 "cited": cited,
                 "source": found.source,
+                "missing": found.value.get("missing", ""),
             }
         }
 
@@ -179,11 +219,27 @@ class Asker:
         return {
             "echoes": echoes,
             "links": links[:MOST_LINKS],
+            "people": self._people(place),
             "more": [
                 {"who": n, "name": graph.called(id), "kind": graph.entities[id].kind}
                 for n, id in enumerate(more, 1)
             ],
         }
+
+    def _people(self, place: dict[str, int]) -> list[dict]:
+        """Who is who in these echoes: without it, the check on an answer cannot know that the
+        சுரேஷ் of an echo is the "Appa" of a question."""
+        graph, out = self.graph, []
+        tellers = {graph.echoes[id]["author_id"] for id in place}
+        for id, one in graph.entities.items():
+            if one.kind != "person" or not (one.echoes & set(place) or one.user_id in tellers):
+                continue
+            name = graph.called(id)
+            also = dict.fromkeys((*one.names, one.member, *words.also_called(name)))
+            also = [x for x in also if x and x != name][:MOST_NAMES]
+            ins = [n for e, n in place.items() if e in one.echoes or graph.author(e) == name]
+            out.append({"name": name, "also": also, "in": ins})
+        return out
 
     def _more(self, question: str, read: list[str]) -> list[str]:
         """People, places and things that lead from here to echoes not read yet. Those the
@@ -284,10 +340,13 @@ def _flow(asker: Asker):
     from langgraph.graph import END, START, StateGraph
 
     flow = StateGraph(State)
+    steps = {"plan": asker.start, "answer": asker.close}
     for name in ("plan", "search", "follow", "check", "answer"):
-        flow.add_node(name, getattr(asker, name))
+        flow.add_node(name, steps.get(name) or getattr(asker, name))
     flow.add_edge(START, "plan")
-    flow.add_edge("plan", "search")
+    flow.add_conditional_edges(
+        "plan", lambda state: END if state["result"] else "search", [END, "search"]
+    )
     flow.add_edge("search", "check")
     flow.add_edge("follow", "check")
     flow.add_conditional_edges(
@@ -297,9 +356,21 @@ def _flow(asker: Asker):
     return flow.compile()
 
 
+answering = 0  # questions being answered now; reading new echoes waits for them
+
+
 async def run(asker: Asker, question: str, links: bool = True, look: int = PER_LOOK) -> Outcome:
     """With `links` off it is plain search for the `look` closest echoes and nothing more, for
     comparing the two."""
+    global answering
+    answering += 1
+    try:
+        return await _run(asker, question, links, look)
+    finally:
+        answering -= 1
+
+
+async def _run(asker: Asker, question: str, links: bool, look: int) -> Outcome:
     from langsmith import tracing_context
 
     state: State = {
@@ -311,6 +382,7 @@ async def run(asker: Asker, question: str, links: bool = True, look: int = PER_L
         "next": {},
         "rounds": 0,
         "result": {},
+        "first": {},
     }
     if links:
         # LangGraph can send traces to an outside service when a machine is set up for it.

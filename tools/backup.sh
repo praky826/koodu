@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Daily copy of the database. Safe while the server runs: SQLite's backup API reads one
+# Daily copy of the database, and of the files people chose to keep: the sound of echoes,
+# the pictures of scenes, old photos and faces ($KOODU_DATA/kept). Safe while the server runs: SQLite's backup API reads one
 # consistent state, including what is still in the WAL file. Run it once a day, e.g.
 #   docker exec koodu bash /app/tools/backup.sh
 #
 # Copies go to $KOODU_DATA/backups as koodu-YYYY-MM-DD.db (UTC date). Three days are kept
-# (today, yesterday, the day before), so deleted data leaves the backups too.
-# Photo, audio and key files are not copied; see "Hosting" in README.md.
+# (today, yesterday, the day before), so deleted data leaves the backups too. The files go to
+# backups/kept, once each, and leave when none of those three databases names them any more.
+# Photos that open once, their voice and key files are not copied; see "Hosting" in README.md.
 set -euo pipefail
 umask 077
 
@@ -14,7 +16,7 @@ python=/app/.venv/bin/python
 [ -x "$python" ] || python="$(command -v python3 || command -v python)"
 
 exec "$python" - "$data" <<'PY'
-import datetime, os, pathlib, sqlite3, sys
+import contextlib, datetime, os, pathlib, shutil, sqlite3, sys
 
 data = pathlib.Path(sys.argv[1])
 source_path, backups = data / "koodu.db", data / "backups"
@@ -47,5 +49,22 @@ if state != "ok":
     partial.unlink()
     sys.exit("backup failed: the copy did not pass SQLite's check")
 os.replace(partial, target)
-print(f"backed up to {target}")
+
+named = set()
+for day in backups.glob("koodu-*.db"):
+    with contextlib.closing(sqlite3.connect(day)) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'media_file'").fetchone():
+            named |= {row[0] for row in db.execute("SELECT file FROM media_file")}
+files = backups / "kept"
+files.mkdir(exist_ok=True)
+for old in files.iterdir():
+    if f"kept/{old.name}" not in named:
+        old.unlink()
+for name in sorted(named):
+    source, copy = data / name, files / pathlib.PurePosixPath(name).name
+    if name.startswith("kept/") and source.is_file() and not copy.exists():
+        half = copy.with_name(copy.name + ".partial")
+        shutil.copyfile(source, half)
+        os.replace(half, copy)
+print(f"backed up to {target}, with {sum(1 for _ in files.iterdir())} files")
 PY

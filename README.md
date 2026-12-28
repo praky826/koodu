@@ -112,9 +112,11 @@ three days. Old copies are removed only when the script runs, so look at its log
 
 - The copies sit on the same disk as the database. They undo mistakes, not a lost disk. If
   you copy them elsewhere, or your host takes disk snapshots, delete those after 3 days too.
-- Photos (`/data/photos`) and audio are not backed up, on purpose: they are short-lived and
-  should not outlive their deletion. After a restore, a photo removed since the backup will
-  not load.
+- What people chose to keep (`/data/kept`: the sound of echoes, scenes, old photos, faces) is
+  copied to `/data/backups/kept`, and a deleted file leaves it within three days too.
+- Photos that open once (`/data/photos`) and their voice are not backed up, on purpose: they are
+  short-lived and should not outlive their deletion. After a restore, one that was removed since
+  the backup will not load.
 - If you did not set `VAPID_PRIVATE_KEY`, also save the file `/data/vapid` once. Without it,
   existing push subscriptions stop working.
 
@@ -123,7 +125,8 @@ To restore (this also brings back anything, accounts included, deleted since tha
 ```sh
 docker compose -f deploy/compose.yaml stop koodu
 docker run --rm -v koodu-data:/data --entrypoint sh koodu -c \
-  'cd /data && cp backups/koodu-YYYY-MM-DD.db koodu.db && rm -f koodu.db-wal koodu.db-shm'
+  'cd /data && cp backups/koodu-YYYY-MM-DD.db koodu.db && rm -f koodu.db-wal koodu.db-shm
+   mkdir -p kept && cp -n backups/kept/* kept/'
 docker compose -f deploy/compose.yaml start koodu
 ```
 

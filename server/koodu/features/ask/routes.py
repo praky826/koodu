@@ -33,6 +33,33 @@ REMEMBERS = 3  # earlier turns a follow-up can refer to
 TURNS = 30  # in one conversation
 
 
+# --- may Koodu read my echoes? --------------------------------------------------------------
+
+
+class Agree(BaseModel):
+    yes: bool
+
+
+@router.get("/reading")
+def may_read(user: User = Depends(current_user)):
+    """This person's own answer; null until they have given one. No route tells another's."""
+    with db.read() as conn:
+        row = conn.execute("SELECT yes FROM ask_agree WHERE user_id = ?", (user.id,)).fetchone()
+    return {"yes": bool(row["yes"]) if row else None}
+
+
+@router.put("/reading")
+def let_read(body: Agree, user: User = Depends(current_user)):
+    """A trigger in schema.py takes away everything made from their echoes after a no."""
+    with db.write() as conn:
+        conn.execute(
+            "INSERT INTO ask_agree(user_id, yes, at) VALUES (?, ?, ?)"
+            " ON CONFLICT(user_id) DO UPDATE SET yes = excluded.yes, at = excluded.at",
+            (user.id, int(body.yes), clock.iso(clock.now(user.world_id))),
+        )
+    return {"yes": body.yes}
+
+
 # --- the family map -----------------------------------------------------------------------
 
 

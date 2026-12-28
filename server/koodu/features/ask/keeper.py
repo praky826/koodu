@@ -274,7 +274,7 @@ def sent(conn: Conn, seen: Graph, turn_id: str) -> list[dict]:
             "id": row["id"],
             "to": {"id": row["to_id"], "name": seen.people.get(row["to_id"], "")},
             "text": row["text"],
-            "echo": seen.echo(row["memory_id"]) if row["memory_id"] in seen.echoes else None,
+            "echo": seen.echo(row["memory_id"]) if row["memory_id"] in seen.open else None,
         }
         for row in rows
         if row["to_id"] in can

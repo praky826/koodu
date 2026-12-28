@@ -113,6 +113,12 @@ def kin_of(word: str) -> str:
     return ""
 
 
+def also_called(name: str) -> list[str]:
+    """Other ways to say the family word in a name: Appa Suresh is also father and அப்பா."""
+    kin = next(filter(None, map(kin_of, split(name))), "")
+    return [word for word in KIN.get(kin, ()) if plain(word) not in plain(name)]
+
+
 _THEIRS = frozenset(
     "his her their your ur unga avar avan aval அவர் அவரது அவருடைய அவன் அவனது அவனுடைய அவள் அவளது "
     "அவளுடைய அவர்கள் அவர்களது அவர்களுடைய உங்கள் உங்க உன் उसका उसकी उनका उनकी".split()

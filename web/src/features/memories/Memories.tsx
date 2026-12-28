@@ -15,6 +15,7 @@ import { WrapList } from '../wrapped/Wraps'
 import { day, useTitle, type Memory } from './memory'
 import { playChain, takeUrls, time, usePlayer, type Notes } from './voice'
 import { Privacy } from './Who'
+import { Agree } from '../ask/Agree'
 import { Requests } from '../ask/Keeper'
 import '../ask/ask.css'
 import './memories.css'
@@ -55,6 +56,7 @@ export function Memories() {
         <button type="button" data-testid="memories.ask" onClick={() => navigate(`/ask${g ? `?g=${g}` : ''}`)}><I.chat />{t('ask.door')}</button>
         <button type="button" data-testid="memories.map" onClick={() => navigate(`/map${g ? `?g=${g}` : ''}`)}><I.tree />{t('ask.map')}</button>
       </div>
+      <Agree />
       <div className="tabs" role="group" aria-label={t('memories.kinds')}>
         {KINDS.map((key) => (
           <button key={key} type="button" aria-pressed={kind === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: key === 'all' ? '' : key })}>

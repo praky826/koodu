@@ -76,3 +76,7 @@ html:not([lang^=en]) .ph .ask-doors button { padding: 12px; gap: 8px; font-size:
 .ask-request .rw { margin-bottom: 10px; }
 .ask-request .rw b, .ask-request .rw .sm { display: block; }
 .ph .ask-request > .ask-wrong { display: block; margin: 6px auto 0; }
+
+.ph .ask-agree { margin: 16px 0; }
+.ask-agree p { margin-top: 8px; }
+.ph .ask-agree .bt { margin-top: 12px; }

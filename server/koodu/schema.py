@@ -618,6 +618,14 @@ CREATE TABLE IF NOT EXISTS topic (
 );
 CREATE INDEX IF NOT EXISTS topic_mine ON topic(user_id, group_id);
 
+-- Who said that Koodu may read their echoes, and who said it may not. Nobody else is told, and
+-- without a yes nothing below is made from a person's echoes.
+CREATE TABLE IF NOT EXISTS ask_agree (
+  user_id TEXT PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  yes INTEGER NOT NULL,
+  at TEXT NOT NULL
+);
+
 -- Ask Koodu: who and what the echoes speak of, and the words each link came from. A link is
 -- only ever shown to someone who may open the echo it is from (features/ask/graph.py).
 CREATE TABLE IF NOT EXISTS ask_entity (
@@ -729,6 +737,28 @@ WHEN coalesce(old.transcript, old.text) IS NOT coalesce(new.transcript, new.text
     WHERE memory_id = old.id OR memory_id IN (SELECT id FROM memory WHERE reply_to = old.id);
   UPDATE ask_turn SET answer = '', steps_json = '[]', state = 'gone'
     WHERE id IN (SELECT turn_id FROM ask_turn_source WHERE memory_id = old.id);
+END;
+-- A yes taken back takes everything back. `n` moves too, so what is being read now is dropped.
+CREATE TRIGGER IF NOT EXISTS ask_taken_back AFTER UPDATE OF yes ON ask_agree
+WHEN old.yes = 1 AND new.yes = 0 BEGIN
+  DELETE FROM ask_fact WHERE memory_id IN (SELECT id FROM memory WHERE author_id = new.user_id);
+  DELETE FROM ask_mention
+    WHERE memory_id IN (SELECT id FROM memory WHERE author_id = new.user_id);
+  DELETE FROM ask_vector
+    WHERE memory_id IN (SELECT id FROM memory WHERE author_id = new.user_id);
+  UPDATE ask_done SET n = n + 1, engine = '', tries = 0, retry_at = NULL
+    WHERE memory_id IN (
+      SELECT m.id FROM memory m LEFT JOIN memory up ON up.id = m.reply_to
+      WHERE m.author_id = new.user_id OR up.author_id = new.user_id
+    );
+  UPDATE ask_turn SET answer = '', steps_json = '[]', state = 'gone'
+    WHERE id IN (
+      SELECT s.turn_id FROM ask_turn_source s JOIN memory m ON m.id = s.memory_id
+      WHERE m.author_id = new.user_id
+    );
+  DELETE FROM ask_entity WHERE user_id IS NULL
+    AND group_id IN (SELECT group_id FROM memory WHERE author_id = new.user_id)
+    AND NOT EXISTS (SELECT 1 FROM ask_mention WHERE entity_id = ask_entity.id);
 END;
 CREATE TRIGGER IF NOT EXISTS ask_forget BEFORE DELETE ON memory BEGIN
   UPDATE ask_turn SET answer = '', steps_json = '[]', state = 'gone'

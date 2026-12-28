@@ -59,7 +59,11 @@ class Graph:
         self.group_id, self.user_id = group_id, user_id
         rows = store.visible(conn, user_id, group_id, False)
         rows += store.visible(conn, user_id, group_id, False, replies=True)
-        self.echoes = {row["id"]: row for row in rows}
+        self.open = {row["id"]: row for row in rows}
+        agreed = {r["user_id"] for r in conn.execute("SELECT * FROM ask_agree WHERE yes = 1")}
+        # Everything here is made from these: open to the viewer, and told by someone who said
+        # that Koodu may read their echoes.
+        self.echoes = {id: row for id, row in self.open.items() if row["author_id"] in agreed}
         self.people = {
             row["id"]: row["name"] or row["handle"]
             for row in conn.execute(
@@ -179,11 +183,11 @@ class Graph:
         return f"{label['of']}'s {label['kin']}" if "kin" in label else label["name"]
 
     def text(self, memory_id: str) -> str:
-        row = self.echoes[memory_id]
+        row = self.open[memory_id]
         return row["transcript"] or row["text"]
 
     def author(self, memory_id: str) -> str:
-        return self.people.get(self.echoes[memory_id]["author_id"], "")
+        return self.people.get(self.open[memory_id]["author_id"], "")
 
     # --- for the screens ----------------------------------------------------------------------
 
@@ -197,7 +201,7 @@ class Graph:
         }
 
     def echo(self, memory_id: str) -> dict:
-        row = self.echoes[memory_id]
+        row = self.open[memory_id]
         return {
             "id": row["id"],
             "open": row["reply_to"] or row["id"],  # a reply is read under its story

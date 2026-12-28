@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import importlib
 import json
 import logging
 import os
@@ -52,6 +53,7 @@ def build(echoes: list) -> None:
         _row(conn, "grp", id="family", name="Family", creator_id=family.ASKER, created_at=now)
         for id in family.MEMBERS:
             _row(conn, "member", group_id="family", user_id=id, joined_at=now)
+            _row(conn, "ask_agree", user_id=id, yes=1, at=now)
         for n, by, lang, told, *seen in echoes:
             _row(
                 conn,
@@ -187,7 +189,10 @@ async def main() -> None:
     parser.add_argument("--most", type=float, help="rupees after which no question is asked")
     parser.add_argument("--data", type=Path, help="where the echoes are kept once read")
     parser.add_argument("--out", type=Path, help="every answer, as JSON (in --data)")
+    parser.add_argument("--family", default="family", help="family (to try on) or family2 (kept)")
     args = parser.parse_args()
+    global family
+    family = importlib.import_module(args.family)
 
     only = {int(n) for n in args.only.split(",") if n.strip()}
     questions = [q for q in family.QUESTIONS if not only or q[0] in only]
@@ -201,7 +206,7 @@ async def main() -> None:
         return print("Nothing was sent. Add --yes to run it.")
 
     mode = "fake" if args.simulated else "live"
-    folder = args.data or ROOT / "data" / f"eval-{mode}"
+    folder = args.data or ROOT / "data" / f"eval-{mode}{args.family.removeprefix('family')}"
     args.out = args.out or folder / "answers.json"
     env = config.read_env() | {"KOODU_DATA": str(folder), "SARVAM_MODE": mode, "KOODU_TEST": "1"}
     config.use(config.load(env))

@@ -80,8 +80,12 @@ All of it is in `server/koodu/ai/`. Nothing in the browser knows a key. Every an
 `server/koodu/features/ask/` and `web/src/features/ask/`, opened from Echoes.
 
 - **Family map** (`/map`). Each echo is read once, in the background, for the people, places, things, events and times in it. Every fact keeps the exact words it came from. "My father" belongs to whoever said it, and two names become one person only when someone says yes.
-- **Ask** (`/ask`), by typing, by voice or about a photo. `agent.py` is a LangGraph loop: understand the question, search, check whether that is enough, search again or follow a link on the map, answer. It reads at most 12 echoes. Prism then checks the answer against them; if it does not pass, the screen says "I am not sure" and shows the echoes. "How I found this" lists the steps.
+- **Ask** (`/ask`), by typing, by voice or about a photo. `agent.py` is a LangGraph loop: first it answers from the 12 closest echoes, which is enough for most questions and takes about half the time; if that finds nothing, only a part, or does not pass the check, it goes on: search, check whether that is enough, search again or follow a link on the map, answer. It reads at most 12 echoes. Prism then checks the answer against them; if it does not pass, the screen says "I am not sure" and shows the echoes. "How I found this" lists the steps.
 - **Story keeper** (`keeper.py`). When nobody has told something, Koodu suggests who may know and drafts the question in that person's language. The asker changes it and sends it, or not. It waits on top of that person's Echoes, with a dot on the tab: "Tell it" or "Not this one". The echo they tell comes back to the asker if they may open it.
+
+**May Koodu read them?** Nothing is read, and nothing from an echo is on the map or in an answer, before its teller says yes on a card in Echoes or Ask (`ask_agree`, `/api/reading`). It is changed on the privacy page. A no takes back the facts, the vectors and every answer made from their echoes (trigger `ask_taken_back`). Nobody else is told: an echo that Koodu may not read is simply not found, so the screen says "I did not find this" and not "nobody told it".
+
+**Many people at once.** Sarvam counts calls a minute for the whole app. A call it refuses for that (429) is sent again after a wait (`WAITS` in `ai/client.py`), and reading new echoes waits while a question is being answered.
 
 **What each person sees.** `Graph(conn, user, group)` loads only the echoes that person may open, and everything else is built on it, so a private echo cannot reach a map, a search, a prompt or an answer. When an echo changes, goes or is no longer shared, so do the answers made from it. Conversations are only for the person who asked. The sound of a question and the photo are not kept, and Koodu never says who is in a photo. An asker cannot tell a question that was set aside from one that waits, or from one answered with an echo that is not for them. There are no reminders.
 
@@ -118,7 +122,7 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 ## Known gaps
 
 - The main features ran once against the real Sarvam on 28 December (no phone calls, no voice agent). Nothing has run on a real phone.
-- Hindi and Kannada cover 1,371 of 1,761 lines and Tamil 481: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
+- Hindi and Kannada cover about 1,380 of 1,770 lines and Tamil about 500: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
 - There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
 - The browser tests in `web/e2e` were written for older screens: most fail, here and before the new layout alike (13 pass). They need rewriting.
 - `node tools/journeys/run.cjs` does the acceptance tasks by itself, on the new screens. It is not a test with people.
