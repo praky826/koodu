@@ -101,7 +101,7 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 
 ## Known gaps
 
-- Nothing here has run against the real Sarvam yet, nor on a real phone.
+- The main features ran once against the real Sarvam on 28 December (no phone calls, no voice agent). Nothing has run on a real phone.
 - Hindi and Kannada cover 1,371 of 1,761 lines and Tamil 481: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
 - There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
 - The browser tests in `web/e2e` were written for older screens: most fail, here and before the new layout alike (13 pass). They need rewriting.

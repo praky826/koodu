@@ -1,6 +1,7 @@
 """Rohit's version: today's quest and the courtyard timeline."""
 
 from koodu import clock, db
+from koodu.ai import make
 
 
 def _seed_memory(group, author, visibility, title):
@@ -83,3 +84,14 @@ def test_home_reads_quests_without_making_any(make_user, make_group, fake_clock)
     (found,) = amma.client.get("/api/quests/today").json()
     assert (found["title"], found["state"]) == (title, "open")
     assert other.client.get("/api/quests/today").json() == []
+
+
+def test_a_step_is_words_and_not_the_name_of_an_action():
+    quest = {"title": "Old photo", "body": "Guess it.", "minutes": 5, "action": "game"}
+    assert make._quest(quest | {"steps": ["game"]}) is None
+    assert make._quest(quest | {"steps": ["action: game"]}) is None
+    good = make._quest(quest | {"steps": ["action: game", "Pick an old photo."]})
+    assert good["steps"] == ["Pick an old photo."]
+    assert good["action"] == "game"
+    film = {"title": "Guess the film", "steps": ["Give one clue."], "action": "game"}
+    assert make._quest(quest | film)["action"] == "done"  # the game is only for old photos
