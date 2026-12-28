@@ -253,10 +253,22 @@ def _member_details(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
     return graph.get_person_activity(person, LOOKED_AT)
 
 
+def _once(facts: list[Fact]) -> list[Fact]:
+    """One picture can be both a moment and a photo in the album. It is told of once."""
+    seen, left = set(), []
+    for fact in facts:
+        key = (fact.by.id if fact.by else "", fact.item.text or fact.item.id)
+        if key not in seen:
+            seen.add(key)
+            left.append(fact)
+    return left
+
+
 def _what_else(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
     """What the same person shared and was not told yet in this call."""
-    told = _member_details(graph, Plan(plan.tool, plan.person), focus)
-    return [fact for fact in told if fact.item.id not in focus.told]
+    told = [fact for id in focus.told if (fact := graph.fact(id))]
+    theirs = _member_details(graph, Plan(plan.tool, plan.person), focus)
+    return [f for f in _once(told + theirs) if f.item.id not in focus.told]
 
 
 def _related_stories(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
@@ -457,7 +469,7 @@ async def reply(
     reads = reads or lang
     plan = plan or await choose(text, lang, graph, focus, ctx)
     by_model = plan.source == "model"
-    looked = look_up(graph, plan, focus)
+    looked = _once(look_up(graph, plan, focus))
     ahead = None
     if by_model and plan.tool not in ("who_to_ask", "story_again") and not _one_short(looked):
         # They are waiting on a phone: the answer is written while the words are checked, and

@@ -171,6 +171,13 @@ def test_what_else_leaves_out_what_was_told(home, monkeypatch):
     assert "Birthday" not in str(model.shown) and len(model.shown) == 2
 
 
+def test_a_picture_that_is_in_two_places_is_told_once(home, monkeypatch):
+    twin = share(home.ananya, home.group, caption="Birthday cake with four candles")
+    model = Model(monkeypatch, "what_else", says="Tomatoes.")
+    ask(home, agent.Focus(home.ananya.id, twin, [twin]))
+    assert "Birthday" not in str(model.shown)
+
+
 def test_other_news_is_no_answer(home, monkeypatch):
     Model(monkeypatch, "recent_updates", says="")
     focus = agent.Focus()

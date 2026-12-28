@@ -1,6 +1,6 @@
 # Rohit's version of Koodu
 
-"Call home more often." This branch, `burning-laude-token-cuz-why-not`, started from `sarvam-ready`. `main` and `ui` are untouched.
+"Call home more often." This branch, `rohitmessingaroundwithai`, started from `burning-laude-token-cuz-why-not`, which started from `sarvam-ready`. `main` and `ui` are untouched.
 
 ## What was there, and what changed
 
@@ -29,7 +29,9 @@ A courtyard has its name and switcher, its plant in a yard with a kolam of 30 lo
 
 **The first minutes** (28 December, after two reviewers argued over the whole app). Sign-up asks only a name; a courtyard takes two steps; the three-card tour is one card, "Who would you like to talk to more?", with a grandparent first. What people enjoy is asked in the chat. "Call the group" with nobody else there opens the grandparent's sheet or the invite, not an endless ring.
 
-**What a grandparent means.** In a `models` call each answer goes to Prism once (`ai.understand`): yes, no, who is this, louder, again, stop, a message, a time, and whether they are unwell or want a call. The word lists in `transcript.py` stay as the backup. A refusal always wins, and "yes, tell Meena to call" is a yes to the call, not to sending the message. When someone is unwell the family gets the ordinary "would like a call", with no reason. On the keypad 2 is always no.
+**What a grandparent means.** In a `models` call each answer goes to Prism once (`ai.understand`): yes, no, who is this, louder, again, stop, a message, a time, a question about the family, and whether they are unwell or want a call. The word lists in `transcript.py` stay as the backup. A refusal always wins, and "yes, tell Meena to call" is a yes to the call, not to sending the message. When someone is unwell the family gets the ordinary "would like a call", with no reason. On the keypad 2 is always no.
+
+**A grandparent can ask.** In a `models` call: "Who sent that photo?", "What else did she share?", "Ask Ananya to call me". Answers come only from what the whole courtyard shared, or Koodu says it does not know. Only Ananya sees "They asked for you by name." Under each photo, and in the news, there is a question worth asking them. All of it is in `docs/FAMILY.md`.
 
 **A grandparent's own voice.** In a call that Koodu holds itself (`VOICE_MODE=models`), the message is read back with "I will send them this in your own voice". Only after a yes is that one clip kept (`elder_voice`), playable by the courtyard's members, and it goes when the grandparent is removed. Everything else they say is dropped. The voice agent (`web`, `phone`) keeps no clip.
 

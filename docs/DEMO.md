@@ -31,3 +31,33 @@ say on screen whenever a part is a sample. Reset with a fresh **Try the demo** b
 - For the strongest shot, film a real call this way and then tap **Hear it in Thatha's own voice**
   on the grandparent's page. The sample demo keeps no voice, so that button is not there.
 - Ask before you film or record anyone, and never show a phone number.
+
+## Three questions and a call, in two minutes
+
+It needs no keys and costs nothing: the words are samples and are typed. With
+`SARVAM_MODE=live` the answers are made and spoken by Sarvam (about ₹1 to ₹2 a call).
+
+```sh
+VOICE_MODE=models ./dev.sh
+```
+
+1. **Try the demo**, English. Tap the card at the top: under the two photos is a question to ask
+   Thatha. Close it.
+2. In **Namma Veedu**, open Thatha Raghavan's page, then **Hear the call yourself**, **Answer**.
+   The phone speaks Tamil, with English below.
+3. Type each line and send it:
+
+| You type, as the grandparent | What it shows |
+|---|---|
+| `yes` | The news, and a question about a photo |
+| `Who shared the dosa photo?` | From the photo to the person |
+| `What else did she share?` | "She" is Amma, and the dosa is not told twice |
+| `Did anyone go to the hospital?` | It says it does not know |
+| `Ask Amma to call me` | It reads that back; nothing is sent yet |
+| `yes` | Only now is it passed on; it asks when |
+| `After seven in the evening` | Kept in their own words |
+| `no` | Goodbye |
+
+4. Home: "Thatha Raghavan would like a call", with the time.
+
+Say on camera that this is played in the browser. No phone is called.

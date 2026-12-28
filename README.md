@@ -31,6 +31,10 @@ wish to learn an app. They hear the news last, and they wait to be called.
 Around that: one-to-one and group calls, photos that stay, stories kept in the teller's own
 voice, one small quest a day, and "See translation" and "Listen" on what people write.
 
+They can also ask back: "Who sent that photo?", "What else did she share?", "Ask Ananya to call
+me." Koodu answers only from what the family shared with everyone, and says so when it does not
+know. [How it works](docs/FAMILY.md).
+
 ## What is real and what is a sample
 
 Without keys everything runs, and whatever is a sample says so on the screen.
