@@ -21,11 +21,19 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 import grow  # noqa: E402
 
-VERSION = 1
+POT = ("pot", "soil", "wood")
+VERSION = 4
+STAGE_DAYS = (1, 2, 7, 15, 30)  # the same as in server/koodu/tulsi.py
 SIZE = (720, 900)
 MINI = (240, 300)
 QUIET, DRYNESS = ("quiet", "sleeping", "long"), (0.50, 0.78, 1.0)
 OUT = Path(__file__).resolve().parents[2] / "web" / "public" / "plants"
+
+
+def missed(g):
+    """How dry on the 30 days after one missed day, and after two or more. The few leaves of
+    a young plant need more of it to be seen."""
+    return {"quiet": 1.0 + 0.55 * min(1.0, max(0.0, (0.75 - g) / 0.40)), "long": 1.6}
 
 
 def frames(species=None):
@@ -68,6 +76,17 @@ def frames(species=None):
         for i, dry in enumerate(DRYNESS):
             name = f"dry-{n}/{QUIET[i]}"
             out[name] = ("dry", n, i, s[n], full if n == 4 else 0.0, None, dry)
+    for i, g in enumerate(grow.DAYS[species or "tulsi"]):  # one picture for each of the 30 days
+        day = i + 1
+        stage = sum(day >= first for first in STAGE_DAYS) - 1
+        own = grow.signature(species, g)
+        out[f"day-{day:02}"] = ("day", stage, day, g, own, None)
+        if 7 <= day < 30:  # the same day, in a week when the group came together
+            sig = 0.5 + 0.1 * (day - 7) / 22
+            out[f"bloom-day-{day:02}"] = ("bloom-day", stage, day, g, sig, None)
+        for level, dry in missed(g).items():  # and when days were missed
+            if day > 1:
+                out[f"{level}-day-{day:02}"] = ("dry-day", stage, day, g, own, None, dry)
     return {name: (*shot, 0.0)[:7] for name, shot in out.items()}
 
 
@@ -215,36 +234,86 @@ def place(scene, materials, parts):
     return made
 
 
+def aim(scene):
+    """Draws only the part where the leaves are: a quick look finds it."""
+    cycles = scene.cycles
+    before = cycles.samples, cycles.use_denoising
+    cycles.samples, cycles.use_denoising = 2, False
+    bpy.ops.render.render(write_still=True)
+    cycles.samples, cycles.use_denoising = before
+    with Image.open(scene.render.filepath) as image:
+        (wide, high), (x0, y0, x1, y1) = image.size, image.getchannel("A").getbbox()
+    to = scene.render
+    to.use_border, to.use_crop_to_border = True, False
+    to.border_min_x, to.border_max_x = max(0, x0 - 8) / wide, min(wide, x1 + 8) / wide
+    to.border_min_y, to.border_max_y = 1 - min(high, y1 + 8) / high, 1 - max(0, y0 - 8) / high
+
+
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("species", nargs="*", default=[])
     ask.add_argument("--only", nargs="*")
+    ask.add_argument("--again", action="store_true", help="also those already made")
+    ask.add_argument("--threads", type=int, help="to run a few plants side by side")
+    ask.add_argument("--masks", action="store_true", help="where the plant is, without its pot")
+    ask.add_argument("--samples", type=int, help="fewer is faster and a little softer")
     ask.add_argument("--draft", action="store_true")
     ask.add_argument("--out", type=Path, default=OUT)
     want = ask.parse_args()
     scene, materials = studio(want.draft)
+    if want.masks:
+        scene.cycles.samples = 16
+        scene.cycles.use_denoising = False
+        scene.cycles.max_bounces = 0
+    if want.samples:
+        scene.cycles.samples = want.samples
+    if want.threads:
+        scene.render.threads_mode, scene.render.threads = "FIXED", want.threads
     with tempfile.TemporaryDirectory() as tmp:
         for name in want.species or grow.SPECIES:
             shots = frames(name)
             for shot, (_, _, _, g, sig, wind, dry) in shots.items():
-                file = want.out / name / f"{shot}.webp"
-                if (want.only and shot not in want.only) or (file.exists() and not want.draft):
+                if want.masks and (g < 0.05 or dry or not ("day-" in shot or "milestone" in shot)):
+                    continue
+                file = want.out / name / ("mask" if want.masks else "") / f"{shot}.webp"
+                if (want.only and shot not in want.only) or (
+                    file.exists() and not want.draft and not want.again
+                ):
                     continue
                 made = place(scene, materials, grow.make(name, g, sig, wind, dry))
+                # The pot hides what is behind it, and is not seen itself. It still gives light.
+                leaves = shot.startswith(("quiet-", "long-"))
+                for thing, _ in made:
+                    thing.is_holdout = (want.masks or leaves) and thing.name in POT
                 scene.render.filepath = f"{tmp}/{name}.png"
+                scene.render.use_border = False
+                if leaves:
+                    aim(scene)
                 bpy.ops.render.render(write_still=True)
                 for thing, mesh in made:
                     bpy.data.objects.remove(thing)
                     bpy.data.meshes.remove(mesh)
                 file.parent.mkdir(parents=True, exist_ok=True)
                 with Image.open(scene.render.filepath) as image:
-                    image.save(file, "WEBP", quality=86, method=6)
+                    if want.masks:
+                        image.getchannel("A").convert("RGB").save(
+                            file, "WEBP", quality=80, method=6
+                        )
+                        continue
+                    if leaves:  # over the pot of the same day, which does not change when it dries
+                        image = image.convert("RGBA")
+                        layer = want.out / name / "plant" / f"{shot}.webp"
+                        layer.parent.mkdir(parents=True, exist_ok=True)
+                        image.save(layer, "WEBP", quality=86, method=4)
+                        pot = Image.open(OUT / name / "pot" / f"{shot.split('-', 1)[1]}.webp")
+                        image = Image.alpha_composite(pot.convert("RGBA"), image)
+                    image.save(file, "WEBP", quality=86, method=4)
                     if "/" not in shot or shot.startswith("dry"):
                         small = want.out / name / "mini" / f"{shot}.webp"
                         small.parent.mkdir(parents=True, exist_ok=True)
-                        image.resize(MINI, Image.LANCZOS).save(small, "WEBP", quality=84, method=6)
+                        image.resize(MINI, Image.LANCZOS).save(small, "WEBP", quality=84, method=4)
                 print(name, shot, flush=True)
-    if not want.draft:
+    if not want.draft and not want.masks:
         manifest(want.out)
 
 

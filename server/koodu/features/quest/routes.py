@@ -78,7 +78,8 @@ def _shape(conn: Conn, quest, group, user: User) -> dict:
         "why": quest["why"],
         "steps": json.loads(quest["steps_json"]),
         "minutes": quest["minutes"],
-        "action": quest["action"],
+        # A quest kept from when there were games opens nothing now.
+        "action": "done" if quest["action"] == "game" else quest["action"],
         "lang": quest["lang"],
         "source": quest["source"],
         "state": mine["state"] if mine else "open",

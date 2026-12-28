@@ -16,7 +16,7 @@ from functools import cache
 from importlib import import_module
 from importlib.util import find_spec
 
-from koodu import auth, clock, config, db, features, species
+from koodu import auth, clock, config, db, features, species, tulsi
 from koodu.db import Conn
 from koodu.features.demo import sample
 from koodu.features.plant.rule import plant_state
@@ -73,18 +73,25 @@ def _plant(conn: Conn, group_id: str, days: list, now) -> None:
 
 
 def _tulsi(conn: Conn, group_id: str, spec: dict, today) -> None:
-    """Full water on the day of the last contact, so today shows what the days since took."""
+    """As if a task was done on every date up to `quiet` days ago, and on none since."""
     pots = [
         dict(zip(("g", "stem", "leaf", "branch", "wood"), pot, strict=True)) for pot in spec["pots"]
     ]
     last = (today - timedelta(days=spec["quiet"])).isoformat()
+    pot, missed = pots[-1], spec["quiet"] - 1
+    pot["day"] = pot["best"] = spec.get("day") or tulsi.day_of(pot)
+    pot["dates"] = {
+        str(day): (today - timedelta(days=spec["quiet"] + pot["day"] - day)).isoformat()
+        for day in range(1, pot["day"] + 1)
+    }
+    until = (today - timedelta(days=1)).isoformat()
     conn.execute(
         "INSERT INTO tulsi(group_id, pots_json, stage, water, last_date, started, day)"
         " VALUES (?, ?, ?, 100, ?, ?, ?)",
         (
             group_id,
-            json.dumps({"seed": spec["seed"], "pots": pots}),
-            spec["stage"],
+            json.dumps({"seed": spec["seed"], "pots": pots, "missed": missed, "until": until}),
+            tulsi.stage_of(pot["day"]),
             last,
             (today - timedelta(days=28)).isoformat(),
             last,

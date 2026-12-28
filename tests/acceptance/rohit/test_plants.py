@@ -36,10 +36,11 @@ def test_a_full_pot_makes_room_and_nothing_locks_again(make_user, make_group):
     group = make_group(amma, "Home", members=[appa])
     put_pots(group, 800)
     with db.write() as conn:
-        told = tulsi.add(conn, group["id"], amma.id, "moment")
+        tulsi.add(conn, group["id"], appa.id, "quest")
+        told = tulsi.add(conn, group["id"], amma.id, "quest")
     assert told["new_pot"] and not told["new_stage"]
     seen = mine(amma, group)
-    assert [seen["stage"], len(seen["pots"]), seen["pots"][0]["g"]] == [1, 2, 800]
+    assert [seen["day"], seen["stage"], len(seen["pots"]), seen["pots"][0]["day"]] == [1, 0, 2, 30]
     asked = amma.client.get(f"/api/memories/question?g={group['id']}&depth=2").json()
     assert asked["open"] == [True, True, True]
 
@@ -49,7 +50,7 @@ def test_new_pot_reaches_new_stages_again(make_user, make_group):
     group = make_group(amma)
     put_pots(group, 900, 89)
     with db.write() as conn:
-        assert tulsi.add(conn, group["id"], amma.id, "moment")["new_stage"]
+        assert tulsi.add(conn, group["id"], amma.id, "quest")["new_stage"]
     assert mine(amma, group)["stage"] == 2
 
 
@@ -71,7 +72,7 @@ def test_changing_the_plant_keeps_all_growth(make_user, make_group, kind):
     assert amma.client.put(path, json={"species": kind}).status_code == 200
     after = mine(appa, group)
     assert after["species"] == kind and after["species_name"] == species.SPECIES[kind][0]
-    for same in ("stage", "progress", "pots", "seed", "blooming"):
+    for same in ("day", "stage", "progress", "pots", "seed", "blooming"):
         assert after[same] == before[same]
 
 

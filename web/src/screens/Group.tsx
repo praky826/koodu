@@ -7,13 +7,12 @@ import { emit, on } from '../bus'
 import { Slot } from '../features'
 import { Tour } from '../features/courtyard/Tour'
 import { Talk } from '../features/connect/Talk'
-import { Preview } from '../features/journal/Feed'
 import { expectContact, playContact, usePlants } from '../features/plant/store'
 import { QuestCard, useQuest } from '../features/quest/quest'
 import { elderTime, type Elder } from '../features/tasks/quests'
 import { useT } from '../i18n'
-import { useLoad, useSync } from '../live'
-import type { ContactKind, TulsiState } from '../tulsi'
+import { useHint, useLoad, useSync } from '../live'
+import { wordOf, type ContactKind, type TulsiState } from '../tulsi'
 import { Button, Sheet, toast } from '../ui'
 import { Tip } from '../ui/Tip'
 import { I } from '../ui/icons'
@@ -25,7 +24,7 @@ function Stage({ plant }: { plant: TulsiState }) {
   const t = useT()
   const navigate = useNavigate()
   const { stage, progress, blooming, vitality, recovering } = plant
-  const state = recovering ? 'back' : vitality
+  const state = recovering ? 'back' : wordOf(vitality)
   const kind = t(`plant.${plant.species}.name`)
   return (
     <>
@@ -121,6 +120,11 @@ function Courtyard({ id }: { id: string }) {
   const plants = usePlants()
   const plant = plants?.find((p) => p.group_id === id)
   const stage = useRef<PlantHandle>(null)
+  const own = useRef(0)
+  // Something happened here just now. What this person did themself has its own reaction.
+  useHint((hint) => {
+    if (hint.type === 'plant' && hint.group_id === id && Date.now() - own.current > 5000) stage.current?.stir()
+  })
   const scroll = useRef<HTMLDivElement>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const [unasked, setUnasked] = useState(() => localStorage.getItem(`koodu_plant_asked_${id}`) !== null)
@@ -141,10 +145,25 @@ function Courtyard({ id }: { id: string }) {
     [id],
   )
 
+  // Every task finished here waters the plant: yours, and anyone else's once you see it.
+  const done = plant?.done ?? 0
+  const date = plant?.date
+  useEffect(() => {
+    const key = `koodu_mark_watered_${id}` // the date, and how many have been watered on it
+    const [on, watered] = localStorage.getItem(key)?.split(' ') ?? []
+    if (!date || done <= (on === date ? Number(watered) : 0)) return
+    const timer = setTimeout(() => {
+      localStorage.setItem(key, `${date} ${done}`)
+      stage.current?.water()
+    }, 500)
+    return () => clearTimeout(timer)
+  }, [done, date, id])
+
   const ready = !!plant && !!group
   useEffect(() => {
     if (!pending || !ready) return
     setPending(null)
+    own.current = Date.now()
     const { kind, delay } = pending
     const newborn = !plant!.pots[0]?.g && plant!.pots.length < 2
     const played = playContact(id, kind, delay)
@@ -190,7 +209,7 @@ function Courtyard({ id }: { id: string }) {
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
     { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
     { key: 'call', icon: <I.vid />, go: call },
-    { key: 'game', icon: <I.dice />, go: () => navigate(`/play?g=${id}`) },
+    { key: 'journal', icon: <I.chat />, go: () => navigate(`/g/${id}/journal`) },
   ]
 
   return (
@@ -236,11 +255,10 @@ function Courtyard({ id }: { id: string }) {
               {share.map(({ key, icon, go }) => (
                 <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} onClick={go}>
                   <span className="tl">{icon}</span>
-                  <span>{t(`courtyard.do_${key}`)}</span>
+                  <span>{t(key === 'journal' ? 'journal.title' : `courtyard.do_${key}`)}</span>
                 </button>
               ))}
             </div>
-            <Preview group={id} name={group.name} />
             <Slot name="group" group={group} />
             <Talk groupId={id} />
             <div className="sec" style={{ marginBottom: 0 }}><h2>{t('courtyard.here')}</h2></div>

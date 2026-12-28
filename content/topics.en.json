@@ -162,7 +162,7 @@
      "Is there one photo of them?",
      "Shall we look for it together?"
     ],
-    "action": "game"
+    "action": "memory"
    },
    {
     "key": "photography.3",
@@ -517,13 +517,13 @@
    {
     "key": "games.3",
     "title": "One old photo",
-    "body": "Nobody gets a hint until they have guessed.",
+    "body": "Everybody has one that needs explaining.",
     "starter": "Do you have a photo that would puzzle all of us?",
     "follow": [
      "Where was it taken?",
      "Who is hiding at the back?"
     ],
-    "action": "game"
+    "action": "moment"
    }
   ]
  }

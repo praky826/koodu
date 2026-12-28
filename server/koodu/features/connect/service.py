@@ -150,6 +150,8 @@ def shape(conn: Conn, topic, viewer_id: str) -> dict:
     mine = topic["user_id"] == viewer_id
     out = {k: topic[k] for k in ("id", "group_id", "category", "title", "body", "starter")}
     out |= {k: topic[k] for k in ("action", "lang", "source")}
+    if out["action"] == "game":  # kept from when there were games
+        out["action"] = "memory"
     out |= {
         "follow": json.loads(topic["follow_json"]),
         "mine": mine,

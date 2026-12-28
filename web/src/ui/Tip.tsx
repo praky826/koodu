@@ -7,7 +7,7 @@ const PREFIX = 'koodu_tip_'
 export const resetTips = () =>
   Object.keys(localStorage).filter((key) => key.startsWith(PREFIX)).forEach((key) => localStorage.removeItem(key))
 
-export function Tip({ id }: { id: 'courtyard' | 'moments' | 'memories' | 'wraps' | 'games' }) {
+export function Tip({ id }: { id: 'courtyard' | 'moments' | 'memories' | 'wraps' }) {
   const t = useT()
   const [open, setOpen] = useState(() => localStorage.getItem(PREFIX + id) === null)
   if (!open) return null

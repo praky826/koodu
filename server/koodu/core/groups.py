@@ -191,12 +191,14 @@ def get_invite(token: str, user: User | None = Depends(optional_user)):
         invite = _find(conn, token)
         if not _usable(conn, invite, user):
             raise ApiError(404, "errors.invite")
+        grown = tulsi.state(conn, invite["group_id"])
         return {
             "group_name": invite["group_name"],
             "type": invite["group_type"],
             "inviter_name": invite["inviter_name"] or invite["inviter_handle"] or "",
             "species": species.of(conn, invite["group_id"])["species"],
-            "stage": tulsi.state(conn, invite["group_id"])["stage"],
+            "day": grown["day"],
+            "stage": grown["stage"],
             **_faces(conn, invite["group_id"]),
         }
 

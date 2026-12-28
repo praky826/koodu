@@ -14,7 +14,7 @@ export type Wrapped = { week_start: string; pinned: boolean; slides: Slide[] }
 export type Part = 'branch' | 'leaf' | 'stem' | 'trunk'
 export type StorySlide = {
   id: string
-  type: 'laughs' | 'loved' | 'photo' | 'story' | 'quest' | 'game' | 'missed' | 'grew'
+  type: 'laughs' | 'loved' | 'photo' | 'story' | 'quest' | 'missed' | 'grew'
   line: string
   name?: string
   image?: string

@@ -14,7 +14,7 @@ import { Foot, Hd, Scr } from '../ui/screen'
 import { AccountForm, WelcomeSlot } from './Welcome'
 import './entry.css'
 
-type Invite = { group_name: string; inviter_name: string; type?: Group['type']; species: Species; stage: number; count: number; initials: string[] }
+type Invite = { group_name: string; inviter_name: string; type?: Group['type']; species: Species; day: number; stage: number; count: number; initials: string[] }
 
 export function Join() {
   const t = useT()
@@ -94,7 +94,7 @@ export function Join() {
 
   return (
     <>
-      {invite && <PlantStage plant={{ species: known(invite.species), stage: invite.stage }} mood="dawn" height="54%" floor={0.84} clear={0.14} />}
+      {invite && <PlantStage plant={{ species: known(invite.species), day: invite.day }} mood="dawn" height="54%" floor={0.84} clear={0.14} />}
       {me && <Hd title="" back="/" clear />}
       <div className="abs entry-join">
         <div className="z st">

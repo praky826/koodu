@@ -6,7 +6,7 @@
 
 | Kept from praky | Changed here | New here |
 | --- | --- | --- |
-| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, Throwback Detective (six more games are hidden: `web/src/features/games/shown.ts`), the journal "Around the courtyard", "See translation" and "Listen" everywhere |
+| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
 
 ## Two separate things
 
@@ -17,7 +17,7 @@
 
 On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a button for the full-width layout.
 
-Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memories Echoes, snaps Peeks, and the shared story question This week's question; the code, addresses and data keep the old names. Weekly wraps and old photos are inside Echoes. The Hindi, Kannada and Tamil names carry the meaning and still need someone who speaks each language to check them. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, the latest of the journal, then people and settings.
+Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memories Echoes, snaps Peeks, and the shared story question This week's question; the code, addresses and data keep the old names. Weekly wraps are inside Echoes. The Hindi, Kannada and Tamil names carry the meaning and still need someone who speaks each language to check them. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts (one opens Around the courtyard), then people and settings.
 
 "Around the courtyard" (`/g/:id/journal`) is one list of what was shared: scenes, echoes, activities and milestones, with replies under what they answer. It reads the same records as Scenes and Echoes, so nothing is stored twice. Echoes is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
@@ -25,30 +25,38 @@ Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memo
 
 Tulsi, Golden Pothos, Spider Plant, Prayer Plant, Peperomia, Hibiscus. `server/koodu/species.py` lists them and which kind of group each is suggested for. The person who made a courtyard may change its plant at any time; growth, milestones and privacy do not change.
 
-The pictures are our own 3D renders, 330 of them, in `web/public/plants`. `manifest.json` lists exactly what exists. To make them again: `tools/plants/render.py` in Blender's Python, then `tools/plants/finish.py`.
+The pictures are our own 3D renders in `web/public/plants`. `manifest.json` lists exactly what exists. To make them again: `tools/plants/render.py` in Blender's Python, then again with `--masks --out MASKS`, then `tools/plants/finish.py --layers MASKS`. That last step takes each picture apart into leaves (`plant/`) and pot (`pot/`), so that the leaves move under a finger and the pot stays still.
 
 ## How a plant grows
 
-`server/koodu/growth.py` holds every number, in `Rule`.
+Every plant is a seed on day 1 and fully grown on day 30, with a picture of its own for each day (`day-01` to `day-30`; `bloom-day-…` in a week together). It grows with the tasks and the calendar:
+
+- On a date when every member did a task (a quest or something from the list), it grows one day. Only one, however many tasks are done.
+- On a date when someone did none, it goes back one day, never below the seed, and its leaves dry. This is settled when the date is over, in the time zone of the group.
+- Someone who joins is not waited for on their first date.
+- Photos and calls do not make it older. They decide when it flowers.
+
+A full plant stays for 10 more such dates, then a new pot starts. The app shows the date of each day it grew. It never says who has or has not done a task. The rule is in `server/koodu/tulsi.py`; set `EVERYONE = False` there and one person's task is enough for the date. How far each plant is on each day is in `DAYS` in `tools/plants/grow.py`.
+
+`server/koodu/growth.py` scores each day. The score does not change how fast the plant grows; who came by decides only when it flowers. It holds every number, in `Rule`.
 
 - **People, 6 of 10.** How many different people came by today, against a fair target: half the group, at least 2, at most 6.
-- **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, games, the grandparent.
+- **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, the grandparent.
 - **Together, 2 of 10.** Someone did something with someone else.
 
-Doing the same thing again adds nothing. What has grown is never taken away. The plant has its best week, in its own way, when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
+Doing the same thing again adds nothing. The plant has its best week, in its own way, when 60% of the group came by on at least 3 days. Scores are never shown, and who took part is never shown and is deleted within two weeks.
 
-## How a plant looks after quiet days
+## How a plant looks after a date without
 
-`server/koodu/vitality.py`, all numbers in `Rule`. This only changes the picture, never the stage or the milestone.
+`server/koodu/vitality.py`. Every day from 2 to 30 has its own dry pictures.
 
-| Days with nothing | Looks | Says |
+| Dates in a row without everyone's task | Looks | Picture |
 | --- | --- | --- |
-| 0 to 2 | fresh | |
-| 3 to 6 | a few dry edges | "Your courtyard has been a little quiet lately." |
-| 7 to 13 | more dry leaves | "It is resting. Perhaps it's time for another little moment together." |
-| 14 or more | driest, still standing | "A few leaves have dried, and everything you grew is still here." |
+| 0 | fresh | `day-…` |
+| 1 | dry | `quiet-day-…` |
+| 2 or more | very dry | `long-day-…` |
 
-It comes back over a few good days, not after one tap. It says nothing about who was away, and sends no notification.
+It is fresh again as soon as everyone has done a task. What opened with the plant, such as deeper story questions, stays open. It sends no notification.
 
 ## Which Sarvam model does what
 
@@ -71,7 +79,7 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 
 - A moment goes only to the courtyards its sender tapped. None is chosen for them except the one they were in.
 - A memory is private unless its author says otherwise. Private and selected memories never reach the timeline, the wrap, the plant or a count.
-- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal names those who guessed an old photo right, never those who did not, and a call without saying who joined.
+- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal mentions a call without saying who joined.
 - Something a person may not see answers 404.
 - Deleting a memory, moment or account also deletes sound, transcript, summary and files.
 

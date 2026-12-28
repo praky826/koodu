@@ -9,6 +9,7 @@ import { Slot } from '../features'
 import { chosenLang, getLang, useT } from '../i18n'
 import { Button } from '../ui'
 import { Mark } from '../ui/icons'
+import { GROWN } from '../ui/plant/species'
 import { PlantStage } from '../ui/plant/stage'
 import { Hd, Scr } from '../ui/screen'
 import { JoinSheet } from './Home'
@@ -115,7 +116,7 @@ export function Welcome() {
     )
   return (
     <>
-      <PlantStage plant={{ species: 'tulsi', stage: 4 }} mood="dawn" height="50%" floor={0.86} clear={0.08} />
+      <PlantStage plant={{ species: 'tulsi', day: GROWN }} mood="dawn" height="50%" floor={0.86} clear={0.08} />
       <div className="abs entry-welcome">
         <div className="z">
           <div className="rw" style={{ gap: 10 }}>

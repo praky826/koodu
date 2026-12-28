@@ -1,4 +1,5 @@
-"""Collective growth: the one place that decides how much a day together is worth.
+"""Collective growth: how much a day together is worth, and when a group's plant flowers.
+How old the plant is, day 1 to day 30, is counted in `tulsi.py`.
 
     G = P + V + C, at most 10 a day
     P (6)  how many different people took part, against a fair target for the group's size
@@ -29,7 +30,7 @@ class Rule:
     least_target: int = 2
     most_target: int = 6
     target_share: float = 0.5
-    points_per_score: float = 3  # what one point of the day's score adds to the plant
+    points_per_score: float = 3  # what one point of the day's score adds to the pot
     # Flowering together: this share of the group, on this many days, within one week.
     bloom_share: float = 0.6
     bloom_days: int = 3

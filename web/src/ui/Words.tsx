@@ -15,7 +15,6 @@ export type WordKind =
   | 'quest'
   | 'memory'
   | 'moment'
-  | 'game'
   | 'wrap'
   | 'topic'
   | 'moment_reply'

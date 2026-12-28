@@ -152,21 +152,12 @@
   "ui.call.cancel": "Cancel",
   "ui.call.use_camera": "Use my camera",
   "ui.call.ask_about": "Ask about {title}.",
-  "ui.call.hum_title": "Hum and guess",
-  "ui.call.hum_text": "One person hums a song, without words. Everyone else guesses. There are no points.",
-  "ui.call.hum_start": "Start with me",
   "ui.call.not_now": "Not now",
-  "ui.call.your_turn": "Your turn to hum",
-  "ui.call.humming": "{name} is humming",
   "ui.call.your_turn_text": "Any song you like. The others are listening.",
   "ui.call.guess": "Say your guess out loud.",
-  "ui.call.next_person": "Next person",
-  "ui.call.stop_game": "Stop playing",
   "ui.call.mute": "Mute",
   "ui.call.muted": "Muted",
   "ui.call.video": "Video",
-  "ui.call.play_game": "Play a game",
-  "ui.call.game": "Game",
   "ui.call.leave_call": "Leave the call",
   "ui.call.leave": "Leave",
   "ui.call.good": "Good call.",
@@ -348,5 +339,5 @@
   "ui.profile.who_sees": "Only people in your courtyards see your name.",
   "ui.profile.demo": "A sample person, for trying things out.",
   "ui.privacy.moments": "Scenes stay in the courtyards you choose, and echoes with the people you choose, until you delete them. Deleting takes the sound, the written words and the summary too. A private echo never appears in a list, a wrap or the plant. The words on a scene may be read to your group's grandparent.",
-  "ui.privacy.ai": "Sarvam's AI also gets the stories you tell, to title them, and what your group says it likes. Its Gemma model sees the old photos you pick for Throwback Detective, and is told never to say who is in them."
+  "ui.privacy.ai": "Sarvam's AI also gets the stories you tell, to title them, and what your group says it likes."
 }

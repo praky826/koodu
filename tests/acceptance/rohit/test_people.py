@@ -66,13 +66,13 @@ def test_a_played_round_counts_and_says_nobody(make_user, make_group):
     path = f"/api/groups/{group['id']}/play/riddles"
     assert amma.client.get(path).json() == appa.client.get(path).json()
     assert amma.client.post(f"{path}/done").status_code == 204
-    (line,) = [
+    # Games are gone from the courtyard, so the journal has no line for one.
+    assert not [
         i
         for i in appa.client.get(f"/api/groups/{group['id']}/journal").json()["items"]
         if i["kind"] == "played"
     ]
-    assert line["by"] is None
-    assert appa.client.get("/api/tulsi").json()[0]["stage"] == 1
+    assert appa.client.get("/api/tulsi").json()[0]["day"] == 1  # only a task makes it older
 
 
 def test_while_you_were_away_is_short_and_leaves_you_out(make_user, make_group):

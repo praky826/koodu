@@ -18,7 +18,6 @@
   "quest.go_moment": "Take a photo",
   "quest.go_memory": "Record an echo",
   "quest.go_call": "Start a call",
-  "quest.go_game": "Pick an old photo",
   "quest.failed": "Today's quest could not be loaded.",
   "quest.again": "Try again",
   "quest.ideas": "Something smaller",

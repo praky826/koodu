@@ -24,7 +24,7 @@ GROUPS = {
     "cousins": (
         "Every summer at the same house.",
         ["games", "family memories"],
-        "Guess which family function this photograph was taken at.",
+        "Tell the story of one family function you all remember.",
     ),
     "club": (
         "Five people, one shared love of good light.",
@@ -41,7 +41,7 @@ HISTORY = (
     (2, ["elder", "photo"], 2),
 )
 # What the family's journal remembers: kind, days ago, who told it (nobody, for most).
-EVENTS = (("quest_told", 1, "arjun"), ("call", 3, None), ("played", 4, None), ("bloom", 6, None))
+EVENTS = (("quest_told", 1, "arjun"), ("call", 3, None), ("bloom", 6, None))
 
 
 def seed(conn, demo) -> None:

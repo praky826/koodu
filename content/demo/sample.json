@@ -61,6 +61,7 @@
    "tulsi": {
     "seed": 3,
     "stage": 4,
+    "day": 23,
     "quiet": 1,
     "pots": [
      [

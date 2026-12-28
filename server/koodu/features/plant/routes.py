@@ -107,6 +107,13 @@ def get_tulsi(user: User = Depends(current_user)):
                 " WHERE q.group_id = ? AND q.local_date = ? AND p.user_id = ? AND p.state = 'done'",
                 (group["id"], today.isoformat(), user.id) * 2,
             ).fetchone()
+            # How many tasks have been finished here today, by anyone. Never by whom.
+            done = conn.execute(
+                "SELECT (SELECT COUNT(*) FROM task_done WHERE group_id = ? AND local_date = ?)"
+                " + (SELECT COUNT(*) FROM quest q JOIN quest_part p ON p.quest_id = q.id"
+                " WHERE q.group_id = ? AND q.local_date = ? AND p.state = 'done') AS n",
+                (group["id"], today.isoformat()) * 2,
+            ).fetchone()["n"]
             out.append(
                 {
                     "group_id": group["id"],
@@ -114,6 +121,7 @@ def get_tulsi(user: User = Depends(current_user)):
                     "type": group["type"],
                     **tulsi.state(conn, group["id"]),
                     "mine": {"photo": photo is not None, "task": task is not None},
+                    "done": done,
                     "count": len(policy.active_members(conn, group["id"]) - hidden),
                 }
             )

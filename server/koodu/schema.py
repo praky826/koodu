@@ -406,6 +406,13 @@ CREATE TABLE IF NOT EXISTS growth_share (
   user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
   PRIMARY KEY (group_id, local_date, user_id)
 );
+-- Who did a task on a date. It is counted when the date is over, then deleted (tulsi.py).
+CREATE TABLE IF NOT EXISTS growth_task (
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  local_date TEXT NOT NULL,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  PRIMARY KEY (group_id, local_date, user_id)
+);
 CREATE TABLE IF NOT EXISTS growth_bloom (
   group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
   week TEXT NOT NULL,

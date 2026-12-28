@@ -34,6 +34,7 @@ def test_create_invite_and_join(make_user, make_group, new_client, settings):
         "inviter_name": "Amma",
         "type": "family",
         "species": "tulsi",
+        "day": 1,
         "stage": 0,
         "count": 1,
         "initials": ["A"],

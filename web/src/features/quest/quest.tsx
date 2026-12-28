@@ -9,7 +9,7 @@ import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Sample } from '../../ui/screen'
 
-export type Action = 'moment' | 'memory' | 'call' | 'game' | 'done'
+export type Action = 'moment' | 'memory' | 'call' | 'done'
 export type Quest = {
   id: string
   title: string
@@ -24,7 +24,7 @@ export type Quest = {
   group_did: boolean
   ideas: { title: string; minutes: number; action: Action }[]
 }
-export const ICON = { moment: I.cam, memory: I.mic, call: I.vid, game: I.pic, done: I.heart }
+export const ICON = { moment: I.cam, memory: I.mic, call: I.vid, done: I.heart }
 
 /** Opens the part of the app that an action needs. */
 export function useGo(groupId: string) {
@@ -32,7 +32,6 @@ export function useGo(groupId: string) {
   return (action: Action) => {
     if (action === 'moment') navigate(`/moments/new?g=${groupId}`)
     if (action === 'memory') navigate(`/memories/new?g=${groupId}`)
-    if (action === 'game') navigate(`/play?g=${groupId}`)
     if (action === 'call') emit('open_call', { group_id: groupId })
   }
 }

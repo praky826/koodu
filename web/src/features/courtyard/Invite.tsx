@@ -7,6 +7,7 @@ import { useLoad } from '../../live'
 import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Mini } from '../../ui/plant/stage'
+import { usePlants } from '../plant/store'
 import { Foot, Hd, Scr } from '../../ui/screen'
 
 export function Invite() {
@@ -15,6 +16,7 @@ export function Invite() {
   const { id = '' } = useParams()
   const fresh = useSearchParams()[0].has('new')
   const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`)
+  const plant = usePlants()?.find((p) => p.group_id === id)
   const [url, setUrl] = useState('')
   useEffect(() => {
     let gone = false
@@ -35,7 +37,7 @@ export function Invite() {
       <Scr pad="0 18px 140px">
         {group && (
           <>
-            <Mini plant={{ species: group.species, stage: group.stage }} w="100%" h={210} />
+            <Mini plant={plant ?? { species: group.species, day: 1 }} w="100%" h={210} />
             <h1 style={{ marginTop: 20 }}>{t('courtyard.invite_title', { group: group.name })}</h1>
             <p style={{ margin: '8px 0 20px' }}>{t('ui.people.anyone', { group: group.name })}</p>
             <div className="st">

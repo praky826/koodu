@@ -22,7 +22,7 @@ export function Grow() {
     return () => clearTimeout(timer)
   }, [])
   if (!plant) return null
-  const from = old && plant.stage > 0 ? { ...plant, stage: plant.stage - 1 } : undefined
+  const from = old && plant.day > 1 ? { ...plant, day: plant.day - 1 } : undefined
   const kind = t(`plant.${plant.species}.name`)
   const flowered = plant.stage === 4
   const note = flowered ? voice?.received.find((n) => n.is_new) : undefined

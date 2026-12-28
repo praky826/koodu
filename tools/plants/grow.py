@@ -84,7 +84,7 @@ class Mesh:
 class Plant:
     def __init__(self, seed, g, sig, wind, breeze=1.0, dry=0.0, kind="tulsi"):
         self.dry, self.thirst = dry, THIRST[kind]
-        self.rng = np.random.default_rng(seed)
+        self.seed, self.rng = seed, np.random.default_rng(seed)
         self.g, self.sig, self.phase, self.breeze = g, sig, wind, breeze
         self.parts = {k: Mesh() for k in ("leaf", "gloss", "stem", "petal", "pot", "soil", "wood")}
 
@@ -101,6 +101,19 @@ class Plant:
         out[..., 2] += 0.25 * reach * np.sin(self.phase * 1.0 + 2.3 * p[..., 0])
         return out
 
+    def seeded(self):
+        """What is there so far (pot, soil and seedling) keeps its size in `rise`."""
+        self.fixed = {k: len(part.v) for k, part in self.parts.items()}
+
+    def rise(self, young):
+        """A young plant is smaller all over, `young` of its full size, not only less full."""
+        size = young + (1 - young) * self.g
+        middle = np.array([0.0, 0.0, SOIL])
+        for k in ("leaf", "gloss", "stem", "petal"):
+            v = self.parts[k].v
+            for i in range(self.fixed[k], len(v)):
+                v[i] = middle + (v[i] - middle) * size
+
     def born(self, at, takes=0.18):
         return ease((self.g - at) / takes)
 
@@ -112,17 +125,16 @@ class Plant:
         x, y, z = (float(q) for q in at)
         luck = math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453 % 1
         if part == "petal":
-            return self.dry
+            return min(1.0, self.dry)
         out = 0.7 * min(1.0, math.hypot(x, y) / 0.55) + 0.3 * min(1.0, max(0.0, (1.9 - z) / 1.0))
         w = self.thirst["outer"]
         rank = (1 - w) * luck + w * (1 - out) * 1.25
-        return ease((self.dry * self.thirst["share"] - rank) / 0.16 + 0.25 * self.dry) * (
-            0.35 + 0.65 * self.dry
-        )
+        much = ease((self.dry * self.thirst["share"] - rank) / 0.16 + 0.25 * self.dry)
+        return min(1.0, much * (0.35 + 0.65 * self.dry))
 
     def dried(self, colour, much, part, luck):
         """The leaf's own colouring, with age laid over it."""
-        t, fade = self.thirst, self.dry
+        t, fade = self.thirst, min(1.0, self.dry)
 
         def aged(U, V):
             c = np.broadcast_to(colour(U, V), (*U.shape, 3))
@@ -199,8 +211,9 @@ class Plant:
             luck = abs(math.sin(float(at[0]) * 91.7 + float(at[1]) * 47.3))
             colour = self.dried(colour, much, part, luck)
             if part == "petal":
-                bend, width = bend + 0.7 * self.dry, width * (1 - 0.30 * self.dry)
-                along = unit(np.asarray(along) - UP * 0.35 * self.dry)
+                old = min(1.0, self.dry)
+                bend, width = bend + 0.7 * old, width * (1 - 0.30 * old)
+                along = unit(np.asarray(along) - UP * 0.35 * old)
             else:
                 fold += t["curl"] * much
                 width *= 1 - t["narrow"] * much
@@ -473,8 +486,9 @@ def pot(plant, kind):
 # --- the plants -------------------------------------------------------------------------
 
 
-def seedling(plant, tint, spread=1.0, to=0.24):
-    """The seed in its little hollow, then two first leaves. They give way to the real ones."""
+def seedling(plant, tint, spread=1.0, to=0.34):
+    """The seed in its little hollow, then two first leaves. They give way to
+    the real ones from `to` on, when those are taller, so that no day looks smaller."""
     g = plant.g
     if g < 0.10:
         seed = 1 - ease(g / 0.10)
@@ -492,10 +506,12 @@ def seedling(plant, tint, spread=1.0, to=0.24):
             rgb("#d9e7b0"),
             rgb("#b8d67a"),
         )
-    size = ease(g / 0.13) * (1 - ease((g - to) / 0.16))
+    # Up out of the soil first, then taller and wider every day until the real leaves are there.
+    size = 0.45 * ease(g / 0.10) + 0.95 * min(1, max(0, g - 0.05) / (to - 0.05))
+    size *= 1 - ease((g - to) / 0.16)
     if size <= 0.02:
         return
-    h = 0.20 * size
+    h = 0.18 * size
     foot = np.array([0.0, -0.02, SOIL + 0.02])
     top = plant.blow(foot + [0.012, 0, h])
     plant.tube([foot, (foot + top) / 2 + [0.012, 0, 0], top], 0.014, 0.011, rgb("#9dbb68"), tint)
@@ -514,8 +530,9 @@ def seedling(plant, tint, spread=1.0, to=0.24):
 
 def tulsi(plant):
     pot(plant, "kolam")
-    seedling(plant, rgb("#6fae4a"))
-    rng, g = plant.rng, plant.g
+    seedling(plant, rgb("#6fae4a"), to=0.42)
+    plant.seeded()
+    g = plant.g
     toothed = saw(ovate, 9, 0.16)
 
     def paint(age, tone):
@@ -529,7 +546,7 @@ def tulsi(plant):
 
         return colour
 
-    def spike(at, along, size, k):
+    def spike(at, along, size, k, rng):
         n = 13
         pts = [at + unit(along) * size * j / n + [0, 0, 0.04 * (j / n) ** 2] for j in range(n + 1)]
         plant.tube(pts, 0.008, 0.003, rgb("#7d5a78"), rgb("#9a6fa0"))
@@ -551,8 +568,10 @@ def tulsi(plant):
                         mix(rgb("#c79be0"), rgb("#f0dcff"), rng.random()),
                     )
 
-    def shoot(root, heading, length, t0, t1, nodes, size, depth):
-        """A stem that grows from t0 to t1, a pair of leaves at each node, each pair turned."""
+    def shoot(root, heading, length, t0, t1, nodes, size, depth, key):
+        """A stem that grows from t0 to t1, a pair of leaves at each node, each pair turned.
+        `key` names the stem: its own dice, so that a new stem never moves an older one."""
+        rng = np.random.default_rng((plant.seed, key))
         grown = ease((g - t0) / (t1 - t0))
         drift = rng.normal(0, 0.05, 3)
         turn = rng.random() * 3.14
@@ -613,11 +632,15 @@ def tulsi(plant):
             k = ease(plant.sig * 1.35 - 0.35 * rng.random())
             if k > 0.05:
                 spike(
-                    path[-1], path[-1] - path[-3] + UP * 0.03, (0.27 if depth < 2 else 0.17) * k, k
+                    path[-1],
+                    path[-1] - path[-3] + UP * 0.03,
+                    (0.27 if depth < 2 else 0.17) * k,
+                    k,
+                    rng,
                 )
         return path, grown
 
-    main = shoot(np.array([0, 0, SOIL]), [0.02, 0, 1], 1.16, 0.05, 0.86, 11, 0.27, 0)
+    main = shoot(np.array([0, 0, SOIL]), [0.02, 0, 1], 1.16, 0.05, 0.86, 11, 0.27, 0, 0)
     if main is None:
         return
     path = main[0]
@@ -627,12 +650,19 @@ def tulsi(plant):
         root = path[min(15, int(k * 15))]
         length = 0.76 - 0.036 * i
         got = shoot(
-            root, polar(a, 0.95 + 0.10 * i), length, 0.22 + 0.034 * i, 0.72 + 0.022 * i, 7, 0.235, 1
+            root,
+            polar(a, 0.95 + 0.10 * i),
+            length,
+            0.22 + 0.034 * i,
+            0.72 + 0.022 * i,
+            7,
+            0.235,
+            1,
+            10 + 10 * i,
         )
+        if got is None:
+            continue
         for j in range(2):
-            if got is None:
-                rng.random(4)
-                continue
             shoot(
                 got[0][5 + 5 * j],
                 polar(a + (1.0 if j else -1.0), 1.1),
@@ -642,12 +672,14 @@ def tulsi(plant):
                 4,
                 0.19,
                 2,
+                11 + 10 * i + j,
             )
 
 
 def pothos(plant):
     pot(plant, "cream")
     seedling(plant, rgb("#86b84c"))
+    plant.seeded()
     rng = plant.rng
 
     def paint(young, splash, seed):
@@ -696,9 +728,15 @@ def pothos(plant):
         k = plant.born(0.12 + 0.026 * i, 0.2)
         if k < 0.02:
             continue
-        reach = (0.05 + 0.41 * (i % 7) / 7) * (0.5 + 0.5 * k)
+        young = 0.55 + 0.45 * plant.g
+        size *= young
+        reach = (0.05 + 0.41 * (i % 7) / 7) * (0.5 + 0.5 * k) * young
         top = np.array(
-            [math.cos(a) * reach, math.sin(a) * reach, SOIL + (0.14 + 0.26 * tilt / 1.5) * k]
+            [
+                math.cos(a) * reach,
+                math.sin(a) * reach,
+                SOIL + (0.14 + 0.26 * tilt / 1.5) * k * young,
+            ]
         )
         top = plant.blow(top)
         foot = np.array([math.cos(a) * 0.06, math.sin(a) * 0.06, SOIL])
@@ -763,7 +801,8 @@ def pothos(plant):
 
 def spider(plant):
     pot(plant, "sage")
-    seedling(plant, rgb("#a9cf6d"))
+    seedling(plant, rgb("#a9cf6d"), to=0.42)
+    plant.seeded()
     rng = plant.rng
 
     def paint(tone):
@@ -860,6 +899,7 @@ def spider(plant):
 def prayer(plant):
     pot(plant, "stone")
     seedling(plant, rgb("#7fb35c"))
+    plant.seeded()
     rng = plant.rng
 
     def paint(tone, young):
@@ -972,6 +1012,7 @@ def prayer(plant):
 def peperomia(plant):
     pot(plant, "white")
     seedling(plant, rgb("#6eae4e"))
+    plant.seeded()
     rng, g = plant.rng, plant.g
 
     def paint(young, tone):
@@ -1055,10 +1096,11 @@ def peperomia(plant):
 
 def hibiscus(plant):
     pot(plant, "teal")
-    seedling(plant, rgb("#5fa548"))
-    rng, g = plant.rng, plant.g
+    seedling(plant, rgb("#5fa548"), to=0.46)
+    plant.seeded()
+    g = plant.g
     toothed = saw(ovate, 7, 0.20)
-    tips = []
+    tips = {}
 
     def paint(young, tone):
         base = mix(rgb("#1d5427"), rgb("#6fb045"), young) * tone
@@ -1071,7 +1113,8 @@ def hibiscus(plant):
 
         return colour
 
-    def shoot(root, heading, length, t0, t1, depth, nodes):
+    def shoot(root, heading, length, t0, t1, depth, nodes, key):
+        rng = np.random.default_rng((plant.seed, key))
         grown = ease((g - t0) / (t1 - t0))
         bend = rng.normal(0, 0.10, 3)
         kids = rng.random((nodes, 4))
@@ -1116,10 +1159,10 @@ def hibiscus(plant):
                     nv=15,
                 )
         if grown > 0.75:
-            tips.append((path[-1], unit(path[-1] - path[-3])))
+            tips[key] = (path[-1], unit(path[-1] - path[-3]))
         return path
 
-    main = shoot(np.array([0, 0, SOIL]), [0.03, 0, 1], 0.86, 0.05, 0.82, 0, 9)
+    main = shoot(np.array([0, 0, SOIL]), [0.03, 0, 1], 0.86, 0.05, 0.82, 0, 9, 0)
     if main is not None:
         for i in range(10):
             a = i * 2.4 + 0.9
@@ -1131,11 +1174,12 @@ def hibiscus(plant):
                 0.74 + 0.024 * i,
                 1,
                 6,
+                10 + 10 * i,
             )
             if got is None:
-                rng.random(9)
                 continue
-            shoot(got[7], polar(a + 1.0, 1.1), 0.36, 0.50 + 0.025 * i, 0.94 + 0.005 * i, 2, 4)
+            t0, t1 = 0.50 + 0.025 * i, 0.94 + 0.005 * i
+            shoot(got[7], polar(a + 1.0, 1.1), 0.36, t0, t1, 2, 4, 11 + 10 * i)
 
     def flower(at, face, size, k):
         """A bud that opens: five ruffled petals and the long column in the middle."""
@@ -1189,16 +1233,29 @@ def hibiscus(plant):
                     rgb("#ffd45c"),
                 )
 
-    # Those facing the viewer flower first, so that the picture shows them.
-    tips.sort(key=lambda t: t[0][1] - 0.25 * t[0][2])
-    chosen = []
-    for at, way in tips:
-        if all(np.linalg.norm(at - other) > 0.30 for other, _ in chosen):
-            chosen.append((at, way))
-    for i, (at, way) in enumerate(chosen[:8]):
+    # Those facing the viewer flower first, so that the picture shows them. The full plant
+    # decides where, so that a flower stays on its stem while the rest still grows.
+    def pick(tips, first=()):
+        order = sorted(tips, key=lambda n: tips[n][0][1] - 0.25 * tips[n][0][2])
+        chosen = []
+        for n in [*(n for n in first if n in tips), *(n for n in order if n not in first)]:
+            if all(np.linalg.norm(tips[n][0] - tips[m][0]) > 0.30 for m in chosen):
+                chosen.append(n)
+        return chosen[:8]
+
+    plant.tips = tips
+    if plant.sig <= 0:
+        return
+    if g < 1:
+        full = Plant(plant.seed, 1.0, 0.0, None)
+        hibiscus(full)
+        finals = pick(full.tips)
+    else:
+        finals = pick(tips)
+    for n in pick(tips, finals):
+        at, way = tips[n]
+        i = finals.index(n) if n in finals else len(finals)
         k = ease(plant.sig * 1.9 - 0.17 * i)
-        if plant.sig <= 0:
-            continue
         flower(
             at + way * 0.03,
             way * 0.5 + np.array([0.0, -1.0, 0.15]) + polar(math.atan2(at[1], at[0])) * 0.5,
@@ -1215,11 +1272,219 @@ SPECIES = {
     "peperomia": (peperomia, 15),
     "hibiscus": (hibiscus, 16),
 }
+# The size of a plant at the very start of its growth. The pothos hangs over its pot, so it
+# makes its own crown smaller instead.
+YOUNG = {"tulsi": 0.55, "spider": 0.62, "prayer": 0.62, "peperomia": 0.55, "hibiscus": 0.55}
 STAGES = (0.02, 0.25, 0.48, 0.76, 1.0)
+
+# How far each plant has grown on day 1 (a seed) to day 30 (full size). The days are spaced
+# by how much the picture changes, not evenly, so that every day looks different from the last.
+DAYS = {
+    "tulsi": (
+        0.020,
+        0.162,
+        0.210,
+        0.253,
+        0.291,
+        0.326,
+        0.358,
+        0.392,
+        0.418,
+        0.442,
+        0.465,
+        0.487,
+        0.510,
+        0.534,
+        0.554,
+        0.574,
+        0.595,
+        0.615,
+        0.633,
+        0.652,
+        0.676,
+        0.703,
+        0.732,
+        0.763,
+        0.796,
+        0.832,
+        0.871,
+        0.911,
+        0.953,
+        1.000,
+    ),
+    "pothos": (
+        0.020,
+        0.121,
+        0.156,
+        0.191,
+        0.219,
+        0.242,
+        0.263,
+        0.282,
+        0.300,
+        0.321,
+        0.346,
+        0.368,
+        0.386,
+        0.403,
+        0.427,
+        0.460,
+        0.492,
+        0.527,
+        0.561,
+        0.590,
+        0.619,
+        0.659,
+        0.696,
+        0.733,
+        0.772,
+        0.814,
+        0.853,
+        0.891,
+        0.935,
+        1.000,
+    ),
+    "spider": (
+        0.020,
+        0.145,
+        0.198,
+        0.241,
+        0.279,
+        0.317,
+        0.349,
+        0.375,
+        0.399,
+        0.423,
+        0.445,
+        0.464,
+        0.487,
+        0.512,
+        0.539,
+        0.567,
+        0.594,
+        0.622,
+        0.657,
+        0.688,
+        0.720,
+        0.752,
+        0.784,
+        0.816,
+        0.852,
+        0.892,
+        0.924,
+        0.948,
+        0.972,
+        1.000,
+    ),
+    "prayer": (
+        0.020,
+        0.132,
+        0.163,
+        0.193,
+        0.219,
+        0.241,
+        0.262,
+        0.280,
+        0.296,
+        0.310,
+        0.325,
+        0.342,
+        0.361,
+        0.378,
+        0.396,
+        0.419,
+        0.445,
+        0.473,
+        0.504,
+        0.538,
+        0.571,
+        0.616,
+        0.668,
+        0.718,
+        0.773,
+        0.828,
+        0.867,
+        0.904,
+        0.943,
+        1.000,
+    ),
+    "peperomia": (
+        0.020,
+        0.120,
+        0.152,
+        0.185,
+        0.217,
+        0.248,
+        0.271,
+        0.293,
+        0.314,
+        0.332,
+        0.349,
+        0.365,
+        0.382,
+        0.400,
+        0.418,
+        0.437,
+        0.457,
+        0.479,
+        0.502,
+        0.528,
+        0.559,
+        0.597,
+        0.643,
+        0.692,
+        0.747,
+        0.809,
+        0.875,
+        0.917,
+        0.952,
+        1.000,
+    ),
+    "hibiscus": (
+        0.020,
+        0.173,
+        0.226,
+        0.277,
+        0.323,
+        0.363,
+        0.398,
+        0.426,
+        0.455,
+        0.479,
+        0.500,
+        0.520,
+        0.539,
+        0.557,
+        0.575,
+        0.594,
+        0.611,
+        0.627,
+        0.643,
+        0.660,
+        0.702,
+        0.727,
+        0.753,
+        0.782,
+        0.814,
+        0.848,
+        0.880,
+        0.912,
+        0.945,
+        1.000,
+    ),
+}
+
+
+def signature(species, g):
+    """How much of its signature a plant shows by itself: it comes in over the last days. The
+    prayer plant keeps its leaves open to show their pattern, and lifts them at the milestone."""
+    return (0.22 if species == "prayer" else 0.62) * ease((g - 0.80) / 0.20)
 
 
 def make(species, g, sig=0.0, wind=None, dry=0.0):
     build, seed = SPECIES[species]
     plant = Plant(seed, g, sig, wind, dry=dry, kind=species)
     build(plant)
+    if species in YOUNG:
+        plant.rise(YOUNG[species])
     return plant.parts

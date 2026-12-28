@@ -1,101 +1,155 @@
 /**
  * The plant behind a screen, and the small one in lists. Both show the species' own
- * pictures. If a picture is missing they stand still or show the pot icon: never another
- * plant. With reduced motion nothing moves.
+ * pictures. If a picture is missing they show the pot icon: never another plant. The large one
+ * answers to touch (alive.ts). With reduced motion nothing moves.
  */
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { useT } from '../../i18n'
 import type { ContactKind } from '../../tulsi'
 import { I } from '../icons'
-import { picture, place, shotOf, type Plant } from './species'
+import { Alive, type Layers } from './alive'
+import { GROWN, picture, place, shotOf, stageOf, tallness, type Plant, type Species } from './species'
 import './plant.css'
+import { Water } from './water'
 
-export type PlantHandle = { play(kind: ContactKind): void }
+export type PlantHandle = {
+  play(kind: ContactKind): void
+  /** A finished task: the watering can comes. */
+  water(): void
+  /** Somebody else did something here: the leaves move, and nothing says who or what. */
+  stir(): void
+}
 const calmNow = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
-const loads = new Map<string, Promise<boolean>>()
-/** Each picture is fetched once; false when it is not there. */
+const loads = new Map<string, Promise<HTMLImageElement | undefined>>()
+/** Each picture is fetched once; undefined when it is not there. */
 function load(src: string) {
   let known = loads.get(src)
   if (!known) {
     const image = new Image()
     image.src = src
-    known = image.decode().then(() => true, () => (loads.delete(src), false))
+    known = image.decode().then(() => image, () => (loads.delete(src), undefined))
     loads.set(src, known)
   }
   return known
 }
 
-/** Full-size pictures one after another: a slow breeze, and the way to a new stage. */
-function Living({ plant }: { plant: Plant }) {
-  const [a, b] = [useRef<HTMLImageElement>(null), useRef<HTMLImageElement>(null)]
+/** The two layers of a picture. A dry plant stands in the pot of the same day. Without them the pot has the whole picture, and nothing moves. */
+async function layers(species: Species, shot: string): Promise<Layers | undefined> {
+  const [pot, plant] = await Promise.all(
+    shot === 'day-01' ? [] : [load(picture(species, `pot/${shot.replace(/^(quiet|long)-/, '')}`)), load(picture(species, `plant/${shot}`))],
+  )
+  if (pot && plant) return { pot, plant }
+  const whole = await load(picture(species, shot))
+  return whole && { pot: whole }
+}
+
+/** The full-size plant: it moves, and one day grows into the next. */
+function Living({ plant, alive }: { plant: Plant; alive: RefObject<Alive | null> }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const [still, setStill] = useState(calmNow)
   const [missing, setMissing] = useState(false)
-  const last = useRef<{ species: string; stage: number; bloomed: boolean }>(undefined)
-  const { species, stage } = plant
+  const last = useRef<Plant>(undefined)
+  const { species, day, blooming } = plant
   const rest = shotOf(plant)
-  const bloomed = !!plant.blooming
+
+  useLayoutEffect(() => {
+    if (still) return
+    try {
+      alive.current = new Alive(canvas.current!)
+    } catch {
+      return setStill(true)
+    }
+    const lost = () => setStill(true)
+    const drawn = canvas.current!
+    drawn.addEventListener('webglcontextlost', lost)
+    return () => {
+      drawn.removeEventListener('webglcontextlost', lost)
+      alive.current?.end()
+      alive.current = null
+      last.current = undefined
+    }
+  }, [still, alive])
 
   useEffect(() => {
+    if (still) return
     let gone = false
-    let front = a.current!
-    let behind = b.current!
-    const src = (shot: string) => picture(species, shot)
-    /** The new picture comes in over the old one, which then goes: never a gap. */
-    const show = async (shot: string, ms: number) => {
-      if (!(await load(src(shot))) || gone) return false
-      behind.src = src(shot)
-      await behind.decode().catch(() => {})
-      if (gone) return false
-      behind.style.zIndex = '2'
-      front.style.zIndex = '1'
-      behind.style.transition = ms ? `opacity ${ms}ms ease-in-out` : 'none'
-      behind.style.opacity = '1'
-      await wait(ms)
-      if (gone) return false
-      front.style.transition = ms ? `opacity ${ms * 0.6}ms ease-in-out` : 'none'
-      front.style.opacity = '0'
-      ;[front, behind] = [behind, front]
-      return true
-    }
     const run = async () => {
       const before = last.current
-      last.current = { species, stage, bloomed }
-      const calm = calmNow()
-      if (!calm && before?.species === species && before.stage === stage - 1) {
-        for (const shot of [`grow-${stage - 1}/frame-01`, `grow-${stage - 1}/frame-02`]) await show(shot, 700)
+      last.current = { species, day, blooming }
+      const show = async (shot: string, ms: number) => {
+        const parts = await layers(species, shot)
+        if (gone || !parts) return false
+        await alive.current?.show(parts, tallness(species, day), ms)
+        return !gone
       }
-      const fresh = before && (before.stage !== stage || before.bloomed !== bloomed)
-      const celebrate = !calm && stage === 4 && fresh
-      if (celebrate) for (const n of [1, 2, 3]) await show(`milestone/frame-0${n}`, 700)
-      if (celebrate) await wait(2200)
+      const same = before?.species === species
+      if (same && day === GROWN && before.day < GROWN) {
+        for (const n of [1, 2, 3]) await show(`milestone/frame-0${n}`, 700)
+        if (!gone) await wait(2200)
+      }
       if (gone) return
-      if (!(await show(rest, before && !calm ? (celebrate || before.stage !== stage ? 700 : 2400) : 0))) {
-        if (!gone && !before) setMissing(true)
-        return
-      }
-      if (calm || stage < 3 || rest !== `stage-${stage}`) return
-      const breeze = [1, 2, 3].map((n) => `idle-${stage}/frame-0${n}`)
-      if (!(await Promise.all(breeze.map((shot) => load(src(shot))))).every(Boolean)) return
-      for (let n = 0; !gone; n++) {
-        await show([breeze[1], breeze[2], breeze[1], breeze[0]][n % 4], 1500)
-        await wait(900)
-        while (document.hidden && !gone) await wait(1000)
-      }
+      const grew = same && day > before.day
+      if (await show(rest, !before ? 0 : grew ? 1600 : 500)) {
+        if (!before) alive.current?.breath()
+        else if (grew) alive.current?.breath(1.4)
+      } else if (!gone && !before) setMissing(true)
     }
     void run()
     return () => {
       gone = true
     }
-  }, [species, stage, bloomed, rest])
+  }, [species, day, blooming, rest, still, alive])
 
   if (missing) return <span className="plant-none"><I.pot /></span>
-  return (
-    <>
-      <img ref={a} alt="" style={{ opacity: 0 }} />
-      <img ref={b} alt="" style={{ opacity: 0 }} />
-    </>
-  )
+  if (still) return <img src={picture(species, rest)} alt="" onError={() => setMissing(true)} />
+  return <canvas ref={canvas} width={720} height={900} data-day={day} />
+}
+
+/**
+ * Fingers on the plant: a swipe past it sets it swaying, a tap sends light up it. The pot does
+ * not answer. The page's own words lie over the stage, so it listens to the screen around it and
+ * leaves alone whatever is meant for a button or for the page.
+ */
+function useTouch(box: RefObject<HTMLElement | null>, alive: RefObject<Alive | null>) {
+  useEffect(() => {
+    const stage = box.current!
+    const around = stage.parentElement!
+    // Where it came down and was last seen, on the screen, and whether it has moved since.
+    let finger: { id: number; x: number; y: number; last: number; moved: boolean } | undefined
+    const down = (e: PointerEvent) => {
+      const seen = stage.getBoundingClientRect()
+      const other = (e.target as Element).closest('button, a, input, .sheet, .hd, .ft')
+      if (e.clientY < seen.top || e.clientY > seen.bottom || (other && !other.contains(stage))) return
+      const at = stage.querySelector('.plant-box.main')!.getBoundingClientRect()
+      if (!alive.current || alive.current.isPot((e.clientX - at.left) / at.width, (e.clientY - at.top) / at.height)) return
+      finger = { id: e.pointerId, x: e.clientX, y: e.clientY, last: e.clientX, moved: false }
+      around.style.userSelect = 'none' // a drag is for the plant, not for the words
+    }
+    const move = (e: PointerEvent) => {
+      if (finger?.id !== e.pointerId) return
+      alive.current?.swipe(((e.clientX - finger.last) * 390) / stage.clientWidth)
+      finger.last = e.clientX
+      if (Math.hypot(e.clientX - finger.x, e.clientY - finger.y) > 8) finger.moved = true
+    }
+    const up = (e: PointerEvent) => {
+      if (finger?.id !== e.pointerId) return
+      if (e.type === 'pointerup' && !finger.moved) alive.current?.tap()
+      finger = undefined
+      around.style.userSelect = ''
+    }
+    around.addEventListener('pointerdown', down)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      around.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [box, alive])
 }
 
 /** The space's width by its height, for fitting a plant into it. */
@@ -133,31 +187,54 @@ export function PlantStage({
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
   const wide = useWide(box)
+  const alive = useRef<Alive>(null)
   const [fx, setFx] = useState<{ kind: string; n: number }>()
-  useImperativeHandle(handle, () => ({ play: (kind) => setFx((was) => ({ kind, n: (was?.n ?? 0) + 1 })) }), [])
+  const [watering, setWatering] = useState(0) // a new number starts the can again
+  useTouch(box, alive)
+  useImperativeHandle(handle, () => ({
+    play: (kind) => {
+      setFx((was) => ({ kind, n: (was?.n ?? 0) + 1 }))
+      alive.current?.feel(kind)
+    },
+    water: () => {
+      if (calmNow()) return
+      setWatering((was) => was + 1)
+      setTimeout(() => alive.current?.breath(1.2), 1000) // the leaves feel the water
+    },
+    stir: () => alive.current?.breath(1.2),
+  }), [])
+  // A new day of growth has its own light.
+  const seen = useRef(plant)
+  useEffect(() => {
+    const grew = seen.current.species === plant.species && plant.day > seen.current.day
+    seen.current = plant
+    if (grew) setFx((was) => ({ kind: 'grew', n: (was?.n ?? 0) + 1 }))
+  }, [plant.species, plant.day]) // eslint-disable-line react-hooks/exhaustive-deps
   // It goes up with the page, a little slower than the words.
   useEffect(() => {
     const page = scroll?.current
     if (!page || calmNow()) return
-    const move = () => (box.current!.style.transform = `translateY(${-0.7 * page.scrollTop}px)`)
+    const stage = box.current!
+    const move = () => (stage.style.transform = `translateY(${-0.7 * page.scrollTop}px)`)
     page.addEventListener('scroll', move, { passive: true })
     return () => page.removeEventListener('scroll', move)
   }, [scroll])
   const earlier = (plant.pots?.length ?? 1) > 1
-  const spot = place(plant.species, plant.stage, floor, clear, wide * (earlier ? 0.8 : 1))
+  const spot = place(plant.species, plant.day, floor, clear, wide * (earlier ? 0.8 : 1))
   return (
     <div ref={box} className={`stage plant-scene ${mood}`} style={{ height }} role="img" data-testid="plant.stage"
-      aria-label={t('plant.alt', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${plant.stage}`) })}>
+      aria-label={t('plant.alt', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${stageOf(plant.day)}`) })}>
       <div className="plant-back" />
       <div className="plant-ledge" style={{ top: `${floor * 100 - 5}%` }} />
       {earlier && (
         <div className="plant-box earlier" style={{ height: '62%', top: `${(floor - 0.03 - 0.62 * 0.9) * 100}%` }}>
-          <img src={picture(plant.species, 'stage-4', true)} alt="" />
+          <img src={picture(plant.species, shotOf({ species: plant.species, day: GROWN }), true)} alt="" />
         </div>
       )}
       <div className="plant-shadow" style={{ top: `${floor * 100 - 3}%`, left: earlier ? '60%' : '50%' }} />
-      <div className="plant-box" style={{ ...spot, left: earlier ? '60%' : '50%' }}>
-        <Living plant={plant} />
+      <div className="plant-box main" style={{ ...spot, left: earlier ? '60%' : '50%' }}>
+        <Living plant={plant} alive={alive} />
+        {watering > 0 && <Water key={watering} species={plant.species} day={plant.day} onDone={() => setWatering(0)} />}
       </div>
       {fx && <span key={fx.n} className={`plant-fx ${fx.kind}`}><i /><i /><i /><i /><i /></span>}
     </div>
@@ -188,7 +265,7 @@ export function Mini({
       {missing ? (
         <span className="plant-none"><I.pot /></span>
       ) : (
-        <span className="plant-box" style={place(plant.species, plant.stage, 0.93, 0.1, wide)}>
+        <span className="plant-box" style={place(plant.species, plant.day, 0.93, 0.1, wide)}>
           <img src={src} alt="" loading="lazy" onError={() => setMissing(true)} />
         </span>
       )}

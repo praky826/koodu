@@ -63,7 +63,6 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | 1.8 | Record the story with your voice and save it | Your words are written down, with a short title | |
 | 1.9 | Share a scene and record up to 5 seconds of voice | The scene is saved with your voice and its words | |
 | 1.10 | Open Family and start today's quest | A quest suited to the group | |
-| 1.11 | **Play a game**, then **Use an old photo**: choose one and add the answer | Clues about what can be seen. Nobody is named | |
 
 ## Test case 2: Ravi (and Meena)
 
@@ -71,7 +70,6 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 |---|---|---|---|
 | 2.1 | As Ravi, sign in. In You / Settings, change the language to Hindi | The screens change to Hindi | |
 | 2.2 | As Ravi, open Meena's photo and press **See translation** on the caption | The caption in Hindi | |
-| 2.3 | As Ravi, open Meena's game and guess in your own words | A right guess in other words is accepted | |
 | 2.4 | As Ravi, type http://localhost:8000/stories and answer by voice | Your speech is written down, tidied | |
 | 2.5 | As Meena, open http://localhost:8000/stories, answer this week's question yourself, then press **See translation** on Ravi's story | Ravi's story stays closed until Meena answers. Then it shows in Meena's language | |
 | 2.6 | As Meena, open http://localhost:8000/wraps, play the week and tap **Hear it** | A short story of the week, read aloud. Before Saturday 8 pm there is no wrap yet, only a note saying when it comes | |

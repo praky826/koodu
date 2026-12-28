@@ -1,6 +1,6 @@
 """The week as a story: a title and a sentence for each thing the group could already see.
 
-It is made from moments, memories told to the whole group, finished quests, revealed games
+It is made from moments, memories told to the whole group, finished quests
 and the plant. Never from private or chosen-people memories, never from snaps, and it says
 neither who reacted nor who did a quest. What is stored is ids, counts and sentences; every
 item is looked up again each time it is shown, and one that is gone throws the story away.
@@ -19,7 +19,7 @@ from koodu.errors import ApiError
 from koodu.features.wrapped.jobs import EIGHT_PM, KEPT, WEEK, _last_saturday
 
 LINE_MAX = 160
-PICTURED = ("laughs", "loved", "missed", "game", "photo")
+PICTURED = ("laughs", "loved", "missed", "photo")
 
 
 @dataclass
@@ -158,14 +158,6 @@ def collect(conn: Conn, week: Week) -> list[dict]:
         ).fetchone()
         title = last["title"] if last else ""
         items.append({"id": "quest", "type": "quest", "n": len(days), "title": title})
-    game = conn.execute(
-        "SELECT id, owner_id FROM game WHERE group_id = ? AND state = 'done'"
-        " AND created_at > ? AND created_at <= ? ORDER BY created_at DESC",
-        (gid, *week.span),
-    ).fetchall()
-    game = [g for g in game if g["owner_id"] in members]
-    if game:
-        items.append({"id": "game", "type": "game", "ref": game[0]["id"]})
     grown = _plant(conn, week)
     if grown["parts"] or grown["bloomed"] or not week.so_far:
         items.append(grown)
@@ -232,11 +224,7 @@ def _source(conn: Conn, group_id: str, item: dict) -> dict | None:
         ).fetchone()
         row = row and dict(row) | {"text": _short(row["summary"] or row["text"])}
     elif type == "game":
-        row = conn.execute(
-            "SELECT id, owner_id, answer AS text, file FROM game"
-            " WHERE id = ? AND group_id = ? AND state = 'done'",
-            (ref, group_id),
-        ).fetchone()
+        return None  # games are gone, so a story kept with one is made again
     else:
         return {"owner_id": None}
     return dict(row) if row else None
@@ -254,8 +242,6 @@ def _plain(item: dict, source: dict) -> str:
         if item["n"] == 1:
             return _say("line.quest_one", title=item["title"])
         return _say("line.quest", n=item["n"], title=item["title"])
-    if type == "game":
-        return _say("line.game", answer=source["text"])
     if type == "grew":
         return _say("line.bloomed" if item["bloomed"] else f"line.stage_{item['stage']}")
     return _say(f"line.{type}")
@@ -271,7 +257,6 @@ def _fact(item: dict, source: dict) -> str | None:
         "photo": f"A photo from the week.{said}",
         "story": f"A memory was told to everyone: {told}",
         "quest": _plain(item, source) if item["type"] == "quest" else "",
-        "game": f'An old photo was guessed in a game. It showed: "{source.get("text")}".',
     }.get(item["type"])
 
 

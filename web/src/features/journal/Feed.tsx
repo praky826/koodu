@@ -9,7 +9,7 @@ import { api, type ApiError, type Person } from '../../api'
 import { useMe } from '../../auth'
 import { getLang, useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
-import { useLoad, useSync } from '../../live'
+import { useSync } from '../../live'
 import { useTulsis } from '../../tulsi'
 import { toast } from '../../ui'
 import { I } from '../../ui/icons'
@@ -22,11 +22,11 @@ import { useTitle, type Memory } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
 import './journal.css'
 
-type Line = 'game' | 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant' | 'played'
+type Line = 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
 export type Entry = { id: string; at: string; by: Person | null; mine: boolean } & (
   | { kind: 'moment'; moment: Moment }
   | { kind: 'memory'; memory: Memory & { replies: number } }
-  | { kind: Line; game?: { id: string; answer: string | null; right: string[] }; topic?: { id: string; title: string; lang: string } }
+  | { kind: Line; topic?: { id: string; title: string; lang: string } }
 )
 export type Player = ReturnType<typeof usePlayer>
 const DAY = 24 * 60 * 60 * 1000
@@ -130,7 +130,7 @@ function MemoryEntry({ entry, player, clock }: { entry: Entry & { kind: 'memory'
 }
 
 const ICON: Record<Line, (typeof I)[keyof typeof I]> = {
-  game: I.pic, topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf, played: I.dice,
+  topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
 }
 
 function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {
@@ -138,16 +138,13 @@ function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; gro
   const navigate = useNavigate()
   const called = useCalled()
   const species = useTulsis().data?.find((plant) => plant.group_id === group)?.species ?? 'tulsi'
-  const { kind, game, topic } = entry
+  const { kind, topic } = entry
   const Icon = ICON[kind]
   const plant = t(`plant.${species}.name`)
   const words = kind === 'bloom' ? t(`journal.bloom_${species}`) : t(`journal.${kind}${entry.mine ? '_mine' : ''}`, { name: entry.by ? called(entry.by) : '', plant })
-  const right = game?.right ?? []
-  const more = game?.answer
-    ? `${game.answer}. ${right.length ? t('journal.guessed', { names: new Intl.ListFormat(getLang() === 'od' ? 'or' : getLang()).format(right) }) : ''}`
-    : topic?.title
+  const more = topic?.title
   const to = {
-    game: game && `/play/${game.id}`, topic: topic && `/topics/${topic.id}`, played: `/play?g=${group}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
+    topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
     bloom: `/g/${group}/plant`, elder_note: `/g/${group}/ajji`, quest: undefined, quest_told: undefined, call: undefined,
   }[kind]
   const grown = kind === 'stage' || kind === 'bloom' || kind === 'plant'
@@ -191,26 +188,3 @@ export function Feed({ items, group, name, changed }: { items: Entry[]; group: s
 }
 
 export type Page = { items: Entry[]; more: boolean }
-
-/** The last few, on the courtyard itself, and the way to the rest. */
-export function Preview({ group, name }: { group: string; name: string }) {
-  const t = useT()
-  const navigate = useNavigate()
-  const { data, reload } = useLoad<Page>(`/groups/${group}/journal?n=3`, ['plant', 'elder', 'call_end'])
-  return (
-    <section aria-label={t('journal.title')} data-testid="journal.preview">
-      <div className="sec">
-        <h2>{t('journal.title')}</h2>
-        {!!data?.items.length && <button type="button" className="quest-link" data-testid="journal.open" onClick={() => navigate(`/g/${group}/journal`)}>{t('courtyard.see_moments')}</button>}
-      </div>
-      {!data && <div className="skel" style={{ minHeight: 160 }} aria-busy="true" />}
-      {data?.items.length === 0 && (
-        <p>
-          {t('courtyard.empty_recent')}{' '}
-          <button type="button" className="quest-link" style={{ padding: 0 }} onClick={() => navigate(`/moments/new?g=${group}`)}>{t('courtyard.first_moment')}</button>
-        </p>
-      )}
-      {!!data?.items.length && <Feed items={data.items} group={group} name={name} changed={reload} />}
-    </section>
-  )
-}

@@ -1,4 +1,5 @@
 /** The plant every screen draws (GET /tulsi), and the few things kept only in this browser. */
+import { getLang } from './i18n'
 import { useLoad } from './live'
 import type { GroupType } from './api'
 import type { Species, Vitality } from './ui/plant/species'
@@ -14,24 +15,41 @@ export type TulsiState = {
   chosen: boolean
   water: number
   quiet: number
-  /** How fresh it looks. Apart from the stage, which a quiet time never changes. */
+  /** Dry after a date on which not everyone did a task, drier after two or more. */
   vitality: Vitality
-  /** Something was done lately, and it is on its way back. */
+  /** Everyone did a task today, after dates that went by without. */
   recovering: boolean
+  /** 1 (a seed) to 30 (fully grown): up on a date when everyone did a task, down on one that
+   *  went by without. */
+  day: number
+  /** The date on which each day of it grew, from day 1; null where it is not known. */
+  dates: (string | null)[]
+  /** Today, for this courtyard. */
+  date: string
+  /** Everyone did a task today, so it has grown. */
+  kept: boolean
   stage: number
   seed: number
   pots: Pot[]
   today: { light: boolean; dew: boolean; wet: boolean }
   mine: { photo: boolean; task: boolean }
+  /** Tasks finished here today, by anyone: each one is watered. */
+  done: number
   count: number
   /** The group took part together this week, so the plant is in flower. */
   blooming: boolean
   /** How far to the next stage, 0 to 1 in tenths. */
   progress: number
 }
-export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest' | 'game' | 'round'
+export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest'
 
 export const useTulsis = () => useLoad<TulsiState[]>('/tulsi', ['plant', 'snaps', 'pile', 'call_end', 'elder'])
+
+/** Which of the words for a quiet plant fits: after one date without, and after more. */
+export const wordOf = (vitality: Vitality) => (vitality === 'long' ? 'sleeping' : vitality)
+/** "28 Dec", from 2026-12-28. */
+export const dateOf = (date: string) =>
+  new Date(`${date}T12:00:00`).toLocaleDateString(getLang() === 'od' ? 'or-IN' : `${getLang()}-IN`, { day: 'numeric', month: 'short' })
 
 export type StateKey = 'fresh' | 'thirsty' | 'drying' | 'dried'
 const STATES: [number, StateKey, string, string][] = [
@@ -80,5 +98,6 @@ export function applyLocal(state: TulsiState, kind: ContactKind): TulsiState {
       wet: state.today.wet || task,
     },
     mine: { photo: state.mine.photo || photo, task: state.mine.task || task },
+    done: task && !state.mine.task ? state.done + 1 : state.done,
   }
 }

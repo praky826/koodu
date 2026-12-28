@@ -8,6 +8,7 @@ import type { VoiceList } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useHint, useLoad, useSync } from '../live'
 import type { TulsiState } from '../tulsi'
+import { wordOf } from '../tulsi'
 import { Button, Sheet } from '../ui'
 import { I } from '../ui/icons'
 import { Mini } from '../ui/plant/stage'
@@ -104,7 +105,7 @@ type News = { fresh: number; calling: boolean }
 function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling }: News) {
   if (calling) return t('courtyard.call_open')
   if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
-  if (plant.vitality !== 'active') return t(`plant.v_${plant.recovering ? 'back' : plant.vitality}`)
+  if (plant.vitality !== 'active') return t(`plant.v_${plant.recovering ? 'back' : wordOf(plant.vitality)}`)
   if (plant.pots.length <= 1 && !plant.pots[0]?.g) return t('courtyard.line_new')
   return ''
 }

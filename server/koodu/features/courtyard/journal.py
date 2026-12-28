@@ -1,12 +1,12 @@
 """Around the Courtyard: what a group's people shared and did, newest first.
 
-It keeps nothing of its own. Every line is read from the moment, memory, game, topic or
+It keeps nothing of its own. Every line is read from the moment, memory, topic or
 event it is about, so a photograph shown here is the one in Moments, and deleting it there
 takes it away here.
 
 Names stand only beside what a person shared themselves. Private and selected memories are
 left out, even for those who may open them. A quest names someone only when they asked for
-it (`quest_told`), and a photo game only names who guessed right, to people who may know.
+it (`quest_told`).
 """
 
 from __future__ import annotations
@@ -16,7 +16,6 @@ from koodu.auth import User
 from koodu.db import Conn
 from koodu.features.memories import store
 from koodu.features.moments import view
-from koodu.features.throwback import routes as throwback
 
 PAGE = 20
 SMALL_GROUP = 3  # in a pair, "the quest was done" would say who did it
@@ -74,18 +73,6 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
                 item("memory", row["id"], row["created_at"], row["author_id"], memory=story)
             )
     if kind in ("all", "activities"):
-        sql = (
-            "SELECT * FROM game WHERE group_id = ? AND clues_json != '[]' AND created_at < ?"
-            " ORDER BY created_at DESC"
-        )
-        for row in _take(conn, sql, (g, until), "owner_id", shown, n):
-            play = throwback._shape(conn, user, row)
-            result = {
-                "id": row["id"],
-                "answer": play.get("answer"),
-                "right": [guess["name"] for guess in play.get("right", [])],
-            }
-            items.append(item("game", row["id"], row["created_at"], row["owner_id"], game=result))
         sql = "SELECT * FROM topic WHERE group_id = ? AND shared_at < ? ORDER BY shared_at DESC"
         for row in _take(conn, sql, (g, until), "user_id", shown, n):
             # The title never gives the answer away.
@@ -99,7 +86,7 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
         items += [
             item("quest_told", str(row["id"]), row["created_at"], row["actor_id"]) for row in told
         ]
-        kinds = ["bloom", "stage", "call", "elder_note", "plant", "played"]
+        kinds = ["bloom", "stage", "call", "elder_note", "plant"]
         if len(members) >= SMALL_GROUP:
             kinds.append("quest")
         marks = ",".join("?" * len(kinds))

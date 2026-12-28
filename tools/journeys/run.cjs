@@ -103,7 +103,7 @@ const id = (name) => `[data-testid="${name}"]`
     await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('quest.card')).getByText(/Let's do it|See the steps/)); await tap(p.locator(id('quest.done')))
     await see(text(p, 'quest'))
   })
-  await task('10 Find the games and begin one', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await tap(p.getByText('Play a game', { exact: true })); await tap(p.getByText('Riddles', { exact: true })); await see(p.locator(id('games.answer'))) })
+  await task('10 Open Around the courtyard', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('courtyard.journal'))); await see(p.locator(id('journal'))) })
   await task('11 Begin a group call', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Call the group', { exact: true })); await see(p.locator(id('calls.screen')).or(p.locator(id('calls.person'))).or(p.locator('dialog'))) })
   await task('12 Find the weekly wraps', meera, async (p) => { await tap(p.locator(id('dock.memories'))); await tap(p.locator(id('memories.kind-wraps'))); await see(p.locator(id('wraps'))) })
   await task('13 Change to another courtyard from inside one', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByRole('button', { name: /Change courtyard|Namma Veedu/ })); await tap(p.locator('dialog').getByText('Sunday Cousins')); await see(text(p, 'Your Spider Plant')) })

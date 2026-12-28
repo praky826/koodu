@@ -10,9 +10,10 @@ import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
-import { BOTANICAL, SPECIES, type Species } from '../../ui/plant/species'
+import { BOTANICAL, GROWN, SPECIES, type Species } from '../../ui/plant/species'
 import { Mini, PlantStage } from '../../ui/plant/stage'
 import { Foot, Hd, Scr } from '../../ui/screen'
+import { Days } from './Days'
 
 type Choice = { species: Species; chosen: boolean; recommended: Species; type: GroupType; may_choose: boolean }
 
@@ -65,7 +66,7 @@ export function Picker() {
       <Scr pad="0 18px 210px">
         <h1 style={{ marginBottom: 18 }}>{t('plant.pick')}</h1>
         <button type="button" className="pick-main" data-testid="plant.recommended" data-species={on} onClick={() => setLooking(on)}>
-          <PlantStage plant={{ species: on, stage: 4 }} floor={0.84} clear={0.1} />
+          <PlantStage plant={{ species: on, day: GROWN }} floor={0.84} clear={0.1} />
           <span className="pick-words">
             {on === data.recommended && <span className="chip">{t('plant.recommended', { type: t(`core.${data.type}`) })}</span>}
             <b>{name(on)}</b>
@@ -80,7 +81,7 @@ export function Picker() {
           {SPECIES.map((s) => (
             <div key={s} className={`pick ${s === on ? 'on' : ''}`}>
               <button type="button" aria-pressed={s === on} data-testid={`plant.pick-${s}`} onClick={() => setPicked(s)}>
-                <Mini plant={{ species: s, stage: 4 }} w="100%" h={150} />
+                <Mini plant={{ species: s, day: GROWN }} w="100%" h={150} />
                 <b>{name(s)}</b>
                 {s === on && <span className="pick-on"><I.chk /></span>}
               </button>
@@ -99,13 +100,13 @@ export function Picker() {
   )
 }
 
-/** One plant: its names, how it grows, all five stages and what it does when it flourishes. */
+/** One plant: its names, how it grows, all 30 days and what it does when it flourishes. */
 function Look({ species, busy, onBack, onChoose }: { species: Species; busy: boolean; onBack: () => void; onChoose: () => void }) {
   const t = useT()
-  const [stage, setStage] = useState(4)
+  const [day, setDay] = useState(GROWN)
   return (
     <>
-      <PlantStage plant={{ species, stage }} mood="dawn" height="48%" floor={0.86} clear={0.2} />
+      <PlantStage plant={{ species, day }} mood="dawn" height="48%" floor={0.86} clear={0.2} />
       <Scr top={0} pad="0 0 0">
         <div style={{ height: '44dvh' }} />
         <div className="sheet" style={{ paddingBottom: 120 }}>
@@ -113,14 +114,7 @@ function Look({ species, busy, onBack, onChoose }: { species: Species; busy: boo
             <h1>{t(`plant.${species}.name`)}</h1>
             <p style={{ marginTop: 4, fontStyle: 'italic' }} lang="la">{BOTANICAL[species]}</p>
             <p style={{ margin: '14px 0 18px', color: 'var(--ink)' }}>{t(`plant.${species}.growth`)}</p>
-            <div className="pick-stages" role="group" aria-label={t('plant.five')}>
-              {[0, 1, 2, 3, 4].map((n) => (
-                <button key={n} type="button" aria-pressed={n === stage} className={n === stage ? 'on' : ''} onClick={() => setStage(n)}>
-                  <Mini plant={{ species, stage: n }} w="100%" h={84} bare />
-                  <span>{t(`core.stage.${n}`)}</span>
-                </button>
-              ))}
-            </div>
+            <Days species={species} day={day} onPick={setDay} />
             <div className="cd rw" style={{ marginTop: 16, background: 'var(--c2)' }}>
               <span className="tl bloom"><I.leaf /></span>
               <span className="g">

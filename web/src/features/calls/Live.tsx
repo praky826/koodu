@@ -7,8 +7,6 @@ import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
 import { Av, Clip } from '../../ui/screen'
-import { MORE_GAMES } from '../games/shown'
-import { Hum } from './Hum'
 import type { Media, Video, Voice } from './livekit'
 import type { Joined } from './types'
 
@@ -31,7 +29,6 @@ export function Live({ call, onLeave, onFail }: Props) {
   const [video, setVideo] = useState(true)
   const [own, setOwn] = useState<MediaStream>()
   const [noCamera, setNoCamera] = useState(false)
-  const [game, setGame] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const media = useRef<Media>(undefined)
   const wanted = useRef({ mic: true, camera: true })
@@ -117,7 +114,7 @@ export function Live({ call, onLeave, onFail }: Props) {
       {picture ?? (
         <span className="full" style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 10 }}>
           <Av name={t('ui.common.you')} size={60} />
-          {!one && !game && !noCamera && (
+          {!one && !noCamera && (
             <button
               type="button"
               style={{ background: '#ffffff2b', borderRadius: 12, minHeight: 48, padding: '0 12px', fontWeight: 500, fontSize: 16 }}
@@ -165,7 +162,6 @@ export function Live({ call, onLeave, onFail }: Props) {
   ]
   const columns = tiles.length > 8 ? 3 : 2
   const rows = Math.max(2, Math.ceil(tiles.length / columns))
-  const bottom = game ? 398 : 156
   const [before, after] = t('ui.call.ask_about', { title: '\n' }).split('\n')
 
   return (
@@ -221,7 +217,7 @@ export function Live({ call, onLeave, onFail }: Props) {
               left: 10,
               right: 10,
               top: 'calc(var(--sb) + 58px)',
-              bottom,
+              bottom: 156,
               display: 'grid',
               gap: 8,
               gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
@@ -244,7 +240,7 @@ export function Live({ call, onLeave, onFail }: Props) {
           <p
             className="abs ct sm"
             data-testid="calls.fake-label"
-            style={{ left: 10, right: 10, bottom: game ? 372 : 128, color: '#d5ddd7', fontSize: 13 }}
+            style={{ left: 10, right: 10, bottom: 128, color: '#d5ddd7', fontSize: 13 }}
           >
             {t('calls.fake')}
           </p>
@@ -259,10 +255,9 @@ export function Live({ call, onLeave, onFail }: Props) {
             {t('calls.sound')}
           </button>
         )}
-        {game && <Hum others={others} onStop={() => setGame(false)} />}
         <div
           className="abs"
-          style={{ left: 0, right: 0, bottom: 'max(24px, env(safe-area-inset-bottom))', padding: '0 14px', display: 'grid', gridTemplateColumns: `repeat(${MORE_GAMES && !one ? 4 : 3}, 1fr)` }}
+          style={{ left: 0, right: 0, bottom: 'max(24px, env(safe-area-inset-bottom))', padding: '0 14px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)' }}
         >
           <div>
             <button type="button" className={`cb ${muted ? 'off' : ''}`} aria-label={t('ui.call.mute')} aria-pressed={muted} onClick={mute}>
@@ -276,14 +271,6 @@ export function Live({ call, onLeave, onFail }: Props) {
             </button>
             <p className="cl">{t('ui.call.video')}</p>
           </div>
-          {MORE_GAMES && !one && (
-            <div>
-              <button type="button" className={`cb ${game ? 'off' : ''}`} aria-label={t('ui.call.play_game')} aria-pressed={game} onClick={() => setGame(!game)}>
-                <I.snd />
-              </button>
-              <p className="cl">{t('ui.call.game')}</p>
-            </div>
-          )}
           <div>
             <button type="button" className="cb" data-testid="calls.leave" style={{ background: '#c93c2b' }} aria-label={t('ui.call.leave_call')} onClick={onLeave}>
               <I.end />

@@ -84,8 +84,6 @@ export function playContact(id: string, kind: ContactKind, delay: number) {
     memory: before.today.dew,
     task: before.mine.task,
     quest: before.mine.task,
-    game: false,
-    round: false,
     call: base.call,
     elder: base.elder,
   }[kind]
