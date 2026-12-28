@@ -60,7 +60,10 @@ export type Turn = {
   source: string
   echoes: Echo[]
   steps: Step[]
+  /** People this question was put to, and the echo told for it, if it is open to the asker. */
+  sent: Sent[]
 }
+export type Sent = { id: string; to: Person; text: string; echo: Echo | null }
 export type Thread = { id: string; group_id: string; turns: Turn[] }
 
 export function useLabel() {

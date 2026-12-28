@@ -12,6 +12,7 @@ import { useVoice } from '../../ui/Words'
 import { day } from '../memories/memory'
 import { Bar } from './Bar'
 import { useCourtyard, useLabel, type Asked, type MapData, type Step, type Thread, type Turn } from './data'
+import { Keeper } from './Keeper'
 import { Courtyards, Source } from './parts'
 
 export function Ask() {
@@ -77,7 +78,7 @@ export function Ask() {
         {groups?.length === 0 && <div className="cd empty"><I.tree /><h3>{t('memories.no_group')}</h3></div>}
         {!turns.length && !asking && g && <Start key={g} g={g} onAsk={(question) => void ask({ question })} />}
         <div ref={list} className="ask-turns" aria-live="polite">
-          {turns.map((turn) => <Answered key={turn.id} turn={turn} thread={id} photo={photos[turn.id]} aloud={aloud === turn.id} />)}
+          {turns.map((turn) => <Answered key={turn.id} turn={turn} thread={id} photo={photos[turn.id]} aloud={aloud === turn.id} g={g} onAgain={() => void ask({ question: turn.question })} />)}
           {asking && (
             <article className="st">
               <Said question={asking.question} photo={asking.url} />
@@ -138,7 +139,7 @@ function Said({ question, photo }: { question: string; photo?: string }) {
   )
 }
 
-function Answered({ turn, thread, photo, aloud }: { turn: Turn; thread: string; photo?: string; aloud: boolean }) {
+function Answered({ turn, thread, photo, aloud, g, onAgain }: { turn: Turn; thread: string; photo?: string; aloud: boolean; g: string; onAgain: () => void }) {
   const t = useT()
   const voice = useVoice(() => `/api/ask/${thread}/${turn.id}/audio`, turn.id)
   const listen = () => voice.play(turn.answer, turn.lang || 'en')
@@ -175,6 +176,7 @@ function Answered({ turn, thread, photo, aloud }: { turn: Turn; thread: string; 
             {turn.echoes.map((echo) => <Source key={echo.id} echo={echo} />)}
           </>
         )}
+        <Keeper g={g} thread={thread} turn={turn} onAgain={onAgain} />
         {turn.steps.length > 0 && <How steps={turn.steps} answered={turn.state === 'found'} />}
       </div>
     </article>

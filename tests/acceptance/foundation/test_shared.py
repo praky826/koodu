@@ -131,6 +131,7 @@ def test_limits_count_and_refuse(new_client, fake_clock):
         "game": 10,
         "guess": 30,
         "topic": 40,
+        "ask_person": 10,
         "ask_ai": 60,
     }
 

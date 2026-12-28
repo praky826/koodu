@@ -68,8 +68,24 @@ It is fresh again as soon as everyone has done a task. What opened with the plan
 | Translation | Sarvam Translate | a sample |
 | Reading aloud | Bulbul | the browser's own voice |
 | Photo clues | Gemma on Token Factory | sample clues |
+| Ask Koodu: reading echoes for the family map, answering, looking at a photo, drafting a question | Gemma 4 | plain rules that quote the closest words |
+| Ask Koodu: finding echoes by meaning | EmbeddingGemma 2 | words only |
+| Ask Koodu: does the answer say only what the echoes say | Sarvam Prism | not used |
+| Ask Koodu: a spoken question; an answer read aloud | Saaras; Bulbul | a sample question; the browser's own voice |
 
 All of it is in `server/koodu/ai/`. Nothing in the browser knows a key. Every answer carries where it came from, and anything that is a sample says so on screen.
+
+## Asking the echoes
+
+`server/koodu/features/ask/` and `web/src/features/ask/`, opened from Echoes.
+
+- **Family map** (`/map`). Each echo is read once, in the background, for the people, places, things, events and times in it. Every fact keeps the exact words it came from. "My father" belongs to whoever said it, and two names become one person only when someone says yes.
+- **Ask** (`/ask`), by typing, by voice or about a photo. `agent.py` is a LangGraph loop: understand the question, search, check whether that is enough, search again or follow a link on the map, answer. It reads at most 12 echoes. Prism then checks the answer against them; if it does not pass, the screen says "I am not sure" and shows the echoes. "How I found this" lists the steps.
+- **Story keeper** (`keeper.py`). When nobody has told something, Koodu suggests who may know and drafts the question in that person's language. The asker changes it and sends it, or not. It waits on top of that person's Echoes, with a dot on the tab: "Tell it" or "Not this one". The echo they tell comes back to the asker if they may open it.
+
+**What each person sees.** `Graph(conn, user, group)` loads only the echoes that person may open, and everything else is built on it, so a private echo cannot reach a map, a search, a prompt or an answer. When an echo changes, goes or is no longer shared, so do the answers made from it. Conversations are only for the person who asked. The sound of a question and the photo are not kept, and Koodu never says who is in a photo. An asker cannot tell a question that was set aside from one that waits, or from one answered with an echo that is not for them. There are no reminders.
+
+**How well it does.** `eval/ask/RESULTS.md` has the numbers and what they do not show. `tools/ask_eval.py` measures again and says first what that costs. To change the instructions for reading echoes, also raise `ENGINE` in `ai/ask.py`: every echo is then read again. The money has a cap of its own, `ask`, in `ai/spend.py`.
 
 ## Switching the real AI on
 

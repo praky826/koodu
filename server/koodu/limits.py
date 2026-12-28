@@ -25,6 +25,7 @@ LIMITS: dict[str, tuple[int, int]] = {  # name: (how many, per seconds)
     "game": (10, DAY),  # per person
     "guess": (30, MINUTE),  # per person
     "topic": (40, DAY),  # per person: a new thing to talk about
+    "ask_person": (10, DAY),  # per person: a question put to someone in the family
     "ask_ai": (60, HOUR),  # per person: anything that makes new AI text or speech
 }
 

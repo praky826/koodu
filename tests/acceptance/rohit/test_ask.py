@@ -771,3 +771,135 @@ def test_what_the_photo_shows_leads_the_search(live):
     assert "data:image/webp" in json.dumps(chats[0])
     assert all("sewing machine" in json.dumps(c) for c in chats[1:])
     assert "data:image" not in json.dumps(chats[1:])
+
+
+# --- the story keeper -----------------------------------------------------------------------
+
+RING = "Who made the gold ring?"
+
+
+def wondered(user, group, question=RING) -> tuple[str, str]:
+    """A question nobody has told the answer to: (conversation, turn)."""
+    thread = asked(user, group, question)
+    assert thread["turns"][0]["state"] == "none"
+    return thread["id"], thread["turns"][0]["id"]
+
+
+def send(user, group, to, text=RING, turn=None):
+    body = {"to": to.id, "text": text, "turn": turn}
+    return user.client.post(f"/api/groups/{group['id']}/requests", json=body)
+
+
+def waits(user) -> list[str]:
+    return [one["text"] for one in user.client.get("/api/requests").json()]
+
+
+def test_a_draft_goes_to_nobody_until_it_is_sent(family, reads):
+    paati, appa, arjun, other, group = family
+    tell(paati, group, SEWING)
+    reads()
+    thread, turn = wondered(arjun, group)
+    path = f"/api/ask/{thread}/{turn}/keeper"
+    draft = arjun.client.post(path).json()
+    assert {one["id"] for one in draft["people"]} == {paati.id, appa.id}
+    assert draft["to"] == paati.id and draft["text"] == RING and draft["source"] == "fake"
+    assert arjun.client.post(f"{path}?to={appa.id}").json()["to"] == appa.id
+    assert arjun.client.post(f"{path}?to={other.id}").status_code == 404
+    assert paati.client.post(path).status_code == 404
+    assert waits(paati) == waits(appa) == []
+
+
+def test_a_question_reaches_one_person_and_its_echo_comes_back(family, reads):
+    paati, appa, arjun, other, group = family
+    tell(paati, group, SEWING)
+    reads()
+    thread, turn = wondered(arjun, group)
+    id = send(arjun, group, paati, turn=turn).json()["id"]
+    assert send(arjun, group, paati, turn=turn).json()["id"] == id  # pressed twice
+    assert waits(paati) == [RING] and waits(appa) == waits(arjun) == []
+    heard = paati.client.get(f"/api/words/request/{id}?lang=ta")
+    assert heard.status_code == 200 and heard.json()["original"] == RING
+    for user in (appa, other):
+        assert user.client.get(f"/api/words/request/{id}?lang=ta").status_code == 404
+        assert user.client.delete(f"/api/requests/{id}").status_code == 404
+
+    echo = tell(paati, group, "The goldsmith Mani made it.", question=RING)
+    assert waits(paati) == []
+    again = arjun.client.get(f"/api/ask/{thread}").json()["turns"][0]
+    assert again["sent"][0]["to"]["id"] == paati.id and again["sent"][0]["echo"]["id"] == echo
+    paati.client.delete(f"/api/memories/{echo}")
+    assert waits(paati) == []  # it does not come back
+    assert arjun.client.get(f"/api/ask/{thread}").json()["turns"][0]["sent"][0]["echo"] is None
+
+
+def test_the_asker_cannot_tell_a_question_set_aside_from_one_that_waits(family, reads):
+    """Nor from one answered with an echo that is not for them."""
+    paati, appa, arjun, _, group = family
+    tell(paati, group, SEWING)
+    reads()
+    thread, turn = wondered(arjun, group)
+
+    def looks() -> dict:
+        found = arjun.client.get(f"/api/ask/{thread}").json()
+        assert arjun.client.get("/api/requests").json() == []
+        return found
+
+    first = send(arjun, group, paati, turn=turn).json()["id"]
+    second = send(arjun, group, appa, turn=turn).json()["id"]
+    before = looks()
+    assert paati.client.delete(f"/api/requests/{first}").status_code == 204
+    assert waits(paati) == [] and looks() == before
+    tell(appa, group, "I will not say.", "private", question=RING)
+    assert waits(appa) == [] and looks() == before
+    # Sending it again looks the same too, and does not press them.
+    assert send(arjun, group, paati, turn=turn).json()["id"] == first and waits(paati) == []
+    assert send(arjun, group, appa, turn=turn).json()["id"] == second and waits(appa) == []
+
+
+def test_questions_go_only_to_people_you_share_the_courtyard_with(family, reads):
+    paati, appa, arjun, other, group = family
+    tell(paati, group, SEWING)
+    reads()
+    thread, turn = wondered(arjun, group)
+    assert send(arjun, group, other).status_code == 404
+    assert send(arjun, group, arjun).status_code == 404
+    assert send(other, group, paati).status_code == 404
+    assert send(appa, group, paati, turn=turn).status_code == 404  # not Appa's question
+    assert send(arjun, group, paati, "   ").status_code == 400
+    assert send(arjun, group, paati, turn=turn).status_code == 201
+    assert paati.client.post("/api/blocks", json={"user_id": arjun.id}).status_code < 300
+    assert waits(paati) == [] and send(arjun, group, paati, "Then?").status_code == 404
+    assert arjun.client.get(f"/api/ask/{thread}").json()["turns"][0]["sent"] == []
+
+
+def test_nobody_is_buried_in_questions(family):
+    paati, _, arjun, _, group = family
+    for n in range(10):
+        assert send(arjun, group, paati, f"Question {n}?").status_code == 201
+    assert send(arjun, group, paati, "One more?").status_code == 429
+    assert waits(paati) == ["Question 0?", "Question 1?", "Question 2?"]
+    first = paati.client.get("/api/requests").json()[0]["id"]
+    paati.client.delete(f"/api/requests/{first}")
+    assert waits(paati) == ["Question 1?", "Question 2?", "Question 3?"]
+
+
+def test_the_model_only_picks_a_number_and_words(live):
+    people = [
+        {"n": 1, "name": "Paati", "writes": "Tamil", "told": ["Paati lived in Madurai"]},
+        {"n": 2, "name": "Appa", "writes": "English", "told": []},
+    ]
+
+    def keep(reply):
+        says(live, reply)
+        return asyncio.run(ask.keeper(RING, [], "Arjun", "English", people, ai.Ctx("ask", "me")))
+
+    good = keep({"who": 1, "why": "Paati told of Madurai.", "question": "மோதிரம் யார் செய்தார்?"})
+    assert good.value == {
+        "who": 1,
+        "why": "Paati told of Madurai.",
+        "text": "மோதிரம் யார் செய்தார்?",
+    }
+    for bad in (3, 0, True, "1"):
+        assert keep({"who": bad, "why": "", "question": "Who?"}).value is None
+    assert keep({"who": 2, "why": "", "question": "See http://x.example"}).value is None
+    assert keep({"who": 2, "why": "", "question": ""}).value is None

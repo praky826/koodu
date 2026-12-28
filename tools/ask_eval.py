@@ -35,7 +35,8 @@ from koodu.features.ask import agent, index
 from koodu.features.ask.graph import Graph
 
 # Measured on small runs on 28 Dec 2026, in rupees.
-PER_ECHO, PER_LINKED, PER_PLAIN = 0.07, 0.13, 0.05
+PER_ECHO = 0.07
+WAYS = {"map": 0.13, "plain": 0.05, "plain12": 0.08}  # plain12 reads as many as the map may
 AT_ONCE = 2
 TRIES, PAUSE_S = 6, 15  # after a refused call (429), for the per-minute limit to refill
 
@@ -108,12 +109,17 @@ class Lost(logging.Filter):
         return True
 
 
-async def ask_one(question, links: bool) -> dict:
+async def ask_one(question, way: str) -> dict:
     id, hops, asked, needs, accept = question
     with db.read() as conn:
         graph = Graph(conn, family.ASKER, "family")
     start = time.monotonic()
-    out = await agent.run(agent.Asker(graph, ai.Ctx("ask")), asked, links)
+    out = await agent.run(
+        agent.Asker(graph, ai.Ctx("ask")),
+        asked,
+        way == "map",
+        agent.MOST_READ if way == "plain12" else agent.PER_LOOK,
+    )
     needed = {f"e{n}" for n in needs}
     # "failed" is a lost call. It is never right, not even where nothing was told.
     ok = (
@@ -124,7 +130,7 @@ async def ask_one(question, links: bool) -> dict:
     return {
         "id": id,
         "hops": hops,
-        "way": "map" if links else "plain",
+        "way": way,
         "question": asked,
         "state": out.state,
         "answer": out.answer,
@@ -177,7 +183,7 @@ async def main() -> None:
     parser.add_argument("--simulated", action="store_true", help="plain rules, no key")
     parser.add_argument("--only", default="", help="question numbers, such as 1,15,29")
     parser.add_argument("--small", action="store_true", help="only the echoes these need")
-    parser.add_argument("--way", choices=("both", "map", "plain"), default="both")
+    parser.add_argument("--way", choices=("all", *WAYS), default="all")
     parser.add_argument("--most", type=float, help="rupees after which no question is asked")
     parser.add_argument("--data", type=Path, help="where the echoes are kept once read")
     parser.add_argument("--out", type=Path, help="every answer, as JSON (in --data)")
@@ -187,8 +193,8 @@ async def main() -> None:
     questions = [q for q in family.QUESTIONS if not only or q[0] in only]
     needed = {n for q in questions for n in q[3]}
     echoes = [e for e in family.ECHOES if not args.small or e[0] in needed]
-    ways = {"both": (False, True), "map": (True,), "plain": (False,)}[args.way]
-    each = (PER_LINKED if True in ways else 0) + (PER_PLAIN if False in ways else 0)
+    ways = tuple(WAYS) if args.way == "all" else (args.way,)
+    each = sum(WAYS[way] for way in ways)
     most = len(echoes) * PER_ECHO + len(questions) * each
     print(f"{len(echoes)} echoes and {len(questions)} questions: about ₹{most:.0f}")
     if not args.yes and not args.simulated:
@@ -214,33 +220,35 @@ async def main() -> None:
     kept = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else []
     have = {(r["id"], r["way"]): r for r in kept if r["state"] != "failed"}
 
-    async def one(question, links):
-        way = (question[0], "map" if links else "plain")
-        if way in have:
+    async def one(question, way):
+        key = (question[0], way)
+        if key in have:
             return
         async with gate:
             for _ in range(TRIES):
                 if spent() - before > stop:
                     return
                 lost = Lost.count
-                found = await ask_one(question, links)
+                found = await ask_one(question, way)
                 if Lost.count == lost:
-                    have[way] = found
+                    have[key] = found
                     return
                 await asyncio.sleep(PAUSE_S)
 
-    wanted = [(q, links) for q in questions for links in ways]
-    await asyncio.gather(*(one(q, links) for q, links in wanted))
-    keys = [(q[0], "map" if links else "plain") for q, links in wanted]
+    wanted = [(q, way) for q in questions for way in ways]
+    await asyncio.gather(*(one(q, way) for q, way in wanted))
+    keys = [(q[0], way) for q, way in wanted]
     results = [have[key] for key in keys if key in have]
     if len(results) < len(keys):
         print(f"NOT COMPLETE: {len(keys) - len(results)} answers are missing. Run it again.")
     table(results)
-    if False in ways:
+    if args.way != "map":
         await reach(questions)
     print(f"\nSpent in this run: ₹{spent() - before:.2f}")
     if results:
-        args.out.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
+        args.out.write_text(
+            json.dumps([*have.values()], ensure_ascii=False, indent=1), encoding="utf-8"
+        )
     if args.simulated:
         print("SIMULATED: plain rules answered, not the AI. These are not results.")
 

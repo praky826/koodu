@@ -297,8 +297,9 @@ def _flow(asker: Asker):
     return flow.compile()
 
 
-async def run(asker: Asker, question: str, links: bool = True) -> Outcome:
-    """With `links` off it is plain search and nothing more, for comparing the two."""
+async def run(asker: Asker, question: str, links: bool = True, look: int = PER_LOOK) -> Outcome:
+    """With `links` off it is plain search for the `look` closest echoes and nothing more, for
+    comparing the two."""
     from langsmith import tracing_context
 
     state: State = {
@@ -319,7 +320,7 @@ async def run(asker: Asker, question: str, links: bool = True) -> Outcome:
     else:
         vector = (await asker._vectors([question]))[0]
         ranked = asker.finder.rank(question, vector)
-        state["read"] = [id for _, id in ranked[:PER_LOOK]]
+        state["read"] = [id for _, id in ranked[:look]]
         state["steps"] = [{"do": "search", "words": question, "found": state["read"]}]
         state |= await asker.answer(state)
     result = state["result"]

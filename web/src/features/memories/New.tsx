@@ -12,6 +12,7 @@ import { I } from '../../ui/icons'
 import { fileName } from '../../ui/recorder'
 import { Foot, Hd, Listen, Sample, Scr } from '../../ui/screen'
 import { TEXT_MAX, type Asked, type Memory } from './memory'
+import type { Waiting } from '../ask/Keeper'
 import { Speak, type Take } from './Speak'
 import { newId } from './voice'
 import { Who, type Choice } from './Who'
@@ -22,6 +23,7 @@ export function New() {
   const { data: groups } = useLoad<Group[]>('/groups')
   const t = useT()
   const [g, setG] = useState(search.get('g') ?? '')
+  const request = (useLocation().state as { request?: Waiting } | null)?.request // a question someone sent them
   const navigate = useNavigate()
   const group = groups?.find((one) => one.id === g) ?? (groups?.length === 1 ? groups[0] : undefined)
 
@@ -58,10 +60,10 @@ export function New() {
         </Scr>
       </>
     )
-  return <Story key={group.id} group={group} given={search.get('q') ?? ''} />
+  return <Story key={group.id} group={group} given={request?.text ?? search.get('q') ?? ''} request={request} />
 }
 
-function Story({ group, given }: { group: Group; given: string }) {
+function Story({ group, given, request }: { group: Group; given: string; request?: Waiting }) {
   const t = useT()
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from
@@ -75,7 +77,7 @@ function Story({ group, given }: { group: Group; given: string }) {
   const [take, setTake] = useState<Take>()
   const [busy, setBusy] = useState(false)
   const [text, setText] = useState('')
-  const [lang, setLang] = useState(me?.lang ?? getLang())
+  const [lang, setLang] = useState(request?.lang ?? me?.lang ?? getLang())
   const [who, setWho] = useState<Choice>()
   const [step, setStep] = useState<'tell' | 'who'>('tell')
   const [saving, setSaving] = useState<'no' | 'yes' | 'failed'>('no')
@@ -175,7 +177,7 @@ function Story({ group, given }: { group: Group; given: string }) {
 
   return (
     <>
-      <Hd title={t('memories.step', { n: 1 })} back="/memories" right={asked && <Listen text={asked.question} kind="asked" id={asked.id ?? ''} />} />
+      <Hd title={t('memories.step', { n: 1 })} back="/memories" right={asked && (request && asked.question === given ? <Listen text={given} kind="request" id={request.id} /> : <Listen text={asked.question} kind="asked" id={asked.id ?? ''} />)} />
       <Scr pad="6px 20px 140px">
         <div className={`mem-tell ${how}`}>
           <div className="mem-ask ct" aria-live="polite">

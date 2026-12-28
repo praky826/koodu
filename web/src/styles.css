@@ -230,6 +230,8 @@ button.chip { min-height: 44px; padding: 3px 15px !important; font-size: .9375re
 .ph .strip { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding: 2px 20px; }
 .strip::-webkit-scrollbar { display: none; }
 .strip > * { flex: none; white-space: nowrap; }
+.dk button > span { position: relative; }
+.dk .dk-dot { position: absolute; top: 2px; right: 12px; }
 .new-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--bloom); flex: none; }
 .two .bt { font-size: 1rem !important; padding: 8px 10px !important; }
 .three { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

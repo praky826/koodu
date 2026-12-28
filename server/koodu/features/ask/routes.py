@@ -18,13 +18,14 @@ from koodu.ai import ask
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
-from koodu.features.ask import agent, graph, index
+from koodu.features.ask import agent, graph, index, keeper
 from koodu.features.ask.graph import Graph
 from koodu.features.photos.picture import re_encode
 from koodu.features.voice import audio as sound
 from koodu.ids import new_id
 
 router = APIRouter()
+router.include_router(keeper.router)
 
 QUESTION_MAX = 300
 NAME_MAX = 60
@@ -192,6 +193,7 @@ def _turns(conn: Conn, seen: Graph, thread_id: str) -> list[dict]:
             (row["id"],),
         ).fetchall()
         one = {"id": row["id"], "question": row["question"], "at": row["created_at"]}
+        one["sent"] = keeper.sent(conn, seen, row["id"])
         one["photo"] = json.loads(row["photo_json"])["shows"] if row["photo_json"] else None
         if row["state"] == "gone" or any(u["memory_id"] not in seen.echoes for u in used):
             gone = {"state": "gone", "answer": "", "source": row["source"]}

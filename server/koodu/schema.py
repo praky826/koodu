@@ -696,6 +696,29 @@ CREATE TABLE IF NOT EXISTS ask_turn_source (
 );
 CREATE INDEX IF NOT EXISTS ask_turn_source_memory ON ask_turn_source(memory_id);
 
+-- A question put to someone in the courtyard. `aside` is only ever read for them.
+CREATE TABLE IF NOT EXISTS ask_request (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  from_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  to_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  turn_id TEXT REFERENCES ask_turn(id) ON DELETE SET NULL,
+  text TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  aside INTEGER NOT NULL DEFAULT 0,
+  memory_id TEXT REFERENCES memory(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ask_request_to ON ask_request(to_id);
+CREATE INDEX IF NOT EXISTS ask_request_turn ON ask_request(turn_id);
+-- An echo keeps the question it was told for, so it finds the request by itself. The question
+-- is done with then, and does not come back if the echo is deleted.
+CREATE TRIGGER IF NOT EXISTS ask_told AFTER INSERT ON memory WHEN new.question != '' BEGIN
+  UPDATE ask_request SET memory_id = new.id, aside = 1
+    WHERE to_id = new.author_id AND group_id = new.group_id AND text = new.question
+      AND memory_id IS NULL;
+END;
+
 -- When an echo's words change or go, so does everything made from them.
 CREATE TRIGGER IF NOT EXISTS ask_words AFTER UPDATE OF text, transcript ON memory
 WHEN coalesce(old.transcript, old.text) IS NOT coalesce(new.transcript, new.text) BEGIN

@@ -15,6 +15,7 @@ import { WrapList } from '../wrapped/Wraps'
 import { day, useTitle, type Memory } from './memory'
 import { playChain, takeUrls, time, usePlayer, type Notes } from './voice'
 import { Privacy } from './Who'
+import { Requests } from '../ask/Keeper'
 import '../ask/ask.css'
 import './memories.css'
 
@@ -45,6 +46,7 @@ export function Memories() {
         <button type="button" className="home-add" aria-label={t('memories.find')} data-testid="memories.find" onClick={() => setFinding(true)}><I.find /></button>
       </Top>
       <p className="mu">{t('memories.tagline')}</p>
+      <Requests />
       <button type="button" className="mem-record glow" data-testid="memories.new" onClick={() => navigate(`/memories/new${g ? `?g=${g}` : ''}`)}>
         <span><I.mic /></span>
         <b>{t('courtyard.tour_memory')}</b>

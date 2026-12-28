@@ -26,6 +26,7 @@ export type WordKind =
   | 'elder_note'
   | 'note'
   | 'call_time'
+  | 'request'
 type Read = { original: string; lang: string; text: string; to: string; source: string }
 
 /** Plays Bulbul's voice from the server; without one, the browser's own voice reads. */
