@@ -14,5 +14,6 @@
   "ask_time": "What time suits you best?",
   "read_back": "I will tell them: {message}. Shall I send it?",
   "sent": "I will pass it on.",
+  "urgent": "Please phone someone in your family, or 112, now. I will end the call so your line is free.",
   "bye": "Take care, {elder}."
 }

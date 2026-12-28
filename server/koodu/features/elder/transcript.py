@@ -91,6 +91,26 @@ def _has(phrases: tuple, text: str) -> bool:
     return any(" ".join(_words(phrase)) in plain for phrase in phrases)
 
 
+def words(text: str) -> list[str]:
+    return _words(text)
+
+
+def is_yes(lang: str, text: str) -> bool:
+    return _is_yes(lang, text)
+
+
+def is_no(lang: str, text: str) -> bool:
+    return _is_no(lang, text)
+
+
+def asks_to_stop(text: str) -> bool:
+    return _has(STOP, text)
+
+
+def asks_for_a_call(text: str) -> bool:
+    return _has(CALL_ME, text) and not _has(STOP, text)
+
+
 def _like(line: str, said: str) -> bool:
     """Did the agent say this line, perhaps among other words?"""
     line, said = " ".join(_words(line)), " ".join(_words(said))

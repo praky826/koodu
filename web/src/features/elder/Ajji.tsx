@@ -17,6 +17,7 @@ import { Av, Foot, Hd, Li, Scr } from '../../ui/screen'
 import { useWordAudio, Words } from '../../ui/Words'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
+import { ModelsCall } from './ModelsCall'
 import type { ElderCard, Play } from './types'
 
 type Note = { id: string; kind: 'elder'; text: string; lang: string; sent_at: string }
@@ -75,6 +76,10 @@ export function Ajji() {
 
   const report = (problem: ApiError) => {
     if (problem.code !== 'nothing_new') toast(t(problem.messageKey))
+    void reload()
+  }
+  const closed = () => {
+    setCall(undefined)
     void reload()
   }
   const play = () => {
@@ -188,7 +193,8 @@ export function Ajji() {
       <Foot>
         <Button onClick={effect}>{t('ui.ajji.effect')}</Button>
       </Foot>
-      {call && <Handset call={call} name={name} onClose={() => { setCall(undefined); void reload() }} />}
+      {call?.mode === 'models' && <ModelsCall call={call} name={name} onClose={closed} />}
+      {call && call.mode !== 'models' && <Handset call={call} name={name} onClose={closed} />}
     </>
   )
 }

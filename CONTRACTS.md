@@ -249,7 +249,7 @@ Phone mode maps the webhook to this: `status=="connected"`, `final_agent_variabl
 **Each minute**, for each elder with consent `pending` or `yes` and `next_due <= today`, local time from the due time to 20:30:
 1. In one transaction: collect events after `news_cursor` from this group, leaving out photos with `no_reuse`, deleted, undone or from this grandparent. If consent is `yes` and nothing is left, set `next_due += 2 days` and stop.
 2. Insert `elder_call(due_on, try=1, state=created, upto_event)` and set `next_due += 2 days` in the same transaction. The UNIQUE key makes a second worker or restart harmless.
-3. Outside the transaction: `safe_to_read` each caption or description; describe every photo once (newest 150); build facts; the script groups alike photos; the template reads the newest 6, then "more"; `news`; `faithful`; else template.
+3. Outside the transaction: `safe_to_read` each caption or description; `VOICE_MODE=models` holds the call itself (`POST /elder-calls/{c}/turn`, multipart `audio`, `start`; answers `say`, `audio`, `listen`); describe every photo once (newest 150); build facts; the script groups alike photos; the template reads the newest 6, then "more"; `news`; `faithful`; else template.
 4. Hold the cost of the longest call. No budget: state `failed`, log `ALERT agent budget`.
 5. `phone` only, and only if the number is on `ELDER_DIAL_ALLOWLIST` or `ELDER_DIAL_PUBLIC=1`: save `dialing`, then POST. Save `attempt_id` as `placed`. On a timeout or a 5xx leave it `dialing`. **Never send the POST twice.**
 
