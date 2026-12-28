@@ -52,7 +52,7 @@ export function New() {
   return (
     <>
       <Hd title={t('play.title')} back={asked ? `/play?g=${asked}` : '/'} />
-      <Scr pad="0 18px 140px">
+      <Scr pad="6px 20px 140px">
         <input ref={input} type="file" accept="image/*" hidden data-testid="play.file" onChange={(e) => {
           const next = e.target.files?.[0]
           if (next) setFile(next)

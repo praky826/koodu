@@ -17,7 +17,7 @@ export function Help() {
   return (
     <>
       <Hd title={t('you.help')} back="/profile" />
-      <Scr pad="6px 18px 130px">
+      <Scr pad="6px 20px 130px">
         <div className="st">
           {PARTS.map(([key, Icon]) => (
             <div key={key} className="cd rw" style={{ alignItems: 'flex-start' }}>

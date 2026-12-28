@@ -138,7 +138,7 @@ export function Chat() {
           <button type="button" className="rd" aria-label={t('courtyard.do_call')} data-testid="chat.call" onClick={() => emit('open_call', { group_id: id })}><I.vid /></button>
         }
       />
-      <Scr pad="4px 16px 170px" data-testid="chat" onPointerDown={(e) => { if (held && !(e.target as Element).closest('.chat-delete')) setHeld(undefined) }}>
+      <Scr pad="6px 20px 170px" data-testid="chat" onPointerDown={(e) => { if (held && !(e.target as Element).closest('.chat-delete')) setHeld(undefined) }}>
         {failed && <p role="alert">{t(failed.messageKey)}</p>}
         {!said && !failed && <div className="skel" style={{ minHeight: 200 }} aria-busy="true" />}
         {said?.length === 0 && <p className="ct" style={{ padding: '28px 0' }}>{t('journal.chat_empty')}</p>}

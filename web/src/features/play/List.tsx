@@ -42,7 +42,7 @@ export function List() {
   return (
     <>
       <Hd title={t('play.title')} back="/moments" />
-      <Scr pad="0 18px 130px">
+      <Scr pad="6px 20px 130px">
         <p className="mu">{group && `${group.name} · `}{t('play.how')}</p>
         {!data && !error && <div className="skel" style={{ marginTop: 20 }} role="status" aria-label={t('play.loading')} />}
         {(error || data?.length === 0) && (

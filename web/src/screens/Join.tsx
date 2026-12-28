@@ -71,7 +71,7 @@ export function Join() {
     return (
       <>
         <Hd title={t('ui.account.title')} back={`/join/${token}`} />
-        <Scr pad="0 20px 130px">
+        <Scr pad="6px 20px 130px">
           <div className="st">
             <AccountForm token={token} />
           </div>

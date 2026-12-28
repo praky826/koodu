@@ -39,7 +39,7 @@ export function NewCourtyard() {
     return (
       <>
         <Hd title={t('courtyard.create')} back="/" />
-        <Scr pad="0 18px 40px">
+        <Scr pad="6px 20px 40px">
           {of(1)}
           <h1 style={{ margin: '4px 0 18px' }}>{t('courtyard.kind')}</h1>
           <div className="kinds">
@@ -62,7 +62,7 @@ export function NewCourtyard() {
     return (
       <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) setStep('likes') }}>
         <Hd title={t('courtyard.create')} back={() => setStep('type')} />
-        <Scr pad="0 18px 140px">
+        <Scr pad="6px 20px 140px">
           {of(2)}
           <h1 style={{ margin: '4px 0 18px' }}>{t('courtyard.name')}</h1>
           <input type="text" value={name} required maxLength={40} autoComplete="off" autoFocus aria-label={t('courtyard.name')} data-testid="new.name"
@@ -80,7 +80,7 @@ export function NewCourtyard() {
   return (
     <>
       <Hd title={t('courtyard.create')} back={() => setStep('name')} />
-      <Scr pad="0 18px 140px">
+      <Scr pad="6px 20px 140px">
         {of(3)}
         <h1 style={{ marginTop: 4 }}>{t('courtyard.likes_title')}</h1>
         <p style={{ margin: '8px 0 18px' }}>{t('courtyard.likes_new')}</p>

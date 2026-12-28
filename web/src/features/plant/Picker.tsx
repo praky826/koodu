@@ -63,7 +63,7 @@ export function Picker() {
   return (
     <>
       <Hd title={t('plant.pick')} back={fresh ? undefined : () => navigate(-1)} />
-      <Scr pad="0 18px 210px">
+      <Scr pad="6px 20px 210px">
         <button type="button" className="pick-main" data-testid="plant.recommended" data-species={on} onClick={() => setLooking(on)}>
           <PlantStage plant={{ species: on, day: GROWN }} floor={0.84} clear={0.1} />
           <span className="pick-words">

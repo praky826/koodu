@@ -53,7 +53,7 @@ export function Game() {
   return (
     <>
       <Hd title={t('play.title')} back={`/play?g=${data.group_id}`} />
-      <Scr pad="0 18px 40px">
+      <Scr pad="6px 20px 40px">
         <div className="play-photo pop">
           <img src={`/api/games/${id}/image`} alt={t('play.photo_alt')} />
           <span className="chip">{data.mine ? t('play.by_you') : t('play.by', { name: data.by })}</span>

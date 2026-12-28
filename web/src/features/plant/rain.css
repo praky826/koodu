@@ -4,7 +4,7 @@
 .rain.leaving { opacity: 0; }
 .rain > canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .rain > .plant-box { filter: drop-shadow(0 16px 24px #0006); }
-.ph .rain .rain-words { position: absolute; left: 16px; right: 16px; bottom: max(8%, 48px); display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; color: #f3f8ee; font: 400 1.3125rem/1.3 var(--head-font); text-align: center; animation: rain-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
+.ph .rain .rain-words { position: absolute; left: 16px; right: 16px; bottom: max(8%, 48px); display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0; color: #f3f8ee; font: 600 1.3125rem/1.3 var(--head-font); text-align: center; animation: rain-pop .45s cubic-bezier(.2, 1.5, .4, 1) both; }
 .rain-words span { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--sprout); color: var(--dk); }
 .ph .rain-words svg.i { width: 19px; height: 19px; }
 .rain small { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); text-align: center; color: #ffffff85; font-size: .9375rem; }
