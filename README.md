@@ -45,7 +45,7 @@ HTTPS, so those need a hosted copy.
 | Sarvam 105B (`sarvam-105b-conversations`) | Screen text, weekly wrapped titles, the news script |
 | Saaras (`saaras:v4`) | Spoken answers and stories |
 | Bulbul (`bulbul:v4-flash`) | The puppet, story questions, wrapped narration |
-| Mayura and Sarvam Translate | "See translation" and screen text for more languages |
+| Sarvam Translate | "See translation" and screen text for more languages |
 | Prism (`sarvam-prism`) | Safety checks on what is read to a grandparent |
 | Gemma 4 31B (Token Factory) | A sentence about an uncaptioned photo, for the news call |
 | Voice Agents | The grandparent's phone call |

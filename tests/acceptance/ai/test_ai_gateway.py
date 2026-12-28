@@ -147,25 +147,22 @@ def test_the_gates_follow_prism(live, name):
 
 @pytest.mark.covers("R24")
 @pytest.mark.parametrize(
-    ("src", "dst", "model", "codes"),
+    ("src", "dst", "codes"),
     [
-        ("en", "kn", "mayura:v1", ("en-IN", "kn-IN")),
-        ("hi", "od", "mayura:v1", ("hi-IN", "od-IN")),
-        ("en", "ur", "sarvam-translate:v1", ("en-IN", "ur-IN")),
-        ("as", "en", "sarvam-translate:v1", ("as-IN", "en-IN")),
-        ("mni", "sat", "sarvam-translate:v1", ("mni-IN", "sat-IN")),
+        ("en", "kn", ("en-IN", "kn-IN")),
+        ("hi", "od", ("hi-IN", "od-IN")),
+        ("en", "ur", ("en-IN", "ur-IN")),
+        ("as", "en", ("as-IN", "en-IN")),
+        ("mni", "sat", ("mni-IN", "sat-IN")),
     ],
 )
-def test_set_a_uses_mayura_and_set_b_sarvam_translate(live, src, dst, model, codes):
+def test_every_language_uses_sarvam_translate(live, src, dst, codes):
     result = go(ai.translate("Hello", src, dst, "translate_user", ctx("translate_user")))
     assert result.source == "sarvam"
     (body,) = live.at("/translate")
-    assert body["model"] == model
+    assert body["model"] == "sarvam-translate:v1"
     assert (body["source_language_code"], body["target_language_code"]) == codes
-    if model == "mayura:v1":
-        assert body["mode"] == "modern-colloquial"
-    else:
-        assert body.get("mode", "formal") == "formal"
+    assert body.get("mode", "formal") == "formal"  # the only mode it has
 
 
 @pytest.mark.covers("R2", "R14")
@@ -199,7 +196,7 @@ def test_set_b_has_no_voice(live):
 
 
 @pytest.mark.covers("R24", "R25")
-@pytest.mark.parametrize(("dst", "limit"), [("kn", 1000), ("ur", 2000)])
+@pytest.mark.parametrize(("dst", "limit"), [("kn", 2000), ("ur", 2000)])
 def test_long_text_is_split_at_the_translation_limit(live, dst, limit):
     words = [f"word{n:04}" for n in range(500)]
     text = " ".join(" ".join(words[n : n + 10]) + "." for n in range(0, 500, 10))

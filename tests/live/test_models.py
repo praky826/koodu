@@ -102,6 +102,6 @@ def test_gemma_describes_a_picture():
     assert run(ai.describe(out.getvalue(), CTX))
 
 
-@pytest.mark.parametrize("dst", ["hi", "ur"])  # Mayura, then Sarvam Translate
+@pytest.mark.parametrize("dst", ["hi", "ur"])
 def test_translation(dst):
     assert run(ai.translate(SENTENCE, "en", dst, "dev", CTX))

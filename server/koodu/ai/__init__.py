@@ -45,9 +45,9 @@ VISION_MODEL = "gemma4"
 GATE_MODEL = "sarvam-prism"
 STT_MODEL = "saaras:v4"
 TTS_MODEL = "bulbul:v4-flash"
-MAYURA = "mayura:v1"  # both languages in set A
+# Not Mayura: its colloquial mode leaves short captions in English.
 SARVAM_TRANSLATE = "sarvam-translate:v1"
-TRANSLATE_LIMIT = {MAYURA: 1000, SARVAM_TRANSLATE: 2000}  # characters per request
+TRANSLATE_LIMIT = 2000  # characters per request
 TTS_LIMIT = 2500
 SPEAKERS = {
     "en": "aparna_en_companion",
@@ -272,26 +272,23 @@ async def speak(text: str, lang: str, feature: str, ctx: Ctx, *, keep: bool = Tr
 
 async def _translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> str | None:
     source, target = LANGUAGES[src], LANGUAGES[dst]
-    model = MAYURA if source.set == target.set == "A" else SARVAM_TRANSLATE
 
     def step(part: str):
         cost = len(part) * spend.PRICES["translate"]
 
         async def send(sdk, options):
-            extra = {"mode": "modern-colloquial"} if model == MAYURA else {}
             answer = await sdk.text.translate(
                 input=part,
                 source_language_code=source.sarvam,
                 target_language_code=target.sarvam,
-                model=model,
+                model=SARVAM_TRANSLATE,
                 request_options=options,
-                **extra,
             )
             return answer, cost
 
         return cost, send
 
-    answers = await run(feature, ctx, [step(p) for p in _split(text, TRANSLATE_LIMIT[model])])
+    answers = await run(feature, ctx, [step(p) for p in _split(text, TRANSLATE_LIMIT)])
     if answers is None or not all(isinstance(a.translated_text, str) for a in answers):
         return None
     return " ".join(a.translated_text for a in answers)
@@ -304,8 +301,7 @@ async def translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> Ai
         return _fallback()
     if src == dst or not text.strip():
         return AiResult(text, "cache")  # nothing to do, nothing to pay
-    model = MAYURA if LANGUAGES[src].set == LANGUAGES[dst].set == "A" else SARVAM_TRANSLATE
-    key = _key(model, "", src, dst, text)
+    key = _key(SARVAM_TRANSLATE, "", src, dst, text)
     stored = _cached(key)
     if stored is not None:
         return AiResult(stored, "cache")
