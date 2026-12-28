@@ -42,6 +42,7 @@ export function Snaps() {
     <>
       <Hd title={t('photos.snaps')} back={`/g/${id}`} />
       <Scr>
+        <p className="mu">{t('photos.tagline')}</p>
         {error && <p role="alert">{t(error.messageKey)}</p>}
         {data?.items.length === 0 && <p>{t('photos.empty')}</p>}
         {data?.items.map((item) =>

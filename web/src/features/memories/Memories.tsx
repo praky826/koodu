@@ -42,6 +42,7 @@ export function Memories() {
   return (
     <Scr top={0} pad="calc(var(--sb) + 18px) 20px 120px" style={{ '--col': '860px' } as React.CSSProperties}>
       <h1>{t('memories.title')}</h1>
+      <p className="mu" style={{ marginTop: 6 }}>{t('memories.tagline')}</p>
       <div className="two" style={{ marginTop: 18 }}>
         <button type="button" className="big-choice" data-testid="memories.new" onClick={() => navigate(`/memories/new${g ? `?g=${g}` : ''}`)}>
           <span className="tl"><I.mic /></span>

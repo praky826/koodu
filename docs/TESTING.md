@@ -59,9 +59,9 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | 1.4 | Give a message, then agree to send it | It is read back, sent only after your yes, and shown in the app | |
 | 1.5 | Say yes to a phone call, then give a time | Ajji's page shows the request and your words about the time | |
 | 1.6 | On Ajji's message and time, press **See translation** and **Listen** | English text; spoken audio | |
-| 1.7 | **Memories** tab, **Tell a story**: take a question | A new question appears; it can be read aloud | |
+| 1.7 | **Echoes** tab, **Tell a story**: take a question | A new question appears; it can be read aloud | |
 | 1.8 | Record the story with your voice and save it | Your words are written down, with a short title | |
-| 1.9 | Share a moment and record up to 5 seconds of voice | The moment is saved with your voice and its words | |
+| 1.9 | Share a scene and record up to 5 seconds of voice | The scene is saved with your voice and its words | |
 | 1.10 | Open Family and start today's quest | A quest suited to the group | |
 | 1.11 | **Play a game**, **Throwback Detective**: choose an old photo and add the answer. If the group already has a game, tap **Use an old photo** first | Clues about what can be seen. Nobody is named | |
 

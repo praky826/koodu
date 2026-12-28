@@ -17,9 +17,9 @@
 
 On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a button for the full-width layout.
 
-Four tabs: Home, Moments, Memories, You. Weekly wraps and old photos are inside Memories. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, the latest of the journal, then people and settings.
+Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memories Echoes, snaps Peeks, and the shared story question This week's question; the code, addresses and data keep the old names. Weekly wraps and old photos are inside Echoes. The Hindi, Kannada and Tamil names carry the meaning and still need someone who speaks each language to check them. A courtyard has its name and switcher, its plant, the stage, today's quest (one main button), something to talk about, four shortcuts, the latest of the journal, then people and settings.
 
-"Around the courtyard" (`/g/:id/journal`) is one list of what was shared: moments, memories, activities and milestones, with replies under what they answer. It reads the same records as Moments and Memories, so nothing is stored twice. Memories is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
+"Around the courtyard" (`/g/:id/journal`) is one list of what was shared: scenes, echoes, activities and milestones, with replies under what they answer. It reads the same records as Scenes and Echoes, so nothing is stored twice. Echoes is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
 ## The six plants
 

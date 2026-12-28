@@ -15,16 +15,16 @@
     {"id": "chai.12", "title": "Meeting running long?", "body": "A photo of the ceiling also counts as news."}
   ],
   "snap": [
-    {"id": "snap.1", "plain": true, "title": "{name} sent a snap", "body": "Just for {group}. You can open it once."},
+    {"id": "snap.1", "plain": true, "title": "{name} sent a peek", "body": "Just for {group}. You can open it once."},
     {"id": "snap.2", "title": "Fresh from {name}", "body": "One look only, so put your glasses on."},
     {"id": "snap.3", "title": "{name} has something to show {group}", "body": "The plant has seen it. It is saying nothing."},
-    {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a moment."},
+    {"id": "snap.4", "plain": true, "title": "New in {group}", "body": "{name} shared a scene."},
     {"id": "snap.5", "title": "Exhibit A, from {name}", "body": "Opens once. Laugh responsibly."}
   ],
   "snap_many": [
-    {"id": "snap_many.1", "plain": true, "title": "{n} new snaps in {group}", "body": "Open them whenever you like."},
-    {"id": "snap_many.2", "title": "{group} is chatty today", "body": "{n} snaps, and not one is a good-morning flower."},
-    {"id": "snap_many.3", "title": "Things are happening in {group}", "body": "{n} snaps. Bring a snack."}
+    {"id": "snap_many.1", "plain": true, "title": "{n} new peeks in {group}", "body": "Open them whenever you like."},
+    {"id": "snap_many.2", "title": "{group} is chatty today", "body": "{n} peeks, and not one is a good-morning flower."},
+    {"id": "snap_many.3", "title": "Things are happening in {group}", "body": "{n} peeks. Bring a snack."}
   ],
   "call": [
     {"id": "call.1", "plain": true, "title": "{group} is on a call", "body": "Join in any time while it's open."},
@@ -55,7 +55,7 @@
     {"id": "plant.1", "plain": true, "title": "{group} has a new plant", "body": "It looks different now. Everything you grew together is still there."}
   ],
   "question": [
-    {"id": "question.1", "plain": true, "title": "A new story question", "body": "One question, in your own words."},
+    {"id": "question.1", "plain": true, "title": "This week's new question", "body": "One question, in your own words."},
     {"id": "question.2", "title": "This week's question is a good one", "body": "Short answers welcome. So are long ones with side characters."},
     {"id": "question.3", "title": "Everyone has a story about this", "body": "Tell yours and read theirs."}
   ],
