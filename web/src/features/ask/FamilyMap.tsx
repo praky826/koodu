@@ -11,7 +11,7 @@ import { Hd, Li, Sample, Scr } from '../../ui/screen'
 import { KINDS, useCourtyard, useLabel, type Entity, type Kind, type MapData } from './data'
 import { Courtyards, Face } from './parts'
 
-const AROUND = 7
+const AROUND = 6
 
 export function FamilyMap() {
   const t = useT()
@@ -124,6 +124,7 @@ function Picture({ data, middle, onPick }: { data: MapData; middle: Entity; onPi
     return { x: 50 + 36 * Math.cos(angle), y: 50 + 38 * Math.sin(angle) }
   }
   return (
+    <>
     <div className="ask-map" role="group" aria-label={t('ask.around', { name: label(middle) })}>
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         {around.map(({ n, one }, i) => <line key={one.id} x1="50" y1="50" x2={at(i).x} y2={at(i).y} strokeWidth={Math.min(1 + n, 5)} vectorEffect="non-scaling-stroke" />)}
@@ -134,7 +135,8 @@ function Picture({ data, middle, onPick }: { data: MapData; middle: Entity; onPi
           <Face one={one} size={46} /><span dir="auto">{label(one)}</span>
         </button>
       ))}
-      {near.length > AROUND && <p className="ask-rest mu sm">{t('ask.rest', { n: near.length - AROUND })}</p>}
     </div>
+    {near.length > AROUND && <p className="ask-rest mu sm">{t('ask.rest', { n: near.length - AROUND })}</p>}
+    </>
   )
 }

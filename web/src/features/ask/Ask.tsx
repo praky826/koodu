@@ -23,7 +23,7 @@ export function Ask() {
   const [asking, setAsking] = useState('')
   const [text, setText] = useState(search.get('q') ?? '')
   const [past, setPast] = useState(false)
-  const end = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   // Coming back from an echo finds the same conversation.
   useEffect(() => {
@@ -31,7 +31,11 @@ export function Ask() {
     if (thread?.id === id) return
     api<Thread>('GET', `/ask/${id}`).then(setThread, () => setSearch({ g }, { replace: true }))
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => end.current?.scrollIntoView({ block: 'end' }), [thread, asking])
+  // In braces: newer browsers give back a promise here, which React would take for a clean-up.
+  useEffect(() => {
+    const all = list.current?.children
+    if (all && all.length > 1) void all[all.length - 1].scrollIntoView({ block: 'start' })
+  }, [thread, asking])
 
   const ask = async (question: string) => {
     const wanted = question.trim()
@@ -63,7 +67,7 @@ export function Ask() {
         {!id && <Courtyards groups={groups} g={g} choose={(next) => setSearch({ g: next }, { replace: true })} />}
         {groups?.length === 0 && <div className="cd empty"><I.tree /><h3>{t('memories.no_group')}</h3></div>}
         {!turns.length && !asking && g && <Start key={g} g={g} onAsk={ask} />}
-        <div className="ask-turns" aria-live="polite">
+        <div ref={list} className="ask-turns" aria-live="polite">
           {turns.map((turn) => <Answered key={turn.id} turn={turn} />)}
           {asking && (
             <article className="st">
@@ -72,7 +76,6 @@ export function Ask() {
             </article>
           )}
         </div>
-        <div ref={end} />
       </Scr>
       <Foot>
         <form className="ask-bar" onSubmit={(event) => { event.preventDefault(); void ask(text) }}>

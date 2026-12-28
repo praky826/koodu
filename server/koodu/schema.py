@@ -658,7 +658,9 @@ CREATE TABLE IF NOT EXISTS ask_done (
   memory_id TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
   n INTEGER NOT NULL DEFAULT 0,
   engine TEXT NOT NULL DEFAULT '',
-  source TEXT NOT NULL DEFAULT ''
+  source TEXT NOT NULL DEFAULT '',
+  tries INTEGER NOT NULL DEFAULT 0,
+  retry_at TEXT
 );
 CREATE TABLE IF NOT EXISTS ask_apart (
   a TEXT NOT NULL REFERENCES ask_entity(id) ON DELETE CASCADE,
@@ -699,7 +701,7 @@ WHEN coalesce(old.transcript, old.text) IS NOT coalesce(new.transcript, new.text
   DELETE FROM ask_fact WHERE memory_id = old.id;
   DELETE FROM ask_mention WHERE memory_id = old.id;
   DELETE FROM ask_vector WHERE memory_id = old.id;
-  UPDATE ask_done SET n = n + 1, engine = ''
+  UPDATE ask_done SET n = n + 1, engine = '', tries = 0, retry_at = NULL
     WHERE memory_id = old.id OR memory_id IN (SELECT id FROM memory WHERE reply_to = old.id);
   UPDATE ask_turn SET answer = '', steps_json = '[]', state = 'gone'
     WHERE id IN (SELECT turn_id FROM ask_turn_source WHERE memory_id = old.id);

@@ -155,9 +155,10 @@ def wrong(id: str, body: Removed, user: User = Depends(current_user)):
             " ON m.id = f.memory_id WHERE f.id = ?",
             (id,),
         ).fetchone()
-        if row is None or row["memory_id"] not in Graph(conn, user.id, row["group_id"]).echoes:
+        seen = Graph(conn, user.id, row["group_id"]) if row else None
+        if seen is None or row["memory_id"] not in seen.echoes:
             raise ApiError(404)
-        conn.execute("UPDATE ask_fact SET removed = ? WHERE id = ?", (int(body.removed), id))
+        graph.take_away(conn, seen, id, body.removed)
 
 
 # --- questions ------------------------------------------------------------------------------

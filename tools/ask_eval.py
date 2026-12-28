@@ -26,7 +26,7 @@ sys.path.insert(0, str(ROOT / "eval" / "ask"))
 sys.stdout.reconfigure(encoding="utf-8")
 
 import family
-from koodu import ai, clock, config, db, scheduler
+from koodu import ai, clock, config, db
 from koodu.ai import words
 from koodu.features.ask import agent, index
 from koodu.features.ask.graph import Graph
@@ -76,31 +76,9 @@ def _row(conn, table: str, **row) -> None:
 
 async def read_all() -> int:
     """Every echo onto the map. Gives back how many could not be read."""
-    scheduler.register(index.jobs)
-    conn = db.connect()
-    try:
-        planned = index.plan(conn, clock.now())
-        while planned:
-            gate = asyncio.Semaphore(AT_ONCE)
-
-            async def one(payload, gate=gate):
-                async with gate:
-                    own = db.connect()
-                    try:
-                        await index.run(own, payload)
-                    except index.NotRead:
-                        pass
-                    finally:
-                        own.close()
-
-            await asyncio.gather(*(one(payload) for _, _, payload in planned))
-            left = index.plan(conn, clock.now())
-            if len(left) >= len(planned) and {k for k, *_ in left} <= {k for k, *_ in planned}:
-                return len(left)
-            planned = left
-        return 0
-    finally:
-        conn.close()
+    await index.read_all()
+    with db.read() as conn:
+        return index.waiting(conn, "family", {f"e{e[0]}" for e in family.ECHOES})
 
 
 def spent() -> float:

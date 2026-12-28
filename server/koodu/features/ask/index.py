@@ -1,23 +1,34 @@
-"""Reads echoes in the background and puts them on the map, one job for each echo.
+"""Reads echoes in the background and puts them on the map.
 
-A job is planned for every echo that has not been read by the current engine: a new one, one
-whose words changed (a trigger in schema.py sees to that), and every one again when the real
-AI is switched on. So no other feature needs to call this one.
+An echo is read when the current engine has not read it yet: a new one, one whose words
+changed (a trigger in schema.py sees to that), and every one again when the real AI is
+switched on. So no other feature needs to call this one.
+
+The scheduler only starts the reading. Its jobs run one after another, and a courtyard's
+first map takes a minute or more, in which no photo would be delivered.
 """
 
 from __future__ import annotations
 
-from koodu import ai, policy
+import asyncio
+import logging
+from datetime import timedelta
+
+from koodu import ai, clock, db, policy
 from koodu.ai import ask
 from koodu.db import Conn
-from koodu.features.ask import graph, sample
+from koodu.features.ask import by_hand, graph
 from koodu.scheduler import Job
 
-AT_ONCE = 20  # echoes planned in one pass
+log = logging.getLogger("koodu.ask")
+
+AT_ONCE = 4
+# After a failed try. After the last one an echo waits until its words change.
+AGAIN = (timedelta(minutes=1), timedelta(minutes=5), timedelta(minutes=30))
 
 
 class NotRead(Exception):
-    """The provider failed; the scheduler tries again later."""
+    """The provider failed."""
 
 
 # A transcript that is only a sample is not their story, so nothing is made from it.
@@ -27,36 +38,93 @@ READY = (
 )
 
 
+# Not read by the engine in use, and not given up on.
+_LEFT = (
+    " FROM memory m JOIN grp g ON g.id = m.group_id LEFT JOIN ask_done d ON d.memory_id = m.id"
+    f" WHERE {READY} AND coalesce(d.engine, '') NOT IN (?, 'sample')"
+    f" AND coalesce(d.tries, 0) <= {len(AGAIN)}"
+)
+
+
 def waiting(conn: Conn, group_id: str, ids) -> int:
     """How many of these echoes are still to be read. Ask only about ones the person may see:
     a count of the rest would tell them that there are others."""
-    rows = conn.execute(
-        "SELECT m.id FROM memory m LEFT JOIN ask_done d ON d.memory_id = m.id"
-        f" WHERE m.group_id = ? AND {READY} AND coalesce(d.engine, '') NOT IN (?, 'sample')",
-        (group_id, ask.engine()),
-    )
+    rows = conn.execute("SELECT m.id" + _LEFT + " AND m.group_id = ?", (ask.engine(), group_id))
     return sum(row["id"] in ids for row in rows)
 
 
-def plan(conn: Conn, now) -> list:
-    engine = ask.engine()
+def _due(conn: Conn, world_id: str | None) -> list[tuple[str, int]]:
     rows = conn.execute(
-        "SELECT m.id, coalesce(d.n, 0) AS n FROM memory m JOIN grp g ON g.id = m.group_id"
-        f" LEFT JOIN ask_done d ON d.memory_id = m.id WHERE g.world_id IS ? AND {READY}"
-        " AND coalesce(d.engine, '') NOT IN (?, 'sample')"
-        " AND NOT EXISTS (SELECT 1 FROM job j"
-        " WHERE j.key = 'ask:' || m.id || ':' || coalesce(d.n, 0) || ':' || ?)"
-        " ORDER BY m.created_at DESC LIMIT ?",
-        (conn.world_id, engine, engine, AT_ONCE),
-    ).fetchall()
-    return [
-        (f"ask:{row['id']}:{row['n']}:{engine}", now, {"memory": row["id"], "n": row["n"]})
-        for row in rows
-    ]
+        "SELECT m.id, coalesce(d.n, 0) AS n"
+        + _LEFT
+        + " AND g.world_id IS ? AND coalesce(d.retry_at, '') <= ?"
+        " ORDER BY m.created_at DESC, m.rowid DESC LIMIT 40",
+        (ask.engine(), world_id, clock.iso(clock.real_now())),
+    )
+    return [(row["id"], row["n"]) for row in rows]
 
 
-async def run(conn: Conn, payload: dict) -> None:
-    id = payload["memory"]
+async def read_all(world_id: str | None = None) -> None:
+    """Every echo that is due, a few at a time, until none is left."""
+    gate = asyncio.Semaphore(AT_ONCE)
+
+    async def one(id: str, n: int) -> None:
+        async with gate:
+            conn = db.connect()
+            try:
+                await read(conn, id, n)
+            except Exception as error:
+                # No detail: an error's text could carry people's words.
+                log.warning("echo not read: %s", type(error).__name__)
+                _failed(conn, id, n)
+            finally:
+                conn.close()
+
+    while True:
+        with db.read() as conn:
+            due = _due(conn, world_id)
+        if not due:
+            return
+        await asyncio.gather(*(one(id, n) for id, n in due))
+
+
+def _failed(conn: Conn, id: str, n: int) -> None:
+    """Always leaves a mark, or the same echo would be due again at once, for ever."""
+    with conn.tx():
+        conn.execute(
+            "INSERT OR IGNORE INTO ask_done(memory_id) SELECT id FROM memory WHERE id = ?", (id,)
+        )
+        row = conn.execute("SELECT n, tries FROM ask_done WHERE memory_id = ?", (id,)).fetchone()
+        if row is None or row["n"] != n:
+            return
+        wait = AGAIN[min(row["tries"], len(AGAIN) - 1)]
+        conn.execute(
+            "UPDATE ask_done SET tries = tries + 1, retry_at = ? WHERE memory_id = ?",
+            (clock.iso(clock.real_now() + wait), id),
+        )
+
+
+_reading: dict[str | None, asyncio.Task] = {}
+
+
+async def start(conn: Conn, now) -> list:
+    """The scheduler's look: start reading if something is due and nobody is at it."""
+    world_id = conn.world_id
+    task = _reading.get(world_id)
+    loop = asyncio.get_running_loop()
+    busy = task is not None and not task.done() and task.get_loop() is loop
+    if not busy and _due(conn, world_id):
+        task = loop.create_task(read_all(world_id))
+        _reading[world_id] = task
+        task.add_done_callback(lambda done: _reading.pop(world_id, None))
+    return []
+
+
+async def _nothing(conn: Conn, payload: dict) -> None:
+    """No job is ever planned."""
+
+
+async def read(conn: Conn, id: str, n: int) -> None:
     with conn.tx():  # from here on a change of words moves `n`
         conn.execute(
             "INSERT OR IGNORE INTO ask_done(memory_id) SELECT id FROM memory WHERE id = ?", (id,)
@@ -67,12 +135,12 @@ async def run(conn: Conn, payload: dict) -> None:
         " WHERE m.id = ?",
         (id,),
     ).fetchone()
-    if memory is None or memory["n"] != payload["n"]:
-        return  # gone, or changed: a new job is planned for the new words
+    if memory is None or memory["n"] != n:
+        return  # gone, or changed: the new words are due by themselves
     text = memory["transcript"] or memory["text"]
     ctx = ai.Ctx("ask", memory["author_id"], memory["world_id"])
 
-    ready = sample.found(text) if memory["world_id"] else None
+    ready = by_hand.found(text) if memory["world_id"] else None
     engine = "sample" if ready else ask.engine()
     if ready:
         found, source = ready, "fake"
@@ -105,7 +173,7 @@ async def run(conn: Conn, payload: dict) -> None:
 
     with conn.tx():
         now = conn.execute("SELECT n FROM ask_done WHERE memory_id = ?", (id,)).fetchone()
-        if now is None or now["n"] != payload["n"]:
+        if now is None or now["n"] != n:
             return
         graph.save(conn, memory, found)
         if vector.value:
@@ -115,8 +183,10 @@ async def run(conn: Conn, payload: dict) -> None:
                 (id, model, vector.value[0]),
             )
         conn.execute(
-            "UPDATE ask_done SET engine = ?, source = ? WHERE memory_id = ?", (engine, source, id)
+            "UPDATE ask_done SET engine = ?, source = ?, tries = 0, retry_at = NULL"
+            " WHERE memory_id = ?",
+            (engine, source, id),
         )
 
 
-jobs = [Job("ask", plan, run)]
+jobs = [Job("ask", start, _nothing)]

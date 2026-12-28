@@ -6,6 +6,7 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections import Counter
 from functools import lru_cache
 
 _STOP = frozenset(
@@ -40,8 +41,14 @@ KIN: dict[str, tuple[str, ...]] = {
     "wife": ("wife", "மனைவி", "पत्नी"),
     "son": ("son", "மகன்", "बेटा"),
     "daughter": ("daughter", "மகள்", "बेटी"),
-    "uncle": ("uncle", "mama", "maama", "மாமா", "சித்தப்பா", "பெரியப்பா", "चाचा"),
-    "aunt": ("aunt", "aunty", "athai", "chithi", "அத்தை", "சித்தி", "பெரியம்மா", "चाची", "बुआ"),
+    "uncle": (
+        *("uncle", "mama", "maama", "chithappa", "periyappa"),
+        *("மாமா", "சித்தப்பா", "பெரியப்பா", "चाचा"),
+    ),
+    "aunt": (
+        *("aunt", "aunty", "athai", "chithi", "periyamma", "mami"),
+        *("அத்தை", "சித்தி", "பெரியம்மா", "மாமி", "चाची", "बुआ"),
+    ),
 }
 # One person has one of these. A second "my uncle" may be another uncle, so it is asked.
 ONLY_ONE = frozenset({"father", "mother", "husband", "wife"})
@@ -63,6 +70,12 @@ def split(text: str) -> list[str]:
     if word:
         out.append("".join(word))
     return out
+
+
+def script(text: str) -> str:
+    """The script most of its letters are in: Tamil, Latin, Devanagari."""
+    seen = Counter(unicodedata.name(c, "?").split()[0].title() for c in text if c.isalpha())
+    return seen.most_common(1)[0][0] if seen else ""
 
 
 def terms(text: str) -> list[str]:
@@ -90,6 +103,7 @@ def sentences(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"(?<=[.!?।॥])\s+|\n+", text) if s.strip()]
 
 
+@lru_cache(maxsize=20_000)
 def kin_of(word: str) -> str:
     """The relation a family word names, with a Tamil or Hindi ending allowed."""
     for kin, names in KIN.items():
@@ -97,6 +111,88 @@ def kin_of(word: str) -> str:
             if word == name or (not name.isascii() and len(name) >= 4 and word.startswith(name)):
                 return kin
     return ""
+
+
+_THEIRS = frozenset(
+    "his her their your ur unga avar avan aval அவர் அவரது அவருடைய அவன் அவனது அவனுடைய அவள் அவளது "
+    "அவளுடைய அவர்கள் அவர்களது அவர்களுடைய உங்கள் உங்க உன் उसका उसकी उनका उनकी".split()
+)
+_OURS = ("என்னுடைய", "எங்களுடைய", "நம்முடைய")
+
+
+def _owner(word: str) -> bool:
+    """Whether a family word after this one is somebody else's: Joseph's, ஜோசப்பின், his."""
+    word = plain(word)
+    if word in _THEIRS:
+        return True
+    return word.endswith(("'s", "’s", "ின்", "உடைய", "ுடைய")) and word not in _OURS
+
+
+def kin_here(name: str, guess: str, text: str) -> tuple[str, str]:
+    """(relation, whose) as the text itself has it; `whose` is empty for the speaker's own.
+
+    `guess` is a model's reading, and stands only when that family word is right beside the
+    name. A family word inside the name needs no guess."""
+    said = [w.strip('.,!?;:"“”()') for w in plain(text).split()]
+    mine = plain(name).split()
+    size = len(mine)
+    for at in range(len(said) - size + 1 if mine else 0):
+        here = said[at : at + size]
+        if not all(
+            a.startswith(b[:-1] if len(b) > 3 else b) for a, b in zip(here, mine, strict=True)
+        ):
+            continue
+        for i in (*range(at, at + size), at - 1, at + size):
+            if not 0 <= i < len(said):
+                continue
+            kin = kin_of(said[i].removesuffix("'s").removesuffix("’s"))
+            inside = at <= i < at + size
+            if not kin or (not inside and kin != guess):
+                continue
+            if i == at + size and _owner(said[i - 1]):
+                continue  # in "Selvi's daughter" Selvi is not the daughter
+            before = i - 1
+            while before >= 0 and said[before] in _NOT_NAMES:
+                before -= 1
+            return kin, said[before] if before >= 0 and _owner(said[before]) else ""
+    return "", ""
+
+
+_NOT_NAMES = frozenset("elder younger older little big old late dear".split())
+
+
+@lru_cache(maxsize=20_000)
+def own_name(text: str) -> str:
+    """What is left of "my elder brother Raman" without the family words: raman."""
+    whole = plain(text).split()
+    kept = [w for i, w in enumerate(whole) if i + 1 == len(whole) or not _owner(w)]
+    left = split(" ".join(kept))
+    return " ".join(w for w in left if w not in _STOP | _NOT_NAMES and not kin_of(w))
+
+
+# How many generations above the youngest each family word is, and what the youngest call
+# someone's relations. Members often go by those names: Paati Lakshmi, Appa Suresh.
+_ABOVE = {"grandmother": 2, "grandfather": 2, "father": 1, "mother": 1, "uncle": 1, "aunt": 1}
+_TO_THE_YOUNGEST = {
+    (1, "father"): {"grandfather"},
+    (1, "mother"): {"grandmother"},
+    (1, "brother"): {"uncle"},
+    (1, "sister"): {"aunt"},
+    (1, "husband"): {"father", "uncle"},
+    (1, "wife"): {"mother", "aunt"},
+    (2, "husband"): {"grandfather"},
+    (2, "wife"): {"grandmother"},
+    (2, "son"): {"father", "uncle"},
+    (2, "daughter"): {"mother", "aunt"},
+}
+
+
+def could_be(kin: str, of: str, who: str) -> bool:
+    """Whether `of`'s `kin` may be the one the app knows as `who`, going by the names alone.
+    Arjun's mother may be Amma Revathi; Paati Lakshmi's mother may not."""
+    called = {k for k in map(kin_of, split(who)) if k}
+    above = max((_ABOVE.get(kin_of(w), 0) for w in split(of)), default=0)
+    return bool(called & (_TO_THE_YOUNGEST.get((above, kin), set()) if above else {kin}))
 
 
 def sketch(text: str, size: int = 256) -> list[float]:

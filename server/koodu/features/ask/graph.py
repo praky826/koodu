@@ -26,6 +26,7 @@ from koodu.ids import new_id
 
 ALIKE = 0.82  # how close two names must be before the family is asked
 MOST_QUESTIONS = 5
+BOTH_WAYS = frozenset({"met", "married", "sibling_of", "friend_of", "was_with"})
 
 
 @dataclass
@@ -36,7 +37,7 @@ class Entity:
     given: str = ""  # the name the family chose
     member: str = ""  # the name in the app, for someone in the courtyard
     names: Counter = field(default_factory=Counter)
-    kin: Counter = field(default_factory=Counter)  # (relation, whose) as the echoes call them
+    kin: Counter = field(default_factory=Counter)  # (relation, whose id) as the echoes say
     latin: set = field(default_factory=set)
     echoes: set = field(default_factory=set)
     parts: list = field(default_factory=list)  # what was joined into it
@@ -93,6 +94,7 @@ class Graph:
                 name = self.people.get(row["user_id"], "")
                 self.entities[id] = Entity(id, "person", row["user_id"], member=name)
         self.facts: list[Fact] = []
+        both: set = set()
         for row in conn.execute(
             "SELECT f.* FROM ask_fact f JOIN memory m ON m.id = f.memory_id"
             " WHERE m.group_id = ? AND f.removed = 0 ORDER BY f.rowid",
@@ -103,6 +105,11 @@ class Graph:
                 continue
             if row["object"] and (b not in self.entities or a == b):
                 continue
+            if row["relation"] in BOTH_WAYS:  # said from either side, it is one fact
+                pair = (row["memory_id"], row["relation"], frozenset((a, b)))
+                if pair in both:
+                    continue
+                both.add(pair)
             self.facts.append(
                 Fact(row["id"], row["memory_id"], a, row["relation"], b, row["quote"])
             )
@@ -149,7 +156,7 @@ class Graph:
         entity.echoes.add(row["memory_id"])
         if row["kin"]:
             author = self.echoes[row["memory_id"]]["author_id"]
-            entity.kin[(row["kin"], self.people.get(author, ""))] += 1
+            entity.kin[(row["kin"], author)] += 1
         if row["name"]:
             entity.names[row["name"]] += 1
 
@@ -160,10 +167,11 @@ class Graph:
         entity = self.entities[id]
         if entity.given or entity.member:
             return {"name": entity.given or entity.member}
-        if entity.kin:
+        name = entity.names.most_common(1)[0][0]
+        if entity.kin and not words.own_name(name):
             (kin, of), _ = entity.kin.most_common(1)[0]
-            return {"name": entity.names.most_common(1)[0][0], "kin": kin, "of": of}
-        return {"name": entity.names.most_common(1)[0][0]}
+            return {"name": name, "kin": kin, "of": self.people.get(of, "")}
+        return {"name": name}
 
     def called(self, id: str) -> str:
         """One line for a prompt."""
@@ -224,37 +232,57 @@ class Graph:
 
     # --- is this the same person? ---------------------------------------------------------------
 
-    def _why(self, a: Entity, b: Entity) -> bool:
+    def _alike(self, a: Entity, b: Entity) -> int:
+        """How good a question "are these two the same?" is. 0: not worth asking."""
         if a.kind != b.kind or (a.user_id and b.user_id):
-            return False
+            return 0
+        mine, yours = self._names(a), self._names(b)
+        if any(self._near(x, y, a.kind) for x in mine for y in yours):
+            return 3
         for one, other in ((a, b), (b, a)):
             # "Arjun's father", and someone in the courtyard called Appa.
-            if one.kin and other.user_id:
-                kins = {kin for kin, of in one.kin if of != other.member}
-                if kins & {words.kin_of(w) for w in words.split(other.member)}:
-                    return True
-        if a.kin and b.kin:  # two uncles of one person, or the same one twice
-            return bool(set(a.kin) & set(b.kin))
-        if a.kin or b.kin:
+            if one.kin and other.user_id and not self._names(one):
+                for kin, of in one.kin:
+                    if of != other.user_id and words.could_be(
+                        kin, self.people.get(of, ""), other.member
+                    ):
+                        return 2
+        # The same family word from one person, twice: one uncle, or two?
+        return int(bool(set(a.kin) & set(b.kin)) and not (mine and yours))
+
+    @staticmethod
+    def _names(one: Entity) -> set[str]:
+        """Its names without family words, in English letters and as written."""
+        said = {words.own_name(n) for n in (*one.latin, *one.names, one.member, one.given)}
+        return said - {""}
+
+    @staticmethod
+    def _near(x: str, y: str, kind: str) -> bool:
+        if min(len(x), len(y)) < 4:
             return False
-        mine = a.latin or {words.plain(a.member)}
-        yours = b.latin or {words.plain(b.member)}
-        return any(
-            min(len(x), len(y)) >= 4 and SequenceMatcher(None, x, y).ratio() >= ALIKE
-            for x in mine
-            for y in yours
+        if SequenceMatcher(None, x, y).ratio() >= ALIKE:
+            return True
+        # Raman, and Raman Iyer. Not Trichy, and Trichy station.
+        return (
+            kind == "person"
+            and x.split()[0] == y.split()[0]
+            and 1
+            in (
+                len(x.split()),
+                len(y.split()),
+            )
         )
 
     def maybe_same(self) -> list[tuple[str, str]]:
         """Pairs worth asking the family about. Nothing is ever joined without a yes."""
-        out = []
         named = sorted(self.entities.values(), key=lambda e: (-len(e.echoes), e.id))
-        for a, b in combinations([e for e in named if e.kind in ("person", "place")], 2):
-            if frozenset((a.id, b.id)) not in self.apart and self._why(a, b):
-                out.append((a.id, b.id))
-                if len(out) == MOST_QUESTIONS:
-                    break
-        return out
+        found = [
+            (how, a.id, b.id)
+            for a, b in combinations([e for e in named if e.kind in ("person", "place")], 2)
+            if frozenset((a.id, b.id)) not in self.apart and (how := self._alike(a, b))
+        ]
+        found.sort(key=lambda pair: -pair[0])
+        return [(a, b) for _, a, b in found[:MOST_QUESTIONS]]
 
 
 # --- writing it down ---------------------------------------------------------------------------
@@ -274,18 +302,15 @@ def member(conn: Conn, group_id: str, user_id: str) -> str:
     return _entity(conn, group_id, "person", f"user:{user_id}", user_id)
 
 
-def _personal(one: dict, named: str) -> bool:
-    """Whether a name is given beside the family word."""
-    return bool(named) and len(words.split(one["name"])) > 1
-
-
 def _resolve(conn: Conn, memory, one: dict, by_name: dict[str, str | None]) -> str:
     """Which person or place a name means. A family word belongs to its speaker: அப்பா in
     Paati's echo is not the அப்பா in Arjun's."""
     group, author = memory["group_id"], memory["author_id"]
+    if one.get("whose"):  # "his wife", "Joseph's brother": known only from this echo
+        return _entity(conn, group, "person", f"of:{memory['id']}:{words.plain(one['name'])}")
     # அண்ணன் ராமன் is Raman, whoever says it.
-    named = " ".join(w for w in words.split(one["latin"]) if not words.kin_of(w))
-    if one["kin"] and (one["kin"] in words.ONLY_ONE or not _personal(one, named)):
+    named = words.own_name(one["latin"]) if words.own_name(one["name"]) else ""
+    if one["kin"] and (one["kin"] in words.ONLY_ONE or not named):
         key = f"kin:{one['kin']}:{author}"
         if one["kin"] not in words.ONLY_ONE:
             key += f":{memory['id']}:{words.plain(one['latin'])}"
@@ -393,6 +418,24 @@ def join(conn: Conn, graph: Graph, a: str, b: str) -> str:
     conn.execute("UPDATE ask_entity SET merged_into = ? WHERE id = ?", (into.id, away.id))
     conn.execute("DELETE FROM ask_apart WHERE (a = ?1 AND b = ?2) OR (a = ?2 AND b = ?1)", (a, b))
     return into.id
+
+
+def take_away(conn: Conn, graph: Graph, id: str, removed: bool) -> None:
+    """ "That is not right", or undo it. A fact told from both sides goes as one."""
+    fact = conn.execute("SELECT * FROM ask_fact WHERE id = ?", (id,)).fetchone()
+
+    def ends(row) -> frozenset:
+        return frozenset((graph.root.get(row["subject"]), graph.root.get(row["object"])))
+
+    rows = conn.execute(
+        "SELECT * FROM ask_fact WHERE memory_id = ? AND relation = ?",
+        (fact["memory_id"], fact["relation"]),
+    ).fetchall()
+    twins = [r["id"] for r in rows if fact["relation"] in BOTH_WAYS and ends(r) == ends(fact)]
+    conn.executemany(
+        "UPDATE ask_fact SET removed = ? WHERE id = ?",
+        [(int(removed), one) for one in {id, *twins}],
+    )
 
 
 def part(conn: Conn, graph: Graph, id: str) -> None:
