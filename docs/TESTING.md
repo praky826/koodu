@@ -63,7 +63,7 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | 1.8 | Record the story with your voice and save it | Your words are written down, with a short title | |
 | 1.9 | Share a scene and record up to 5 seconds of voice | The scene is saved with your voice and its words | |
 | 1.10 | Open Family and start today's quest | A quest suited to the group | |
-| 1.11 | **Play a game**, **Throwback Detective**: choose an old photo and add the answer. If the group already has a game, tap **Use an old photo** first | Clues about what can be seen. Nobody is named | |
+| 1.11 | **Play a game**, then **Use an old photo**: choose one and add the answer | Clues about what can be seen. Nobody is named | |
 
 ## Test case 2: Ravi (and Meena)
 
