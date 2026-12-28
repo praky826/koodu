@@ -242,13 +242,15 @@ async def play(g: str, user: User = Depends(current_user)):
     lines = {key: i18n.text(lang, f"elder.{key}", values) for key in keys}
     sample = "elder.sample_reply"
     lines["sample_reply"] = i18n.text(lang, sample)
+    # Koodu keeps no sound of a call it holds itself; Sarvam's voice agent does, and says so.
+    greeting = f"elder.greet_{kind}" + ("_here" if mode == "models" else "")
     answer = {
         "call_id": call_id,
         "mode": mode,
         "kind": kind,
         "lang": lang,
         "sample_lang": lang if sample in i18n.catalogue(lang) else "en",
-        "first_message": i18n.text(lang, f"elder.greet_{kind}", values),
+        "first_message": i18n.text(lang, greeting, values),
         "news": told,
         "lines": lines,
     }

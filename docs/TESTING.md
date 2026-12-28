@@ -54,7 +54,7 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | # | Steps | Expected | Result |
 |---|---|---|---|
 | 1.1 | Sign in as `meena` | Three groups are listed | |
-| 1.2 | Open Family, tap Ajji's row, **Play the call**, **Answer** | A greeting in Kannada asks permission | |
+| 1.2 | Open Family, tap Ajji's row, **Play the call**, **Answer** | A greeting in Kannada asks permission. In live mode it does not say the call is recorded | |
 | 1.3 | Say yes (ಹೌದು) | The news: dosas, the walk, and the red t-shirt (no caption, so the AI describes it) | |
 | 1.4 | Give a message, then agree to send it | It is read back, sent only after your yes, and shown in the app | |
 | 1.5 | Say yes to a phone call, then give a time | Ajji's page shows the request and your words about the time | |
@@ -63,7 +63,7 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | 1.8 | Record the story with your voice and save it | Your words are written down, with a short title | |
 | 1.9 | Share a moment and record up to 5 seconds of voice | The moment is saved with your voice and its words | |
 | 1.10 | Open Family and start today's quest | A quest suited to the group | |
-| 1.11 | **Play a game**, **Throwback Detective**, **Use an old photo**: add a photo and the answer | Clues about what can be seen. Nobody is named | |
+| 1.11 | **Play a game**, **Throwback Detective**: choose an old photo and add the answer. If the group already has a game, tap **Use an old photo** first | Clues about what can be seen. Nobody is named | |
 
 ## Test case 2: Ravi (and Meena)
 
@@ -73,8 +73,8 @@ Write **Pass**, **Fail** or **Not tried** in the last column.
 | 2.2 | As Ravi, open Meena's photo and press **See translation** on the caption | The caption in Hindi | |
 | 2.3 | As Ravi, open Meena's game and guess in your own words | A right guess in other words is accepted | |
 | 2.4 | As Ravi, type http://localhost:8000/stories and answer by voice | Your speech is written down, tidied | |
-| 2.5 | As Meena, open Ravi's story and press **See translation** | Meena's language | |
-| 2.6 | As Meena, open http://localhost:8000/wraps and play the week | A short story of the week, read aloud. It may show little before Saturday | |
+| 2.5 | As Meena, open http://localhost:8000/stories, answer this week's question yourself, then press **See translation** on Ravi's story | Ravi's story stays closed until Meena answers. Then it shows in Meena's language | |
+| 2.6 | As Meena, open http://localhost:8000/wraps, play the week and tap **Hear it** | A short story of the week, read aloud. Before Saturday 8 pm there is no wrap yet, only a note saying when it comes | |
 | 2.7 | Sign up a new third user and answer a setup question by voice | Your speech is written down | |
 
 ## Report
@@ -84,8 +84,9 @@ screenshot, and whether you were in live or sample mode. Hide keys and real phon
 
 ## Notes
 
-- The steps were written from the code. They have **not** been clicked through, so a button may
-  be named or placed a little differently. Report that too.
+- On 28 Dec 2026 a script clicked through every step in live mode, in Chrome, with computer-made
+  voices. No person, real voice or real phone has tried them yet. If a button is named or placed
+  differently, report that too.
 - If the script says Meena already exists, nothing was changed. Sign in with the earlier PINs.
   To start over, stop the app and rename the `data` folder to `data-old`.
 - The first call asks permission before the news. Later calls go straight to the news, and only
