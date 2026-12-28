@@ -150,6 +150,7 @@ Going over returns 429. Each is enforced in the feature that owns the action (CO
 | `invite` | 10 a day per person |
 | `call_start` | 5 an hour per group; joining an open call is free |
 | `sandbox` | 20 new ones an hour per address |
+| `elder_ring` | 10 a day per grandparent, their real phone rung by the button |
 
 ## Fallbacks
 | When this fails | The user sees | The system does |

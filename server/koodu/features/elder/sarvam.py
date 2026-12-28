@@ -42,7 +42,9 @@ def _client(a: dict) -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=TIMEOUT_S, headers={"X-API-Key": a["key"]})
 
 
-async def dial(phone: str, variables: dict, greeting: str, language: str, hook: str) -> str | None:
+async def dial(
+    phone: str, variables: dict, greeting: str, language: str, hook: str | None
+) -> str | None:
     """One POST. The attempt id; None when we cannot tell whether it rang."""
     a = agent()
     body = {
@@ -60,8 +62,9 @@ async def dial(phone: str, variables: dict, greeting: str, language: str, hook: 
             },
         },
         "user_config": {"user_phone_number": phone},
-        "webhook_config": {"url": hook},
     }
+    if hook:
+        body["webhook_config"] = {"url": hook}
     url = f"{BASE}/outbounds/v1/orgs/{a['org']}/workspaces/{a['workspace']}/outbounds"
     try:
         async with _client(a) as http:

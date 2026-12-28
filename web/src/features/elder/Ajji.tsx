@@ -18,7 +18,7 @@ import { useWordAudio, Words } from '../../ui/Words'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
 import { ModelsCall } from './ModelsCall'
-import type { ElderCard, Play } from './types'
+import type { ElderCard, Play, Ringing } from './types'
 
 type Note = { id: string; kind: 'elder'; text: string; lang: string; sent_at: string }
 
@@ -46,6 +46,7 @@ export function Ajji() {
   const [removing, setRemoving] = useState(false)
   const [call, setCall] = useState<Play>()
   const [busy, setBusy] = useState(false)
+  const [calling, setCalling] = useState(false)
   const voice = useWordAudio('elder_note', snaps?.items.find((item) => item.kind === 'elder')?.id ?? '')
   const back = `/g/${id}`
 
@@ -85,8 +86,9 @@ export function Ajji() {
   const play = () => {
     if (busy) return
     setBusy(true)
-    api<Play>('POST', `${path}/play`)
-      .then(setCall, report)
+    setCalling(false)
+    api<Play | Ringing>('POST', `${path}/play`)
+      .then((started) => (started.mode === 'phone' ? setCalling(true) : setCall(started)), report)
       .finally(() => setBusy(false))
   }
   const remove = () =>
@@ -175,10 +177,12 @@ export function Ajji() {
           {card.mode !== 'phone' && card.status !== 'off' && <p className="sm" style={{ marginTop: 10 }}>{t('elder.no_phones')}</p>}
           {card.phone_masked && <p className="sm" style={{ marginTop: 6 }}>{card.phone_masked}</p>}
           {card.status !== 'off' && (card.news_ready ? (
-            <Li icon={<I.play />} title={t('elder.play')} testid="elder.play" onClick={play} />
+            <Li icon={card.rings ? <I.call /> : <I.play />} title={card.rings ? t('ui.ajji.ring', { name }) : t('elder.play')}
+              testid="elder.play" onClick={play} />
           ) : (
             <p className="sm" data-testid="elder.nothing-new" style={{ marginTop: 10 }}>{t('elder.nothing_new')}</p>
           ))}
+          <p className="sm" role="status" data-testid="elder.calling">{calling && t('ui.ajji.calling', { name })}</p>
           {card.wants_call && (
             <Li icon={<I.call />} title={t('elder.call_group')} sub={t('elder.wants_call', { name })}
               onClick={() => emit('open_call', { group_id: id })} />
