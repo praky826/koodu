@@ -12,7 +12,7 @@ export const BOTANICAL: Record<Species, string> = {
   hibiscus: 'Hibiscus rosa-sinensis',
 }
 /** Change it together with ASSET_VERSION in server/koodu/species.py. */
-const VERSION = 5
+const VERSION = 6
 
 /** Fresh, dry after one date without everyone's task, and drier after more. */
 export type Vitality = 'active' | 'quiet' | 'long'

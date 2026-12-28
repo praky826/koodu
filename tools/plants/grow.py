@@ -6,9 +6,12 @@ earlier plant. `sig` (0 to 1) is the signature milestone: flower spikes, longer 
 leaves rising in prayer, new leaf clusters, big flowers. `wind` is the phase of a breeze.
 """
 
+import functools
 import math
+from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 UP = np.array([0.0, 0.0, 1.0])
 
@@ -253,12 +256,12 @@ class Plant:
         points = np.asarray(at) + length * (X[..., None] * a + Y[..., None] * s + Z[..., None] * n)
         self.parts[part].grid(points, colour(U, V))
 
-    def turned(self, profile, colour, part="pot", sides=128, centre=(0, 0)):
-        """A pot or stool leg: a profile of (radius, height) turned on a wheel."""
+    def turned(self, profile, colour, part="pot", sides=128, centre=(0, 0), step=0.012):
+        """A pot: a profile of (radius, height) turned on a wheel."""
         p = np.asarray(profile, float)
         dense = [p[0]]
         for a, b in zip(p[:-1], p[1:], strict=False):
-            n = max(2, int(np.linalg.norm(b - a) / 0.012))
+            n = max(2, int(np.linalg.norm(b - a) / step))
             dense += [a + (b - a) * k / n for k in range(1, n + 1)]
         p = np.array(dense)
         a = np.linspace(0, 2 * math.pi, sides, endpoint=False)
@@ -332,129 +335,63 @@ def soil(plant, r, z=SOIL):
         )
 
 
-def pot(plant, kind):
-    """Terracotta for tulsi, a different vessel for each of the others."""
+CREAM, INK = "#f6e8d0", "#143f24"  # the colours of the logo
+LOGO = Path(__file__).with_name("logo.png")  # white where the logo is, from its animation
+LOGO_HIGH, LOGO_MIDDLE = 0.53, 0.53
+
+
+def logo(H, A, radius):
+    """How much of the koodu logo there is at a height and an angle: it faces the camera."""
+    with Image.open(LOGO) as image:
+        ink = np.asarray(image.convert("L")) / 255.0
+    high, wide = ink.shape
+    size = LOGO_HIGH / high
+    x = (np.mod(A + 1.5 * math.pi, 2 * math.pi) - math.pi) * radius / size + wide / 2
+    x = np.where(np.abs(A - 1.5 * math.pi) < 1.2, x, -9)
+    y = (LOGO_MIDDLE - H) / size + high / 2
+    inside = (x > 0) & (x < wide - 1) & (y > 0) & (y < high - 1)
+    x, y = np.clip(x, 0, wide - 1.001), np.clip(y, 0, high - 1.001)
+    i, j = y.astype(int), x.astype(int)
+    p, q = y - i, x - j
+    top = ink[i, j] * (1 - q) + ink[i, j + 1] * q
+    low = ink[i + 1, j] * (1 - q) + ink[i + 1, j + 1] * q
+    return (top * (1 - p) + low * p) * inside
+
+
+def pot(plant):
+    """The one pot all six plants stand in: cream clay with the koodu logo on its front."""
+    plant.parts.update(shared_pot())
+
+
+@functools.cache
+def shared_pot():
+    """It is always the same, so it is made once."""
+    plant = Plant(1, 0, 0, None)
+    top, bottom, foot, rim = 0.425, 0.345, 0.22, 0.92
+    side = [(bottom + (top - bottom) * k**0.8, foot + 0.03 + (0.60 * k)) for k in np.linspace(0, 1, 14)]
+    profile = [
+        (0.001, foot),
+        (bottom * 0.93, foot),
+        (bottom * 0.98, foot + 0.010),
+        *side,
+        (top + 0.022, 0.858),
+        (top + 0.027, 0.868),
+        (top + 0.027, rim - 0.014),
+        (top + 0.018, rim - 0.002),
+        (top + 0.006, rim),
+        (top - 0.012, rim - 0.003),
+        (top - 0.024, rim - 0.018),
+        (top - 0.034, rim - 0.13),
+    ]
     speck = np.random.default_rng(9)
 
-    def flat(base, spread=0.10):
-        base = rgb(base)
-        return lambda H, A: base * (1 + spread * (speck.random(H.shape)[..., None] - 0.5))
+    def glazed(H, A):
+        out = rgb(CREAM) * (1 + 0.035 * (speck.random(H.shape)[..., None] - 0.5))
+        return mix(out, rgb(INK), logo(H, A, 0.392) * (H < 0.84))
 
-    def profile(top, bottom, z0, z1, rim=0.05, lip=0.09, belly=0.0):
-        side = [
-            (bottom + (top - bottom) * k + belly * math.sin(math.pi * k), z0 + (z1 - lip - z0) * k)
-            for k in np.linspace(0, 1, 14)
-        ]
-        return [
-            (0.001, z0),
-            (bottom * 0.94, z0),
-            *side,
-            (top + rim, z1 - lip + 0.012),
-            (top + rim + 0.006, z1 - 0.012),
-            (top + rim - 0.012, z1),
-            (top - 0.02, z1),
-            (top - 0.045, z1 - 0.02),
-            (top - 0.06, z1 - 0.13),
-        ]
-
-    if kind == "kolam":
-        clay, chalk = rgb("#b4583a"), rgb("#f3e3cd")
-
-        def painted(H, A):
-            out = clay * (1 + 0.16 * (speck.random(H.shape)[..., None] - 0.5))
-            out = mix(out, rgb("#8d3f28"), np.clip((0.34 - H) * 1.6, 0, 0.6))
-            wave = 0.52 + 0.040 * np.sin(A * 14)
-            line = np.exp(-(((H - wave) / 0.0085) ** 4))
-            for z in (0.44, 0.60):
-                line = np.maximum(line, np.exp(-(((H - z) / 0.006) ** 4)))
-            dots = np.exp(
-                -(
-                    (
-                        ((np.mod(A * 14 / (2 * math.pi) + 0.25, 1) - 0.5) * 0.17) ** 2
-                        + (H - 0.545) ** 2
-                    )
-                    / 0.00010
-                )
-            )
-            dots = np.maximum(
-                dots,
-                np.exp(
-                    -(
-                        (
-                            ((np.mod(A * 14 / (2 * math.pi) + 0.75, 1) - 0.5) * 0.17) ** 2
-                            + (H - 0.495) ** 2
-                        )
-                        / 0.00010
-                    )
-                ),
-            )
-            return mix(out, chalk, 0.92 * np.maximum(line, dots) * (H < 0.7))
-
-        plant.turned(profile(0.46, 0.30, 0.22, 0.92, rim=0.055, lip=0.15), painted, sides=420)
-        plant.turned(
-            [(0.001, 0.17), (0.40, 0.17), (0.46, 0.235), (0.43, 0.245), (0.37, 0.20)],
-            flat("#a34e33", 0.2),
-        )
-        soil(plant, 0.42)
-    elif kind in ("cream", "sage"):
-        # A glazed bowl: these two plants hang.
-        glaze = {"cream": "#e9dfc9", "sage": "#7f9c84"}[kind]
-        low = rgb({"cream": "#b98a63", "sage": "#52695a"}[kind])
-
-        def dipped(H, A):
-            line = 0.665 + 0.010 * np.sin(A * 3) + 0.006 * np.sin(A * 7)
-            out = rgb(glaze) * (1 + 0.05 * (speck.random(H.shape)[..., None] - 0.5))
-            return mix(
-                low * (1 + 0.15 * (speck.random(H.shape)[..., None] - 0.5)), out, (H - line) * 120
-            )
-
-        plant.turned(
-            profile(0.40, 0.25, 0.56, 0.92, rim=0.018, lip=0.03, belly=0.06), dipped, sides=200
-        )
-        soil(plant, 0.37)
-    elif kind == "stone":
-
-        def stone(H, A):
-            s = speck.random(H.shape)
-            return mix(
-                mix(rgb("#8f8a94"), rgb("#a9a3ae"), speck.random(H.shape)),
-                rgb("#4c4852"),
-                (s > 0.955) * 0.8,
-            )
-
-        plant.turned(
-            profile(0.50, 0.36, 0.30, 0.92, rim=0.012, lip=0.03, belly=0.05), stone, sides=300
-        )
-        plant.turned(
-            [(0.001, 0.25), (0.42, 0.25), (0.47, 0.305), (0.44, 0.31), (0.38, 0.28)],
-            flat("#77727c"),
-        )
-        soil(plant, 0.46)
-    elif kind == "white":
-
-        def two(H, A):
-            return mix(rgb("#b9714c"), rgb("#eee7da"), (H - 0.42) * 200) * (
-                1 + 0.04 * (speck.random(H.shape)[..., None] - 0.5)
-            )
-
-        plant.turned(
-            profile(0.45, 0.39, 0.22, 0.92, rim=0.006, lip=0.02, belly=0.015), two, sides=160
-        )
-        soil(plant, 0.42)
-    else:
-
-        def ribbed(H, A):
-            ridge = 0.5 + 0.5 * np.cos(H * 105)
-            return mix(rgb("#1f5a55"), rgb("#3f8d83"), ridge) * (
-                1 + 0.08 * (speck.random(H.shape)[..., None] - 0.5)
-            )
-
-        p = [
-            (r + 0.006 * math.cos(z * 105) * (z < 0.80), z)
-            for r, z in profile(0.47, 0.33, 0.20, 0.92, rim=0.035, lip=0.08, belly=0.05)
-        ]
-        plant.turned(p, ribbed, sides=160)
-        soil(plant, 0.43)
+    plant.turned(profile, glazed, sides=1500, step=0.0018)
+    soil(plant, 0.40)
+    return {part: plant.parts[part] for part in ("pot", "soil")}
 
 
 # --- the plants -------------------------------------------------------------------------
@@ -503,7 +440,7 @@ def seedling(plant, tint, spread=1.0, to=0.34):
 
 
 def tulsi(plant):
-    pot(plant, "kolam")
+    pot(plant)
     seedling(plant, rgb("#6fae4a"), to=0.42)
     plant.seeded()
     g = plant.g
@@ -651,7 +588,7 @@ def tulsi(plant):
 
 
 def pothos(plant):
-    pot(plant, "cream")
+    pot(plant)
     seedling(plant, rgb("#86b84c"))
     plant.seeded()
     rng = plant.rng
@@ -721,8 +658,8 @@ def pothos(plant):
             top, polar(a, 0.12), UP + polar(a) * 0.55, size * k, 0.5 * (i > 18) + 0.15, seed, 0.95
         )
     lengths = [1.0, 0.72, 0.94, 0.62, 0.84, 1.05, 0.7, 0.9, 0.8]
-    for i, want in enumerate(lengths):  # the vines, over the rim and down
-        a = -math.pi / 2 + [-1.18, 0.95, 0.20, -0.45, 1.75, -1.9, 0.55, 2.5, -2.6][i]
+    for i, want in enumerate(lengths):  # the vines, over the rim and down, not before the logo
+        a = -math.pi / 2 + [-1.18, 1.05, 1.42, -0.95, 1.85, -1.9, 1.24, 2.5, -2.6][i]
         start = 0.30 + 0.05 * i
         late = i in (2, 5, 6)
         grown = ease((plant.g - start) / (1.02 - start)) * (0.80 if late else 0.86)
@@ -774,7 +711,7 @@ def pothos(plant):
 
 
 def spider(plant):
-    pot(plant, "sage")
+    pot(plant)
     seedling(plant, rgb("#a9cf6d"), to=0.42)
     plant.seeded()
     rng = plant.rng
@@ -800,6 +737,8 @@ def spider(plant):
             k = open_ if order is None else order(i)
             if k < 0.02:
                 continue
+            if order:  # short at the front, so that none hangs over the logo
+                L *= 1 - 0.56 * ease((0.85 - abs(math.remainder(a + math.pi / 2, math.tau))) / 0.35)
             rise = rise * (1 - 0.6 * flat)
             if plant.phase is not None:
                 a += 0.035 * math.sin(plant.phase + i)
@@ -832,9 +771,9 @@ def spider(plant):
     )
     runners = [
         (-1.25, 0.95, 1),
-        (0.95, 0.80, 0),
-        (0.05, 1.10, 2),
-        (-0.55, 0.62, 3),
+        (1.42, 0.80, 0),
+        (0.88, 1.10, 2),
+        (-0.78, 0.62, 3),
         (1.75, 0.98, 4),
         (-2.05, 0.75, 5),
     ]
@@ -871,7 +810,7 @@ def spider(plant):
 
 
 def prayer(plant):
-    pot(plant, "stone")
+    pot(plant)
     seedling(plant, rgb("#7fb35c"))
     plant.seeded()
     rng = plant.rng
@@ -984,7 +923,7 @@ def prayer(plant):
 
 
 def peperomia(plant):
-    pot(plant, "white")
+    pot(plant)
     seedling(plant, rgb("#6eae4e"))
     plant.seeded()
     rng, g = plant.rng, plant.g
@@ -1069,7 +1008,7 @@ def peperomia(plant):
 
 
 def hibiscus(plant):
-    pot(plant, "teal")
+    pot(plant)
     seedling(plant, rgb("#5fa548"), to=0.46)
     plant.seeded()
     g = plant.g
