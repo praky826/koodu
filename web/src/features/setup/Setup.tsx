@@ -81,7 +81,8 @@ export function Setup() {
               onChange={(event) => setName(event.target.value)} />
             <div className="rw"><PhotoButton size={72} /><p className="g sm">{t('you.photo_optional')}</p></div>
             <TapToTalk label={t('ui.name.say')} onText={(text) => {
-              const heard = text.slice(0, 40)
+              // Speech is written down as a sentence: "Lakshmi."
+              const heard = text.trim().replace(/[\s.,!?।॥۔…]+$/, '').slice(0, 40)
               setName(heard)
               // While speech is faked, say that this is a sample.
               if (health?.ai === 'fake') toast(t('ui.name.heard', { name: heard }))
