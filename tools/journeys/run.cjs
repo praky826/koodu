@@ -88,7 +88,7 @@ const id = (name) => `[data-testid="${name}"]`
   await task('4 Find who is in it', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.settings'))); await see(text(p, 'Amma Revathi')) })
   await task('5 Share a photo as a moment', meera, async (p) => {
     await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.moment')))
-    await tap(p.locator(id('photos.shutter'))); await tap(text(p, 'Next: who sees it')); await tap(p.locator(id('moments.share'))); await see(p.locator(id('moments.done')))
+    await tap(p.locator(id('photos.shutter'))); await tap(p.locator(id('moments.share'))); await see(p.locator(id('moments.done')))
   })
   await task('6 Record a spoken memory, kept to yourself', meera, async (p) => {
     await tap(p.locator(id('dock.memories'))); await tap(p.locator(id('memories.new'))); await tap(text(p, 'Namma Veedu'))

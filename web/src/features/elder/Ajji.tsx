@@ -135,7 +135,7 @@ export function Ajji() {
                 {own.playing ? t('ui.words.stop') : t('ui.ajji.own_voice', { name })}
               </Button>
             )}
-            <div className="rw">
+            <div className="rw" style={{ marginTop: 10 }}>
               <div className="g">
                 <SeeTranslation kind="elder" id={note.id} lang={note.lang} />
               </div>
@@ -164,7 +164,7 @@ export function Ajji() {
         </div>
 
         <p className="sm" style={{ marginTop: 22 }}>{t('ui.ajji.how', { time })}</p>
-        <details className="more">
+        <details className="more" style={{ marginBottom: 14 }}>
           <summary>{t('ui.ajji.hears', { name })}</summary>
         {SAMPLE.map((line) => {
           const english = t(line.key, { name: line.key === 'ui.ajji.sample_photo' ? 'Amma' : name })

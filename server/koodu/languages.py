@@ -72,6 +72,17 @@ _BLOCKS = {
 }
 
 
+def in_script(text: str, lang: str) -> bool:
+    """Is most of this in the language's own letters? "Aap kaise hain" is not Hindi to read."""
+    letters = [ord(letter) for letter in text if letter.isalpha()]
+    if LANGUAGES[lang].script == "Latin":
+        theirs = [letter for letter in letters if letter < 0x250]
+    else:
+        first, last, _ = _BLOCKS[LANGUAGES[lang].script]
+        theirs = [letter for letter in letters if first <= letter <= last]
+    return 2 * len(theirs) >= len(letters)
+
+
 def written_in(text: str, own: str) -> str:
     """The language typed words are in, as far as the letters tell: people type Tamil in an app
     they read in English. Latin letters stay the person's own language, since "eppadi irukka"

@@ -51,7 +51,8 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | POST `/photos` | multipart `{client_id,kind,group_id?,caption?,no_reuse,file,voice?,voice_len?}` → `{id,undo_until}`. `voice`: webm, ogg, mp4, m4a or wav (name and bytes must agree), 1 MB and 6 s at most; `voice_len` in seconds is required with it | T3 |
 | DELETE `/photos/{p}` | Undo, sender only, before `undo_until`; later 409 | T3 |
 | GET `/photos/pile?group_id=` | `PhotoCard[]`, oldest first; without a group, all | T3 |
-| GET `/groups/{g}/snaps` | → `{items: (PhotoCard or SentCard or ElderNote)[]}` | T3 |
+| GET `/groups/{g}/snaps` | → `{items: (PhotoCard or SentCard or ElderNote)[]}`. An ElderNote has `voice_url` when they agreed to send their own voice | T3 |
+| GET `/elder-notes/{n}/voice` | bytes, for members of its group; else 404 | T11 |
 | POST `/photos/{p}/open` | → `{image_url,caption,caption_lang,from,group_name,until,voice_url?}`; 410 if finished | T3 |
 | GET `/photos/{p}/voice` | bytes, `no-store`, under the same rule as the image | T3 |
 | GET `/photos/{p}/image` | bytes, `Cache-Control: no-store`, only while open for this viewer | T3 |

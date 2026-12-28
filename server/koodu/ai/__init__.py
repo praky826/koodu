@@ -432,7 +432,10 @@ def _object(**properties) -> dict:
 def _writes_in(lang: str) -> str:
     """Set B is written in English and translated afterwards."""
     language = LANGUAGES.get(lang, LANGUAGES["en"])
-    return language.english_name if language.set == "A" else "English"
+    if language.set == "B" or language.code == "en":
+        return "English"
+    # Asked for "spoken Hindi" alone, the model wrote it in Latin letters.
+    return f"{language.english_name} ({language.script} letters only, no Latin letters)"
 
 
 def _needs_translating(lang: str) -> bool:

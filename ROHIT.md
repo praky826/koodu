@@ -27,6 +27,10 @@ A courtyard has its name and switcher, its plant in a yard with a kolam of 30 lo
 
 "Around the courtyard" (`/g/:id/journal`) is one list of what was shared: photos, stories, activities and milestones, with replies under what they answer. It reads the same records as Photos and Stories, so nothing is stored twice. Stories is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
+**A grandparent's own voice.** In a call that Koodu holds itself (`VOICE_MODE=models`), the message is read back with "I will send them this in your own voice". Only after a yes is that one clip kept (`elder_voice`), playable by the courtyard's members, and it goes when the grandparent is removed. Everything else they say is dropped. The voice agent (`web`, `phone`) keeps no clip.
+
+**Someone new comes in.** An invite link shows the courtyard and who is asking in WhatsApp and similar apps (`server/koodu/web.py`), and the others get one notice, "Priya is here", with a way to ring them. A dead link says only "Koodu".
+
 ## The six plants
 
 Tulsi, Golden Pothos, Spider Plant, Prayer Plant, Peperomia, Hibiscus. `server/koodu/species.py` lists them and which kind of group each is suggested for. The person who made a courtyard may change its plant at any time; growth, milestones and privacy do not change.
@@ -68,7 +72,7 @@ It is fresh again on the next date that counts, and it is as big as it was. It s
 
 | Job | Model | Without a key |
 | --- | --- | --- |
-| Voice to words | Dictate | a sample sentence |
+| Voice to words | Dictate, with the names of the people in your courtyards as vocabulary; Saaras in the grandparent's call | a sample sentence |
 | Quests, story questions, titles, summaries, wrap captions | sarvam-105b-conversations | samples in `content/samples.en.json`, or the person's own words |
 | Pick the best quest, check a summary invents nothing, judge a guess | Sarvam Prism | a plain rule |
 | Translation | Sarvam Translate | a sample |
@@ -103,12 +107,13 @@ The team writes it in `content/this-week.en.json`: a match, a festival, some new
 
 ## Left for later
 
-A real telephone line for the grandparent's call, LiveKit keys, live news and match topics, video, the rest of the translations.
+A real telephone line for the grandparent's call, LiveKit keys, live news and match topics, video, twelve more languages.
 
 ## Known gaps
 
-- The main features ran once against the real Sarvam on 28 December (no phone calls, no voice agent). Nothing has run on a real phone.
-- Hindi and Kannada cover all but 264 lines of the screens, and Tamil all but 384; those show in English. **No native speaker has read any of it**, and much of the grandparent's call is new.
+- The main features and a whole grandparent call ran against the real Sarvam on 28 December (no phone line, no voice agent). Koodu answers in 2 to 3 seconds, and in about 5 when it reads a message back. Nothing has run on a real phone.
+- The names given to Dictate changed nothing in the one test made, with a clear computer voice. Whether they help with real, older voices is not known.
+- Ten languages cover the screens and the demo's words. **No native speaker has read any of it.** `tools/i18n_build.py --keep-existing` fills in what is missing and leaves alone what a person wrote. The other twelve languages would go through Sarvam Translate, at about ₹54 each.
 - There is more on screen than the old wording limits allow (2 tests in `tests/content/test_wording.py` fail for this, as they did before this branch).
 - The browser tests in `web/e2e` were written for older screens: most fail, here and before the new layout alike (13 pass). They need rewriting.
 - `node tools/journeys/run.cjs` does the acceptance tasks by itself, on the new screens. It is not a test with people.

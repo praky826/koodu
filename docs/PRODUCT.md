@@ -35,7 +35,7 @@ The four tabs stay in sight inside a courtyard too. They hide only for the camer
 
 **Someone coming back:** Home shows who asked for a call, then whom they could ring, then their courtyards. What happened while they were away is behind the bell.
 
-**A grandparent:** a relative adds them from the courtyard's settings and picks a time. Today the call is simulated in the browser. Nobody is phoned.
+**A grandparent:** a relative adds them from the courtyard's settings and picks a time. Today the call is played in the browser. Nobody is phoned. If they say yes, their message comes to the courtyard in their own voice.
 
 ## What makes a plant grow
 
@@ -52,7 +52,7 @@ One date counts once. The plant never goes back.
 
 ## Task run, 28 December 2026
 
-Done by `tools/journeys/run.cjs`: a script tapping real buttons in Chromium at 390 x 844, with a new account, an invited account and the demo. 19 of 19 finished: see what Koodu is, create an account and a courtyard, begin a quest, join from a link in Tamil, find the plant and the people, share a photo, record a private story, find a story by a word, finish a quest, open Around the courtyard, **ring the grandparent who asked and say you talked**, **hear what the grandparent hears**, begin a group call, find the wraps, change courtyard, change language, get back Home. Run it for taps and times.
+Done by `tools/journeys/run.cjs`: a script tapping real buttons in Chromium at 390 x 844, with a new account, an invited account and the demo. 19 of 19 finished, again after the last changes: see what Koodu is, create an account and a courtyard, begin a quest, join from a link in Tamil, find the plant and the people, share a photo, record a private story, find a story by a word, finish a quest, open Around the courtyard, **ring the grandparent who asked and say you talked**, **hear what the grandparent hears**, begin a group call, find the wraps, change courtyard, change language, get back Home. Run it for taps and times.
 
 All finished, with no page errors and no failed requests. The tasks cover what the prompt asks of Meera, Lakshmi, Rohit, Arjun and Ananya, but **no person has tried them**. Whether a first-time user finds each step without help, how long they take and where they hesitate is not known, and needs five people and a phone.
 
@@ -76,5 +76,5 @@ Found and changed while doing this:
 - Everything made by AI is a sample and says so. The main features ran once against the real Sarvam on 28 December, without phone calls.
 - Topics about today's matches or news are not connected, so none are shown.
 - Not tried on a real iPhone or Android phone, nor with a slow connection.
-- Hindi, Kannada and Tamil are drafts nobody has read, and cover the main screens only. Memories, topics and quests keep the language they were written in.
+- The ten Indian languages are drafts nobody has read. Stories and topics keep the language they were written in; a quest is written in the language most of the courtyard reads.
 - The browser tests in `web/e2e` were written for the old screens.

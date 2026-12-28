@@ -49,7 +49,7 @@
 .ph .today-line > svg.i:last-child { width: 18px; height: 18px; color: var(--mute); }
 html:not([lang^=en]) .today-title { font-size: 1.1875rem !important; line-height: 1.35 !important; }
 /* Long words need wider boxes: two and two. */
-html:is([lang^=ta], [lang^=ml]) .court-do { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html:is([lang^=ta], [lang^=ml], [lang^=te], [lang^=kn]) .court-do { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container page (max-width: 17rem) {
   .court-do { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .today-open { flex-wrap: wrap; }

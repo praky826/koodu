@@ -22,7 +22,7 @@ from sarvamai.core.api_error import ApiError
 from koodu import ai, config
 from koodu.ai import AiResult, Ctx, spend
 from koodu.ai.client import run
-from koodu.languages import LANGUAGES
+from koodu.languages import LANGUAGES, in_script
 
 DICTATE_CLIP_S = 29  # one request takes 30 s; a phone may count a little less than there is
 DICTATE_MAX_S = 180  # the longest recording the app takes
@@ -202,7 +202,9 @@ async def quest(about: dict, avoid: list[str], ctx: Ctx, lang: str = "en") -> Ai
         ctx,
     )
     listed = found.get("quests") if found else None
-    options = [q for q in map(_quest, listed if isinstance(listed, list) else []) if q][:4]
+    written = "en" if writes == "English" else lang
+    options = [q for q in map(_quest, listed if isinstance(listed, list) else []) if q]
+    options = [q for q in options if in_script(f"{q['title']} {q['body']}", written)][:4]
     if not options:
         return ai._fallback(_sample_quest(about, avoid))
     pick = 0
@@ -215,7 +217,6 @@ async def quest(about: dict, avoid: list[str], ctx: Ctx, lang: str = "en") -> Ai
             ctx,
         )
         pick = int(choice) if choice is not None else 0
-    written = "en" if writes == "English" else lang
     return AiResult(options[pick] | {"lang": written}, "sarvam")
 
 

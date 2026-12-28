@@ -4,6 +4,7 @@ import asyncio
 
 from koodu import ai, db
 from koodu.ai import make
+from koodu.languages import in_script
 
 
 def test_only_names_in_the_script_of_the_words_are_sent():
@@ -44,6 +45,12 @@ def test_a_sample_quest_reads_in_the_readers_language(make_user, make_group, mon
     hindi = asha.client.get(f"/api/groups/{group['id']}/quest").json()
     assert hindi["lang"] == "hi" and hindi["title"] == f"hi:{english['title']}"
     assert hindi["steps"] == [f"hi:{step}" for step in english["steps"]]
+
+
+def test_hindi_in_latin_letters_is_not_taken_for_hindi():
+    assert not in_script("Cricket ka ek pal yaad kijiye", "hi")
+    assert in_script("क्रिकेट का एक पल याद कीजिए, WhatsApp पर", "hi")
+    assert in_script("One good thing", "en") and not in_script("एक अच्छी बात", "en")
 
 
 def test_the_samples_are_quests_in_english():

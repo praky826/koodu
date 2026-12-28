@@ -13,7 +13,7 @@ say on screen whenever a part is a sample. Reset with a fresh **Try the demo** b
 | 0:50 | Tap the phone; two things to tell him; ring | "One tap, and something to talk about." |
 | 1:00 | You two, talking. Hold it for a moment, no voice-over | |
 | 1:10 | **We talked**; the kolam lights and the plant grows | "Talking is what grows it. It never shrinks, and nobody sees who did not call." |
-| 1:22 | The language list, then Home in Hindi, then in Kannada | "Hearing, speaking and translating: all Sarvam." |
+| 1:22 | The language list, then Home in Hindi, then in Bengali | "Hearing, speaking and translating: all Sarvam." |
 | 1:27 | The name and the link | "Koodu. Call home more often." |
 
 ## If a judge has only the app
@@ -28,4 +28,6 @@ say on screen whenever a part is a sample. Reset with a fresh **Try the demo** b
 - The microphone needs HTTPS or `localhost`.
 - `SARVAM_MODE=live` and `VOICE_MODE=models` make the voice real in the browser. This spends
   credits: read `server/koodu/ai/spend.py` first.
+- For the strongest shot, film a real call this way and then tap **Hear it in Thatha's own voice**
+  on the grandparent's page. The sample demo keeps no voice, so that button is not there.
 - Ask before you film or record anyone, and never show a phone number.

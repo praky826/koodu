@@ -21,6 +21,7 @@ wish to learn an app. They hear the news last, and they wait to be called.
 1. **Koodu rings them.** Every two days, if there is news, on their ordinary phone and in
    their language. It says it is a computer, tells what the family shared, and asks if they
    would like to say something back, or would like a call, and when.
+   Their message comes to you in their own voice, if they said yes to that.
 2. **You see who asked.** "Thatha would like a call. After seven in the evening." One tap
    rings them, with two things to tell them.
 3. **Talking grows the family's plant.** A date on which you talked grows it two days. A photo,
@@ -38,11 +39,19 @@ Without keys everything runs, and whatever is a sample says so on the screen.
 |---|---|---|
 | The grandparent's call | Played on screen, step by step, nobody is rung | `VOICE_MODE=models` speaks in the browser; `phone` rings a phone. **`phone` has never been tried on a real line** |
 | Calls between people | Connect, but carry no sound | LiveKit carries sound and picture. **Not tried with real keys** |
-| Words, translation, titles, news | Samples written by hand | Sarvam. Ran once, on 28 December 2026 |
+| Words, translation, titles, news | Samples written by hand | Sarvam. Ran on 28 December 2026 |
 | Ringing a grandparent yourself | Opens your phone's own dialler | The same |
 
-Hindi, Kannada and Tamil are drafts that **no native speaker has read yet**; lines without a
-translation show in English.
+The app is written in English and has drafts in ten Indian languages: Hindi, Kannada, Tamil,
+Telugu, Malayalam, Bengali, Marathi, Gujarati, Punjabi and Odia. Sarvam 105B wrote most of the
+lines and read them again with a word list. **No native speaker has read them yet.** The other
+twelve languages show the app in English.
+
+**One real call, measured.** On 28 December 2026 a whole grandparent call in Tamil ran on
+Bulbul, Saaras and Prism in the browser, with a computer voice playing the grandparent: news of
+a photo, a message, a yes to sending it, a wish to be called and a time. It cost
+₹1.21; one in Hindi cost ₹1.01. Koodu answered in 2 to 3 seconds after most answers and in about
+5 when it read the message back. All live work that day, translation included, cost ₹34.
 
 ## Run it
 
@@ -69,8 +78,9 @@ HTTPS, so those need a hosted copy.
 
 | Product | Job |
 |---|---|
-| Sarvam 105B (`sarvam-105b-conversations`) | Screen text, weekly wrapped titles, the news script |
-| Saaras (`saaras:v4`) | Spoken answers and stories |
+| Sarvam 105B (`sarvam-105b-conversations`) | Screen text in ten languages, quests, titles, the news script |
+| Saaras (`saaras:v4`) | The grandparent's answers, with the family's names as hints |
+| Dictate | Spoken stories, with the family's names as vocabulary |
 | Bulbul (`bulbul:v4-flash`) | The grandparent's call, "Listen", wrapped narration |
 | Sarvam Translate | "See translation" and screen text for more languages |
 | Prism (`sarvam-prism`) | Safety checks on what is read to a grandparent |
