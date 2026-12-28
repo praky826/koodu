@@ -24,3 +24,11 @@ def test_each_visitor_has_their_own_demo_limit(new_client, monkeypatch):
     monkeypatch.setenv("RAILWAY_PUBLIC_DOMAIN", "koodu.up.railway.app")
     assert demo(second, "203.0.113.2") == 200
     assert demo(second, "203.0.113.2") == 429
+
+
+def test_no_two_files_differ_only_in_capitals():
+    """On Windows and Mac `./Ring` finds ring.ts when Ring.tsx is meant, and nothing builds."""
+    seen = {}
+    for path in sorted((config.ROOT / "web" / "src").rglob("*.ts*")):
+        name = path.relative_to(config.ROOT).with_suffix("").as_posix()
+        assert seen.setdefault(name.lower(), name) == name, f"rename {path.name}"

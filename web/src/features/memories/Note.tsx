@@ -10,7 +10,7 @@ import { fileName, record, type Recording } from '../../ui/recorder'
 import { Av, Foot, Hd, NoteBar, Scr } from '../../ui/screen'
 import { useWordAudio } from '../../ui/Words'
 import { newId, playChain, takeUrls, TAKE_MAX_S, usePlayer, type Circle, type Notes, type Received } from './voice'
-import { ringPerson } from '../calls/ring'
+import { ringPerson } from '../calls/ringPerson'
 
 export function Note() {
   const { id = '' } = useParams()

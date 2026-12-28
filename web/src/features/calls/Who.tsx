@@ -15,7 +15,7 @@ import { Av } from '../../ui/screen'
 import type { ElderCard } from '../elder/types'
 import { RingElder } from './RingElder'
 import { lastTalked } from './kept'
-import { ringPerson } from './ring'
+import { ringPerson } from './ringPerson'
 import './calls.css'
 
 /** Faces shown; the rest are on each courtyard's own page. */

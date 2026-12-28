@@ -15,7 +15,7 @@ import { heard } from './after'
 import { CallScreen } from './CallScreen'
 import { talked } from './kept'
 import { Ring } from './Ring'
-import type { Ringing } from './ring'
+import type { Ringing } from './ringPerson'
 import type { Joined, Target } from './types'
 
 const BEAT_MS = 10000
