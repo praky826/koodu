@@ -1,8 +1,7 @@
 """What there is to tell, and the script that tells it.
 
-Only photos (not those marked "don't use again"), moments kept in the group,
-a task total, a new plant stage and that there was a group call. Never a reply,
-reaction, story, memory or who was on a call.
+Only photos (not those marked "don't use again") and moments kept in the group. Never a
+reply, reaction, story or memory, nor anything about tasks, the plant or calls.
 """
 
 from __future__ import annotations
@@ -30,12 +29,9 @@ _LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 class Found:
     upto: int  # the newest event looked at
     photos: list[dict]  # oldest first: id, name, caption, description, file
-    tasks: int
-    call: bool
-    stage: bool
 
     def __bool__(self) -> bool:
-        return bool(self.photos or self.tasks or self.call or self.stage)
+        return bool(self.photos)
 
 
 def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset()) -> Found:
@@ -46,8 +42,7 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
         "SELECT COALESCE(MAX(id), 0) FROM event WHERE group_id = ?", (group_id,)
     ).fetchone()[0]
     events = conn.execute(
-        "SELECT id, kind, n, ref_id FROM event"
-        " WHERE group_id = ? AND id > ? AND id <= ? ORDER BY id",
+        "SELECT id, kind, ref_id FROM event WHERE group_id = ? AND id > ? AND id <= ? ORDER BY id",
         (group_id, cursor, upto),
     ).fetchall()
     members = policy.active_members(conn, group_id)
@@ -76,9 +71,6 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
     return Found(
         upto=max(min(held, default=upto), cursor),
         photos=photos,
-        tasks=sum(e["n"] for e in events if e["kind"] in ("task", "quest")),
-        call=any(e["kind"] == "call" for e in events),
-        stage=any(e["kind"] == "stage" for e in events),
     )
 
 
@@ -128,12 +120,6 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
         facts.append(fact | ({"caption": about} if about else {}))
     if len(found.photos) > MAX_PHOTOS:
         facts.append({"key": "more", "n": len(found.photos) - MAX_PHOTOS})
-    if found.tasks:
-        facts.append({"key": "tasks", "n": found.tasks})
-    if found.call:
-        facts.append({"key": "call"})
-    if found.stage:
-        facts.append({"key": "stage"})
     written = (await ai.news(facts, lang, ctx)).value
     # A set B script was checked inside news(), before it was translated.
     checked = LANGUAGES[lang].set == "B"

@@ -100,3 +100,4 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - Less explaining, more showing: a heading of 2 to 5 words, one short line only if it is needed, buttons of 2 to 4 words.
 - Explanations go behind a tap (`.more` in `web/src/styles.css`). Privacy, consent and quest steps stay in view.
 - Never shorten what people wrote. A changed English line changes in Hindi, Kannada and Tamil too, or it says so.
+- The grandparent's news is photos and moments only. Tasks, group calls and plant growth are left out (changes R19).
