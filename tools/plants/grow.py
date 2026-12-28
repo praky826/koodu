@@ -11,7 +11,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter, ImageOps
 
 UP = np.array([0.0, 0.0, 1.0])
 
@@ -80,7 +80,9 @@ class Mesh:
             i = np.concatenate([i, i[:, :1]], axis=1)
         self.f.append(np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4))
         self.v.append(points.reshape(-1, 3))
-        self.c.append(np.broadcast_to(colours, points.shape).reshape(-1, 3))
+        self.c.append(
+            np.broadcast_to(colours, (nu, nv, np.shape(colours)[-1])).reshape(nu * nv, -1)
+        )
         self.n += nu * nv
 
 
@@ -335,19 +337,21 @@ def soil(plant, r, z=SOIL):
         )
 
 
-CREAM, INK = "#f6e8d0", "#143f24"  # the colours of the logo
 LOGO = Path(__file__).with_name("logo.png")  # white where the logo is, from its animation
-LOGO_HIGH, LOGO_MIDDLE = 0.53, 0.53
+LOGO_HIGH, LOGO_MIDDLE = 0.47, 0.578
+CLAY, BURNT = "#b4623c", "#7d3b22"
+GLAZE, HONEY, IRON = "#fae6bf", "#d9a561", "#5f3a1e"
+INK, DEEP = "#1f5a34", "#0c2a18"
 
 
-def logo(H, A, radius):
+def logo(H, A, radius, soft=0):
     """How much of the koodu logo there is at a height and an angle: it faces the camera."""
     with Image.open(LOGO) as image:
-        ink = np.asarray(image.convert("L")) / 255.0
+        image = ImageOps.expand(image.convert("L"), 40)
+        ink = np.asarray(image.filter(ImageFilter.GaussianBlur(soft))) / 255.0
     high, wide = ink.shape
-    size = LOGO_HIGH / high
-    x = (np.mod(A + 1.5 * math.pi, 2 * math.pi) - math.pi) * radius / size + wide / 2
-    x = np.where(np.abs(A - 1.5 * math.pi) < 1.2, x, -9)
+    size = LOGO_HIGH / (high - 80)
+    x = (A - 1.5 * math.pi) * radius / size + wide / 2
     y = (LOGO_MIDDLE - H) / size + high / 2
     inside = (x > 0) & (x < wide - 1) & (y > 0) & (y < high - 1)
     x, y = np.clip(x, 0, wide - 1.001), np.clip(y, 0, high - 1.001)
@@ -358,40 +362,126 @@ def logo(H, A, radius):
     return (top * (1 - p) + low * p) * inside
 
 
+def clouds(H, A, high, wide, seed):
+    """Soft patches from -1 to 1, about so high and so wide, that meet all the way round."""
+    count = max(3, round(2 * math.pi * 0.42 / wide))
+    spots = np.random.default_rng(seed).uniform(-1, 1, (int(2 / high) + 3, count))
+    y, x = H / high, np.mod(A / (2 * math.pi), 1) * count
+    i, j = y.astype(int), x.astype(int) % count
+    p, q = y - i, x - np.floor(x)
+    p, q = p * p * (3 - 2 * p), q * q * (3 - 2 * q)
+    k = (j + 1) % count
+    return (spots[i, j] * (1 - q) + spots[i, k] * q) * (1 - p) + (
+        spots[i + 1, j] * (1 - q) + spots[i + 1, k] * q
+    ) * p
+
+
+def specks(H, A, count, small, large, seed):
+    """Little round spots, as iron leaves in a glaze."""
+    pick = np.random.default_rng(seed)
+    out = np.zeros(H.shape)
+    heights, angles = H[:, 0], A[0]
+    for _ in range(count):
+        r = small + (large - small) * pick.random() ** 4
+        h, a = pick.uniform(0.25, 0.93), pick.uniform(0, 2 * math.pi)
+        i = np.nonzero(np.abs(heights - h) < 2 * r)[0]
+        j = np.nonzero(np.abs(angles - a) * 0.42 < 2 * r)[0]
+        if len(i) and len(j):
+            at = np.ix_(i, j)
+            far = np.hypot(H[at] - h, (A[at] - a) * 0.42 * pick.uniform(0.8, 1.3)) / r
+            out[at] = np.maximum(out[at], np.clip(1.5 - 1.5 * far, 0, 1) * pick.uniform(0.4, 1))
+    return out
+
+
+# The outline of the pot, (radius, height), from under its foot, up the belly and over the lip.
+OUTLINE = (
+    (0.001, 0.222), (0.270, 0.222), (0.292, 0.224), (0.301, 0.233), (0.303, 0.247),
+    (0.303, 0.262), (0.314, 0.280), (0.340, 0.320), (0.372, 0.380), (0.400, 0.450),
+    (0.420, 0.530), (0.430, 0.610), (0.431, 0.690), (0.424, 0.760), (0.414, 0.815),
+    (0.410, 0.842), (0.416, 0.856), (0.434, 0.864), (0.448, 0.873), (0.453, 0.887),
+    (0.451, 0.902), (0.443, 0.914), (0.430, 0.920), (0.416, 0.917), (0.406, 0.905),
+    (0.400, 0.880), (0.394, 0.790),
+)  # fmt: skip
+
+
 def pot(plant):
-    """The one pot all six plants stand in: cream clay with the koodu logo on its front."""
+    """The one pot all six plants stand in, as if thrown by hand: red clay, dipped in a cream
+    glaze that stops short of the foot, with the koodu logo cut into it and filled with green."""
     plant.parts.update(shared_pot())
 
 
 @functools.cache
 def shared_pot():
     """It is always the same, so it is made once."""
-    plant = Plant(1, 0, 0, None)
-    top, bottom, foot, rim = 0.425, 0.345, 0.22, 0.92
-    side = [(bottom + (top - bottom) * k**0.8, foot + 0.03 + (0.60 * k)) for k in np.linspace(0, 1, 14)]
-    profile = [
-        (0.001, foot),
-        (bottom * 0.93, foot),
-        (bottom * 0.98, foot + 0.010),
-        *side,
-        (top + 0.022, 0.858),
-        (top + 0.027, 0.868),
-        (top + 0.027, rim - 0.014),
-        (top + 0.018, rim - 0.002),
-        (top + 0.006, rim),
-        (top - 0.012, rim - 0.003),
-        (top - 0.024, rim - 0.018),
-        (top - 0.034, rim - 0.13),
-    ]
-    speck = np.random.default_rng(9)
+    p = np.array(OUTLINE)
+    ends = np.concatenate([2 * p[:1] - p[1:2], p, 2 * p[-1:] - p[-2:-1]])
+    line = []
+    for a, b, c, d in zip(ends[:-3], ends[1:-2], ends[2:-1], ends[3:], strict=True):
+        n = max(2, int(np.linalg.norm(c - b) / 0.0019))
+        k = np.linspace(0, 1, n, endpoint=False)[:, None]
+        line.append(
+            0.5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k**2
+                   + (3 * b - a - 3 * c + d) * k**3)
+        )  # fmt: skip
+    line = np.concatenate(line)
+    turn = np.linspace(0, 2 * math.pi, 1500, endpoint=False)
+    H, A = np.meshgrid(line[:, 1], turn, indexing="ij")
+    R = np.repeat(line[:, :1], len(turn), 1)
+    outer = (np.arange(len(line)) < np.argmax(line[:, 1]))[:, None]
+    wall = outer * np.clip((line[:, :1] - 0.27) / 0.02, 0, 1)  # the outside, that is seen
 
-    def glazed(H, A):
-        out = rgb(CREAM) * (1 + 0.035 * (speck.random(H.shape)[..., None] - 0.5))
-        return mix(out, rgb(INK), logo(H, A, 0.392) * (H < 0.84))
+    # Where the glaze ends: not a straight line, and here and there it has run.
+    ends_at = (
+        0.302 + 0.010 * np.sin(A * 2 + 0.7) + 0.006 * np.sin(A * 5 + 2) + 0.003 * np.sin(A * 11)
+    )
+    pick = np.random.default_rng(21)
+    for a in np.linspace(0, 2 * math.pi, 17, endpoint=False):
+        a, w, far = a + pick.normal(0, 0.12), pick.uniform(0.05, 0.10), pick.uniform(0.0, 0.036)
+        off = (np.mod(A - a + math.pi, 2 * math.pi) - math.pi) / w
+        ends_at = ends_at - far * np.exp(-(off**4))
+    dipped = np.clip((H - ends_at) / 0.004 + 0.5, 0, 1) * outer + (1 - outer) * (H > 0.895)
 
-    plant.turned(profile, glazed, sides=1500, step=0.0018)
-    soil(plant, 0.40)
-    return {part: plant.parts[part] for part in ("pot", "soil")}
+    ink, wide = logo(H, A, 0.43, 2) * wall, logo(H, A, 0.43, 11) * wall
+    cut = np.clip((ink - 0.25) / 0.5, 0, 1)
+    # Rings from the fingers of the potter, a little uneven, and a pot that is not quite round.
+    lines = H + 0.006 * np.sin(A + 1) + 0.004 * clouds(H, A, 0.2, 0.5, 3)
+    rings = clouds(lines, 0 * A, 0.021, 1, 3) + 0.45 * clouds(lines, 0 * A, 0.008, 1, 14)
+    rings *= 1 + 0.7 * clouds(H, A, 0.10, 0.4, 4)
+    body = np.clip((0.85 - H) / 0.03, 0, 1)
+    R = (
+        R
+        + 0.0030 * np.cos(2 * A + 0.6)
+        + wall * (0.0030 * rings * body * (1 - 0.7 * wide) + 0.0040 * clouds(H, A, 0.13, 0.22, 5))
+        + wall * 0.0045 * np.clip((H - ends_at) / 0.012, 0, 1) ** 0.5
+        - 0.0105 * cut
+    )
+
+    fine = np.random.default_rng(9).random(H.shape)
+    patch = 0.6 * clouds(H, A, 0.10, 0.22, 6) + 0.4 * clouds(H, A, 0.03, 0.07, 7)
+    clay = mix(rgb(CLAY), rgb(BURNT), 0.30 + 0.35 * patch + 0.25 * (fine - 0.5))
+    clay = mix(clay, rgb("#d9a67c"), 0.35 * np.clip(clouds(H, A, 0.012, 0.16, 8), 0, 1))
+    # The glaze is thin on every edge, and the clay shines through it there.
+    lip = np.exp(-(((H - 0.914) / 0.010) ** 2)) * (0.75 + 0.35 * clouds(H, A, 0.1, 0.1, 10))
+    under = np.exp(-(((H - 0.868) / 0.006) ** 2)) * outer * 0.45
+    edge = np.exp(-(((H - ends_at) / 0.007) ** 2)) * 0.8
+    thin = np.clip(lip + under + edge + 0.30 * np.clip(rings - 0.1, 0, 2) * body * wall, 0, 0.92)
+    cream = mix(rgb(GLAZE), rgb(HONEY), 0.20 + 0.42 * patch + 0.10 * (fine - 0.5))
+    cream = mix(cream, rgb("#a85f38"), thin)
+    cream = mix(cream, rgb(IRON), 0.85 * specks(H, A, 2600, 0.0016, 0.0075, 12) * (1 - wide))
+    # Round the cut the glaze has drawn back; in it the green lies deep.
+    cream = mix(cream, rgb("#b98752"), 0.55 * np.clip(wide * 2.2, 0, 1) * (1 - cut) * (wide > 0.02))
+    green = mix(rgb(INK), rgb(DEEP), np.clip((wide - 0.25) * 1.1 + 0.18 * patch, 0, 1))
+    colour = mix(clay, cream, dipped)
+    colour = mix(colour, green, cut)
+
+    vessel = Plant(1, 0, 0, None)
+    vessel.parts["pot"].grid(
+        np.stack([R * np.cos(A), R * np.sin(A), H], -1),
+        np.concatenate([colour, np.maximum(dipped, cut)[..., None]], -1),  # last: how glazed
+        close=True,
+    )
+    soil(vessel, 0.402)
+    return {part: vessel.parts[part] for part in ("pot", "soil")}
 
 
 # --- the plants -------------------------------------------------------------------------

@@ -1,0 +1,56 @@
+/* One garden in four kinds of light, one picture over the other; garden.tsx says how much of
+   each. The sun and the moon are out of focus, like everything behind the plant. */
+.garden, .garden > *, .flies i { position: absolute; }
+.garden, .garden > * { inset: 0; }
+.garden { overflow: hidden; }
+.garden > * { transition: opacity 2s linear; }
+.at-night { background: url(/plants/garden-night.webp?v=1) center 30% / cover; }
+.at-morning { opacity: var(--morning); background: url(/plants/garden-morning.webp?v=1) center 30% / cover; }
+.at-day { opacity: var(--day); background: url(/plants/garden-day.webp?v=1) center 30% / cover; }
+.at-evening { opacity: var(--evening); background: url(/plants/garden-evening.webp?v=1) center 30% / cover; }
+/* The sun or the moon. Each is gone before the next one comes, so there is never more than one. */
+.moon { opacity: var(--moon); background: radial-gradient(circle at 85% 38%, #e6f1e4e6 8px, #dcebdfb3 12px, #cfe6dd2e 17px, #cfe6dd1a 40px, #cfe6dd00 90px); }
+.sun.rise { opacity: var(--rise); background: radial-gradient(circle at 15% 56%, #ffe9cc 10px, #ffd9ae99 22px, #ffcf9e33 44px, #ffcf9e00 120px); }
+.sun.high { opacity: var(--high); background: radial-gradient(circle at 62% -4%, #fbffe08c, #f3ffd033 60px, #f3ffd000 170px); }
+.sun.set { opacity: var(--set); background: radial-gradient(circle at 85% 54%, #ffe0a8 13px, #ffbf7599 25px, #ffa95a33 48px, #ffa95a00 130px); }
+.garden > .stars { opacity: calc(var(--stars) * .75); background: radial-gradient(circle at 8% 30%, #e9f6ea 1.1px, #e9f6ea00 2.0px),
+    radial-gradient(circle at 17% 37%, #e9f6ea 0.8px, #e9f6ea00 1.7px),
+    radial-gradient(circle at 26% 8%, #e9f6ea 0.9px, #e9f6ea00 1.8px),
+    radial-gradient(circle at 34% 26%, #e9f6ea 0.7px, #e9f6ea00 1.6px),
+    radial-gradient(circle at 43% 5%, #e9f6ea 1px, #e9f6ea00 1.9px),
+    radial-gradient(circle at 52% 20%, #e9f6ea 0.7px, #e9f6ea00 1.6px),
+    radial-gradient(circle at 61% 30%, #e9f6ea 0.9px, #e9f6ea00 1.8px),
+    radial-gradient(circle at 69% 24%, #e9f6ea 0.8px, #e9f6ea00 1.7px),
+    radial-gradient(circle at 77% 9%, #e9f6ea 1.1px, #e9f6ea00 2.0px),
+    radial-gradient(circle at 91% 50%, #e9f6ea 0.9px, #e9f6ea00 1.8px),
+    radial-gradient(circle at 94% 30%, #e9f6ea 0.7px, #e9f6ea00 1.6px),
+    radial-gradient(circle at 12% 48%, #e9f6ea 0.7px, #e9f6ea00 1.6px); }
+.garden > .stars.two { background: radial-gradient(circle at 5% 40%, #e9f6ea 0.9px, #e9f6ea00 1.8px),
+    radial-gradient(circle at 14% 6%, #e9f6ea 0.7px, #e9f6ea00 1.6px),
+    radial-gradient(circle at 22% 29%, #e9f6ea 1.1px, #e9f6ea00 2.0px),
+    radial-gradient(circle at 31% 41%, #e9f6ea 0.7px, #e9f6ea00 1.6px),
+    radial-gradient(circle at 39% 13%, #e9f6ea 0.8px, #e9f6ea00 1.7px),
+    radial-gradient(circle at 57% 9%, #e9f6ea 0.9px, #e9f6ea00 1.8px),
+    radial-gradient(circle at 65% 38%, #e9f6ea 0.7px, #e9f6ea00 1.6px),
+    radial-gradient(circle at 73% 46%, #e9f6ea 0.8px, #e9f6ea00 1.7px),
+    radial-gradient(circle at 70% 5%, #e9f6ea 0.9px, #e9f6ea00 1.8px),
+    radial-gradient(circle at 95% 42%, #e9f6ea 1px, #e9f6ea00 1.9px),
+    radial-gradient(circle at 97% 24%, #e9f6ea 0.7px, #e9f6ea00 1.6px); }
+/* The courtyard's name and the buttons lie on a little shade, at any hour. */
+.garden::after { content: ''; position: absolute; inset: 0; background: linear-gradient(#0d1813c4, #0d1813a6 20%, #0d181300 44%); }
+.flies { opacity: var(--stars); }
+.flies i { width: 5px; height: 5px; border-radius: 50%; background: #e6f7b4; box-shadow: 0 0 10px 3px #cfe8a677; opacity: .5; }
+.flies i:nth-child(1) { left: 14%; top: 58%; --t: 9s; }
+.flies i:nth-child(2) { left: 24%; top: 42%; --t: 12s; }
+.flies i:nth-child(3) { left: 76%; top: 52%; --t: 10s; }
+.flies i:nth-child(4) { left: 90%; top: 62%; --t: 13s; }
+.flies i:nth-child(5) { left: 68%; top: 34%; --t: 11s; }
+
+.daylight .plant-ledge { background: linear-gradient(var(--ledge), color-mix(in srgb, var(--ledge) 25%, var(--bg)) 45%, var(--bg) 85%); }
+.daylight .plant-box > :is(img, canvas:not(.plant-ring)) { filter: brightness(var(--bright)) sepia(var(--warm)); }
+@media (prefers-reduced-motion: no-preference) {
+  .stars.two { animation: twinkle 5s ease-in-out infinite alternate; }
+  .flies i { animation: fly var(--t) ease-in-out calc(var(--t) * -.4) infinite; }
+}
+@keyframes twinkle { from { opacity: calc(var(--stars) * .25); } }
+@keyframes fly { 0%, 100% { opacity: 0; transform: none; } 25% { opacity: .8; transform: translate(14px, -18px); } 50% { opacity: .15; transform: translate(-6px, -30px); } 75% { opacity: .7; transform: translate(-18px, -10px); } }

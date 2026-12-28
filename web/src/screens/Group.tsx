@@ -174,7 +174,7 @@ function Courtyard({ id }: { id: string }) {
 
   return (
     <>
-      {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} ring />}
+      {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} ring daylight />}
       <div className="scr" ref={scroll} onScroll={scrolling}>
         <div className="plant-how" ref={how} onFocus={() => scroll.current!.scrollTo({ top: 0 })}>
           {plant && (

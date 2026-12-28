@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import grow  # noqa: E402
 
 POT = ("pot", "soil")
-VERSION = 6
+VERSION = 7
 STAGE_DAYS = (1, 2, 7, 15, 30)  # the same as in server/koodu/tulsi.py
 SIZE = (720, 900)
 MINI = (240, 300)
@@ -128,6 +128,20 @@ def material(name):
     bump.inputs["Distance"].default_value = 0.01
     links.new(noise.outputs[0], bump.inputs["Height"])
     links.new(bump.outputs[0], skin.inputs["Normal"])
+    if name == "pot":  # bare clay is rough and grainy, glaze is smooth and shines
+        for socket, clay, glaze in (
+            (skin.inputs["Roughness"], 0.92, 0.34),
+            (skin.inputs["Coat Weight"], 0.0, 0.6),
+            (bump.inputs["Strength"], 0.55, 0.05),
+        ):
+            between = nodes.new("ShaderNodeMapRange")
+            between.inputs["To Min"].default_value = clay
+            between.inputs["To Max"].default_value = glaze
+            links.new(colour.outputs["Alpha"], between.inputs["Value"])
+            links.new(between.outputs[0], socket)
+        skin.inputs["Coat Roughness"].default_value = 0.16
+        noise.inputs["Scale"].default_value = 110
+        noise.inputs["Detail"].default_value = 6
     if name in ("leaf", "gloss", "petal"):  # light comes through a leaf
         through = nodes.new("ShaderNodeBsdfTranslucent")
         bright = nodes.new("ShaderNodeMix")
@@ -221,7 +235,7 @@ def place(scene, materials, parts):
         layer = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         layer.data.foreach_set(
             "color",
-            np.concatenate([np.clip(colours, 0, 1), np.ones((len(points), 1))], 1)
+            np.concatenate([np.clip(colours, 0, 1), np.ones((len(points), 1))], 1)[:, :4]
             .astype(np.float32)
             .ravel(),
         )
