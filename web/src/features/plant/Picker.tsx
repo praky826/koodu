@@ -30,11 +30,11 @@ export function Picker() {
   const name = (s: Species) => t(`plant.${s}.name`)
 
   if (error) return <Hd title={t(error.messageKey)} back="/" />
-  if (!data || !group) return <Hd title="" back={`/g/${id}`} />
+  if (!data || !group) return <Hd title={t('plant.pick')} back={`/g/${id}`} />
   if (!data.may_choose)
     return (
       <>
-        <Hd title="" back={`/g/${id}/plant`} />
+        <Hd title={t('plant.pick')} back={`/g/${id}/plant`} />
         <Scr><p>{t('plant.only_maker')}</p></Scr>
       </>
     )
@@ -62,9 +62,8 @@ export function Picker() {
   }
   return (
     <>
-      <Hd title="" back={fresh ? undefined : () => navigate(-1)} />
+      <Hd title={t('plant.pick')} back={fresh ? undefined : () => navigate(-1)} />
       <Scr pad="0 18px 210px">
-        <h1 style={{ marginBottom: 18 }}>{t('plant.pick')}</h1>
         <button type="button" className="pick-main" data-testid="plant.recommended" data-species={on} onClick={() => setLooking(on)}>
           <PlantStage plant={{ species: on, day: GROWN }} floor={0.84} clear={0.1} />
           <span className="pick-words">
@@ -125,7 +124,7 @@ function Look({ species, busy, onBack, onChoose }: { species: Species; busy: boo
           </div>
         </div>
       </Scr>
-      <Hd title="" back={onBack} clear />
+      <Hd title={t('plant.pick')} back={onBack} clear />
       <Foot><Button disabled={busy} data-testid="plant.confirm" onClick={onChoose}>{t('plant.confirm')}</Button></Foot>
     </>
   )

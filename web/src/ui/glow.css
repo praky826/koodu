@@ -1,0 +1,55 @@
+/* Light and movement. Only opacity and transform move, so that a phone can keep up; the glow
+   itself is drawn once. With reduced motion (styles.css) everything stands still, still lit. */
+.glow { --light: #cfe8a6; position: relative; }
+.glow.bloom { --light: #d3b0ec; }
+.glow.warm { --light: #ee9468; }
+.glow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .6;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--light) 45%, transparent), 0 0 26px color-mix(in srgb, var(--light) 34%, transparent); }
+/* A courtyard's card hides what leaves it, so its light falls inwards. */
+.yard.glow::after { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--light) 60%, transparent), inset 0 0 30px color-mix(in srgb, var(--light) 22%, transparent); }
+
+.court-do .tl::before, .mem-record > span::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; opacity: 0; box-shadow: 0 0 18px 4px #cfe8a6a6; transition: opacity .3s; }
+.mem-record > span { position: relative; }
+.court-do .tl::before { opacity: .22; }
+.court-do button:is(:hover, :active, :focus-visible) .tl::before { opacity: .85; }
+.court-do .live-now .tl { background: var(--clay); color: var(--on-clay); }
+.court-do .live-now .tl::before { opacity: .9; box-shadow: 0 0 20px 6px #ee9468b3; }
+
+.ph .dk button > span { position: relative; }
+.ph .dk .on > span::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 18px #cfe8a647; }
+.home-bell.ring { box-shadow: 0 0 20px #d3b0ec59; }
+.moments-piles .pile > span:nth-last-child(2) { box-shadow: 0 10px 26px #0008, 0 0 22px #d3b0ec4d; }
+.jr-send:not(:disabled) { box-shadow: 0 0 18px #cfe8a680, inset 0 0 0 1px #cfe8a699; color: var(--sprout); }
+.chat-said { transition: transform .45s ease-out, box-shadow .3s; }
+.chat-said.pressed { transform: scale(.965); }
+.mine .chat-said.held { box-shadow: inset 0 0 0 1.5px #ffb09c99, 0 0 22px #ffb09c40; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .live .ui.new[data-way] { animation: way-side .3s cubic-bezier(.2, .8, .2, 1); }
+  .live .ui.new[data-way=in] { animation-name: way-in; }
+  .live .ui.new[data-way=out] { animation-name: way-out; }
+  .glow::after { animation: breathe 3.2s ease-in-out infinite alternate; }
+  .mem-record > span::before, .court-do .live-now .tl::before { animation: halo 2.4s ease-out infinite; }
+  .live .ui.new .court-do > button { animation: rise .5s cubic-bezier(.16, 1, .3, 1) backwards; }
+  .court-do > :nth-child(2) { animation-delay: 50ms !important; }
+  .court-do > :nth-child(3) { animation-delay: 100ms !important; }
+  .court-do > :nth-child(4) { animation-delay: 150ms !important; }
+  .today, .today-box > .cd { animation: rise .5s cubic-bezier(.16, 1, .3, 1); }
+  .today-fan > span:nth-last-child(2) { animation: fan-left .7s cubic-bezier(.2, 1.3, .4, 1) .15s backwards; }
+  .today-fan > span:nth-last-child(3) { animation: fan-right .7s cubic-bezier(.2, 1.3, .4, 1) .15s backwards; }
+  .today-line::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, #0000 35%, #cfe8a640 50%, #0000 65%); transform: translateX(-100%); animation: sweep 1.3s ease-out .25s 1; }
+  .ph .dk .on > span { animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  .home-bell.ring svg.i { transform-origin: 50% 12%; animation: ring 1s ease-in-out .7s 2; }
+  .chat-row { animation: rise .35s cubic-bezier(.16, 1, .3, 1); }
+  .panel { animation: rise .32s cubic-bezier(.16, 1, .3, 1); }
+  .moments-month button { animation: fd .5s ease-out backwards; }
+}
+@keyframes way-side { from { opacity: 0; transform: translateY(10px); } }
+@keyframes way-in { from { opacity: 0; transform: translateX(28px); } }
+@keyframes way-out { from { opacity: 0; transform: translateX(-28px); } }
+@keyframes breathe { from { opacity: .3; } to { opacity: .95; } }
+@keyframes halo { 0% { opacity: .85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes fan-left { from { transform: none; } }
+@keyframes fan-right { from { transform: none; } }
+@keyframes sweep { to { transform: translateX(100%); } }
+@keyframes ring { 20% { transform: rotate(14deg); } 40% { transform: rotate(-11deg); } 60% { transform: rotate(7deg); } 80% { transform: rotate(-4deg); } }

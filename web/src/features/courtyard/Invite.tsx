@@ -33,7 +33,7 @@ export function Invite() {
   const copy = () => navigator.clipboard.writeText(url).then(() => toast(t('ui.people.copied')), () => toast(t('courtyard.copy_self')))
   return (
     <>
-      <Hd title="" back={fresh ? undefined : `/g/${id}/people`} />
+      <Hd title={t('courtyard.invite')} back={fresh ? undefined : `/g/${id}/people`} />
       <Scr pad="0 18px 140px">
         {group && (
           <>

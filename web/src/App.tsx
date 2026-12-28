@@ -3,7 +3,7 @@
  * foundation's on the same path. Signed out: everything shows the sign-in screen, except
  * /join/:token, /language, /privacy and routes marked public.
  */
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { matchPath, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from './auth'
 import { featureRoutes, hasRoute, Slot } from './features'
@@ -22,6 +22,7 @@ import { Dock, docked } from './ui/Dock'
 import { AppTime } from './ui/AppTime'
 import { PeopleProvider } from './ui/people'
 import { useTextSize } from './ui/screen'
+import './ui/glow.css'
 
 const NEXT = 'koodu_next'
 const ALWAYS_OPEN = ['/language', '/privacy']
@@ -71,11 +72,23 @@ function Phone({ children, docked = false }: { children: ReactNode; docked?: boo
   return <div className={`ph live ${size === 1 ? '' : size === 2 ? 'big' : 'bigger'} ${docked ? 'docked' : ''}`}>{children}</div>
 }
 
+/** Going deeper comes in from the right, going back from the left, a new place just rises. */
+const depthOf = (path: string) => (path === '/' || /^\/(moments|memories|profile)$/.test(path) ? 0 : path.split('/').length)
+function useWay(path: string) {
+  const last = useRef({ path, way: 'side' })
+  if (last.current.path !== path) {
+    const step = depthOf(path) - depthOf(last.current.path)
+    last.current = { path, way: step > 0 ? 'in' : step < 0 ? 'out' : 'side' }
+  }
+  return last.current.way
+}
+
 export function App() {
   useT() // redraw everything when the language changes
   const { me, ready } = useAuth()
   const { pathname } = useLocation()
   useGate()
+  const way = useWay(pathname)
   useEffect(() => {
     if (ready && !me) clearMarks()
   }, [me, ready])
@@ -112,7 +125,7 @@ export function App() {
       <PeopleProvider>
       <Phone docked={docked(pathname)}>
         <AppTime />
-        <main key={pathname} className="ui new">
+        <main key={pathname} className="ui new" data-way={way}>
           <Routes>
             {routes.map(({ path, Component }) => (
               <Route key={path} path={path} element={<Component />} />

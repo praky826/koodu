@@ -1,8 +1,10 @@
 /** Home: your people's courtyards, what you missed, and one thing worth doing now. */
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Group } from '../api'
 import { useMe } from '../auth'
+import { useUnread } from '../features/journal/unread'
+import { usePeeks } from '../features/photos/Pile'
 import { usePlants } from '../features/plant/store'
 import type { VoiceList } from '../features/tasks/quests'
 import { useT } from '../i18n'
@@ -11,7 +13,9 @@ import type { TulsiState } from '../tulsi'
 import { wordOf } from '../tulsi'
 import { Button, Sheet } from '../ui'
 import { I } from '../ui/icons'
+import { useSlide } from '../ui/motion'
 import { Mini } from '../ui/plant/stage'
+import { Top } from '../ui/screen'
 import './entry.css'
 
 type Wrap = { group_id: string; name: string; week_start: string | null; ready: boolean }
@@ -99,12 +103,17 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-type News = { fresh: number; calling: boolean }
+/** What is new to this person in one courtyard. `notice`: the first line the bell has for it. */
+type News = { fresh: number; calling: boolean; peeks: number; messages: number; notice?: string }
+const isNew = (news: News) => news.calling || news.fresh > 0 || news.peeks > 0 || news.messages > 0 || !!news.notice
 
 /** Something new or changed in this courtyard, or nothing at all. */
-function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling }: News) {
+function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, peeks, messages, notice }: News) {
   if (calling) return t('courtyard.call_open')
   if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
+  if (peeks) return peeks === 1 ? t('photos.new_one') : t('photos.new', { n: peeks })
+  if (messages) return messages === 1 ? t('journal.new_messages_one') : t('journal.new_messages', { n: messages })
+  if (notice) return notice
   if (plant.vitality !== 'active') return t(`plant.v_${plant.recovering ? 'back' : wordOf(plant.vitality)}`)
   if (plant.pots.length <= 1 && !plant.pots[0]?.g) return t('courtyard.line_new')
   return ''
@@ -113,10 +122,10 @@ function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling }:
 function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) {
   const t = useT()
   const navigate = useNavigate()
-  const fresh = news.fresh > 0 || news.calling
+  const fresh = isNew(news)
   const said = line(t, plant, news)
   return (
-    <button type="button" className="yard in" style={{ '--d': d } as React.CSSProperties} data-testid="core.group" data-species={plant.species}
+    <button type="button" className={`yard in ${fresh ? 'glow' : ''}`} data-id={plant.group_id} style={{ '--d': d } as React.CSSProperties} data-testid="core.group" data-species={plant.species}
       onClick={() => navigate(`/g/${plant.group_id}`)}>
       <Mini plant={plant} w="42%" h="100%" bare testid="plant.mini" />
       <span className="yard-words">
@@ -136,18 +145,17 @@ type Missed = { kind: 'memory' | 'moments' | 'bloom' | 'stage'; group_id: string
 const AWAY = 'koodu_away_since'
 
 /** `group`: the courtyard it belongs to; without one it was sent to this person alone. */
-type Line = { group?: string; icon: ReactNode; title: string; text: string; to: string }
+type Line = { key: string; group?: string; icon: ReactNode; title: string; text: string; to: string }
 
-/** The bell: what people sent this person, and what happened since they last put it away,
- *  set out courtyard by courtyard in the order of the courtyards below. */
-function Bell({ plants }: { plants: TulsiState[] }) {
+/** What people sent this person, and what happened since they last put it away. What has been
+ *  put away is known only to this browser. */
+function useNotices(plants: TulsiState[]) {
   const t = useT()
-  const navigate = useNavigate()
   const me = useMe()
   const now = useSync()?.world.now
   const key = `${AWAY}_${me.id}`
   const [since, setSince] = useState(() => localStorage.getItem(key))
-  const [open, setOpen] = useState(false)
+  const [gone, setGone] = useState<string[]>(() => JSON.parse(localStorage.getItem(`${key}_lines`) ?? '[]'))
   const { data } = useLoad<{ now: string; items: Missed[] }>(`/away${since ? `?since=${encodeURIComponent(since)}` : ''}`)
   const { data: wraps } = useLoad<Wrap[]>('/wraps', ['wrapped'])
   const { data: voice } = useLoad<VoiceList>('/voice', ['inbox'])
@@ -163,31 +171,48 @@ function Bell({ plants }: { plants: TulsiState[] }) {
   const lines: Line[] = [
     ...messages
       .filter((m) => at - new Date(m.sent_at).getTime() < DAY_MS && localStorage.getItem(`koodu_elder_heard_${m.id}`) === null)
-      .map((m) => ({ group: m.group_id, icon: <I.call />, title: t('courtyard.note_elder', { name: m.elder_name }), text: '', to: `/g/${m.group_id}/ajji` })),
+      .map((m) => ({ key: `elder ${m.id}`, group: m.group_id, icon: <I.call />, title: t('courtyard.note_elder', { name: m.elder_name }), text: '', to: `/g/${m.group_id}/ajji` })),
     ...(voice?.received ?? [])
       .filter((n) => n.is_new)
-      .map((n) => ({ icon: <I.mic />, title: t('courtyard.note_voice', { name: n.from.name }), text: n.title, to: `/memories/note/${n.id}` })),
+      .map((n) => ({ key: `voice ${n.id}`, icon: <I.mic />, title: t('courtyard.note_voice', { name: n.from.name }), text: n.title, to: `/memories/note/${n.id}` })),
     ...(wraps ?? [])
       .filter((w) => w.ready && localStorage.getItem(`koodu_wrap_seen_${w.group_id}_${w.week_start}`) === null)
-      .map((w) => ({ group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` })),
+      .map((w) => ({ key: `wrap ${w.group_id} ${w.week_start}`, group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` })),
     ...(data?.items ?? []).map((m) => ({
-      group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
+      key: '', group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
       to: m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`,
     })),
-  ]
+  ].filter((line) => !gone.includes(line.key))
+  const seen = () => {
+    if (data) {
+      localStorage.setItem(key, data.now)
+      setSince(data.now)
+    }
+    const all = [...gone, ...lines.map((line) => line.key).filter(Boolean)].slice(-60)
+    localStorage.setItem(`${key}_lines`, JSON.stringify(all))
+    setGone(all)
+  }
+  return { lines, seen, ready: !!data }
+}
+
+/** The bell: the notices courtyard by courtyard, in the order of the courtyards below. */
+function Bell({ plants, lines, seen }: { plants: TulsiState[]; lines: Line[]; seen: () => void }) {
+  const t = useT()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
   const sections = [
     ...plants.map((p) => ({ id: p.group_id, name: p.name, lines: lines.filter((line) => line.group === p.group_id) })),
     { id: 'you', name: t('courtyard.bell_you'), lines: lines.filter((line) => !plants.some((p) => p.group_id === line.group)) },
   ].filter((section) => section.lines.length)
   return (
     <>
-      <button type="button" className="home-add home-bell" data-testid="home.bell" onClick={() => setOpen(true)}
+      <button type="button" className={`home-add home-bell ${lines.length ? 'ring' : ''}`} data-testid="home.bell" onClick={() => setOpen(true)}
         aria-label={lines.length ? `${t('courtyard.bell')}: ${t('courtyard.away_n', { n: lines.length })}` : t('courtyard.bell')}>
         <I.bell />
         {lines.length > 0 && <b aria-hidden="true">{lines.length > 9 ? '9+' : lines.length}</b>}
       </button>
       {open && (
-        <Sheet title={t('courtyard.bell')} onClose={() => setOpen(false)}>
+        <Sheet x title={t('courtyard.bell')} onClose={() => setOpen(false)}>
           <div className="away" data-testid="home.away">
             {!sections.length && <p>{t('courtyard.bell_none')}</p>}
             {sections.map((section) => (
@@ -202,9 +227,7 @@ function Bell({ plants }: { plants: TulsiState[] }) {
                 ))}
               </section>
             ))}
-            {!!data?.items.length && (
-              <button type="button" className="quest-link" style={{ padding: 0 }} data-testid="home.away-dismiss" onClick={() => { localStorage.setItem(key, data.now); setSince(data.now) }}>{t('courtyard.away_done')}</button>
-            )}
+            {lines.length > 0 && <Button variant="ghost" style={{ marginTop: 12 }} data-testid="home.away-dismiss" onClick={seen}><I.chk />{t('courtyard.away_done')}</Button>}
           </div>
         </Sheet>
       )}
@@ -220,10 +243,27 @@ export function Home() {
   const calls = useSync()?.calls
   const { data: moments } = useLoad<{ id: string; new: number }[]>('/moments', ['plant'])
   const { data: quests } = useLoad<{ group_id: string; title: string; lang: string; state: string }[]>('/quests/today', ['plant'])
+  const ids = useMemo(() => plants?.map((p) => p.group_id), [plants])
+  const unread = useUnread(ids)
+  const { counts: peeks } = usePeeks(ids)
+  const { lines, seen, ready } = useNotices(plants ?? [])
   const newsOf = (id: string): News => ({
     fresh: moments?.find((m) => m.id === id)?.new ?? 0,
     calling: calls?.includes(id) ?? false,
+    peeks: peeks?.[id] ?? 0,
+    messages: unread?.[id] ?? 0,
+    notice: lines.find((line) => line.group === id)?.title,
   })
+  // Those with something new first; otherwise the order they always have. The cards wait a
+  // moment for the news, so that they do not change places just after they appear.
+  const [waited, setWaited] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setWaited(true), 1500)
+    return () => clearTimeout(timer)
+  }, [])
+  const known = waited || (!!moments && !!unread && !!peeks && ready)
+  const sorted = known && plants ? [...plants].sort((a, b) => Number(isNew(newsOf(b.group_id))) - Number(isNew(newsOf(a.group_id)))) : undefined
+  const slide = useSlide(sorted?.map((p) => p.group_id).join() ?? '')
   // Someone who tapped "Create" or "Join" before signing up lands here to do it.
   const [params, setParams] = useSearchParams()
   const [open, setOpen] = useState<'add' | 'join' | null>(params.get('account') === 'join' ? 'join' : null)
@@ -245,30 +285,27 @@ export function Home() {
   )
   return (
     <>
-      <div className="scr" style={{ padding: 'calc(var(--sb) + 18px) 20px 120px', '--col': '1080px' } as React.CSSProperties}>
+      <div className="scr" style={{ padding: 'var(--sb) 20px 120px', '--col': '1080px' } as React.CSSProperties}>
         <div className="z">
-          <div className="rw" style={{ marginBottom: 18 }}>
-            <span className="g">
-              <h1>{me.name ? t('courtyard.hello', { name: me.name }) : t('courtyard.hello_plain')}</h1>
-              {plants?.length === 0 && <p style={{ marginTop: 8 }}>{t('courtyard.empty')}</p>}
-            </span>
-            {!!plants?.length && <Bell plants={plants} />}
+          <Top className="greet" title={me.name ? t('courtyard.hello', { name: me.name }) : t('courtyard.hello_plain')}>
+            {!!plants?.length && <Bell plants={sorted ?? plants} lines={lines} seen={seen} />}
             {!!plants?.length && (
               <button type="button" className="home-add" aria-label={t('courtyard.add')} data-testid="home.add" onClick={() => setOpen('add')}>
                 <I.plus />
               </button>
             )}
-          </div>
-          {!plants ? (
+          </Top>
+          {plants?.length === 0 && <p style={{ margin: '4px 0 18px' }}>{t('courtyard.empty')}</p>}
+          {!plants || (plants.length > 0 && !sorted) ? (
             <div className="cols yards" aria-busy="true">
               <div className="skel" style={{ minHeight: 190 }} />
               <div className="skel" style={{ minHeight: 190 }} />
             </div>
           ) : plants.length ? (
             <>
-              <h2 style={{ margin: '0 0 14px' }}>{t('courtyard.mine')}</h2>
-              <div className="cols yards">
-                {plants.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
+              <h2 style={{ margin: '12px 0 14px' }}>{t('courtyard.mine')}</h2>
+              <div className="cols yards" ref={slide}>
+                {sorted!.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
               </div>
               <Suggestion quests={quests} plants={plants} />
             </>

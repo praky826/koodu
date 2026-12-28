@@ -50,5 +50,7 @@
   "journal.bloom_spider": "Your Spider Plant has sent out little ones",
   "journal.bloom_prayer": "Your Prayer Plant has lifted all its leaves",
   "journal.bloom_peperomia": "Your Peperomia has a full crown of new leaves",
-  "journal.bloom_hibiscus": "Your Hibiscus has opened its flowers"
+  "journal.bloom_hibiscus": "Your Hibiscus has opened its flowers",
+  "journal.new_messages_one": "1 new message",
+  "journal.new_messages": "{n} new messages"
 }

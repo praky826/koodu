@@ -70,10 +70,9 @@ export function Join() {
       return <Navigate to="/language" state={{ from: `/join/${token}?account` }} replace />
     return (
       <>
-        <Hd title="" back={`/join/${token}`} />
+        <Hd title={t('ui.account.title')} back={`/join/${token}`} />
         <Scr pad="0 20px 130px">
           <div className="st">
-            <h1>{t('ui.account.title')}</h1>
             <AccountForm token={token} />
           </div>
         </Scr>

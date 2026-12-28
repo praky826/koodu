@@ -47,7 +47,7 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
         } | more
 
     items: list[dict] = []
-    if kind in ("all", "chat"):
+    if kind == "chat":  # the conversation has its own screen; the journal only counts it
         sql = (
             "SELECT * FROM group_message WHERE group_id = ? AND created_at < ?"
             " ORDER BY created_at DESC, rowid DESC"
@@ -125,6 +125,16 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
                 items.append(item(row["kind"], row["local_date"], row["at"]))
     items.sort(key=lambda one: one["at"] or "", reverse=True)
     return {"items": items[:n], "more": len(items) > n}
+
+
+def unread(conn: Conn, user: User, g: str, since: str) -> int:
+    """How many messages by others are newer than `since`. Only the asker's own browser knows
+    how far they have read; nothing about it is kept here."""
+    shown = policy.active_members(conn, g) - policy.hidden(conn, user.id) - {user.id}
+    rows = conn.execute(
+        "SELECT user_id FROM group_message WHERE group_id = ? AND created_at > ?", (g, since)
+    )
+    return sum(row["user_id"] in shown for row in rows)
 
 
 def _take(conn: Conn, sql: str, args: tuple, who: str, shown: set, n: int) -> list:

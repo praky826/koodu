@@ -115,6 +115,13 @@ def write(g: str, body: Message, user: User = Depends(current_user)):
         return {"id": message_id}
 
 
+@router.get("/groups/{g}/messages/new")
+def unread(g: str, since: str = Query("", max_length=40), user: User = Depends(current_user)):
+    with db.read() as conn:
+        policy.require_group(conn, user.id, g)
+        return {"n": journal.unread(conn, user, g, since)}
+
+
 @router.delete("/groups/{g}/messages/{m}", status_code=204)
 def unwrite(g: str, m: str, user: User = Depends(current_user)):
     with db.write() as conn:

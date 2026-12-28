@@ -89,7 +89,7 @@ export function People() {
           ),
         )}
         {elder && elder.status !== 'none' && (
-          <div className="cd rw">
+          <button type="button" className="cd rw" data-testid="elder.tile" onClick={() => navigate(`/g/${id}/ajji`)}>
             <Av name={elder.name} />
             <span className="g">
               <b>{elder.name}</b>
@@ -97,10 +97,14 @@ export function People() {
                 {t('ui.people.elder', { time: elderTime(t, elder.hour), lang: languageName(elder.lang) })}
               </span>
             </span>
-          </div>
+            <I.call />
+          </button>
         )}
         </div>
         <div style={{ marginTop: 18 }}>
+          {elder?.status === 'none' && (group.type === 'family' || group.type === 'cousins') && (
+            <Li icon={<I.call />} testid="elder.tile" title={t('ui.ajji.add')} to={`/g/${id}/ajji`} />
+          )}
           <Li icon={<I.leaf />} title={t('courtyard.our_plant')} sub={t(`plant.${group.species}.name`)} to={`/g/${id}/plant`} />
           <Li icon={<I.heart />} title={t('courtyard.about')} to={`/g/${id}/about`} />
         </div>

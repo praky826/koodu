@@ -33,7 +33,7 @@ export function One() {
   if (error)
     return (
       <>
-        <Hd title="" back="/memories" />
+        <Hd title={t('memories.one')} back="/memories" />
         <Scr>
           <div className="cd empty">
             <I.book />
@@ -45,7 +45,7 @@ export function One() {
   if (!memory)
     return (
       <>
-        <Hd title="" back="/memories" />
+        <Hd title={t('memories.one')} back="/memories" />
         <Scr>
           <div className="skel" style={{ minHeight: 220 }} />
         </Scr>

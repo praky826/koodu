@@ -59,6 +59,16 @@ export function Hd({
   )
 }
 
+/** The title of one of the four places, at the same height as the title beside a Back button. */
+export function Top({ title, className = '', children }: { title: ReactNode; className?: string; children?: ReactNode }) {
+  return (
+    <div className={`page-top ${className}`}>
+      <h1 className="g">{title}</h1>
+      {children}
+    </div>
+  )
+}
+
 /**
  * The scrolling part. `top` is the prototype's value (counted with its 46px status bar).
  * With top={0}, write the top padding as calc(var(--sb) + Npx), N = prototype value - 46.

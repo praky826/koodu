@@ -41,10 +41,9 @@ export function List() {
     )
   return (
     <>
-      <Hd title={group?.name ?? ''} back="/moments" />
+      <Hd title={t('play.title')} back="/moments" />
       <Scr pad="0 18px 130px">
-        <h1 style={{ marginBottom: 14 }}>{t('play.title')}</h1>
-        <p className="mu">{t('play.how')}</p>
+        <p className="mu">{group && `${group.name} · `}{t('play.how')}</p>
         {!data && !error && <div className="skel" style={{ marginTop: 20 }} role="status" aria-label={t('play.loading')} />}
         {(error || data?.length === 0) && (
           <div className="cd empty" style={{ marginTop: 20 }}>

@@ -9,6 +9,7 @@ import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { Hd, Scr } from '../../ui/screen'
 import { Chat } from './Chat'
+import { NewMessages } from './Recent'
 import { Feed, type Entry, type Page } from './Feed'
 
 const KINDS = ['all', 'moments', 'memories', 'activities'] as const
@@ -67,10 +68,10 @@ function Journal() {
   const failed = error ?? problem
   return (
     <>
-      <Hd title="" back={`/g/${id}`} />
+      <Hd title={t('journal.title')} back={`/g/${id}`} />
       <Scr pad="4px 20px 130px" data-testid="journal">
-        <h1>{t('journal.title')}</h1>
-        <p style={{ marginTop: 8 }}>{group?.name}</p>
+        <p>{group?.name}</p>
+        <NewMessages group={id} />
         <div className="tabs" role="group" aria-label={t('journal.filter')}>
           {KINDS.map((one) => (
             <button key={one} type="button" aria-pressed={one === kind} data-testid={`journal.kind-${one}`} onClick={() => setSearch(one === 'all' ? {} : { kind: one }, { replace: true })}>

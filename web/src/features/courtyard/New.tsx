@@ -38,7 +38,7 @@ export function NewCourtyard() {
   if (step === 'type')
     return (
       <>
-        <Hd title="" back="/" />
+        <Hd title={t('courtyard.create')} back="/" />
         <Scr pad="0 18px 40px">
           {of(1)}
           <h1 style={{ margin: '4px 0 18px' }}>{t('courtyard.kind')}</h1>
@@ -61,7 +61,7 @@ export function NewCourtyard() {
     const ideas = t(`courtyard.names_${type}`).split('|')
     return (
       <form onSubmit={(event) => { event.preventDefault(); if (name.trim()) setStep('likes') }}>
-        <Hd title="" back={() => setStep('type')} />
+        <Hd title={t('courtyard.create')} back={() => setStep('type')} />
         <Scr pad="0 18px 140px">
           {of(2)}
           <h1 style={{ margin: '4px 0 18px' }}>{t('courtyard.name')}</h1>
@@ -79,7 +79,7 @@ export function NewCourtyard() {
 
   return (
     <>
-      <Hd title="" back={() => setStep('name')} />
+      <Hd title={t('courtyard.create')} back={() => setStep('name')} />
       <Scr pad="0 18px 140px">
         {of(3)}
         <h1 style={{ marginTop: 4 }}>{t('courtyard.likes_title')}</h1>

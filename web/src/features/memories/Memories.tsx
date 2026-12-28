@@ -1,5 +1,5 @@
-/** Everything a family keeps: stories, answers to them and weekly wraps. Two
- *  ways in, tell and find, then one kind at a time. */
+/** Everything a family keeps: stories, answers to them and weekly wraps. One
+ *  big button to record, a small one to find, then one kind at a time. */
 import { useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { Group } from '../../api'
@@ -9,7 +9,7 @@ import { useLoad } from '../../live'
 import { Button, Sheet } from '../../ui'
 import { I } from '../../ui/icons'
 import { useCalled } from '../../ui/people'
-import { Av, Scr } from '../../ui/screen'
+import { Av, Scr, Top } from '../../ui/screen'
 import { WrapList } from '../wrapped/Wraps'
 import { day, useTitle, type Memory } from './memory'
 import { playChain, takeUrls, time, usePlayer, type Notes } from './voice'
@@ -35,39 +35,25 @@ export function Memories() {
     setSearch(next, { replace: true })
   }
   const told = kind === 'all' || kind === 'voice' || kind === 'written'
-  const [tab, kinds] = told || kind === 'replies' ? ['stories', KINDS.slice(0, 4)] as const : [kind, []] as const
   const narrowed = [g, who, words, old].filter(Boolean).length
 
   return (
-    <Scr top={0} pad="calc(var(--sb) + 18px) 20px 120px" style={{ '--col': '860px' } as React.CSSProperties}>
-      <h1>{t('memories.title')}</h1>
-      <p className="mu" style={{ marginTop: 6 }}>{t('memories.tagline')}</p>
-      <div className="two" style={{ marginTop: 18 }}>
-        <button type="button" className="big-choice" data-testid="memories.new" onClick={() => navigate(`/memories/new${g ? `?g=${g}` : ''}`)}>
-          <span className="tl"><I.mic /></span>
-          <b>{t('memories.tell')}</b>
-        </button>
-        <button type="button" className="big-choice" data-testid="memories.find" onClick={() => setFinding(true)}>
-          <span className="tl"><I.find /></span>
-          <b>{t('memories.find')}</b>
-        </button>
-      </div>
+    <Scr top={0} pad="var(--sb) 20px 120px" style={{ '--col': '860px' } as React.CSSProperties}>
+      <Top title={t('memories.title')}>
+        <button type="button" className="home-add" aria-label={t('memories.find')} data-testid="memories.find" onClick={() => setFinding(true)}><I.find /></button>
+      </Top>
+      <p className="mu">{t('memories.tagline')}</p>
+      <button type="button" className="mem-record glow" data-testid="memories.new" onClick={() => navigate(`/memories/new${g ? `?g=${g}` : ''}`)}>
+        <span><I.mic /></span>
+        <b>{t('courtyard.tour_memory')}</b>
+      </button>
       <div className="tabs" role="group" aria-label={t('memories.kinds')}>
-        {([['stories', ''], ['wraps', 'wraps']] as const).map(([key, to]) => (
-          <button key={key} type="button" aria-pressed={tab === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: to })}>
-            {t(`memories.tab.${key}`)}
+        {KINDS.map((key) => (
+          <button key={key} type="button" aria-pressed={kind === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: key === 'all' ? '' : key })}>
+            {t(key === 'wraps' ? 'memories.tab.wraps' : `memories.kind.${key}`)}
           </button>
         ))}
       </div>
-      {kinds.length > 0 && (
-        <div className="sub-tabs" role="group" aria-label={t('memories.tab.stories')}>
-          {kinds.map((key) => (
-            <button key={key} type="button" aria-pressed={kind === key} data-testid={`memories.kind-${key}`} onClick={() => set({ kind: key === 'all' ? '' : key })}>
-              {t(`memories.kind.${key}`)}
-            </button>
-          ))}
-        </div>
-      )}
       {narrowed > 0 && (
         <button type="button" className="chip on" style={{ marginBottom: 12 }} onClick={() => set({ g: '', who: '', words: '', old: '' })}>
           {t('memories.show_all')}<I.x />

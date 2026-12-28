@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import { useT } from '../i18n'
+import { I } from './icons'
 
 /** `cta` looks like `primary`. Use one filled button per screen. */
 type Variant = 'primary' | 'cta' | 'ghost' | 'quiet' | 'danger'
@@ -20,8 +21,9 @@ export function Button({
   return <button type="button" className={`bt ${CLASS[variant]} ${className}`} {...props} />
 }
 
-/** A white sheet at the foot of a layer. Escape, the close button or a tap outside closes it. */
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/** A white sheet at the foot of a layer. Escape, the close button or a tap outside closes it.
+ *  `x`: the way out is one X beside the title, in place of the button at the foot. */
+export function Sheet({ title, onClose, x = false, children }: { title: string; onClose: () => void; x?: boolean; children: ReactNode }) {
   const t = useT()
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -37,11 +39,14 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
       onClick={(event) => event.target === ref.current && onClose()}
     >
       <div className="panel">
-        <h2>{title}</h2>
+        {x ? (
+          <div className="rw panel-top">
+            <h2 className="g">{title}</h2>
+            <button type="button" className="rd" aria-label={t('core.close')} data-testid="sheet.x" onClick={onClose}><I.x /></button>
+          </div>
+        ) : <h2>{title}</h2>}
         {children}
-        <Button variant="ghost" onClick={onClose}>
-          {t('core.close')}
-        </Button>
+        {!x && <Button variant="ghost" onClick={onClose}>{t('core.close')}</Button>}
       </div>
     </dialog>
   )

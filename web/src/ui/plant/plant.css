@@ -44,13 +44,16 @@
 .ph .pick-on svg.i { width: 20px; height: 20px; }
 .ph .pick-more { min-height: 48px; padding: 0 14px; color: var(--go); font-weight: 500; }
 .pick-days { position: relative; display: flex; gap: 4px; overflow-x: auto; margin-inline: -18px; padding: 0 18px 8px; scrollbar-width: thin; }
-.ph .pick-days button { flex: 0 0 72px; border-radius: 16px; padding: 4px 0 8px; text-align: center; font-size: .85rem; line-height: 1.15; color: var(--mute); }
+.ph .pick-days button { flex: 0 0 72px; border-radius: 16px; padding: 4px 0 8px; text-align: center; font-size: .9375rem; line-height: 1.15; color: var(--mute); }
 .ph .pick-days .on { background: var(--c2); color: var(--ink); font-weight: 500; }
 .ph .pick-days [aria-current] .mini + span { color: var(--go); font-weight: 600; }
 .pick-days .later .mini { opacity: .5; }
-.pick-days small { display: block; margin-top: 3px; font-size: .72rem; font-weight: 400; white-space: nowrap; }
+.pick-days small { display: block; margin-top: 3px; font-size: .8125rem; font-weight: 400; white-space: nowrap; }
 /* The circle of light under the pot: how far the plant has grown (ring.tsx draws it). */
 .plant-box canvas.plant-ring { left: -20%; top: -10%; width: 140%; height: 120%; }
 .plant-box canvas.plant-ring.front { z-index: 1; pointer-events: none; }
 .plant-how { position: relative; height: 38%; }
 .plant-how button { position: absolute; right: 14px; bottom: 12px; }
+
+.plant-tip { display: flex; align-items: center; gap: 10px; margin: 0 0 18px !important; padding: 10px 14px; border-radius: 16px; background: var(--c2); color: var(--ink) !important; font-size: 1rem; }
+.ph .plant-tip svg.i { width: 21px; height: 21px; color: var(--sprout); }

@@ -45,9 +45,8 @@ function Languages() {
 
   return (
     <>
-      <Hd title="" back={from?.split('?')[0] ?? (me ? '/' : undefined)} />
+      <Hd title={t('ui.lang.title')} back={from?.split('?')[0] ?? (me ? '/' : undefined)} />
       <Scr pad={me ? '0 20px 30px' : '0 20px 130px'}>
-        <h1>{t('ui.lang.title')}</h1>
         <p style={{ margin: '6px 0 10px' }}>{t('ui.lang.hint')}</p>
         {languages?.map((language) => (
           <button key={language.code} type="button" className="li" style={{ minHeight: 66 }}

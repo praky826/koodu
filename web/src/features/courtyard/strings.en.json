@@ -79,7 +79,7 @@
   "courtyard.hello": "Vanakkam, {name}.",
   "courtyard.hello_plain": "Vanakkam.",
   "courtyard.away": "While you were away",
-  "courtyard.away_done": "Got it",
+  "courtyard.away_done": "Mark all as seen",
   "courtyard.away_voice": "{name} recorded an echo",
   "courtyard.away_memory": "{name} shared an echo",
   "courtyard.away_bloom": "The {plant} is at its best",

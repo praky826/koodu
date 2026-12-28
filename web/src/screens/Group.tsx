@@ -1,23 +1,24 @@
-/** One courtyard: its plant, today's quest, ways to share, what happened lately, the people. */
+/** One courtyard: its plant, four things to do, one card for today, what happened lately.
+ *  Its people, the grandparent and its settings are behind the button at the top right. */
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
-import type { GroupWithMembers, Person } from '../api'
+import type { GroupWithMembers } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
-import { Slot } from '../features'
+import { Today } from '../features/courtyard/Today'
 import { Tour } from '../features/courtyard/Tour'
 import { Recent } from '../features/journal/Recent'
+import { useUnread } from '../features/journal/unread'
 import { expectContact, playContact, usePlants } from '../features/plant/store'
-import { QuestCard, useQuest } from '../features/quest/quest'
-import { elderTime, type Elder } from '../features/tasks/quests'
+import { useQuest } from '../features/quest/quest'
+import type { Elder } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useHint, useLoad, useSync } from '../live'
 import { type ContactKind, type TulsiState } from '../tulsi'
 import { Button, Sheet, toast } from '../ui'
-import { Tip } from '../ui/Tip'
 import { I } from '../ui/icons'
 import { Mini, PlantStage, type PlantHandle } from '../ui/plant/stage'
-import { Av, Hd, Li } from '../ui/screen'
+import { Hd } from '../ui/screen'
 
 /** The name, which opens the list of the person's other courtyards. */
 function Switcher({ name, id, plants }: { name: string; id: string; plants: TulsiState[] }) {
@@ -53,18 +54,6 @@ function Switcher({ name, id, plants }: { name: string; id: string; plants: Tuls
   )
 }
 
-/** Who is here: faces only, in no order that means anything. */
-function Faces({ members, onOpen }: { members: Person[]; onOpen: () => void }) {
-  const t = useT()
-  const shown = members.slice(0, 7)
-  return (
-    <button type="button" className="faces" aria-label={t('ui.people.title')} onClick={onOpen}>
-      {shown.map((person) => <Av key={person.id} id={person.id} name={person.name} size={40} />)}
-      {members.length > shown.length && <span className="av more">+{members.length - shown.length}</span>}
-    </button>
-  )
-}
-
 export function Group() {
   const { id = '' } = useParams()
   return <Courtyard key={id} id={id} />
@@ -78,7 +67,8 @@ function Courtyard({ id }: { id: string }) {
   const sync = useSync()
   const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant', 'elder', 'wrapped'])
   const { data: elder } = useLoad<Elder>(`/groups/${id}/elder`, ['elder'])
-  const today = useQuest(id)
+  const quest = useQuest(id)
+  const unread = useUnread([id])?.[id] ?? 0
 
   // A contact made on another screen, or heard about on the bus. Each is played once.
   const [pending, setPending] = useState<{ kind: ContactKind; delay: number } | null>(() => {
@@ -99,6 +89,22 @@ function Courtyard({ id }: { id: string }) {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const [unasked, setUnasked] = useState(() => localStorage.getItem(`koodu_plant_asked_${id}`) !== null)
   const [scrolled, setScrolled] = useState(false)
+  const how = useRef<HTMLDivElement>(null)
+  /** The plant and "How it grows" fade as the page goes up: the button is gone before it
+   *  would reach the round button in the corner. */
+  const scrolling = () => {
+    const page = scroll.current!
+    const button = how.current!.querySelector('button')
+    const plantBox = page.parentElement!.querySelector<HTMLElement>(':scope > .plant-scene')
+    if (button) {
+      const room = Math.max(40, button.offsetTop - 96)
+      const left = Math.max(0, 1 - page.scrollTop / room)
+      how.current!.style.opacity = String(left)
+      how.current!.style.pointerEvents = left < 0.3 ? 'none' : ''
+    }
+    if (plantBox) plantBox.style.opacity = String(Math.max(0, 1 - page.scrollTop / (page.clientHeight * 0.36)))
+    setScrolled(page.scrollTop > page.clientHeight * 0.32)
+  }
 
   useEffect(() => {
     if ((location.state as { contact?: ContactKind } | null)?.contact)
@@ -158,9 +164,7 @@ function Courtyard({ id }: { id: string }) {
   const first = plant && !plant.chosen && group.is_creator && !unasked
   const calling = sync?.calls.includes(id) ?? false
   const call = () => emit('open_call', { group_id: id })
-  const hasElder = !!elder && elder.status !== 'none'
-  const others = group.members.filter((p) => p.id !== me.id).map((p) => p.name)
-  const alone = others.length === 0
+  const alone = !group.members.some((p) => p.id !== me.id)
   const share = [
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
     { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
@@ -171,8 +175,8 @@ function Courtyard({ id }: { id: string }) {
   return (
     <>
       {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} ring />}
-      <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.32)}>
-        <div className="plant-how">
+      <div className="scr" ref={scroll} onScroll={scrolling}>
+        <div className="plant-how" ref={how} onFocus={() => scroll.current!.scrollTo({ top: 0 })}>
           {plant && (
             <button type="button" className="chip" data-testid="plant.tile" onClick={() => navigate(`/g/${id}/plant`)}>
               {t('courtyard.how')}
@@ -184,14 +188,15 @@ function Courtyard({ id }: { id: string }) {
             {/* The four things to do, then what has been going on; the rest follows. */}
             <div className="court-do" role="group" aria-label={t('courtyard.do')}>
               {share.map(({ key, icon, go }) => (
-                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} onClick={go}>
-                  <span className="tl">{icon}</span>
+                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} className={key === 'call' && calling ? 'live-now' : undefined}
+                  onClick={go}>
+                  <span className="tl">{icon}{key === 'chat' && unread > 0 && <b className="dot-new pop" aria-hidden="true">{unread > 9 ? '9+' : unread}</b>}</span>
                   <span>{t(`courtyard.do_${key}`)}</span>
                 </button>
               ))}
             </div>
-            <Recent group={id} name={group.name} />
-            <div className="st" style={{ marginTop: 16 }}>
+            <div className="st in" style={{ marginTop: 14, '--d': 4 } as React.CSSProperties}>
+              <Today group={id} name={group.name} quest={quest} />
               {calling && (
                 <button type="button" className="cd rw" onClick={call}>
                   <span className="tl clay"><I.vid /></span>
@@ -210,7 +215,6 @@ function Courtyard({ id }: { id: string }) {
                   <I.go />
                 </button>
               )}
-              <QuestCard groupId={id} today={today} />
               {first && (
                 <div className="cd" data-testid="plant.ask">
                   <h3>{t('plant.ask')}</h3>
@@ -222,23 +226,7 @@ function Courtyard({ id }: { id: string }) {
                 </div>
               )}
             </div>
-            <Slot name="group" group={group} />
-            <div className="sec" style={{ marginBottom: 0 }}><h2>{t('courtyard.here')}</h2></div>
-            {!alone && <Tip id="courtyard" />}
-            <Faces members={group.members} onOpen={() => navigate(`/g/${id}/people`)} />
-            <Li icon={<I.users />}
-              title={alone ? t('ui.group.people_one') : t('ui.group.people', { n: group.members.length })}
-              sub={alone ? t('ui.common.you') : t('ui.group.and_you', { names: others.join(', ') })}
-              to={`/g/${id}/people`} />
-            {hasElder ? (
-              <Li icon={<I.call />} testid="elder.tile" title={t('ui.group.ajji', { name: elder.name })}
-                sub={t('ui.group.ajji_text', { time: elderTime(t, elder.hour) })} to={`/g/${id}/ajji`} />
-            ) : (
-              elder && (group.type === 'family' || group.type === 'cousins') && (
-                <Li icon={<I.call />} testid="elder.tile" title={t('ui.ajji.add')} to={`/g/${id}/ajji`} />
-              )
-            )}
-            <Li icon={<I.heart />} title={t('courtyard.about')} to={`/g/${id}/about`} />
+            <Recent group={id} />
           </div>
         </div>
       </div>

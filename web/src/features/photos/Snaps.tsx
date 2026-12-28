@@ -11,6 +11,7 @@ import { SeeTranslation } from '../../i18n/SeeTranslation'
 import { useLoad } from '../../live'
 import { I } from '../../ui/icons'
 import { Av, Hd, Li, Scr } from '../../ui/screen'
+import { Once } from './Pile'
 import { openPhotos, type PhotoCard } from './store'
 
 type Item =
@@ -52,6 +53,7 @@ export function Snaps() {
               icon={<Av name={item.from.name} />}
               title={t('photos.snap_from', { name: item.from.name })}
               testid="photos.snap"
+              extra={<Once />}
               onClick={() => openPhotos([item])}
             />
           ) : item.kind === 'sent' ? (

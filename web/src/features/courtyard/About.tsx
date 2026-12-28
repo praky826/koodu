@@ -41,7 +41,7 @@ export function About() {
   if (error) return <Hd title={t(error.messageKey)} back="/" />
   return (
     <>
-      <Hd title={fresh ? '' : t('courtyard.about')} back={`/g/${id}`} />
+      <Hd title={t('courtyard.about')} back={`/g/${id}`} />
       <Scr pad={`4px 20px ${fresh ? 210 : 140}px`}>
         <h1>{t('courtyard.likes_title')}</h1>
         <p style={{ margin: '8px 0 18px' }}>{t('courtyard.likes_hint')}</p>

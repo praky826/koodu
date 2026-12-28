@@ -7,10 +7,11 @@
 .ph *, .ph { box-sizing: border-box; }
 .ph * { margin: 0; }
 .ui { position: absolute; inset: 0; }
-.ph h1 { font: 400 1.9375rem/1.14 var(--head-font); letter-spacing: -.012em; text-wrap: balance; }
-.ph h2 { font-weight: 500; font-size: 1.25rem; line-height: 1.25; letter-spacing: -.008em; }
-.ph h3 { font-weight: 500; font-size: 1.125rem; line-height: 1.3; }
-.ph b { font-weight: 500; }
+.ph { font-variation-settings: 'SOFT' 100; }
+.ph h1 { font: 500 1.875rem/1.14 var(--head-font); letter-spacing: -.012em; text-wrap: balance; }
+.ph h2 { font-family: var(--head-font); font-weight: 500; font-size: 1.3125rem; line-height: 1.25; letter-spacing: -.008em; }
+.ph h3 { font-weight: 650; font-size: 1.125rem; line-height: 1.3; }
+.ph b { font-weight: 650; }
 .ph p, .mu { color: var(--mute); }
 .sm { font-size: .9375rem; line-height: 1.4; }
 .z { container: page / inline-size; }
@@ -30,7 +31,13 @@
 .ct { text-align: center; }
 .st > * + * { margin-top: 12px; }
 .hd { position: absolute; top: calc(var(--sb) - 1px); left: 0; right: 0; height: 63px; padding: 0 10px; display: flex; align-items: center; gap: 4px; z-index: 10; }
-.ph .hd h2 { font-size: 1.125rem; }
+.ph .hd h2 { font-size: 1.1875rem; }
+.hd > h2:first-child { padding-inline-start: 10px; }
+/* The four places: their title is as high as the one beside a Back button. */
+.page-top { display: flex; align-items: center; gap: 10px; min-height: 61px; }
+.ph .page-top.greet h1 { font-size: 1.5rem; }
+.ph .page-top .home-add { width: 48px; height: 48px; }
+.panel-top { min-height: 48px; }
 .top { background: var(--bg); }
 .hd.top::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: calc(var(--sb) - 1px); background: var(--bg); }
 .rd { width: 48px; height: 48px; border-radius: 50%; background: var(--night) !important; box-shadow: inset 0 0 0 1px var(--line); display: grid !important; place-items: center; flex: none; }
@@ -54,7 +61,7 @@
 .br i { display: block; height: 100%; border-radius: 4px; transition: width 1.4s cubic-bezier(.2, .8, .2, 1), background 1s; }
 /* A little glass, so that what scrolls below can be felt. */
 .dk { position: absolute; left: 0; right: 0; bottom: 0; height: calc(76px + max(6px, env(safe-area-inset-bottom))); padding: 0 max(8px, calc(50% - 260px)) max(6px, env(safe-area-inset-bottom)); background: #0d1813e8; border-top: 1px solid var(--line); backdrop-filter: blur(14px); display: grid; grid-template-columns: repeat(4, 1fr); align-items: center; z-index: 9; }
-.ph .dk button { height: 66px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 500; font-size: 0.8125rem; color: var(--mute); }
+.ph .dk button { height: 66px; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-weight: 500; font-size: 0.9375rem; color: var(--mute); }
 .ph .dk button > span { display: grid; place-items: center; width: 60px; height: 34px; border-radius: 17px; }
 .ph .dk .on > span { background: var(--c2); }
 .ph .dk .on { color: var(--sprout); }
@@ -168,7 +175,7 @@ dialog.layer.under[open] { display: flex; flex-direction: column; justify-conten
 .tl { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; flex: none; background: var(--c2); color: var(--sprout); }
 .tl.clay { background: var(--clay); color: var(--on-clay); }
 .tl.bloom { background: var(--bloom); color: #2a1238; }
-.chip { display: inline-flex !important; align-items: center; gap: 6px; font-size: .875rem; font-weight: 500; border-radius: 10px; padding: 3px 10px !important; background: var(--c2); color: var(--sprout); }
+.chip { display: inline-flex !important; align-items: center; gap: 6px; font-size: .9375rem; font-weight: 500; border-radius: 10px; padding: 3px 10px !important; background: var(--c2); color: var(--sprout); }
 button.chip { min-height: 44px; padding: 3px 15px !important; font-size: .9375rem; border-radius: 14px; }
 .ph .chip svg.i { width: 18px; height: 18px; }
 .chip.on { background: var(--sprout); color: var(--dk); }
@@ -182,7 +189,7 @@ button.chip { min-height: 44px; padding: 3px 15px !important; font-size: .9375re
 .dots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-top: 10px; }
 .dots i { height: 5px; border-radius: 4px; background: #ffffff1c; overflow: hidden; }
 .dots i b { display: block; height: 100%; background: var(--sprout); border-radius: 4px; transition: width 1.4s cubic-bezier(.2, .8, .2, 1); }
-.sample { display: inline-flex; align-items: center; font-size: 0.8125rem; font-weight: 500; line-height: 1.2; color: #f0d9a8; background: #e8c26a24; border-radius: 9px; padding: 4px 9px; }
+.sample { display: inline-flex; align-items: center; font-size: 0.875rem; font-weight: 500; line-height: 1.2; color: #f0d9a8; background: #e8c26a24; border-radius: 9px; padding: 4px 9px; }
 .sgm { display: flex; gap: 5px; }
 .sgm i { flex: 1; height: 4px; border-radius: 2px; background: #ffffff47; overflow: hidden; }
 .sgm i b { display: block; height: 100%; width: 0; background: #fff; }
@@ -231,7 +238,7 @@ button.chip { min-height: 44px; padding: 3px 15px !important; font-size: .9375re
 .ph .quest-title { font: 400 1.4375rem/1.25 var(--head-font); }
 .step-n { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; font-size: .9375rem; color: var(--sprout); box-shadow: inset 0 0 0 1px #ffffff2e; }
 /* One choice of a few: a line under the chosen one. The smaller kind is for a choice inside it. */
-.tabs { display: flex; gap: 22px; margin: 24px 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.tabs { display: flex; gap: 20px; margin: 24px 0 16px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .ph .tabs button { min-height: 46px; flex: none; font-weight: 500; color: var(--mute); border-bottom: 2px solid transparent; }
 .ph .tabs [aria-pressed=true] { color: var(--ink); border-color: var(--sprout); }
 .sub-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; margin: -6px 0 12px -12px; }
@@ -268,7 +275,7 @@ button.chip { min-height: 44px; padding: 3px 15px !important; font-size: .9375re
 html:not([lang^=en]) .ph :is(h1, h2, h3, b) { line-height: 1.32; letter-spacing: 0; }
 html:not([lang^=en]) .ph h1 { font-size: min(1.75rem, 10cqw); }
 html:is([lang^=ta], [lang^=ml]) .ph h1 { font-size: min(1.5625rem, 9cqw); }
-@media (max-width: 899px) { html:is([lang^=ta], [lang^=ml], [lang^=kn]) .dk button { font-size: .7rem; letter-spacing: -.03em; } }
+@media (max-width: 899px) { html:is([lang^=ta], [lang^=ml], [lang^=kn]) .dk button { font-size: .8125rem; letter-spacing: -.03em; } }
 
 /* Good to know, but not needed at once. */
 .more > summary { display: inline-flex; align-items: center; min-height: 48px; color: var(--go); font-weight: 500; cursor: pointer; list-style: none; }

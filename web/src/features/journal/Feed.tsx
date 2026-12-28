@@ -3,7 +3,7 @@
  * did. Nothing here is a copy; each opens the thing it is about. The same pieces make the
  * short preview in a courtyard and the recent photos in Moments.
  */
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type ApiError, type Person } from '../../api'
 import { useMe } from '../../auth'
@@ -22,7 +22,7 @@ import { useTitle, type Memory } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
 import './journal.css'
 
-type Line = 'game' | 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
+export type Line = 'game' | 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
 export type Entry = { id: string; at: string; by: Person | null; mine: boolean } & (
   | { kind: 'moment'; moment: Moment }
   | { kind: 'memory'; memory: Memory & { replies: number } }
@@ -130,30 +130,11 @@ function MemoryEntry({ entry, player, clock }: { entry: Entry & { kind: 'memory'
   )
 }
 
-/** Words someone wrote to everyone here. */
-function MessageEntry({ entry, group, clock, changed }: { entry: Entry & { kind: 'message' }; group: string; clock: string; changed: () => unknown }) {
-  const t = useT()
-  const { message } = entry
-  const remove = () =>
-    api('DELETE', `/groups/${group}/messages/${message.id}`).then(changed, (problem: ApiError) => toast(t(problem.messageKey)))
-  return (
-    <article className="jr" data-testid="journal.message">
-      <Head by={entry.by!} mine={entry.mine} what="message">{clock}</Head>
-      <Words kind="message" id={message.id} text={message.text} lang={message.lang} listen={false} style={{ color: 'var(--ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
-      {entry.mine && (
-        <div className="jr-do">
-          <button type="button" data-testid="journal.delete" onClick={() => void remove()}><span>{t('journal.delete')}</span></button>
-        </div>
-      )}
-    </article>
-  )
-}
-
 const ICON: Record<Line, (typeof I)[keyof typeof I]> = {
   game: I.pic, topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
 }
 
-function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {
+export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {
   const t = useT()
   const navigate = useNavigate()
   const called = useCalled()
@@ -185,30 +166,47 @@ function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; gro
   return to ? <button type="button" className="jr jr-line" onClick={() => navigate(to)}>{body}</button> : <div className="jr jr-line">{body}</div>
 }
 
-/** The entries under their days. */
-export function Feed({ items, group, name, changed }: { items: Entry[]; group: string; name: string; changed: () => unknown }) {
+/** One line through time: each day named once, and what happened on it, newest first. */
+export function Days({ items, children }: { items: Entry[]; children: (entry: Entry, clock: string) => ReactNode }) {
   const when = useWhen()
+  const days: { key: string; first: number; items: Entry[] }[] = []
+  items.forEach((entry, i) => {
+    const key = when.key(entry.at)
+    if (days.at(-1)?.key === key) days.at(-1)!.items.push(entry)
+    else days.push({ key, first: i, items: [entry] })
+  })
+  return (
+    <div className="jr-time">
+      {days.map((day) => (
+        <section key={day.key} aria-labelledby={`day-${day.key}`}>
+          <h3 className="jr-day" id={`day-${day.key}`} data-testid="journal.day">{when.day(day.items[0].at)}</h3>
+          <ol>
+            {day.items.map((entry, i) => (
+              <li key={entry.id} className="in" style={{ '--d': Math.min(day.first + i, 6) } as CSSProperties}>
+                {children(entry, when.clock(entry.at))}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  )
+}
+
+/** The entries in full, under their days. */
+export function Feed({ items, group, name, changed }: { items: Entry[]; group: string; name: string; changed: () => unknown }) {
   const player = usePlayer()
   return (
-    <div className="jr-list">
-      {items.map((entry, i) => {
-        const clock = when.clock(entry.at)
-        return (
-          <div key={entry.id}>
-            {(i === 0 || when.key(items[i - 1].at) !== when.key(entry.at)) && <h3 className="jr-day">{when.day(entry.at)}</h3>}
-            {entry.kind === 'message' ? (
-              <MessageEntry entry={entry} group={group} clock={clock} changed={changed} />
-            ) : entry.kind === 'moment' ? (
-              <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} />
-            ) : entry.kind === 'memory' ? (
-              <MemoryEntry entry={entry} player={player} clock={clock} />
-            ) : (
-              <LineEntry entry={entry} group={group} clock={clock} />
-            )}
-          </div>
-        )
-      })}
-    </div>
+    <Days items={items}>
+      {(entry, clock) =>
+        entry.kind === 'message' ? null : entry.kind === 'moment' ? (
+          <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} />
+        ) : entry.kind === 'memory' ? (
+          <MemoryEntry entry={entry} player={player} clock={clock} />
+        ) : (
+          <LineEntry entry={entry} group={group} clock={clock} />
+        )}
+    </Days>
   )
 }
 

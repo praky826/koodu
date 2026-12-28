@@ -46,7 +46,8 @@ export function PlantPage() {
         <div className="sheet" style={{ paddingBottom: 130 }}>
           <div className="z" data-testid="plant.view">
             <h1>{kind}</h1>
-            <p style={{ margin: '6px 0 18px' }}>{t(`plant.${plant.species}.why`)}</p>
+            <p style={{ margin: '6px 0 12px' }}>{t(`plant.${plant.species}.why`)}</p>
+            <p className="plant-tip" data-testid="plant.tip"><I.leaf />{t('courtyard.tip_courtyard')}</p>
             <Days species={plant.species} day={shown} now={plant.day} dates={plant.dates} onPick={setLooked} />
             {full > 0 && <p className="sm" style={{ marginTop: 12 }}>{t(full === 1 ? 'plant.pots_one' : 'plant.pots', { n: full })}</p>}
             <div className="sec"><h2>{t('plant.fresh')}</h2></div>
@@ -93,7 +94,7 @@ export function PlantPage() {
           </div>
         </div>
       </Scr>
-      <Hd title="" back={`/g/${id}`} clear />
+      <Hd title={t('plant.title')} back={`/g/${id}`} clear />
     </>
   )
 }

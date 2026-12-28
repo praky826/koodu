@@ -118,7 +118,7 @@ function Open({ note }: { note: Received }) {
 
   return (
     <>
-      <Hd title="" back="/memories" />
+      <Hd title={t('ui.memories.notes')} back="/memories" />
       <Scr pad="6px 20px 230px">
         <Av name={name} size={84} />
         <p style={{ marginTop: 18 }}>{t('ui.note.from', { name })}</p>

@@ -71,10 +71,9 @@ export function Setup() {
   if (step === 'name')
     return (
       <>
-        <Hd title="" back={() => navigate('/language', { state: { from: '/setup' } })} />
+        <Hd title={<span data-testid="setup.question">{t('ui.name.title')}</span>} back={() => navigate('/language', { state: { from: '/setup' } })} />
         <Scr pad="0 20px 120px">
           <div className="st">
-            <h1 style={{ marginTop: 4 }} data-testid="setup.question">{t('ui.name.title')}</h1>
             <p>{t('ui.name.hint')}</p>
             <input type="text" value={name} maxLength={40} autoComplete="off" data-testid="setup.answer"
               aria-label={t('ui.name.label')} placeholder={t('ui.name.label')}

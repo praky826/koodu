@@ -86,8 +86,17 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
         </button>
       </div>
     )
+  // One line; the rest, "Tell the courtyard" too, is on the quest's own page.
+  if (state === 'done')
+    return (
+      <button type="button" className="today-line" data-testid="quest.card" data-state={state} onClick={() => navigate(`/quest/${groupId}`)}>
+        <I.chk />
+        <span className="g"><b>{t('quest.title')}</b> · {t('quest.done')}</span>
+        <I.go />
+      </button>
+    )
   return (
-    <div className="cd" data-testid="quest.card" data-state={state} style={{ padding: 20 }}>
+    <div className="cd glow" data-testid="quest.card" data-state={state} style={{ padding: 20 }}>
       <div className="rw" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
         <span className="g mu sm" style={{ fontWeight: 500 }}>
           {t('quest.title')} · <Minutes n={quest.minutes} />
@@ -95,27 +104,15 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
         <Sample source={quest.source}>{t('quest.sample')}</Sample>
       </div>
       <h2 className="quest-title" lang={quest.lang} dir="auto">{quest.title}</h2>
-      {state === 'done' ? (
-        <>
-          <p className="rw" style={{ marginTop: 12, color: 'var(--sprout)', gap: 10 }}>
-            <I.chk />
-            <span className="g">{t('quest.done')}</span>
-          </p>
-          <Tell groupId={groupId} quest={quest.id} />
-        </>
-      ) : (
-        <>
-          {quest.group_did && <p className="sm" style={{ marginTop: 6 }}>{t('quest.group_did')}</p>}
-          <Button style={{ marginTop: 14 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
-          <div className="rw" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-            {quest.ideas.length > 0 && (
-              <button type="button" className="quest-link" aria-expanded={more} data-testid="quest.more" onClick={() => setMore(!more)}>{t('quest.ideas')}</button>
-            )}
-            <button type="button" className="quest-link" disabled={busy} onClick={() => void move('skip')}>{t('quest.skip')}</button>
-          </div>
-          {more && <Ideas groupId={groupId} today={today} />}
-        </>
-      )}
+      {quest.group_did && <p className="sm" style={{ marginTop: 6 }}>{t('quest.group_did')}</p>}
+      <Button style={{ marginTop: 14 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
+      <div className="rw" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+        {quest.ideas.length > 0 && (
+          <button type="button" className="quest-link" aria-expanded={more} data-testid="quest.more" onClick={() => setMore(!more)}>{t('quest.ideas')}</button>
+        )}
+        <button type="button" className="quest-link" disabled={busy} onClick={() => void move('skip')}>{t('quest.skip')}</button>
+      </div>
+      {more && <Ideas groupId={groupId} today={today} />}
     </div>
   )
 }

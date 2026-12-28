@@ -17,9 +17,9 @@
     'Anek Telugu Variable', 'Anek Bangla Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable',
     'Anek Gurmukhi Variable', 'Anek Odia Variable', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
     'Noto Naskh Arabic';
-  --font: 'Instrument Sans Variable', var(--indic), system-ui, sans-serif;
+  --font: 'Nunito Variable', var(--indic), system-ui, sans-serif;
   /* Only page headings and the titles of stories. */
-  --head-font: 'Newsreader Variable', var(--indic), Georgia, serif;
+  --head-font: 'Fraunces Variable', 'Baloo 2 Variable', 'Baloo Tamma 2 Variable', 'Baloo Thambi 2 Variable', var(--indic), Georgia, serif;
   /* The status bar's room. Prototype `top: Npx` becomes calc(var(--sb) + (N - 46)px). */
   --sb: max(env(safe-area-inset-top), 12px);
 

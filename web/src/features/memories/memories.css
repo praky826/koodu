@@ -17,3 +17,9 @@
 .ph .mem-mic.on { background: var(--clay); }
 .mem-square { width: 28px; height: 28px; border-radius: 7px; background: var(--on-clay); }
 .mem-live { max-width: 260px; margin: 14px auto 0; padding: 8px 18px; background: none; }
+/* The one big button of Echoes. */
+.ph .mem-record { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 112px; margin-top: 16px; padding: 18px 20px; border-radius: 26px; background: linear-gradient(120deg, #cfe8a6, #a9d38a); color: var(--dk); }
+.mem-record > span { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--dk); color: var(--sprout); }
+.ph .mem-record svg.i { width: 34px; height: 34px; }
+.ph .mem-record b { font: 400 1.625rem/1.15 var(--head-font); }
+html:not([lang^=en]) .ph .mem-record b { font-size: 1.3125rem; line-height: 1.3; }

@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, type ApiError, type GroupWithMembers } from '../../api'
+import { useMe } from '../../auth'
 import { emit } from '../../bus'
 import { useT } from '../../i18n'
 import { useHint, useLoad } from '../../live'
@@ -17,8 +18,10 @@ import { Talk } from '../connect/Talk'
 import { useTitle } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
 import { useWhen, type Entry, type Page } from './Feed'
+import { markRead } from './unread'
 import './journal.css'
 
+const HOLD_MS = 450
 type Said = Entry & { kind: 'message' | 'moment' | 'memory' }
 
 export function Chat() {
@@ -29,6 +32,32 @@ export function Chat() {
   const title = useTitle()
   const player = usePlayer()
   const here = `/g/${id}/chat`
+  const me = useMe()
+  // Your own message, pressed and held: only then can it be deleted. With a keyboard, Tab
+  // reaches the same button and shows it.
+  const [held, setHeld] = useState<string>()
+  const [pressed, setPressed] = useState<string>()
+  const press = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number }>(undefined)
+  const letGo = () => {
+    clearTimeout(press.current?.timer)
+    press.current = undefined
+    setPressed(undefined)
+  }
+  useEffect(() => () => clearTimeout(press.current?.timer), [])
+  const holding = (one: string) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.button || (e.target as Element).closest('button')) return
+      setPressed(one)
+      press.current = { x: e.clientX, y: e.clientY, timer: setTimeout(() => { setHeld(one); letGo() }, HOLD_MS) }
+    },
+    onPointerMove: (e: React.PointerEvent) => {
+      if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) letGo()
+    },
+    onPointerUp: letGo,
+    onPointerCancel: letGo,
+    onPointerLeave: letGo,
+    onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setHeld(one) },
+  })
   const called = useCalled()
   const when = useWhen()
   const [said, setSaid] = useState<Said[]>()
@@ -68,6 +97,14 @@ export function Chat() {
     if (page) page.scrollTop = page.scrollHeight
   }
   useEffect(toEnd, [last])
+  // What is on screen is read, but only while someone is looking at it.
+  const newest = said?.[said.length - 1]?.at
+  useEffect(() => {
+    const read = () => { if (newest && document.visibilityState === 'visible') markRead(me.id, id, newest) }
+    read()
+    document.addEventListener('visibilitychange', read)
+    return () => document.removeEventListener('visibilitychange', read)
+  }, [newest, me.id, id])
 
   const send = async (event: FormEvent) => {
     event.preventDefault()
@@ -101,7 +138,7 @@ export function Chat() {
           <button type="button" className="rd" aria-label={t('courtyard.do_call')} data-testid="chat.call" onClick={() => emit('open_call', { group_id: id })}><I.vid /></button>
         }
       />
-      <Scr pad="4px 16px 170px" data-testid="chat">
+      <Scr pad="4px 16px 170px" data-testid="chat" onPointerDown={(e) => { if (held && !(e.target as Element).closest('.chat-delete')) setHeld(undefined) }}>
         {failed && <p role="alert">{t(failed.messageKey)}</p>}
         {!said && !failed && <div className="skel" style={{ minHeight: 200 }} aria-busy="true" />}
         {said?.length === 0 && <p className="ct" style={{ padding: '28px 0' }}>{t('journal.chat_empty')}</p>}
@@ -111,7 +148,7 @@ export function Chat() {
             {(i === 0 || when.key(said[i - 1].at) !== when.key(one.at)) && <h3 className="chat-day">{when.day(one.at)}</h3>}
             <div className={`chat-row ${one.mine ? 'mine' : ''}`} data-testid="chat.message">
               {!one.mine && <Av id={one.by!.id} name={one.by!.name} size={34} />}
-              <div className="chat-said">
+              <div className={`chat-said ${pressed === one.id ? 'pressed' : ''} ${held === one.id ? 'held' : ''}`} {...(one.mine && one.kind === 'message' ? holding(one.id) : {})}>
                 <span className="chat-by">
                   <b>{one.mine ? t('ui.common.you') : called(one.by!)}</b>
                   <span>{when.clock(one.at)}</span>

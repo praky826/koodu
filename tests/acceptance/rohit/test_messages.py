@@ -16,7 +16,7 @@ def write(user, group, text):
 
 
 def messages(user, group):
-    page = user.client.get(f"/api/groups/{group['id']}/journal").json()
+    page = user.client.get(f"/api/groups/{group['id']}/journal?kind=chat").json()
     return [i for i in page["items"] if i["kind"] == "message"]
 
 
@@ -31,6 +31,23 @@ def test_everyone_in_the_courtyard_reads_it(pair):
     assert messages(amma, group)[0]["by"]["name"] == "Appa"
     words = amma.client.get(f"/api/words/message/{messages(amma, group)[0]['message']['id']}")
     assert words.status_code == 200
+
+
+def unread(user, group, since=""):
+    path = f"/api/groups/{group['id']}/messages/new"
+    return user.client.get(path, params={"since": since})
+
+
+def test_the_journal_leaves_messages_out_and_counts_them_for_each_reader(pair, make_user):
+    amma, appa, group = pair
+    write(amma, group, "One")
+    write(amma, group, "Two")
+    page = appa.client.get(f"/api/groups/{group['id']}/journal").json()
+    assert "message" not in {i["kind"] for i in page["items"]}
+    assert unread(appa, group).json() == {"n": 2}
+    assert unread(amma, group).json() == {"n": 0}  # never your own
+    assert unread(appa, group, messages(appa, group)[0]["at"]).json() == {"n": 0}
+    assert unread(make_user("Other"), group).status_code == 404
 
 
 def test_nobody_outside_it_reads_or_writes(pair, make_user):

@@ -13,7 +13,7 @@ import { Button, Sheet, toast } from '../ui'
 import { I } from '../ui/icons'
 import { useReloadPeople } from '../ui/people'
 import { Mini } from '../ui/plant/stage'
-import { Av, Li, Op, Scr, setTextSize, useTextSize } from '../ui/screen'
+import { Av, Li, Op, Scr, Top, setTextSize, useTextSize } from '../ui/screen'
 
 /** Your photo: chosen here, seen by the people in your courtyards. */
 export function PhotoButton({ size = 84 }: { size?: number }) {
@@ -71,8 +71,8 @@ export function Settings() {
 
   return (
     <>
-      <Scr top={0} pad="calc(var(--sb) + 14px) 18px 130px">
-        <h1 style={{ marginBottom: 16 }}>{t('ui.dock.you')}</h1>
+      <Scr top={0} pad="var(--sb) 20px 130px">
+        <Top title={t('ui.dock.you')} />
         <div className="cd rw">
           <PhotoButton />
           <span className="g">

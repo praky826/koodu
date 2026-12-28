@@ -51,10 +51,9 @@ export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?:
   const some = !!form && (Object.keys(form.interests).length > 0 || form.own.length > 0)
   return (
     <>
-      <Hd title="" back={onBack ?? '/profile'} />
+      <Hd title={<span data-testid="connect.interests">{t('connect.enjoy')}</span>} back={onBack ?? '/profile'} />
       <Scr pad={`0 18px ${first ? 220 : 140}px`}>
-        <h1 data-testid="connect.interests">{t('connect.enjoy')}</h1>
-        <p style={{ margin: '8px 0 18px' }}>{t('connect.enjoy_hint')}</p>
+        <p style={{ margin: '4px 0 18px' }}>{t('connect.enjoy_hint')}</p>
         {!form ? (
           <div className="skel" style={{ minHeight: 260 }} aria-busy="true" />
         ) : (

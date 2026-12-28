@@ -145,7 +145,7 @@ def all_moments(user: User = Depends(current_user)):
         for row in rows:
             items = view.in_group(conn, row["id"], user.id)
             new = sum(item["new"] for item in items)
-            out.append({"id": row["id"], "name": row["name"], "new": new, "items": items[:9]})
+            out.append({"id": row["id"], "name": row["name"], "new": new, "items": items})
         return out
 
 

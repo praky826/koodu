@@ -32,5 +32,8 @@
   "photos.send": "Send",
   "photos.reply_sent": "Reply sent",
   "photos.next": "Next",
-  "photos.instants": "Instants: {n}"
+  "photos.instants": "Instants: {n}",
+  "photos.once": "Opens once",
+  "photos.new_one": "1 new peek",
+  "photos.new": "{n} new peeks"
 }

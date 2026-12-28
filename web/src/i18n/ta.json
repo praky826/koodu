@@ -40,7 +40,7 @@
  "courtyard.join": "முற்றத்தில் சேருங்கள்",
  "courtyard.join_hint": "உங்களுக்கு வந்த இணைப்பை இங்கே ஒட்டுங்கள்.",
  "courtyard.away": "நீங்கள் இல்லாதபோது",
- "courtyard.away_done": "பார்த்தேன்",
+ "courtyard.away_done": "எல்லாம் பார்த்தேன்",
  "courtyard.away_voice": "{name} குரலில் ஒரு எதிரொலியைப் பகிர்ந்தார்",
  "courtyard.away_memory": "{name} ஒரு எதிரொலியைப் பகிர்ந்தார்",
  "courtyard.away_bloom": "{plant} முழு அழகில் உள்ளது",
@@ -483,5 +483,10 @@
  "plant.bloom_text": "ஒரே வாரத்தில் பலர் வரும்போது.",
  "moments.empty_help": "உங்கள் தேநீர் கூட போதும்.",
  "memories.none_text": "சிறிதாகத் தொடங்குங்கள்: ஒரு விளையாட்டு, ஒரு மணம், ஒரு தெரு.",
- "memories.check_text": "Koodu உங்கள் குரலிலிருந்து எழுதியது. தவறிருந்தால் திருத்துங்கள்."
+ "memories.check_text": "Koodu உங்கள் குரலிலிருந்து எழுதியது. தவறிருந்தால் திருத்துங்கள்.",
+ "photos.once": "ஒருமுறை திறக்கும்",
+ "photos.new_one": "1 புதிய பார்வை",
+ "photos.new": "{n} புதிய பார்வைகள்",
+ "journal.new_messages_one": "1 புதிய செய்தி",
+ "journal.new_messages": "{n} புதிய செய்திகள்"
 }
