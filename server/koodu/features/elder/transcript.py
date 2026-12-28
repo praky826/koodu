@@ -43,6 +43,41 @@ NO = {
     "te": "వద్దు లేదు కాదు",
     "as": "না নালাগে নহয়",
 }
+# "Yes" said as "go on": counted only in an answer of three words or fewer, because the same
+# words can begin a message.
+GO_ON = {
+    "en": "alright send continue correct right",
+    "hi": "बताओ बताइए बोलो बोलिए सुनाओ सुनाइए भेजो भेजिए अच्छा",
+    "kn": "ಹೇಳು ಹೇಳಿ ಕಳಿಸು ಕಳಿಸಿ ಕಳುಹಿಸು ಕಳುಹಿಸಿ ಆಯ್ತು ಆಗಲಿ",
+    "bn": "বলো বলুন পাঠাও পাঠান আচ্ছা",
+    "gu": "કહો બોલો મોકલો",
+    "ml": "പറയൂ പറയു അയക്കൂ ആയിക്കോട്ടെ",
+    "mr": "सांगा सांग पाठवा पाठव बरं",
+    "od": "କୁହ କୁହନ୍ତୁ ପଠାଅ ପଠାନ୍ତୁ",
+    "pa": "ਦੱਸੋ ਦੱਸ ਭੇਜੋ ਭੇਜ ਅੱਛਾ",
+    "ta": "சொல்லு சொல்லுங்க சொல்லுங்கள் அனுப்பு அனுப்புங்க அனுப்புங்கள் சரிங்க ஆமாம்",
+    "te": "చెప్పు చెప్పండి పంపు పంపండి",
+    "as": "কওক কোৱা পঠাওক",
+}
+YES_PHRASES = ("go ahead", "go on", "tell me", "of course", "why not")
+# These hold a "no" and mean "that is all right", but only when permission was asked. To "Do
+# you want someone to phone you?" they mean "no need".
+IDIOMS = (
+    "no problem",
+    "no issue",
+    "no issues",
+    "not a problem",
+    "don't worry",
+    "dont worry",
+    "all right",
+    "कोई बात नहीं",
+    "पर्वा नहीं",
+    "ಪರವಾಗಿಲ್ಲ",
+    "பரவாயில்லை",
+    "పర్వాలేదు",
+)
+# Said plainly, these end the calls. With a time or a reason beside them (`QUALIFIED`) they
+# may only mean "not at night", so the call asks.
 STOP = (
     "stop calling",
     "dont call",
@@ -65,6 +100,117 @@ CALL_ME = (
     "எனக்கு போன்",
     "నాకు ఫోన్",
 )
+FOR_GOOD = ("stop calling", "never call", "don't call me again", "dont call me again")
+QUALIFIED = set(
+    "night morning evening afternoon noon late early today tomorrow before after between until"
+    " while when during sleeping but except"
+    " रात सुबह शाम दोपहर आज कल देर जब लेकिन"
+    " ರಾತ್ರಿ ಬೆಳಿಗ್ಗೆ ಸಂಜೆ ಮಧ್ಯಾಹ್ನ ಇವತ್ತು ನಾಳೆ ಆದರೆ"
+    " இரவு இரவில் காலை காலையில் மாலை மாலையில் மதியம் இன்று நாளை ஆனால்"
+    " రాత్రి ఉదయం సాయంత్రం మధ్యాహ్నం ఈరోజు రేపు కానీ".split()
+)
+# Asked of the caller, not answers to it.
+WHO = (
+    "who is this",
+    "who are you",
+    "who is it",
+    "who's this",
+    "who is calling",
+    "who is speaking",
+    "which company",
+    "what company",
+    "where are you calling from",
+    "what is this about",
+    "कौन है",
+    "कौन हो",
+    "कौन बोल",
+    "किस कंपनी",
+    "कहाँ से",
+    "ಯಾರು ಇದು",
+    "ಯಾರು ನೀವು",
+    "ನೀವು ಯಾರು",
+    "ಯಾರು ಮಾತಾಡ",
+    "ಯಾವ ಕಂಪನಿ",
+    "யார் இது",
+    "யாரு இது",
+    "யாரு",
+    "யார் பேசுவது",
+    "நீங்கள் யார்",
+    "நீ யார்",
+    "எந்த கம்பெனி",
+    "ఎవరు ఇది",
+    "ఎవరు మీరు",
+    "మీరు ఎవరు",
+    "ఎవరు మాట్లాడ",
+    "ఏ కంపెనీ",
+)
+AGAIN = (
+    "say it again",
+    "say that again",
+    "tell me again",
+    "once again",
+    "once more",
+    "again please",
+    "please repeat",
+    "repeat it",
+    "repeat that",
+    "what did you say",
+    "didn't hear",
+    "did not hear",
+    "didn't understand",
+    "did not understand",
+    "फिर से बोल",
+    "फिर से कह",
+    "फिर से बता",
+    "दोबारा बोल",
+    "क्या कहा",
+    "समझ नहीं",
+    "ಮತ್ತೆ ಹೇಳು",
+    "ಮತ್ತೆ ಹೇಳಿ",
+    "ಇನ್ನೊಮ್ಮೆ",
+    "ಏನು ಹೇಳಿದ",
+    "ಅರ್ಥ ಆಗಲಿಲ್ಲ",
+    "மறுபடியும் சொல்",
+    "மீண்டும் சொல்",
+    "இன்னொரு தடவை",
+    "என்ன சொன்ன",
+    "புரியவில்லை",
+    "புரியல",
+    "మళ్ళీ చెప్ప",
+    "మళ్లీ చెప్ప",
+    "ఏమన్నారు",
+    "అర్థం కాలేదు",
+)
+AGAIN_ALONE = set("again repeat what pardon sorry huh hello क्या हैलो ಏನು ಹಲೋ என்ன ஹலோ ఏమిటి హలో".split())
+LOUDER = (
+    "louder",
+    "speak up",
+    "can't hear",
+    "cannot hear",
+    "cant hear",
+    "slowly",
+    "slower",
+    "too fast",
+    "ज़ोर से",
+    "जोर से",
+    "सुनाई नहीं",
+    "धीरे बोल",
+    "धीरे धीरे",
+    "ಜೋರಾಗಿ",
+    "ಕೇಳಿಸುತ್ತಿಲ್ಲ",
+    "ಕೇಳಿಸ್ತಿಲ್ಲ",
+    "ನಿಧಾನವಾಗಿ",
+    "சத்தமாக",
+    "சத்தமா",
+    "கேட்கவில்லை",
+    "கேக்கல",
+    "மெதுவாக",
+    "மெதுவா",
+    "గట్టిగా",
+    "వినిపించడం లేదు",
+    "నెమ్మదిగా",
+)
+ASKING = 7  # words: longer than this is a message that happens to hold those words
 CLEAR = 8  # words: a longer answer is not a plain yes
 SPLIT = re.compile(r"[\s,.!?;:।॥\"()\-–]+")
 
@@ -96,7 +242,20 @@ def words(text: str) -> list[str]:
 
 
 def is_yes(lang: str, text: str) -> bool:
+    """A plain yes to a question that was just asked."""
+    said = _words(text)
+    if _is_no(lang, text) and not _has(("why not",), text):
+        return False
+    if len(said) <= CLEAR and _has(YES_PHRASES, text):
+        return True
+    if len(said) <= 3 and _says(GO_ON, lang, text):
+        return True
     return _is_yes(lang, text)
+
+
+def is_all_right(text: str) -> bool:
+    """ "No problem", "don't worry": a yes to being asked, and no answer to anything else."""
+    return len(_words(text)) <= CLEAR and _has(IDIOMS, text) and not _has(STOP, text)
 
 
 def is_no(lang: str, text: str) -> bool:
@@ -104,7 +263,28 @@ def is_no(lang: str, text: str) -> bool:
 
 
 def asks_to_stop(text: str) -> bool:
-    return _has(STOP, text)
+    """Clearly, and for good."""
+    return _has(STOP, text) and (_has(FOR_GOOD, text) or not QUALIFIED & set(_words(text)))
+
+
+def may_want_to_stop(text: str) -> bool:
+    """ "Don't call me at night": ask before ending anything."""
+    return _has(STOP, text) and not asks_to_stop(text)
+
+
+def asks_who(text: str) -> bool:
+    return len(_words(text)) <= ASKING and _has(WHO, text)
+
+
+def asks_louder(text: str) -> bool:
+    return len(_words(text)) <= ASKING and _has(LOUDER, text)
+
+
+def asks_again(text: str) -> bool:
+    said = _words(text)
+    if len(said) <= 2 and said and set(said) <= AGAIN_ALONE | {"please"}:
+        return True
+    return len(said) <= ASKING and _has(AGAIN, text)
 
 
 def asks_for_a_call(text: str) -> bool:
@@ -163,7 +343,7 @@ def _message(turns: list[tuple[str, str]], lang: str) -> str:
         back, answer = turns[i + 1 : i + 2], turns[i + 2 : i + 3]
         if back and answer and back[0][0] == "bot" and answer[0][0] == "user":
             if _quotes(said, back[0][1]):
-                found = said if _is_yes(lang, answer[0][1]) else ""
+                found = said if is_yes(lang, answer[0][1]) else ""
     return found.strip()[:MESSAGE_MAX]
 
 
@@ -178,8 +358,8 @@ def read(turns: list[tuple[str, str]], lang: str, kind: str) -> Outcome:
     got_past = any(_like(ask, said) for said in bots)
     consent = kind != "consent"
     if not consent and not any(_like(refused, said) for said in bots):
-        consent = got_past or _is_yes(lang, users[0])
-    stop = any(_has(STOP, said) for said in users)
+        consent = got_past or is_all_right(users[0]) or is_yes(lang, users[0])
+    stop = any(asks_to_stop(said) for said in users)
     wants_call, call_time = _call_back(turns, lang)
     return Outcome(
         connected=True,

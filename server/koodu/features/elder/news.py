@@ -121,6 +121,16 @@ async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
     return fact | ({"shows": seen} if caption and seen else {})
 
 
+def plain(found: Found) -> list[dict]:
+    """The facts as people wrote them, with no model asked. For the subtitles of a call."""
+    facts = []
+    for photo in found.photos[-MAX_PHOTOS:]:
+        caption = _clean(photo["caption"]) or _clean(photo["description"])
+        key = "photo_caption" if caption else "photo_plain"
+        facts.append({"key": key, "name": _clean(photo["name"]), "caption": caption})
+    return facts
+
+
 async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     """Never call this inside a transaction."""
     if not found:

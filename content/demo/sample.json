@@ -11,7 +11,6 @@
     "amma",
     "appa",
     "paati",
-    "thatha",
     "arjun",
     "karthik",
     "ananya"
@@ -165,7 +164,7 @@
    "tulsi": {
     "seed": 5,
     "stage": 4,
-    "quiet": 2,
+    "quiet": 1,
     "pots": [
      [
       530,
@@ -214,7 +213,7 @@
    "tulsi": {
     "seed": 11,
     "stage": 2,
-    "quiet": 9,
+    "quiet": 3,
     "pots": [
      [
       190,
@@ -246,11 +245,6 @@
    "name": "Paati Lakshmi",
    "circle": "closest",
    "story": "Drying appalams on the terrace with my sisters."
-  },
-  "thatha": {
-   "name": "Thatha Raghavan",
-   "circle": "close",
-   "story": "Listening to the cricket on one radio with the whole street."
   },
   "arjun": {
    "name": "Arjun",
@@ -644,6 +638,7 @@
  },
  "elder": {
   "name": "Thatha Raghavan",
-  "lang": "ta"
+  "lang": "ta",
+  "picture": "people/thatha"
  }
 }

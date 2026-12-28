@@ -153,6 +153,7 @@ def beat_one(u: str, user: User = Depends(current_user)):
         if presence.room(conn, line) is None:
             return {"present": []}
         presence.stamp(conn, line, user.world_id, user.id)
+        pair.count(conn, user.id, u)
         present = pair.names(conn, user.id, u)
     _wake()
     return {"present": present}
@@ -166,5 +167,7 @@ def leave_one(u: str, user: User = Depends(current_user)):
         _callee(conn, user, u)
         pair.settle(conn, user.id, u, user.world_id)
         if any(r["user_id"] == user.id for r in pair.there(conn, user.id, u)):
+            presence.stamp(conn, pair.line(user.id, u), user.world_id, user.id)
+            pair.count(conn, user.id, u)  # they were still there until now
             pair.end(conn, user.id, u)
     return {"present": []}

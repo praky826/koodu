@@ -17,6 +17,7 @@ import math
 import re
 import wave
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
 from koodu import clock, config, db, i18n
@@ -35,6 +36,7 @@ __all__ = [
     "safe_to_read",
     "speak",
     "spend",
+    "subtitles",
     "titles",
     "transcribe",
     "translate",
@@ -216,10 +218,20 @@ def _join_wavs(clips: list[bytes]) -> bytes:
     return out.getvalue()
 
 
-async def speak(text: str, lang: str, feature: str, ctx: Ctx, *, keep: bool = True) -> AiResult:
+async def speak(
+    text: str,
+    lang: str,
+    feature: str,
+    ctx: Ctx,
+    *,
+    keep: bool = True,
+    pace: float = 1.0,
+    loudness: float = 1.0,
+) -> AiResult:
     """value is a path to the audio, inside KOODU_DATA. The fake has none; the browser may
     speak instead. Set B has no voice. With `keep` off, value is the audio itself and
-    nothing is stored: for lines that carry a person's words."""
+    nothing is stored: for lines that carry a person's words. `pace` (0.5 to 2) and
+    `loudness` (0.1 to 2.5) are Bulbul's own."""
     if not _live():
         return _fake(None)
     speaker = SPEAKERS.get(lang)
@@ -227,7 +239,10 @@ async def speak(text: str, lang: str, feature: str, ctx: Ctx, *, keep: bool = Tr
     if speaker is None or not parts:
         return _fallback()
     code = LANGUAGES[lang].sarvam
-    key = _key(TTS_MODEL, speaker, code, text)
+    manner = {
+        name: value for name, value in (("pace", pace), ("loudness", loudness)) if value != 1.0
+    }
+    key = _key(TTS_MODEL, speaker, code, text, *(f"{k}={v}" for k, v in manner.items()))
     stored = _cached(key) if keep else None
     if stored and (config.settings().data / stored).is_file():
         return AiResult(stored, "cache")
@@ -243,6 +258,7 @@ async def speak(text: str, lang: str, feature: str, ctx: Ctx, *, keep: bool = Tr
                 speaker=speaker,
                 output_audio_codec="wav",
                 request_options=options,
+                **manner,
             )
             return answer, cost
 
@@ -294,9 +310,21 @@ async def _translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> s
     return " ".join(a.translated_text for a in answers)
 
 
+@cache
+def _sample_book() -> dict[str, dict[str, str]]:
+    path = config.ROOT / "content" / "demo" / "translations.json"
+    book = json.loads(path.read_text(encoding="utf-8"))
+    return {text: said for text, said in book.items() if not text.startswith("_")}
+
+
+def _sample_words(text: str, lang: str) -> str | None:
+    """The demo's own lines, translated by hand, for while no real model is asked."""
+    return _sample_book().get(text.strip(), {}).get(lang)
+
+
 async def translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> AiResult:
     if not _live():
-        return _fake(f"[{dst}] {text}")
+        return _fake(_sample_words(text, dst) or f"[{dst}] {text}")
     if src not in LANGUAGES or dst not in LANGUAGES:
         return _fallback()
     if src == dst or not text.strip():
@@ -457,6 +485,23 @@ def plain_news(facts: list[dict], lang: str) -> str:
     return " ".join(i18n.text(lang, f"elder.{fact['key']}", fact) for fact in told)
 
 
+def _sample_facts(facts: list[dict], lang: str) -> list[dict]:
+    """With the demo's captions in the language of the call."""
+    return [
+        fact | {"caption": _sample_words(fact["caption"], lang) or fact["caption"]}
+        if "caption" in fact
+        else fact
+        for fact in facts
+    ]
+
+
+def subtitles(facts: list[dict], lang: str) -> str:
+    """The plain news for whoever is watching a call in another language. Nothing is asked of
+    a model: a caption that has no sample stays as it was written."""
+    cleaned = [{k: _clean(v) for k, v in fact.items()} for fact in facts]
+    return plain_news(_sample_facts(cleaned, lang), lang)
+
+
 def _facts(facts: list[dict]) -> dict:
     """The facts as data, with what each kind of fact means."""
     cleaned = [{name: _clean(value) for name, value in fact.items()} for fact in facts]
@@ -467,7 +512,7 @@ def _facts(facts: list[dict]) -> dict:
 async def news(facts: list[dict], lang: str, ctx: Ctx) -> AiResult:
     """facts: [{"key": <a key of content/elder.en.json>, ...its placeholders}]."""
     if not _live():
-        return _fake(plain_news(facts, lang))
+        return _fake(plain_news(_sample_facts(facts, lang), lang))
     # What is read aloud is what was cleaned, in the template too.
     spare = plain_news([{k: _clean(v) for k, v in fact.items()} for fact in facts], lang)
     if not facts:

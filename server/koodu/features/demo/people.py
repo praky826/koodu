@@ -149,6 +149,32 @@ def _calls(conn: Conn, world_id: str, guest_id: str, people: dict, now: datetime
     return steps
 
 
+def _pair_calls(conn: Conn, guest_id: str, people: dict, now: datetime) -> list[Step]:
+    """Whoever the guest rings picks up, and stays as long as the guest does."""
+    ours = set(people.values())
+    steps: list[Step] = []
+    for call in conn.execute(
+        "SELECT a_id, b_id, opened_at FROM pair_call WHERE a_id = ? OR b_id = ?",
+        (guest_id, guest_id),
+    ).fetchall():
+        id = call["b_id"] if call["a_id"] == guest_id else call["a_id"]
+        if id not in ours:
+            continue
+        beats = {
+            row["user_id"]: clock.parse(row["beat_at"])
+            for row in conn.execute(
+                "SELECT user_id, beat_at FROM pair_presence WHERE a_id = ? AND b_id = ?",
+                (call["a_id"], call["b_id"]),
+            )
+        }
+        if guest_id not in beats or now - beats[guest_id] >= GONE_AFTER:
+            continue  # the call ends by itself
+        late = id not in beats and now >= clock.parse(call["opened_at"]) + JOIN_AFTER[0]
+        if late or (id in beats and now - beats[id] >= BEAT_EVERY):
+            steps.append((id, "POST", f"/people/{guest_id}/beat", {}))
+    return steps
+
+
 def _four_pm(conn: Conn, guest, people: dict, now: datetime) -> list[Step]:
     """In the 4 pm half hour their instants arrive one after another."""
     local = now.astimezone(ZoneInfo(guest["tz"]))
@@ -241,6 +267,7 @@ def due(world_id: str) -> list[Step]:
         return [
             *_stories(conn, people, now),
             *_calls(conn, world_id, guest["id"], people, now),
+            *_pair_calls(conn, guest["id"], friends, now),
             *_four_pm(conn, guest, people, now),
             *_answers(conn, guest["id"], friends, now),
             *_story_answers(conn, guest["id"], friends, now),

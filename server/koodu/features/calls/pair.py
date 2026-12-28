@@ -1,14 +1,15 @@
 """One-to-one calls: the group call's presence and timing, for two people.
 
-The pair is kept in id order. Nothing is pushed, recorded or counted for the plant, and
-the rows go when the call ends.
+The pair is kept in id order. Nothing is pushed or recorded, and the rows go when the call
+ends. Thirty seconds together make every plant the two share grow, as any call does. No
+courtyard is told of it: its plant grew, and nothing says why.
 """
 
 from __future__ import annotations
 
 from datetime import timedelta
 
-from koodu import clock, policy, stream
+from koodu import clock, policy, stream, tulsi
 from koodu.db import Conn
 from koodu.features.calls import presence
 
@@ -32,7 +33,7 @@ def may_call(db: Conn, user_id: str, other: str) -> bool:
 def there(db: Conn, one: str, other: str) -> list:
     """Who is in the call, in the order they came."""
     return db.execute(
-        "SELECT p.user_id, u.name, u.handle FROM pair_presence p"
+        "SELECT p.user_id, p.first_at, p.beat_at, u.name, u.handle FROM pair_presence p"
         " JOIN app_user u ON u.id = p.user_id WHERE p.a_id = ? AND p.b_id = ?"
         " ORDER BY p.first_at, p.user_id",
         key(one, other),
@@ -46,6 +47,22 @@ def names(db: Conn, one: str, other: str) -> list[str]:
 def end(db: Conn, one: str, other: str) -> None:
     if presence.close(db, line(one, other)):
         stream.hint({one, other}, "call_end")
+
+
+def count(db: Conn, one: str, other: str) -> None:
+    """For every group both are in, once a day for each."""
+    if not presence.together(there(db, one, other)):
+        return
+    groups = db.execute(
+        "SELECT a.group_id FROM member a JOIN member b ON b.group_id = a.group_id"
+        " WHERE a.user_id = ? AND b.user_id = ? AND a.left_at IS NULL AND b.left_at IS NULL"
+        " AND a.removed = 0 AND b.removed = 0",
+        (one, other),
+    ).fetchall()
+    for row in groups:
+        if not tulsi.talked_today(db, row["group_id"]):
+            tulsi.add(db, row["group_id"], None, "call")
+            stream.hint(policy.active_members(db, row["group_id"]), "plant", row["group_id"])
 
 
 def settle(db: Conn, one: str, other: str, world_id: str | None) -> None:

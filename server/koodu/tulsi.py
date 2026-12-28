@@ -1,13 +1,14 @@
 """The plant every screen draws. Which plant it is comes from `species.py`: every species
 grows by exactly this rule.
 
-A pot is a seed on day 1 and fully grown on day 30. A date is kept when everyone in the
-group did a task on it (today's quest, or one of the day's tasks): the plant is a day older,
-once, however many tasks were done. A date that passes without it was missed: the plant goes
-back a day, never below day 1, and its leaves dry until the next date that is kept.
+A pot is a seed on day 1 and fully grown on day 30. It grows when people keep in touch:
 
-What counts as a kept date is decided in `kept` alone. Other things people do keep the day's
-light and dew and may make it flower (`growth.py`), but do not make it older.
+- two days on a date when people talked: a call, or word from the grandparent
+- one day on a date when two different people shared, answered or did anything here
+- nothing on any other date. It never goes back. After some quiet dates its leaves droop,
+  until the next date that is kept.
+
+A date counts once, however much happened on it. What it is worth is decided in `steps` alone.
 """
 
 from __future__ import annotations
@@ -34,8 +35,10 @@ LEAN = {  # the part of the plant that each kind of contact grows
 STAGE_DAYS = (1, 2, 7, 15, 30)  # the day on which each stage begins
 GROWN = 30  # the last day with a picture of its own
 RESTS = 10  # dates a full plant is kept before the next one starts a new pot
-TASKS = ("quest", "task")  # what counts as doing a task
-EVERYONE = True  # False: one person's task is enough to keep the date
+VOICES = {"talk", "elder"}  # the kinds of a date (growth.CATEGORY) on which people talked
+TALKED = 2  # days it grows then
+SHARED = 1  # and on a date when PEOPLE different people came by
+PEOPLE = 2
 # Pots from before the days were counted: their points and the days they stand for.
 FROM_POINTS = ((0, 1), (1, 2), (90, 7), (250, 15), (500, GROWN))
 SOAKED = 100
@@ -84,29 +87,29 @@ def new_pot() -> dict:
     return {"day": 1, "g": 0, "stem": 0, "leaf": 0, "branch": 0, "wood": 0}
 
 
-def pass_date(st: dict, date_: date, was_kept: bool) -> None:
-    """What one date does to the plant. `dates` says on which date each day of it grew,
-    `best` how far it ever came, `rest` how long a full plant has been kept."""
+def _grow(st: dict, date_: date) -> None:
     pot = st["pots"][-1]
-    _count_days(pot)
-    pot["best"] = max(pot.get("best", 1), pot["day"])
-    dates = pot.setdefault("dates", {})
-    if not was_kept:
-        st["missed"] += 1
-        pot["rest"] = 0
-        if pot["day"] > 1:
-            dates.pop(str(pot["day"]), None)
-            pot["day"] -= 1
-        return
-    st["missed"] = 0
     if pot["day"] < GROWN:
         pot["day"] += 1
         pot["best"] = max(pot["best"], pot["day"])
-        dates[str(pot["day"])] = date_.isoformat()
+        pot["dates"][str(pot["day"])] = date_.isoformat()
     elif pot.get("rest", 0) < RESTS:
         pot["rest"] = pot.get("rest", 0) + 1
     else:
-        st["pots"].append(new_pot() | {"dates": {"1": date_.isoformat()}})
+        first = {"1": date_.isoformat()}
+        st["pots"].append(new_pot() | {"best": 1, "dates": first})
+
+
+def pass_date(st: dict, date_: date, days: int) -> None:
+    """What one date does to the plant: `days` from `steps`. `dates` says on which date each
+    day of it grew, `best` how far it ever came, `rest` how long a full plant has been kept."""
+    pot = st["pots"][-1]
+    _count_days(pot)
+    pot["best"] = max(pot.get("best", 1), pot["day"])
+    pot.setdefault("dates", {})
+    st["missed"] = 0 if days else st["missed"] + 1
+    for _ in range(days):
+        _grow(st, date_)
 
 
 def pot_from_drops(drops: int) -> dict:
@@ -128,35 +131,35 @@ def _planted(db, group_id: str) -> str | None:
     return clock.parse(group["created_at"]).astimezone(ZoneInfo(group["tz"])).date().isoformat()
 
 
-def kept(db, group_id: str, day: date) -> bool:
-    """Whether everyone did a task on this date. Whoever joined on the day itself is not
-    waited for, unless all of them did. The sample people of a demo always do theirs."""
-    group = db.execute("SELECT tz FROM grp WHERE id = ?", (group_id,)).fetchone()
-    did = {
-        row["user_id"]
-        for row in db.execute(
-            "SELECT user_id FROM growth_task WHERE group_id = ? AND local_date = ?",
-            (group_id, day.isoformat()),
-        )
-    }
+def steps(db, group_id: str, day: date) -> int:
+    """How many days the plant grows for this date. The sample people of a demo count as one
+    person who came by, so that a visitor alone can see it grow."""
+    row = db.execute(
+        "SELECT kinds_json FROM growth_day WHERE group_id = ? AND local_date = ?",
+        (group_id, day.isoformat()),
+    ).fetchone()
+    if row and VOICES & set(json.loads(row["kinds_json"])):
+        return TALKED
     members = db.execute(
-        "SELECT m.user_id, m.joined_at FROM member m JOIN app_user u ON u.id = m.user_id"
-        " WHERE m.group_id = ? AND m.left_at IS NULL AND m.removed = 0"
-        " AND NOT (u.world_id IS NOT NULL AND u.handle LIKE '~%')",
-        (group_id,),
+        "SELECT u.world_id IS NOT NULL AND u.handle LIKE '~%' AS sample,"
+        " EXISTS (SELECT 1 FROM growth_task t WHERE t.group_id = m.group_id"
+        "  AND t.local_date = ? AND t.user_id = m.user_id) AS came"
+        " FROM member m JOIN app_user u ON u.id = m.user_id"
+        " WHERE m.group_id = ? AND m.left_at IS NULL AND m.removed = 0",
+        (day.isoformat(), group_id),
     ).fetchall()
-    zone = ZoneInfo(group["tz"])
-    joined = {
-        row["user_id"]: clock.parse(row["joined_at"]).astimezone(zone).date()
-        if row["joined_at"]
-        else date.min
-        for row in members
-    }
-    everyone = {user for user, since in joined.items() if since <= day}
-    if not EVERYONE:
-        return bool(did & everyone)
-    settled = {user for user, since in joined.items() if since < day}
-    return bool(did) and (settled or everyone) <= did
+    came = sum(1 for m in members if m["came"] and not m["sample"])
+    if came and any(m["sample"] for m in members):
+        came += 1
+    return SHARED if came and came >= min(PEOPLE, len(members)) else 0
+
+
+def talked_today(db, group_id: str) -> bool:
+    row = db.execute(
+        "SELECT kinds_json FROM growth_day WHERE group_id = ? AND local_date = ?",
+        (group_id, _today(db, group_id).isoformat()),
+    ).fetchone()
+    return bool(row) and "talk" in json.loads(row["kinds_json"])
 
 
 def _load(db, group_id: str, today: date) -> dict:
@@ -186,7 +189,7 @@ def _load(db, group_id: str, today: date) -> dict:
     st["until"] = max(until, yesterday)
     while until < yesterday:
         until += timedelta(days=1)
-        pass_date(st, until, kept(db, group_id, until))
+        pass_date(st, until, steps(db, group_id, until))
     st["quiet"] = max((today - date.fromisoformat(last)).days, 0) if last else 0
     st["last"] = last
     st["started"] = started or today.isoformat()
@@ -195,11 +198,11 @@ def _load(db, group_id: str, today: date) -> dict:
 
 
 def _with_today(db, group_id: str, st: dict, today: date) -> dict:
-    """The plant to show. Today can only be kept: it is missed when it is over."""
+    """The plant to show. Today can only add to it: a date is quiet when it is over."""
     now = copy.deepcopy(st)
-    now["kept"] = kept(db, group_id, today)
-    if now["kept"]:
-        pass_date(now, today, True)
+    now["steps"] = steps(db, group_id, today)
+    if now["steps"]:
+        pass_date(now, today, now["steps"])
     return now
 
 
@@ -241,7 +244,7 @@ def add(db, group_id: str, user_id: str | None, kind: str, *, together: bool = F
         today = _today(db, group_id)
         st = _load(db, group_id, today)
         before = _with_today(db, group_id, st, today)
-        if kind in TASKS and user_id:
+        if user_id:
             db.execute(
                 "INSERT OR IGNORE INTO growth_task(group_id, local_date, user_id) VALUES (?, ?, ?)",
                 (group_id, today.isoformat(), user_id),
@@ -262,7 +265,7 @@ def add(db, group_id: str, user_id: str | None, kind: str, *, together: bool = F
         if bloomed:
             events.record(db, group_id, "bloom")
         return {
-            "grew": after["kept"] and not before["kept"],
+            "grew": after["steps"] > before["steps"],
             "new_stage": stage_of(day_of(new)) > stage_of(best),
             "new_pot": len(after["pots"]) > len(before["pots"]),
             "bloomed": bloomed,
@@ -292,7 +295,7 @@ def state(db, group_id: str) -> dict:
         # The date on which each day of it grew, from day 1; None where it is not known.
         "dates": [dates.get(str(n)) for n in range(1, day + 1)],
         "date": today.isoformat(),
-        "kept": st["kept"],
+        "kept": st["steps"] > 0,
         "missed": st["missed"],
         "stage": stage_of(day),
         "seed": st["seed"] if st["seed"] is not None else _seed(group_id),
@@ -310,8 +313,8 @@ def state(db, group_id: str) -> dict:
 
 
 def forget_day(db) -> None:
-    """Nightly, for `db.world_id`: the dates that have passed are counted, and then who did
-    a task on them is dropped. Who took part at all is dropped once its week has passed."""
+    """Nightly, for `db.world_id`: the dates that have passed are counted, and then who came
+    by on them is dropped. Who took part at all is dropped once its week has passed."""
     with db.tx():
         groups = db.execute(
             "SELECT t.group_id, t.day FROM tulsi t JOIN grp g ON g.id = t.group_id"

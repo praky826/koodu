@@ -14,11 +14,12 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from koodu import ai, clock, config, db, i18n, policy, stream, words
+from koodu import ai, clock, config, db, i18n, policy, stream, tulsi, words
 from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
+from koodu.features.demo import sample
 from koodu.features.elder import news, sarvam, store, talk, transcript
 from koodu.features.elder.outcome import (
     MESSAGE_MAX,
@@ -91,6 +92,8 @@ def _card(conn: Conn, user: User, group) -> dict:
     phone = store.masked(elder["phone_enc"]) if elder["added_by"] == user.id else None
     if phone:
         card["phone_masked"] = phone
+    if group["world_id"] and not elder["phone_hash"]:  # the sample grandparent of a demo
+        card["photo"] = f"/api/groups/{group['id']}/elder/photo"
     said = store.call_time(conn, elder["id"]) if card["wants_call"] else None
     if said:
         card["call_time"] = said
@@ -102,6 +105,18 @@ def card(g: str, user: User = Depends(current_user)):
     with db.read() as conn:
         group = policy.require_group(conn, user.id, g)
         return _card(conn, user, group)
+
+
+@router.get("/groups/{g}/elder/photo")
+def photo(g: str, user: User = Depends(current_user)):
+    """The drawn portrait of a demo's grandparent. A real one has no picture here."""
+    with db.read() as conn:
+        group = policy.require_group(conn, user.id, g)
+        elder = _elder(conn, g)
+        if not group["world_id"] or elder is None or elder["phone_hash"]:
+            raise ApiError(404)
+    content = sample.picture(sample.data()["elder"]["picture"])
+    return Response(content, media_type="image/webp", headers={"Cache-Control": "private"})
 
 
 @router.post("/groups/{g}/elder")
@@ -201,6 +216,7 @@ async def play(g: str, user: User = Depends(current_user)):
 
     lang = elder["lang"]
     told = await news.script(found, lang, ai.Ctx("elder", user.id, group["world_id"]))
+    reads = user.lang if user.lang in LANGUAGES else "en"
     values = {
         "elder": elder["name"],
         "adder": (adder["name"] or adder["handle"])
@@ -231,6 +247,11 @@ async def play(g: str, user: User = Depends(current_user)):
 
     keys = (
         "consent_no",
+        "who",
+        "who_consent",
+        "who_news",
+        "ask_stop",
+        "later",
         "ask_message",
         "ask_call",
         "ask_time",
@@ -254,6 +275,12 @@ async def play(g: str, user: User = Depends(current_user)):
         "news": told,
         "lines": lines,
     }
+    if reads != lang:  # whoever holds the phone may not speak the grandparent's language
+        answer["subtitles"] = {
+            "first_message": i18n.text(reads, greeting, values),
+            "news": ai.subtitles(news.plain(found), reads),
+            "lines": {key: i18n.text(reads, f"elder.{key}", values) for key in lines},
+        }
     if mode == "models":
         held = talk.Talk(lang, kind, answer["first_message"], told, lines)
         talk.begin(call_id, held)
@@ -261,6 +288,23 @@ async def play(g: str, user: User = Depends(current_user)):
         answer["language_name"] = LANGUAGES[lang].english_name
         answer["elder_name"] = elder["name"]
     return answer
+
+
+@router.post("/groups/{g}/elder/called", status_code=204)
+def called(g: str, user: User = Depends(current_user)):
+    """Someone rang them, on any phone. The request is met and the plant has heard people
+    talk. Who rang is not stored and no answer says it."""
+    with db.write() as conn:
+        policy.require_group(conn, user.id, g)
+        elder = _elder(conn, g)
+        if elder is None:
+            raise ApiError(404)
+        conn.execute("UPDATE elder SET wants_call = 0 WHERE id = ?", (elder["id"],))
+        conn.execute("DELETE FROM elder_call_time WHERE elder_id = ?", (elder["id"],))
+        tulsi.add(conn, g, None, "call")
+        members = policy.active_members(conn, g)
+        stream.hint(members, "elder", g)
+        stream.hint(members, "plant", g)
 
 
 class Finished(BaseModel):

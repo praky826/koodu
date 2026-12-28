@@ -5,6 +5,11 @@ greeting, news, their message, whether to phone them and when, goodbye. A yes or
 from the word lists first and from Prism when they do not settle it. It errs as the agent
 does: a message is sent only after a clear yes.
 
+An older person on the phone also asks things back. "Who is this?" is answered, "again" and
+"louder" repeat the line (slower and louder), and "don't call me at night" is asked about
+before any call is stopped. Two unclear answers to the first question are not a no: the call
+says goodbye kindly, and the family's plan stays as it was.
+
 What was said lives in memory only until the call ends (one server process), and no line
 with a person's words in it is cached.
 """
@@ -22,6 +27,9 @@ from koodu.features.elder.outcome import MESSAGE_MAX, TIME_MAX, Outcome, apply_o
 
 FORGOTTEN_AFTER = timedelta(minutes=10)
 SHORT_NO = 3  # words: "no", "no nothing". A longer answer with "not" in it is a message.
+ASIDES = 4  # questions back that are answered in one call, so it always ends
+PACE, SLOWER = 0.92, 0.8  # Bulbul's own speed is 1.0
+LOUD, LOUDER = 1.0, 1.7
 
 
 @dataclass
@@ -43,6 +51,11 @@ class Talk:
     wants_call: bool = False
     call_time: str = ""
     stop: bool = False
+    unclear: bool = False  # the first question was never answered: not a yes, not a no
+    asides: int = 0
+    loud: bool = False  # they asked for it louder or slower, for the rest of the call
+    back: str = ""  # the step to go back to after "shall I stop?", and its question
+    asked: str = ""
 
     def outcome(self) -> Outcome:
         return Outcome(
@@ -78,7 +91,8 @@ def get(call_id: str) -> Talk:
 def end(call_id: str) -> None:
     """Record how it went and forget what was said. Safe to call twice."""
     talk = _talks.pop(call_id, None)
-    apply_outcome(call_id, talk.outcome() if talk else Outcome())
+    outcome = talk.outcome() if talk else Outcome()
+    apply_outcome(call_id, outcome, consent_known=not (talk and talk.unclear))
 
 
 def _short_no(lang: str, text: str) -> bool:
@@ -87,6 +101,8 @@ def _short_no(lang: str, text: str) -> bool:
 
 async def _yes(talk: Talk, answer: str, ctx: ai.Ctx) -> bool | None:
     """True, False, or None when it cannot be told."""
+    if transcript.is_all_right(answer) and talk.step != "call":
+        return True if talk.step == "greet" else None
     if transcript.is_yes(talk.lang, answer):
         return True
     if _short_no(talk.lang, answer):
@@ -110,6 +126,32 @@ def _repeat(talk: Talk) -> tuple[str, bool]:
     return talk.said, True
 
 
+def _question(talk: Talk) -> str:
+    """The question they are being asked, without the news before it."""
+    asked = {"message": "ask_message", "call": "ask_call", "time": "ask_time"}.get(talk.step)
+    return talk.lines[asked] if asked else talk.said
+
+
+def _aside(talk: Talk, said: str) -> tuple[str, bool] | None:
+    """They asked something back in place of an answer. The question then stands as it was."""
+    if talk.asides >= ASIDES:
+        return None
+    if transcript.asks_who(said):
+        talk.asides += 1
+        if talk.step == "greet":
+            shall = "who_consent" if talk.kind == "consent" else "who_news"
+            return f"{talk.lines['who']} {talk.lines[shall]}", True
+        return f"{talk.lines['who']} {_question(talk)}", True
+    if transcript.asks_louder(said):
+        talk.asides += 1
+        talk.loud = True
+        return talk.said, True
+    if transcript.asks_again(said):
+        talk.asides += 1
+        return talk.said, True
+    return None
+
+
 async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
     """(what to say next, whether to listen after it). `heard` is empty for silence."""
     said = " ".join(heard.split())
@@ -124,15 +166,35 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
             talk.stop = True
             text, _ = _line(talk, "done", talk.lines["consent_no"])
             return text, False
+        aside = _aside(talk, said)
+        if aside:
+            return aside
         if (await ai.urgent(said, ctx)).value:
             text, _ = _line(talk, "done", talk.lines["urgent"])
             return text, False
+        if talk.step != "stop" and transcript.may_want_to_stop(said):
+            talk.back, talk.asked = talk.step, _question(talk)
+            return _line(talk, "stop", talk.lines["ask_stop"])
 
     lines = talk.lines
+    if talk.step == "stop":
+        if said and await _yes(talk, said, ctx):
+            talk.stop = True
+            text, _ = _line(talk, "done", lines["consent_no"])
+            return text, False
+        # Not the end of the calls, and no yes to anything either: the question stands.
+        talk.step = talk.back
+        if talk.step == "greet":
+            key = "who_consent" if talk.kind == "consent" else "who_news"
+            return _line(talk, "greet", lines[key])
+        return _line(talk, talk.step, talk.asked)
     if talk.step == "greet":
         yes = await _yes(talk, said, ctx)
         if yes is None and not talk.again:
             return _repeat(talk)
+        if yes is None and talk.kind == "consent":
+            talk.unclear = True
+            return _bye(talk, lines["later"])
         if not yes:
             if talk.kind == "consent":
                 text, _ = _line(talk, "done", lines["consent_no"])
@@ -146,6 +208,8 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
     if talk.step == "message":
         if not said or _short_no(talk.lang, said):
             return _line(talk, "call", lines["ask_call"])
+        if transcript.asks_for_a_call(said):  # "and ask Arjun to call me"
+            talk.wants_call = True
         talk.message = said[:MESSAGE_MAX].rstrip(" .।")
         return _line(talk, "confirm", lines["read_back"].replace("{message}", talk.message))
     if talk.step == "confirm":
@@ -153,6 +217,8 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
         if yes is None and not talk.again:
             return _repeat(talk)
         talk.confirmed = bool(yes)
+        if talk.wants_call:
+            return _line(talk, "time", lines["sent"] if yes else "", lines["ask_time"])
         return _line(talk, "call", lines["sent"] if yes else "", lines["ask_call"])
     if talk.step == "call":
         yes = transcript.asks_for_a_call(said) or (bool(said) and await _yes(talk, said, ctx))
@@ -177,7 +243,10 @@ async def voice(talk: Talk, text: str, ctx: ai.Ctx) -> str | None:
     """The line as audio, base64 WAV. None when there is no voice; the browser may speak."""
     # Only fixed lines are kept on disk. The others carry names or people's words.
     fixed = text in (talk.lines["ask_message"], talk.lines["ask_call"], talk.lines["ask_time"])
-    found = (await ai.speak(text, talk.lang, "agent", ctx, keep=fixed)).value
+    pace, loudness = (SLOWER, LOUDER) if talk.loud else (PACE, LOUD)
+    found = (
+        await ai.speak(text, talk.lang, "agent", ctx, keep=fixed, pace=pace, loudness=loudness)
+    ).value
     if isinstance(found, str):
         found = (config.settings().data / found).read_bytes()
     return base64.b64encode(found).decode() if found else None

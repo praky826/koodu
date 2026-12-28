@@ -1,5 +1,5 @@
-"""A plant is a seed on day 1 and fully grown on day 30. It grows a day on each date when
-everyone in the group did a task, and goes back a day, and dries, on a date without."""
+"""A plant is a seed on day 1 and fully grown on day 30. It grows two days on a date when
+people talked, one when two of them came by, and never goes back."""
 
 import json
 from pathlib import Path
@@ -20,13 +20,13 @@ def seen(user, group):
     return next(p for p in user.client.get("/api/tulsi").json() if p["group_id"] == group["id"])
 
 
-def test_thirty_dates_from_seed_to_full(make_user, make_group, fake_clock):
+def test_a_month_of_small_things(make_user, make_group, fake_clock):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
     assert (seen(amma, group)["day"], seen(amma, group)["stage"]) == (1, 0)
     days, stages, dates = [1], [0], []
     for _ in range(29):
-        for kind in ("quest", "task", "task"):  # however many, a date is one day
+        for kind in ("moment", "memory", "quest"):  # however many, a date is one day
             add(group, amma, kind)
             add(group, appa, kind)
         now = seen(amma, group)
@@ -39,30 +39,50 @@ def test_thirty_dates_from_seed_to_full(make_user, make_group, fake_clock):
     assert seen(amma, group)["dates"][1:] == dates and len(set(dates)) == 29
 
 
-def test_it_waits_for_everyone(make_user, make_group):
+@pytest.mark.parametrize("kind", ["call", "elder"])
+def test_talking_grows_it_two_days(make_user, make_group, fake_clock, kind):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
-    assert add(group, amma)["grew"] is False
+    assert add(group, None, kind)["grew"] is True
+    assert add(group, None, kind)["grew"] is False  # once a date
+    now = seen(amma, group)
+    assert (now["day"], now["kept"]) == (3, True)
+    assert now["dates"][1:] == [now["date"]] * 2
+    fake_clock.advance(days=1)
+    assert seen(amma, group)["day"] == 3
+
+
+def test_a_call_after_small_things_adds_the_second_day(make_user, make_group):
+    amma, appa = make_user("Amma"), make_user("Appa")
+    group = make_group(amma, members=[appa])
+    add(group, amma, "moment")
+    add(group, appa, "moment")
+    assert seen(amma, group)["day"] == 2
+    assert add(group, None, "call")["grew"] is True
+    assert seen(amma, group)["day"] == 3
+
+
+def test_it_takes_two_and_not_everyone(make_user, make_group):
+    amma, appa, ravi = (make_user(n) for n in ("Amma", "Appa", "Ravi"))
+    group = make_group(amma, members=[appa, ravi])
+    for _ in range(3):
+        assert add(group, amma, "moment")["grew"] is False
     now = seen(amma, group)
     assert (now["day"], now["kept"], now["mine"]["task"]) == (1, False, False)
-    assert add(group, appa)["grew"] is True
-    assert add(group, appa, "task")["grew"] is False
+    assert add(group, appa, "memory")["grew"] is True
+    assert add(group, ravi, "quest")["grew"] is False
     now = seen(amma, group)
-    assert (now["day"], now["kept"]) == (2, True)
+    assert (now["day"], now["kept"], now["mine"]["task"]) == (2, True, False)
 
 
-def test_only_tasks_make_it_older(make_user, make_group):
+def test_someone_alone_can_grow_it(make_user, make_group):
     amma = make_user("Amma")
     group = make_group(amma)
-    for kind in ("moment", "memory", "game", "snap", "instant"):
-        add(group, amma, kind)
-    add(group, None, "call")
-    assert seen(amma, group)["day"] == 1
-    add(group, amma, "task")
+    add(group, amma, "moment")
     assert seen(amma, group)["day"] == 2
 
 
-def test_each_date_without_takes_a_day_and_dries_it(make_user, make_group, fake_clock):
+def test_quiet_dates_never_take_a_day_back(make_user, make_group, fake_clock):
     amma = make_user("Amma")
     group = make_group(amma)
     for _ in range(9):
@@ -74,53 +94,21 @@ def test_each_date_without_takes_a_day_and_dries_it(make_user, make_group, fake_
         looks.append((now["day"], now["vitality"]))
         assert len(now["dates"]) == now["day"]
         fake_clock.advance(days=1)
-    dry = [(day, "long") for day in range(8, 0, -1)]
-    assert looks == [(10, "active"), (9, "quiet"), *dry, (1, "long"), (1, "long")]
-    with db.read() as conn:  # what opened with the plant stays open
-        assert tulsi.best_stage(conn, group["id"]) == 2
+    assert looks == [(10, "active")] * 2 + [(10, "quiet")] * 3 + [(10, "long")] * 7
     told = add(group, amma)
     now = seen(amma, group)
-    assert (now["day"], now["vitality"], now["recovering"]) == (2, "active", True)
-    assert told["grew"] and not told["new_stage"]  # it had been further before
+    assert (now["day"], now["vitality"], now["recovering"]) == (11, "active", True)
+    assert told["grew"] and not told["new_stage"]
 
 
-def test_one_quiet_member_is_enough_to_lose_the_date(make_user, make_group, fake_clock):
+def test_nothing_says_who_was_quiet(make_user, make_group, fake_clock):
     amma, appa = make_user("Amma"), make_user("Appa")
     group = make_group(amma, members=[appa])
-    for _ in range(3):
-        add(group, amma)
-        add(group, appa)
-        fake_clock.advance(days=1)
     add(group, amma)
     fake_clock.advance(days=1)
     now = seen(appa, group)
-    assert (now["day"], now["vitality"]) == (3, "quiet")
+    assert (now["day"], now["kept"]) == (1, False)
     assert amma.id not in str(now) and appa.id not in str(now)
-
-
-def test_someone_new_is_not_waited_for_on_the_first_date(make_user, make_group, fake_clock):
-    amma, appa = make_user("Amma"), make_user("Appa")
-    group = make_group(amma)
-    add(group, amma)
-    fake_clock.advance(days=1)
-    link = amma.client.post(f"/api/groups/{group['id']}/invites").json()["url"]
-    appa.client.post(f"/api/invites/{link.rsplit('/', 1)[1]}/accept")
-    add(group, amma)
-    assert seen(amma, group)["day"] == 3
-    fake_clock.advance(days=1)
-    add(group, amma)
-    assert seen(amma, group)["day"] == 3
-    add(group, appa)
-    assert seen(amma, group)["day"] == 4
-
-
-def test_the_rule_can_be_one_task_from_anyone(make_user, make_group, monkeypatch):
-    monkeypatch.setattr(tulsi, "EVERYONE", False)
-    amma, appa = make_user("Amma"), make_user("Appa")
-    group = make_group(amma, members=[appa])
-    add(group, amma)
-    add(group, appa)
-    assert seen(amma, group)["day"] == 2
 
 
 def test_the_night_counts_the_date_and_forgets_who(make_user, make_group, fake_clock):
@@ -134,7 +122,7 @@ def test_the_night_counts_the_date_and_forgets_who(make_user, make_group, fake_c
     assert rows("SELECT * FROM growth_task") == []
     assert seen(amma, group) == before and before["day"] == 2
     fake_clock.advance(days=1)
-    assert seen(amma, group)["day"] == 1
+    assert seen(amma, group)["day"] == 2
 
 
 def test_a_full_plant_stays_a_while_then_a_new_seed(make_user, make_group, fake_clock):
@@ -150,7 +138,8 @@ def test_a_full_plant_stays_a_while_then_a_new_seed(make_user, make_group, fake_
 
 
 def test_how_dry_it_looks():
-    assert [vitality.level(n) for n in range(4)] == ["active", "quiet", "long", "long"]
+    looks = ["active", "active", "quiet", "quiet", "quiet", "long", "long"]
+    assert [vitality.level(n) for n in range(7)] == looks
 
 
 @pytest.mark.parametrize(

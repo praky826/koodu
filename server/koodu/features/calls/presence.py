@@ -113,6 +113,17 @@ def arrive(db: Conn, group, user_id: str) -> None:
     stamp(db, of_group(group["id"]), group["world_id"], user_id)
 
 
+def together(rows: list) -> bool:
+    """Whether two of them were there at once for 30 seconds."""
+    stays = [(clock.parse(r["first_at"]), clock.parse(r["beat_at"])) for r in rows]
+    # Together is from when the later one came to the last beat both have reached.
+    return any(
+        min(a[1], b[1]) - max(a[0], b[0]) >= TOGETHER
+        for i, a in enumerate(stays)
+        for b in stays[i + 1 :]
+    )
+
+
 def count(db: Conn, group) -> None:
     """Two accounts in it together for 30 seconds count for the plant, once a day."""
     today = clock.local_date(group["world_id"], group["tz"]).isoformat()
@@ -122,15 +133,7 @@ def count(db: Conn, group) -> None:
     ).fetchone()
     if done:
         return
-    stays = [
-        (clock.parse(r["first_at"]), clock.parse(r["beat_at"])) for r in there(db, group["id"])
-    ]
-    # Together is from when the later one came to the last beat both have reached.
-    if any(
-        min(a[1], b[1]) - max(a[0], b[0]) >= TOGETHER
-        for i, a in enumerate(stays)
-        for b in stays[i + 1 :]
-    ):
+    if together(there(db, group["id"])):
         events.record(db, group["id"], "call")
         plant.add(db, group["id"], None, "call")
         tulsi.add(db, group["id"], None, "call")
@@ -161,6 +164,7 @@ def plan(db: Conn, now: datetime):
                 settle(db, group)
                 count(db, group)
             for a_id, b_id in pairs:
+                pair.count(db, a_id, b_id)
                 pair.settle(db, a_id, b_id, db.world_id)
     return []
 

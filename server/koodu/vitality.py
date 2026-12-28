@@ -1,13 +1,14 @@
-"""How dry a courtyard's plant looks: how many dates in a row were missed (`tulsi.py`).
+"""How a courtyard's plant looks after quiet dates in a row (`tulsi.py`).
 
-One missed date dries it so that everybody sees it, more dry it further. The next date that
-is kept makes it fresh again. A plant never dies.
+One quiet date shows nothing: people have lives. After two its leaves droop, after five more
+of them do. The next date that people keep in touch makes it fresh again. It never loses a
+day it grew, and it never dies.
 """
 
 from __future__ import annotations
 
-DRY = 1  # missed dates in a row before its leaves dry
-DRIEST = 2  # and before most of them have
+DRY = 2  # quiet dates in a row before its leaves droop
+DRIEST = 5  # and before most of them do
 
 
 def level(missed: int) -> str:
