@@ -102,3 +102,4 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - Never shorten what people wrote. A changed English line changes in Hindi, Kannada and Tamil too, or it says so.
 - The grandparent's news is photos and moments only. Tasks, group calls and plant growth are left out (changes R19).
 - The grandparent's script looks at every photo and sums up alike ones, in place of reading the first six.
+- `VOICE_MODE=models`: the grandparent call uses Bulbul, Saaras and Prism turn by turn, with no voice agent. `web` and `phone` still use the agent.

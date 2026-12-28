@@ -7,7 +7,7 @@ export type ElderCard = {
   wants_call: boolean
   /** What they said about when to phone them, in their own words. */
   call_time?: { text: string; lang: string }
-  mode: 'fake' | 'web' | 'phone'
+  mode: 'fake' | 'models' | 'web' | 'phone'
   /** When the call is made: 10 or 19 by choice, else 18. */
   hour: number
 }
@@ -15,7 +15,7 @@ export type ElderCard = {
 /** POST /groups/{g}/elder/play */
 export type Play = {
   call_id: string
-  mode: 'fake' | 'web'
+  mode: 'fake' | 'models' | 'web'
   kind: 'consent' | 'news'
   lang: string
   sample_lang: string
@@ -23,5 +23,5 @@ export type Play = {
   elder_name?: string
   first_message: string
   news: string
-  lines: Record<'consent_no' | 'ask_message' | 'ask_call' | 'ask_time' | 'read_back' | 'sent' | 'bye' | 'sample_reply', string>
+  lines: Record<'consent_no' | 'ask_message' | 'ask_call' | 'ask_time' | 'read_back' | 'sent' | 'bye' | 'urgent' | 'sample_reply', string>
 }

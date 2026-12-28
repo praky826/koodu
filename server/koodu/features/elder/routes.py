@@ -9,7 +9,7 @@ import logging
 from datetime import time, timedelta
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
@@ -19,7 +19,7 @@ from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
-from koodu.features.elder import news, sarvam, store, transcript
+from koodu.features.elder import news, sarvam, store, talk, transcript
 from koodu.features.elder.outcome import (
     MESSAGE_MAX,
     TIME_MAX,
@@ -37,6 +37,7 @@ log = logging.getLogger("koodu.elder")
 router = APIRouter()
 
 NAME_MAX = 40
+MAX_CLIP = 2 * 1024 * 1024  # a minute of 16 kHz speech
 NEWS_BEFORE = timedelta(days=2)
 START_WITHIN = timedelta(minutes=10)
 # The browser's SDK builds this path from made-up ids; the real ones stay here.
@@ -207,7 +208,8 @@ async def play(g: str, user: User = Depends(current_user)):
         else group["name"],
         "group": group["name"],
     }
-    mode = "web" if config.settings().voice_mode == "web" else "fake"
+    voice_mode = config.settings().voice_mode
+    mode = voice_mode if voice_mode in ("web", "models") else "fake"
     call_id = new_id()
     with db.write() as conn:
         now_there = _elder(conn, g)
@@ -227,7 +229,16 @@ async def play(g: str, user: User = Depends(current_user)):
             ),
         )
 
-    keys = ("consent_no", "ask_message", "ask_call", "ask_time", "read_back", "sent", "bye")
+    keys = (
+        "consent_no",
+        "ask_message",
+        "ask_call",
+        "ask_time",
+        "read_back",
+        "sent",
+        "bye",
+        "urgent",
+    )
     lines = {key: i18n.text(lang, f"elder.{key}", values) for key in keys}
     sample = "elder.sample_reply"
     lines["sample_reply"] = i18n.text(lang, sample)
@@ -241,6 +252,9 @@ async def play(g: str, user: User = Depends(current_user)):
         "news": told,
         "lines": lines,
     }
+    if mode == "models":
+        held = talk.Talk(lang, kind, answer["first_message"], told, lines)
+        talk.begin(call_id, held)
     if mode == "web":
         answer["language_name"] = LANGUAGES[lang].english_name
         answer["elder_name"] = elder["name"]
@@ -281,6 +295,9 @@ def finish(c: str, body: dict, user: User = Depends(current_user)):
         if call is None:
             raise ApiError(404)
         policy.require_group(conn, user.id, call["group_id"])
+        if call["mode"] == "models":  # the server heard it all; the body says nothing
+            talk.end(c)
+            return Response(status_code=204)
         try:
             if call["mode"] == "web":
                 turns = [(t.role, t.text) for t in Heard.model_validate(body).transcript]
@@ -291,6 +308,51 @@ def finish(c: str, body: dict, user: User = Depends(current_user)):
             raise ApiError(400) from None
         apply_outcome(c, outcome)
     return Response(status_code=204)
+
+
+def _own_call(conn: Conn, user: User, call_id: str) -> None:
+    """A `models` call still open, started by this person a short while ago."""
+    since = clock.iso(clock.now(user.world_id) - START_WITHIN)
+    call = conn.execute(
+        "SELECT e.group_id FROM elder_call c JOIN elder e ON e.id = c.elder_id"
+        " WHERE c.id = ? AND c.started_by = ? AND c.mode = 'models' AND c.state = 'created'"
+        " AND c.placed_at > ?",
+        (call_id, user.id, since),
+    ).fetchone()
+    if call is None:
+        raise ApiError(404)
+    policy.require_group(conn, user.id, call["group_id"])
+
+
+@router.post("/elder-calls/{c}/turn")
+async def turn(
+    c: str,
+    audio: UploadFile | None = File(None),
+    start: bool = Form(False),
+    user: User = Depends(current_user),
+):
+    """One turn of a `models` call: their answer in (none for silence), the next line out."""
+    with db.read() as conn:
+        _own_call(conn, user, c)
+    held = talk.get(c)
+    ctx = ai.Ctx("agent", user.id, user.world_id)
+    if start:
+        text, listen = talk.line_to_start(held)
+    else:
+        heard = ""
+        if audio is not None:
+            clip = await audio.read(MAX_CLIP + 1)
+            if len(clip) > MAX_CLIP:
+                raise ApiError(413)
+            found = (await ai.transcribe(clip, held.lang, ctx, "agent")).value
+            if found is None:  # not the same as silence, which would count against them
+                raise ApiError(503)
+            heard = found
+        text, listen = await talk.answer(held, heard, ctx)
+    sound = await talk.voice(held, text, ctx)
+    if not listen:
+        talk.end(c)
+    return {"say": text, "audio": sound, "listen": listen}
 
 
 def _claim(user: User) -> str:

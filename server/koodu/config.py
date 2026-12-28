@@ -138,11 +138,11 @@ def load(env: dict[str, str] | None = None) -> Settings:
         raise ConfigError("KOODU_TEST=1 is refused unless KOODU_ORIGIN is localhost")
 
     sarvam_mode = one_of("SARVAM_MODE", ("fake", "live"))
-    voice_mode = one_of("VOICE_MODE", ("fake", "web", "phone"))
+    voice_mode = one_of("VOICE_MODE", ("fake", "models", "web", "phone"))
     call_mode = one_of("CALL_MODE", ("fake", "livekit"))
     if sarvam_mode == "live":
         need(["SARVAM_API_KEY"], "SARVAM_MODE=live")
-    if voice_mode != "fake":
+    if voice_mode in ("web", "phone"):
         need(AGENT_KEYS + (PHONE_KEYS if voice_mode == "phone" else []), f"VOICE_MODE={voice_mode}")
     if call_mode == "livekit":
         need(LIVEKIT_KEYS, "CALL_MODE=livekit")
