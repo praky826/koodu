@@ -47,13 +47,13 @@ GLOSSARY = {
 }
 
 
-# How to address people, and how Koodu's voice (a woman's) speaks of itself.
+# How to address people, and how Koodu's voice speaks of itself (see SPEAKERS in ai).
 MANNER = {
     "hi": "Always आप, never तुम. Koodu says करूँगी, रही हूँ",
     "bn": "Always আপনি, আপনার and verbs such as করুন, থাকুন; never তুমি, তোমার, করো, থেকো",
     "mr": "Always तुम्ही and करा. Koodu says करते, पाठवते, never करतो",
     "gu": "Always તમે and કરો, never તું. Koodu says કરીશ, રહી છું",
-    "pa": "Always ਤੁਸੀਂ and ਕਰੋ, never ਤੂੰ. Koodu says ਕਰਾਂਗੀ, ਰਹੀ ਹਾਂ, never ਕਰਾਂਗਾ",
+    "pa": "Always ਤੁਸੀਂ and ਕਰੋ, never ਤੂੰ. Koodu has a man's voice in Punjabi: ਕਰਾਂਗਾ, ਰਿਹਾ ਹਾਂ",
     "od": "Always ଆପଣ and କରନ୍ତୁ, never ତୁମେ or ତୁ",
     "ta": "Always நீங்கள் and respectful endings, never நீ",
     "te": "Always మీరు and respectful endings, never నువ్వు",
@@ -166,8 +166,9 @@ def _rules(language: Language) -> str:
         "talk. A snap or peek is a photo that opens once. A wrap is an album of the week. Write "
         f"{language.english_name} as someone says it to their own family: simple spoken words, "
         "polite `you`, never bookish, about as short as the English. Lines whose `where` begins "
-        "with `elder` are spoken by Koodu, a kind computer voice (a woman's), on the phone to a "
-        "grandparent: there `you` and `your` are always the grandparent and `them` is the family. "
+        "with `elder` are spoken by Koodu, a kind computer voice (a woman's unless said "
+        "otherwise), on the phone to a grandparent: there `you` and `your` are always the "
+        "grandparent and `them` is the family. "
         "Lines with `notif` are notices, some of them gentle jokes: carry the joke over, not the "
         "words. Everyday English words such as photo, phone and call are fine, written in the "
         "language's own script, never in Latin letters. Keep placeholders such as {1} and any "

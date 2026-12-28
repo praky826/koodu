@@ -69,7 +69,7 @@ export function Ajji() {
       <>
         <Hd title={t('ui.ajji.add')} back={back} />
         <Scr pad="6px 20px 40px">
-          <AddForm group={group} onSaved={() => void reload()} />
+          <AddForm group={group} phones={card.mode === 'phone'} onSaved={() => void reload()} />
         </Scr>
       </>
     )
@@ -119,7 +119,7 @@ export function Ajji() {
           <Av name={name} src={card.photo} size={84} />
           <div className="g">
             <h1>{name}</h1>
-            <span className="mu sm">{t(`elder.${card.status}`)}</span>
+            {(card.mode === 'phone' || card.status === 'off') && <span className="mu sm">{t(`elder.${card.status}`)}</span>}
           </div>
         </div>
         {note ? (
@@ -163,7 +163,7 @@ export function Ajji() {
           ))}
         </div>
 
-        <p className="sm" style={{ marginTop: 22 }}>{t('ui.ajji.how', { time })}</p>
+        <p className="sm" style={{ marginTop: 22 }}>{card.status === 'off' ? '' : card.mode === 'phone' ? t('ui.ajji.how', { time }) : t('elder.no_phones')}</p>
         <details className="more" style={{ marginBottom: 14 }}>
           <summary>{t('ui.ajji.hears', { name })}</summary>
         {SAMPLE.map((line) => {
@@ -186,7 +186,6 @@ export function Ajji() {
         <p className="sm" style={{ marginTop: 14 }}>{t('ui.ajji.private')}</p>
 
         <section data-testid="elder.card" style={{ marginTop: 28 }}>
-          {card.mode !== 'phone' && card.status !== 'off' && <p className="sm" style={{ marginTop: 10 }}>{t('elder.no_phones')}</p>}
           {card.phone_masked && <p className="sm" style={{ marginTop: 6 }}>{card.phone_masked}</p>}
           {removing ? (
             <Button variant="danger" style={{ marginTop: 12 }} onClick={() => void remove()}>{t('elder.remove_yes')}</Button>
@@ -196,9 +195,11 @@ export function Ajji() {
         </section>
       </Scr>
       {ringing && <RingElder group={id} elder={card} onClose={() => setRinging(false)} />}
-      <Foot>
-        <Button variant="ghost" onClick={effect}>{t('ui.ajji.effect')}</Button>
-      </Foot>
+      {note && (
+        <Foot>
+          <Button variant="ghost" onClick={effect}>{t('ui.ajji.effect')}</Button>
+        </Foot>
+      )}
       {call?.mode === 'models' && <ModelsCall call={call} name={name} photo={card.photo} onClose={closed} />}
       {call && call.mode !== 'models' && <Handset call={call} name={name} photo={card.photo} onClose={closed} />}
     </>

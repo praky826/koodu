@@ -75,7 +75,8 @@ export function AccountForm({ token, start = 'signup' }: { token?: string; start
         </label>
         {mode === 'signup' && (
           <label className="entry-tick">
-            <input type="checkbox" name="adult" required />
+            <input type="checkbox" name="adult" required onChange={() => setError('')}
+              onInvalid={(event) => { event.preventDefault(); setError('core.adult_first') }} />
             <span>{t('core.adult')}</span>
           </label>
         )}

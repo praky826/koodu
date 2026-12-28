@@ -178,6 +178,7 @@ def todays(user: User = Depends(current_user)):
                     "group_id": row["group_id"],
                     **_title(quest, user.lang),
                     "source": quest["source"],
+                    "action": quest["action"],
                     "state": part["state"] if part else "open",
                 }
             )

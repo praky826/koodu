@@ -131,13 +131,15 @@ def add(g: str, body: NewElder, user: User = Depends(current_user)):
         name = " ".join(body.name.split())
         phone = store.number(body.phone)
         language = LANGUAGES.get(body.lang)
-        if not (name and phone and language and language.call and body.asked):
+        if not phone:
+            raise ApiError(400, "errors.phone")
+        if not (name and language and language.call and body.asked):
             raise ApiError(400)
         taken = conn.execute(
             "SELECT 1 FROM elder WHERE group_id = ? OR phone_hash = ?", (g, store.phone_hash(phone))
         ).fetchone()
         if taken:
-            raise ApiError(409)
+            raise ApiError(409)  # which of the two is not said
         now = clock.now(group["world_id"])
         local = store.local(group, now)
         at = time(body.hour) if body.hour else store.CALL_AT
@@ -271,6 +273,7 @@ async def play(g: str, user: User = Depends(current_user)):
         "read_back",
         "read_back_voice",
         "sent",
+        "not_sent",
         "bye",
         "urgent",
     )

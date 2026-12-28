@@ -162,8 +162,10 @@ export function Handset({ call, name, photo, onClose }: { call: Play; name: stri
     ],
     news: [
       ['1', 'elder.reply', 'elder.reply', () => show('confirm')],
-      ['2', 'elder.call-me', 'elder.call_me', () => end({ wants_call: true }, 'sent', 'bye')],
+      // 2 is "no" on every other menu, so it must not ask for anything here.
+      ['2', 'elder.nothing', 'elder.nothing', () => end({}, 'bye')],
       again,
+      ['4', 'elder.call-me', 'elder.call_me', () => end({ wants_call: true }, 'sent', 'bye')],
       stop,
     ],
     confirm: [

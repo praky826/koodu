@@ -6,6 +6,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useT } from '../i18n'
 import { I } from './icons'
 
@@ -30,7 +31,8 @@ export function Sheet({ title, onClose, x = false, children }: { title: string; 
     const dialog = ref.current
     if (dialog && !dialog.open) dialog.showModal()
   }, [])
-  return (
+  // Drawn over the whole app, not where it was opened: a row of faces would style its buttons.
+  return createPortal(
     <dialog
       ref={ref}
       className="layer under"
@@ -48,7 +50,8 @@ export function Sheet({ title, onClose, x = false, children }: { title: string; 
         {children}
         {!x && <Button variant="ghost" onClick={onClose}>{t('core.close')}</Button>}
       </div>
-    </dialog>
+    </dialog>,
+    document.querySelector('.ph') ?? document.body,
   )
 }
 

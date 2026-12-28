@@ -8,6 +8,7 @@ import { api, ApiError, type GroupWithMembers, type Person, type Sync } from '..
 import { useMe } from '../../auth'
 import { emit, on } from '../../bus'
 import { useT } from '../../i18n'
+import { useHealth } from '../../i18n/server'
 import { useHint } from '../../live'
 import { toast } from '../../ui'
 import type { Memory } from '../memories/memory'
@@ -15,10 +16,12 @@ import { heard } from './after'
 import { CallScreen } from './CallScreen'
 import { talked } from './kept'
 import { Ring } from './Ring'
+import { RingOne } from './RingOne'
 import type { Ringing } from './ringPerson'
 import type { Joined, Target } from './types'
 
 const BEAT_MS = 10000
+const DEMO_BEAT_MS = 3000
 const RINGING_MS = 2600
 const TOGETHER_MS = 30000
 
@@ -40,6 +43,9 @@ export function Overlay() {
   const { pathname } = useLocation()
   const [call, setCall] = useState<Joined>()
   const [ringing, setRinging] = useState<Incoming>()
+  // Without a line for sound a call in the app would be silence, so it goes to their phone.
+  const [byPhone, setByPhone] = useState<Ringing>()
+  const silent = useHealth()?.calls === 'fake' && !me.is_demo
   // Requests for the call go one after another, so a late beat cannot undo a leave.
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const current = useRef<Target>(undefined)
@@ -146,11 +152,12 @@ export function Overlay() {
   useEffect(() => {
     const person = (event: Event) => {
       const detail = (event as CustomEvent<Ringing>).detail
-      void join({ kind: 'person', ...detail }, true)
+      if (silent) setByPhone(detail)
+      else void join({ kind: 'person', ...detail }, true)
     }
     window.addEventListener('koodu:call-person', person)
     return () => window.removeEventListener('koodu:call-person', person)
-  }, [join])
+  }, [join, silent])
 
   const phase = call?.phase
   const key = call && `${call.kind} ${call.id}`
@@ -177,9 +184,10 @@ export function Overlay() {
   }, [send, over, count, close])
   useEffect(() => {
     if (!key) return
-    const timer = setInterval(beat, BEAT_MS)
+    // The demo's people pick up within seconds, and are seen to.
+    const timer = setInterval(beat, me.is_demo ? DEMO_BEAT_MS : BEAT_MS)
     return () => clearInterval(timer)
-  }, [key, beat])
+  }, [key, beat, me.is_demo])
 
   // Closing the page leaves at once; otherwise the server notices after 25 seconds.
   useEffect(() => {
@@ -242,6 +250,7 @@ export function Overlay() {
           }}
         />
       )}
+      {byPhone && <RingOne person={byPhone} onClose={() => setByPhone(undefined)} />}
       {ringing && !call && (
         <Ring
           target={ringing}

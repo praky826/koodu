@@ -50,6 +50,8 @@ export function PlantPage() {
             <p className="plant-tip" data-testid="plant.tip"><I.leaf />{t('courtyard.tip_courtyard')}</p>
             <Days species={plant.species} day={shown} now={plant.day} dates={plant.dates} onPick={setLooked} />
             {full > 0 && <p className="sm" style={{ marginTop: 12 }}>{t(full === 1 ? 'plant.pots_one' : 'plant.pots', { n: full })}</p>}
+            <details className="more" data-testid="plant.how">
+              <summary>{t('plant.title')}</summary>
             <div className="sec"><h2>{t('plant.fresh')}</h2></div>
             <div className="looks" data-testid="plant.looks">
               {LOOKS.map(([key, vitality]) => (
@@ -68,8 +70,6 @@ export function PlantPage() {
                 <b style={{ display: 'block' }}>{t(`plant.${plant.species}.milestone`)}</b>
               </span>
             </div>
-            <details className="more" data-testid="plant.how">
-              <summary>{t('plant.title')}</summary>
             <p className="sm"><i lang="la">{BOTANICAL[plant.species]}</i></p>
             <p style={{ margin: '6px 0 16px' }}>{t(`plant.${plant.species}.growth`)}</p>
             <div className="cols">

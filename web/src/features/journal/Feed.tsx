@@ -22,12 +22,12 @@ import { useTitle, type Memory } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
 import './journal.css'
 
-export type Line = 'game' | 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
+export type Line = 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
 export type Entry = { id: string; at: string; by: Person | null; mine: boolean } & (
   | { kind: 'moment'; moment: Moment }
   | { kind: 'memory'; memory: Memory & { replies: number } }
   | { kind: 'message'; message: { id: string; text: string; lang: string } }
-  | { kind: Line; game?: { id: string; answer: string | null; right: string[] }; topic?: { id: string; title: string; lang: string } }
+  | { kind: Line; topic?: { id: string; title: string; lang: string } }
 )
 export type Player = ReturnType<typeof usePlayer>
 const DAY = 24 * 60 * 60 * 1000
@@ -132,7 +132,7 @@ function MemoryEntry({ entry, player, clock }: { entry: Entry & { kind: 'memory'
 }
 
 const ICON: Record<Line, (typeof I)[keyof typeof I]> = {
-  game: I.pic, topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
+  topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
 }
 
 export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {
@@ -140,16 +140,13 @@ export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line
   const navigate = useNavigate()
   const called = useCalled()
   const species = useTulsis().data?.find((plant) => plant.group_id === group)?.species ?? 'tulsi'
-  const { kind, game, topic } = entry
+  const { kind, topic } = entry
   const Icon = ICON[kind]
   const plant = t(`plant.${species}.name`)
   const words = kind === 'bloom' ? t(`journal.bloom_${species}`) : t(`journal.${kind}${entry.mine ? '_mine' : ''}`, { name: entry.by ? called(entry.by) : '', plant })
-  const right = game?.right ?? []
-  const more = game?.answer
-    ? `${game.answer}. ${right.length ? t('journal.guessed', { names: new Intl.ListFormat(getLang() === 'od' ? 'or' : getLang()).format(right) }) : ''}`
-    : topic?.title
+  const more = topic?.title
   const to = {
-    game: undefined, topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
+    topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
     bloom: `/g/${group}/plant`, elder_note: `/g/${group}/ajji`, quest: undefined, quest_told: undefined, call: undefined,
   }[kind]
   const grown = kind === 'stage' || kind === 'bloom' || kind === 'plant'

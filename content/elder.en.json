@@ -22,6 +22,7 @@
   "read_back": "I will tell them: {message}. Shall I send it?",
   "read_back_voice": "I will send them this in your own voice: {message}. Shall I send it?",
   "sent": "I will pass it on.",
-  "urgent": "Please phone someone in your family, or 112, now. I will end the call so your line is free.",
+  "not_sent": "All right, I will not send it.",
+  "urgent": "Please phone someone in your family, or 112, now. I will ask the family to call you, and end this call so your line is free.",
   "bye": "Take care, {elder}."
 }

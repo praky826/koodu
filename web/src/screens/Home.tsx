@@ -48,7 +48,7 @@ function useMessages() {
 }
 
 /** One thing that might be nice now, under the courtyards. Never more than one. */
-function Suggestion({ quests, plants }: { quests?: { group_id: string; title: string; state: string }[]; plants: TulsiState[] }) {
+function Suggestion({ quests, plants }: { quests?: { group_id: string; title: string; state: string; action: string }[]; plants: TulsiState[] }) {
   const t = useT()
   const navigate = useNavigate()
   const me = useMe()
@@ -56,8 +56,9 @@ function Suggestion({ quests, plants }: { quests?: { group_id: string; title: st
   if (!now) return null
   const quietOf = (id: string) => plants.find((p) => p.group_id === id)?.quiet ?? 0
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: me.tz }).format(new Date(now)))
-  // A courtyard with fewer things going on is where a small nudge helps most.
-  const quest = quests?.filter((q) => q.state === 'open').sort((a, b) => quietOf(b.group_id) - quietOf(a.group_id))[0]
+  // One that ends in talking to somebody comes first; then the quieter courtyard.
+  const calls = (q: { action: string }) => Number(q.action === 'call')
+  const quest = quests?.filter((q) => q.state === 'open').sort((a, b) => calls(b) - calls(a) || quietOf(b.group_id) - quietOf(a.group_id))[0]
   const one =
     hour === 16
       ? { icon: <I.cup />, title: t('courtyard.note_chai'), text: t('courtyard.note_chai_text'), to: '/moments/new' }
@@ -168,6 +169,10 @@ function useNotices(plants: TulsiState[]) {
     return t(m.kind === 'bloom' ? 'courtyard.away_bloom' : 'courtyard.away_stage', { plant: kind(m.group_id) })
   }
   const ICON = { joined: <I.call />, memory: <I.mic />, moments: <I.cam />, bloom: <I.leaf />, stage: <I.pot /> }
+  const ready = (wraps ?? []).filter((w) => {
+    const seen = localStorage.getItem(`koodu_wrap_seen_${w.group_id}_${w.week_start}`) !== null
+    return w.ready && !seen && !gone.some((line) => line.split('|').includes(`wrap ${w.group_id} ${w.week_start}`))
+  })
   const lines: Line[] = [
     ...messages
       .filter((m) => at - new Date(m.sent_at).getTime() < DAY_MS && localStorage.getItem(`koodu_elder_heard_${m.id}`) === null)
@@ -175,9 +180,10 @@ function useNotices(plants: TulsiState[]) {
     ...(voice?.received ?? [])
       .filter((n) => n.is_new)
       .map((n) => ({ key: `voice ${n.id}`, icon: <I.mic />, title: t('courtyard.note_voice', { name: n.from.name }), text: n.title, to: `/memories/note/${n.id}` })),
-    ...(wraps ?? [])
-      .filter((w) => w.ready && localStorage.getItem(`koodu_wrap_seen_${w.group_id}_${w.week_start}`) === null)
-      .map((w) => ({ key: `wrap ${w.group_id} ${w.week_start}`, group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` })),
+    // Every courtyard's wrap comes on the same day: one line for them all.
+    ...(ready.length > 1
+      ? [{ key: ready.map((w) => `wrap ${w.group_id} ${w.week_start}`).join('|'), icon: <I.gift />, title: t('courtyard.note_wraps', { n: ready.length }), text: '', to: '/wraps' }]
+      : ready.map((w) => ({ key: `wrap ${w.group_id} ${w.week_start}`, group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` }))),
     ...(data?.items ?? []).map((m) => ({
       key: '', group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
       to: m.kind === 'joined' ? `/g/${m.group_id}/people` : m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`,
@@ -242,7 +248,7 @@ export function Home() {
   const plants = usePlants()
   const calls = useSync()?.calls
   const { data: moments } = useLoad<{ id: string; new: number }[]>('/moments', ['plant'])
-  const { data: quests } = useLoad<{ group_id: string; title: string; lang: string; state: string }[]>('/quests/today', ['plant'])
+  const { data: quests } = useLoad<{ group_id: string; title: string; lang: string; state: string; action: string }[]>('/quests/today', ['plant'])
   const ids = useMemo(() => plants?.map((p) => p.group_id), [plants])
   const unread = useUnread(ids)
   const { lines, seen, ready } = useNotices(plants ?? [])

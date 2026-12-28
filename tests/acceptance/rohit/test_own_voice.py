@@ -37,7 +37,7 @@ def family(make_user, make_group, seed, monkeypatch):
                 " VALUES ('c', 'ajji', 'news', 'models', ?, ?)",
                 (asha.id, routes.clock.iso(routes.clock.now())),
             )
-        keys = "consent_no ask_message ask_call ask_time sent bye urgent read_back_voice who"
+        keys = "consent_no ask_message ask_call ask_time sent not_sent bye urgent who"
         lines = {key: key for key in keys.split()} | {"read_back": "{message}?"}
         lines["read_back_voice"] = "in your own voice: {message}?"
         talk.begin("c", talk.Talk("en", "news", "hello", "NEWS", lines))

@@ -4,14 +4,14 @@
  * order, and nothing on the screen says it.
  */
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
-import { useHealth } from '../../i18n/server'
 import { api, type Group } from '../../api'
 import { useLoad } from '../../live'
 import { I } from '../../ui/icons'
 import { useNear } from '../../ui/people'
-import { Av } from '../../ui/screen'
+import { Av, Li } from '../../ui/screen'
 import type { ElderCard } from '../elder/types'
 import { RingElder } from './RingElder'
 import { lastTalked } from './kept'
@@ -28,7 +28,7 @@ function useSampleWords(group: string, elder?: ElderCard) {
   const [words, setWords] = useState('')
   const wanted = me.is_demo && !!elder?.call_time && elder.call_time.lang !== me.lang
   useEffect(() => {
-    if (wanted) api<{ text: string }>('GET', `/words/call_time/${group}?lang=${me.lang}`).then((found) => setWords(found.text), () => {})
+    if (wanted) api<{ text: string }>('GET', `/words/call_time/${group}?lang=${me.lang}`).then((found) => setWords(found.text.startsWith('[') ? '' : found.text), () => {}) // no sample in this language
   }, [wanted, group, me.lang])
   return wanted ? words : ''
 }
@@ -72,11 +72,24 @@ function ElderFace({ group }: { group: string }) {
   )
 }
 
+/** Before anybody is here: who they would like to hear more of. */
+function NobodyYet({ group }: { group?: string }) {
+  const t = useT()
+  const navigate = useNavigate()
+  if (!group) return null
+  return (
+    <section data-testid="calls.nobody">
+      <h2 style={{ margin: '18px 0 12px' }}>{t('calls.who_more')}</h2>
+      <Li icon={<I.call />} title={t('calls.elder')} sub={t('calls.elder_text')} onClick={() => navigate(`/g/${group}/ajji`)} />
+      <Li icon={<I.link />} title={t('calls.app')} sub={t('calls.app_text')} onClick={() => navigate(`/g/${group}/invite`)} />
+    </section>
+  )
+}
+
 export function WhoToRing() {
   const t = useT()
   const me = useMe()
   const near = useNear()
-  const calls = useHealth()?.calls
   const { data: groups } = useLoad<Group[]>('/groups', ['elder'])
   // Fixed while the page is open, so that nobody moves under a finger.
   const [order] = useState(() => new Map<string, number>())
@@ -85,15 +98,13 @@ export function WhoToRing() {
     return order.get(id)!
   }
   const elders = groups?.filter((g) => g.has_elder) ?? []
-  // Without a line for sound, a call to one person would be silence: only the demo shows it.
-  const people = calls === 'livekit' || me.is_demo
-    ? Object.entries(near)
-        .filter(([id]) => id !== me.id)
-        .map(([id, person]) => ({ id, ...person }))
-        .sort((a, b) => last(a.id) - last(b.id) || a.name.localeCompare(b.name))
-        .slice(0, FACES)
-    : []
-  if (!elders.length && !people.length) return null
+  const people = Object.entries(near)
+    .filter(([id]) => id !== me.id)
+    .map(([id, person]) => ({ id, ...person }))
+    .sort((a, b) => last(a.id) - last(b.id) || a.name.localeCompare(b.name))
+    .slice(0, FACES)
+  if (!groups) return null
+  if (!elders.length && !people.length) return <NobodyYet group={groups[0]?.id} />
   return (
     <section data-testid="calls.who">
       {elders.map((g) => <WouldLike key={g.id} group={g.id} />)}

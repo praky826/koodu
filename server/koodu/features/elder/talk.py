@@ -1,9 +1,10 @@
 """`models` mode: the call is held by Koodu itself, one turn at a time, with no voice agent.
 
 Bulbul says a line, Saaras writes down the answer, and the next line follows a fixed order:
-greeting, news, their message, whether to phone them and when, goodbye. A yes or no comes
-from the word lists first and from Prism when they do not settle it. It errs as the agent
-does: a message is sent only after a clear yes.
+greeting, news, their message, whether to phone them and when, goodbye. What they meant comes
+from the word lists and, in one question, from Prism, which knows everyday speech in every
+language of the call. It errs as the agent does: a message is sent only after a clear yes to
+sending it, a no is a no, and "yes, and tell Meena to call" is asked again.
 
 An older person on the phone also asks things back. "Who is this?" is answered, "again" and
 "louder" repeat the line (slower and louder), and "don't call me at night" is asked about
@@ -28,6 +29,7 @@ from koodu.features.elder import transcript
 from koodu.features.elder.outcome import MESSAGE_MAX, TIME_MAX, Outcome, apply_outcome
 
 FORGOTTEN_AFTER = timedelta(minutes=10)
+NOTHING = 5  # words: a refusal to leave a message; anything longer may be one
 SHORT_NO = 3  # words: "no", "no nothing". A longer answer with "not" in it is a message.
 ASIDES = 4  # questions back that are answered in one call, so it always ends
 PACE, SLOWER = 0.92, 0.8  # Bulbul's own speed is 1.0
@@ -107,15 +109,22 @@ def _short_no(lang: str, text: str) -> bool:
     return len(transcript.words(text)) <= SHORT_NO and transcript.is_no(lang, text)
 
 
-async def _yes(talk: Talk, answer: str, ctx: ai.Ctx) -> bool | None:
-    """True, False, or None when it cannot be told."""
+def _yes(talk: Talk, answer: str, meant: str) -> bool | None:
+    """True, False, or None when it cannot be told. `meant` is empty without a model."""
     if transcript.is_all_right(answer) and talk.step != "call":
         return True if talk.step == "greet" else None
-    if transcript.is_yes(talk.lang, answer):
-        return True
-    if _short_no(talk.lang, answer):
+    if _short_no(talk.lang, answer) or meant == "no":
         return False
-    return True if (await ai.said_yes(talk.said, answer, ctx)).value else None
+    if transcript.is_yes(talk.lang, answer) and meant in ("", "yes", "unclear"):
+        return True
+    return True if meant == "yes" else None
+
+
+def _nothing_to_say(talk: Talk, said: str, meant: str) -> bool:
+    """ "No, nothing" but not "no no, tell her not to worry about me"."""
+    if _short_no(talk.lang, said):
+        return True
+    return meant == "no" and len(transcript.words(said)) <= NOTHING
 
 
 def _line(talk: Talk, step: str, *parts: str) -> tuple[str, bool]:
@@ -140,21 +149,21 @@ def _question(talk: Talk) -> str:
     return talk.lines[asked] if asked else talk.said
 
 
-def _aside(talk: Talk, said: str) -> tuple[str, bool] | None:
+def _aside(talk: Talk, said: str, meant: str = "") -> tuple[str, bool] | None:
     """They asked something back in place of an answer. The question then stands as it was."""
     if talk.asides >= ASIDES:
         return None
-    if transcript.asks_who(said):
+    if transcript.asks_who(said) or meant == "who":
         talk.asides += 1
         if talk.step == "greet":
             shall = "who_consent" if talk.kind == "consent" else "who_news"
             return f"{talk.lines['who']} {talk.lines[shall]}", True
         return f"{talk.lines['who']} {_question(talk)}", True
-    if transcript.asks_louder(said):
+    if transcript.asks_louder(said) or meant == "louder":
         talk.asides += 1
         talk.loud = True
         return talk.said, True
-    if transcript.asks_again(said):
+    if transcript.asks_again(said) or meant == "again":
         talk.asides += 1
         return talk.said, True
     return None
@@ -164,6 +173,7 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
     """(what to say next, whether to listen after it). `heard` is empty for silence; `clip` is
     its sound, which is held only while it may become their message."""
     said = " ".join(heard.split())
+    meant, call_me = "", False
     if not said:
         if not talk.again:
             return _repeat(talk)
@@ -178,16 +188,22 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
         aside = _aside(talk, said)
         if aside:
             return aside
-        if (await ai.urgent(said, ctx)).value:
+        found = (await ai.understand(_question(talk), said, ctx)).value
+        meant, call_me = found["meant"], found["call_me"]
+        if found["unwell"]:
+            talk.wants_call = True  # the family hears that a call is wanted, and no reason
             text, _ = _line(talk, "done", talk.lines["urgent"])
             return text, False
-        if talk.step != "stop" and transcript.may_want_to_stop(said):
+        aside = _aside(talk, said, meant)
+        if aside:
+            return aside
+        if talk.step != "stop" and (meant == "stop" or transcript.may_want_to_stop(said)):
             talk.back, talk.asked = talk.step, _question(talk)
             return _line(talk, "stop", talk.lines["ask_stop"])
 
     lines = talk.lines
     if talk.step == "stop":
-        if said and await _yes(talk, said, ctx):
+        if said and (meant == "stop" or _yes(talk, said, meant)):
             talk.stop = True
             text, _ = _line(talk, "done", lines["consent_no"])
             return text, False
@@ -198,7 +214,7 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
             return _line(talk, "greet", lines[key])
         return _line(talk, talk.step, talk.asked)
     if talk.step == "greet":
-        yes = await _yes(talk, said, ctx)
+        yes = _yes(talk, said, meant)
         if yes is None and not talk.again:
             return _repeat(talk)
         if yes is None and talk.kind == "consent":
@@ -215,32 +231,42 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
     talk.heard = True
     talk.consent = True
     if talk.step == "message":
-        if not said or _short_no(talk.lang, said):
+        if not said or _nothing_to_say(talk, said, meant):
             return _line(talk, "call", lines["ask_call"])
-        if transcript.asks_for_a_call(said):  # "and ask Arjun to call me"
+        if call_me or transcript.asks_for_a_call(said):  # "and ask Arjun to call me"
             talk.wants_call = True
         talk.message = said[:MESSAGE_MAX].rstrip(" .।")
         talk.clip = clip
         shall = lines["read_back_voice" if clip else "read_back"]
         return _line(talk, "confirm", shall.replace("{message}", talk.message))
     if talk.step == "confirm":
-        yes = bool(said) and await _yes(talk, said, ctx)
+        yes = bool(said) and _yes(talk, said, meant)
+        if call_me and yes is not False:
+            # "Yes, tell Meena to call" is a yes to the call. Whether to send is asked again.
+            talk.wants_call = True
+            yes = None
         if yes is None and not talk.again:
             return _repeat(talk)
         talk.confirmed = bool(yes)
+        told = lines["sent" if yes else "not_sent"]
         if talk.wants_call:
-            return _line(talk, "time", lines["sent"] if yes else "", lines["ask_time"])
-        return _line(talk, "call", lines["sent"] if yes else "", lines["ask_call"])
+            return _line(talk, "time", told, lines["ask_time"])
+        return _line(talk, "call", told, lines["ask_call"])
     if talk.step == "call":
-        yes = transcript.asks_for_a_call(said) or (bool(said) and await _yes(talk, said, ctx))
+        yes = bool(said) and _yes(talk, said, meant)
+        if yes is not False or transcript.asks_for_a_call(said):
+            yes = yes or call_me or meant == "time" or transcript.asks_for_a_call(said) or None
         if yes is None and not talk.again:
             return _repeat(talk)
         if not yes:
             return _bye(talk)
         talk.wants_call = True
+        if meant == "time":  # "yes, after dinner"
+            talk.call_time = said[:TIME_MAX]
+            return _bye(talk, lines["sent"])
         return _line(talk, "time", lines["ask_time"])
     if talk.step == "time":
-        if said and not _short_no(talk.lang, said):
+        if said and not _short_no(talk.lang, said) and meant != "no":
             talk.call_time = said[:TIME_MAX]
         return _bye(talk, lines["sent"])
     raise ApiError(409)

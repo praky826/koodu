@@ -183,7 +183,7 @@ export function Chat() {
             </div>
           </div>
         ))}
-        <Talk groupId={id} came={toEnd} use={(question) => { setText(question.slice(0, 500)); box.current?.focus() }} />
+        {said && <Talk groupId={id} quiet={said.length > 2} came={toEnd} use={(question) => { setText(question.slice(0, 500)); box.current?.focus() }} />}
         <div ref={end} />
       </Scr>
       <Foot>

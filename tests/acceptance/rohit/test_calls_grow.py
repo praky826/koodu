@@ -104,3 +104,23 @@ def test_thirty_days_with_ordinary_lives(make_user, make_group, fake_clock):
         fake_clock.advance(days=1)
     now = seen(amma, group)
     assert now["day"] >= 25 and now["stage"] == 3
+
+
+def test_we_talked_after_ringing_a_relative(family, make_group, make_user):
+    without = make_group(family.amma, "Work", "friends", members=[family.ravi])
+    called = f"/api/people/{family.appa.id}/called"
+    assert family.amma.client.post(called).status_code == 204
+    assert [seen(family.amma, g)["day"] for g in (family.group, without)] == [3, 1]
+    assert family.amma.client.post(called).status_code == 204
+    assert seen(family.amma, family.group)["day"] == 3  # once a day, however often it is said
+    assert make_user("Stranger").client.post(called).status_code == 404
+
+
+def test_the_word_of_who_talked_is_not_kept(family):
+    before = everything()
+    family.amma.client.post(f"/api/people/{family.appa.id}/called")
+    known = json.dumps(before)
+    for table, found in everything().items():
+        for row in found:
+            if table != "session" and json.dumps(row) not in known:
+                assert family.amma.id not in json.dumps(row), (table, row)

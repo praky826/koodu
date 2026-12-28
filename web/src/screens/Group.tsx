@@ -5,6 +5,8 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { GroupWithMembers } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
+import type { ElderCard } from '../features/elder/types'
+import { RingElder } from '../features/calls/RingElder'
 import { WouldLike } from '../features/calls/Who'
 import { Today } from '../features/courtyard/Today'
 import { Tour } from '../features/courtyard/Tour'
@@ -12,7 +14,6 @@ import { Recent } from '../features/journal/Recent'
 import { useUnread } from '../features/journal/unread'
 import { expectContact, playContact, usePlants } from '../features/plant/store'
 import { useQuest } from '../features/quest/quest'
-import type { Elder } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useHint, useLoad, useSync } from '../live'
 import { type ContactKind, type TulsiState } from '../tulsi'
@@ -67,8 +68,9 @@ function Courtyard({ id }: { id: string }) {
   const me = useMe()
   const sync = useSync()
   const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant', 'elder', 'wrapped'])
-  const { data: elder } = useLoad<Elder>(`/groups/${id}/elder`, ['elder'])
+  const { data: elder } = useLoad<ElderCard>(`/groups/${id}/elder`, ['elder'])
   const quest = useQuest(id)
+  const [ringElder, setRingElder] = useState(false)
   const unread = useUnread([id])?.[id] ?? 0
 
   // A contact made on another screen, or heard about on the bus. Each is played once.
@@ -164,8 +166,13 @@ function Courtyard({ id }: { id: string }) {
 
   const first = plant && !plant.chosen && group.is_creator && !unasked
   const calling = sync?.calls.includes(id) ?? false
-  const call = () => emit('open_call', { group_id: id })
   const alone = !group.members.some((p) => p.id !== me.id)
+  // With nobody else in the app, a call to the group would ring for ever.
+  const call = () => {
+    if (!alone || calling) emit('open_call', { group_id: id })
+    else if (elder?.name) setRingElder(true)
+    else navigate(`/g/${id}/invite`)
+  }
   const share = [
     { key: 'call', icon: <I.vid />, go: call },
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
@@ -235,7 +242,8 @@ function Courtyard({ id }: { id: string }) {
       <Hd title={<Switcher name={group.name} id={id} plants={plants ?? []} />} back="/" clear={!scrolled} right={
         <button type="button" className="rd" aria-label={t('courtyard.settings')} data-testid="courtyard.settings" onClick={() => navigate(`/g/${id}/people`)}><I.gear /></button>
       } />
-      {calm && plant && <Tour group={group} />}
+      {ringElder && elder && <RingElder group={id} elder={elder} onClose={() => setRingElder(false)} />}
+      {calm && plant && <Tour group={group} alone={alone} />}
     </>
   )
 }

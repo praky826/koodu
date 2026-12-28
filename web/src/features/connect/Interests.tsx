@@ -1,4 +1,4 @@
-/** What a person enjoys. Asked once after sign-up (`first`), and changed under You. */
+/** What a person enjoys. Asked for in the chat, and changed under You. */
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api, type ApiError } from '../../api'
@@ -11,7 +11,7 @@ import { Foot, Hd, Scr } from '../../ui/screen'
 export type Profile = { interests: Record<string, number>; own: string[]; share: boolean; suggest: boolean; choices: string[] }
 const OWN_MOST = 5
 
-export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?: () => void; onDone?: () => void }) {
+export function Interests() {
   const t = useT()
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/profile'
@@ -21,14 +21,13 @@ export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?:
   useEffect(() => {
     if (data && !form) setForm(data)
   }, [data, form])
-  const leave = onDone ?? (() => navigate(from))
   const save = async () => {
     setBusy(true)
     try {
       const { interests, own, share, suggest } = form!
       await api('PUT', '/connect/profile', { interests, own, share, suggest })
-      if (!first) toast(t('connect.saved_profile'))
-      leave()
+      toast(t('connect.saved_profile'))
+      navigate(from)
     } catch (problem) {
       toast(t((problem as ApiError).messageKey))
       setBusy(false)
@@ -49,11 +48,10 @@ export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?:
     if (said && !form!.own.includes(said) && form!.own.length < OWN_MOST) setForm({ ...form!, own: [...form!.own, said] })
     box.value = ''
   }
-  const some = !!form && (Object.keys(form.interests).length > 0 || form.own.length > 0)
   return (
     <>
-      <Hd title={<span data-testid="connect.interests">{t('connect.enjoy')}</span>} back={onBack ?? from} />
-      <Scr pad={`0 18px ${first ? 220 : 140}px`}>
+      <Hd title={<span data-testid="connect.interests">{t('connect.enjoy')}</span>} back={from} />
+      <Scr pad="0 18px 140px">
         <p style={{ margin: '4px 0 18px' }}>{t('connect.enjoy_hint')}</p>
         {!form ? (
           <div className="skel" style={{ minHeight: 260 }} aria-busy="true" />
@@ -90,21 +88,18 @@ export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?:
               </label>
               <p className="sm">{t('connect.share_text')}</p>
             </div>
-            {!first && (
-              <div className="cd" style={{ marginTop: 12 }}>
-                <label className="tick">
-                  <input type="checkbox" checked={form.suggest} onChange={(event) => setForm({ ...form, suggest: event.target.checked })} />
-                  <span>{t('connect.suggest')}</span>
-                </label>
-                <p className="sm">{t('connect.suggest_text')}</p>
-              </div>
-            )}
+            <div className="cd" style={{ marginTop: 12 }}>
+              <label className="tick">
+                <input type="checkbox" checked={form.suggest} onChange={(event) => setForm({ ...form, suggest: event.target.checked })} />
+                <span>{t('connect.suggest')}</span>
+              </label>
+              <p className="sm">{t('connect.suggest_text')}</p>
+            </div>
           </>
         )}
       </Scr>
       <Foot>
-        <Button disabled={busy || !form || (first && !some)} data-testid="connect.save" onClick={() => void save()}>{t(first ? 'ui.common.continue' : 'courtyard.save')}</Button>
-        {first && <Button variant="quiet" data-testid="connect.skip" onClick={leave}>{t('courtyard.skip')}</Button>}
+        <Button disabled={busy || !form} data-testid="connect.save" onClick={() => void save()}>{t('courtyard.save')}</Button>
       </Foot>
     </>
   )

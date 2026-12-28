@@ -159,6 +159,14 @@ def beat_one(u: str, user: User = Depends(current_user)):
     return {"present": present}
 
 
+@router.post("/people/{u}/called", status_code=204)
+def called(u: str, user: User = Depends(current_user)):
+    """They talked on an ordinary phone. The plants have heard it; who it was is not kept."""
+    with db.write() as conn:
+        _callee(conn, user, u)
+        pair.talked(conn, user.id, u)
+
+
 @router.post("/people/{u}/leave")
 def leave_one(u: str, user: User = Depends(current_user)):
     """Hanging up ends it for both. From someone who is not in it, nothing happens, so the

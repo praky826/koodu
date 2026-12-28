@@ -50,9 +50,12 @@ def end(db: Conn, one: str, other: str) -> None:
 
 
 def count(db: Conn, one: str, other: str) -> None:
+    if presence.together(there(db, one, other)):
+        talked(db, one, other)
+
+
+def talked(db: Conn, one: str, other: str) -> None:
     """For every group both are in, once a day for each."""
-    if not presence.together(there(db, one, other)):
-        return
     groups = db.execute(
         "SELECT a.group_id FROM member a JOIN member b ON b.group_id = a.group_id"
         " WHERE a.user_id = ? AND b.user_id = ? AND a.left_at IS NULL AND b.left_at IS NULL"

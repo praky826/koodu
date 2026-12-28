@@ -169,7 +169,7 @@
   "ui.ajji.call_back": "They also asked for {names} to call them back.",
   "ui.ajji.call_time": "When asked what time suits:",
   "ui.ajji.hears": "What {name} hears",
-  "ui.ajji.how": "Koodu rings their ordinary phone at {time}, the time they chose. No app, nothing to press.",
+  "ui.ajji.how": "Koodu rings their ordinary phone at {time}. No app, nothing to press.",
   "ui.ajji.sample_hello": "Hello {name}. Shall I tell you the news?",
   "ui.ajji.sample_yes": "Tell me, tell me.",
   "ui.ajji.sample_photo": "{name} shared a photo.",

@@ -19,13 +19,17 @@ On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a butt
 
 Four tabs: Home, Photos, Stories, You. The code, addresses and data keep older names: moments are Photos, memories are Stories. Weekly wraps are inside Stories.
 
-**Home puts calling first.** A grandparent who asked for a call is the card at the top, with when and in their own words; under it, "Who shall we ring?" with everyone's face; then the courtyards. The code is in `web/src/features/calls/`: `RingElder.tsx` is the sheet (two things to tell them, their phone's number, "We talked"), `Who.tsx` the card and the faces. A grandparent's number for your own dialler is kept only on your phone (`kept.ts`) and goes when you sign out.
+**Home puts calling first.** A grandparent who asked for a call is the card at the top, with when and in their own words; under it, "Who shall we ring?" with everyone's face; then the courtyards. The code is in `web/src/features/calls/`: `RingElder.tsx` is the sheet for a grandparent and `RingOne.tsx` for a relative where the server has no LiveKit: two photos to talk about, or else a question (`Tell.tsx`), then their phone (`Dial.tsx`). Only after ringing does it ask "Did you get to talk?" (`Talked.tsx`); "We talked another way" is a quiet line for visits and other calls. `Who.tsx` has the card, the faces and, before anybody is here, "Who would you like to talk to more?". Numbers for your own dialler are kept only on your phone (`kept.ts`) and go when you sign out.
 
 A courtyard has its name and switcher, its plant in a yard with a kolam of 30 loops, one lit for each day it grew (`ui/plant/kolam.tsx`), four boxes (call first), the grandparent's card, one card for today, then the latest three of Around the courtyard. People, the grandparent and settings are behind the button at the top right.
 
 **Taken out of the app on this branch**, so that calling is what is left: Throwback Detective, This week's question, and photos that open once (Peeks and the 4 pm camera that opened by itself). Their server routes, tables and tests stay, so nobody's data is lost, but no screen leads there. The Sunday notification that was the weekly question now asks who you would like to ring.
 
 "Around the courtyard" (`/g/:id/journal`) is one list of what was shared: photos, stories, activities and milestones, with replies under what they answer. It reads the same records as Photos and Stories, so nothing is stored twice. Stories is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
+
+**The first minutes** (28 December, after two reviewers argued over the whole app). Sign-up asks only a name; a courtyard takes two steps; the three-card tour is one card, "Who would you like to talk to more?", with a grandparent first. What people enjoy is asked in the chat. "Call the group" with nobody else there opens the grandparent's sheet or the invite, not an endless ring.
+
+**What a grandparent means.** In a `models` call each answer goes to Prism once (`ai.understand`): yes, no, who is this, louder, again, stop, a message, a time, and whether they are unwell or want a call. The word lists in `transcript.py` stay as the backup. A refusal always wins, and "yes, tell Meena to call" is a yes to the call, not to sending the message. When someone is unwell the family gets the ordinary "would like a call", with no reason. On the keypad 2 is always no.
 
 **A grandparent's own voice.** In a call that Koodu holds itself (`VOICE_MODE=models`), the message is read back with "I will send them this in your own voice". Only after a yes is that one clip kept (`elder_voice`), playable by the courtyard's members, and it goes when the grandparent is removed. Everything else they say is dropped. The voice agent (`web`, `phone`) keeps no clip.
 
@@ -41,7 +45,7 @@ The pictures are our own 3D renders in `web/public/plants`. `manifest.json` list
 
 Every plant is a seed on day 1 and fully grown on day 30, with a picture of its own for each day (`day-01` to `day-30`; `bloom-day-…` in a week together). The rule is in `server/koodu/tulsi.py`:
 
-- **A date on which people talked: two days** (`TALKED`). A group call or a call between two people of 30 seconds or more, a grandparent's message, or "We talked" after ringing an ordinary phone.
+- **A date on which people talked: two days** (`TALKED`). A group call or a call between two people of 30 seconds or more, a grandparent's message, or "We talked" after ringing an ordinary phone (a grandparent's or a relative's).
 - **A date on which two different people did anything: one day** (`SHARED`, `PEOPLE`). Someone alone in a courtyard grows it by themself.
 - **Any other date: nothing.** It never goes back.
 - More on the same date adds no more.

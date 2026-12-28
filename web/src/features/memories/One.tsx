@@ -13,6 +13,7 @@ import { fileName } from '../../ui/recorder'
 import { Av, Hd, NoteBar, Sample, Scr } from '../../ui/screen'
 import { Words } from '../../ui/Words'
 import { day, TEXT_MAX, useTitle, type Memory, type OneMemory } from './memory'
+import { ringPerson } from '../calls/ringPerson'
 import { Speak, type Take } from './Speak'
 import { newId, playChain, time, usePlayer } from './voice'
 import { Privacy, Who, type Choice } from './Who'
@@ -189,8 +190,13 @@ function Open({ memory, reload }: { memory: OneMemory; reload: () => Promise<unk
                 <Reply key={reply.id} reply={reply} reload={reload} />
               ))}
               {!memory.replies.length && <p>{t('memories.no_replies')}</p>}
+              {!memory.mine && (
+                <Button data-testid="memories.ring" onClick={() => ringPerson({ id: memory.author.id, name: memory.author.name, title: memory.title || undefined, group: memory.group_id })}>
+                  <I.call />{t('calls.call_one', { name: memory.author.name })}
+                </Button>
+              )}
               {memory.can_reply && (
-                <Button variant={memory.mine ? 'ghost' : 'primary'} onClick={() => setSheet('reply')}>
+                <Button variant="ghost" onClick={() => setSheet('reply')}>
                   <I.mic />
                   {t('memories.reply')}
                 </Button>

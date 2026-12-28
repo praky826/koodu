@@ -16,7 +16,7 @@ from PIL import Image
 
 from koodu import ai, config, db, policy
 from koodu.db import Conn
-from koodu.languages import LANGUAGES
+from koodu.languages import LANGUAGES, written_in
 
 log = logging.getLogger("koodu.elder")
 
@@ -144,9 +144,24 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     facts: list[dict] = await asyncio.gather(*map(look, found.photos[-MAX_PHOTOS:]))
     if len(found.photos) > MAX_PHOTOS:
         facts.append({"key": "more", "n": len(found.photos) - MAX_PHOTOS})
-    written = (await ai.news(facts, lang, ctx)).value
     # A set B script was checked inside news(), before it was translated.
     checked = LANGUAGES[lang].set == "B"
-    if written and (checked or (await ai.faithful(facts, written, ctx)).value):
-        return written
-    return ai.plain_news(facts, lang)
+    for _ in range(2):  # the check is strict, and a second script often passes
+        written = await ai.news(facts, lang, ctx)
+        if written.source == "fallback":
+            break
+        if checked or (await ai.faithful(facts, written.value, ctx)).value:
+            return written.value
+    return ai.plain_news([await _to_be_read(fact, lang, ctx) for fact in facts], lang)
+
+
+async def _to_be_read(fact: dict, lang: str, ctx: ai.Ctx) -> dict:
+    """A caption in the language of the call: English in a Tamil sentence is lost on them. Only
+    what cannot be translated is left out, and the photo is told without it."""
+    words = fact.get("caption", "")
+    if not words or written_in(words, "en") == lang:
+        return fact
+    said = await ai.translate(words, written_in(words, "en"), lang, "text", ctx)
+    if said.source == "fallback":
+        return {"key": "photo_plain", "name": fact["name"]} if lang != "en" else fact
+    return fact | {"caption": said.value.rstrip(" .।")}

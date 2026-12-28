@@ -16,3 +16,6 @@
 .ring-tell img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
 .ring-tell span span { display: block; }
 .would-also { display: block; color: #d9c7ac; font-size: .9375rem; line-height: 1.35; margin-top: 2px; }
+/* The largest text: their face and the call above, their words across the whole card. */
+.bigger .would-like { flex-wrap: wrap; justify-content: space-between; }
+.bigger .would-like .g { order: 3; flex: 0 0 100%; }

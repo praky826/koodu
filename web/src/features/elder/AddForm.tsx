@@ -10,13 +10,15 @@ import { keepTel } from '../calls/kept'
 /** The languages a call can be in (SPEC Languages). */
 const CALL = ['en', 'hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te', 'as']
 
-export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void }) {
+/** `phones`: this server can ring ordinary phones by itself. */
+export function AddForm({ group, phones, onSaved }: { group: Group; phones: boolean; onSaved: () => void }) {
   const t = useT()
   const me = useMe()
   const languages = useLanguages()?.filter((language) => CALL.includes(language.code))
-  const [lang, setLang] = useState(CALL.includes(me.lang) ? me.lang : 'en')
+  const [lang, setLang] = useState(CALL.includes(me.lang) && me.lang !== 'en' ? me.lang : '')
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
+  const [hour, setHour] = useState(19)
   const [asked, setAsked] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -25,7 +27,7 @@ export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void 
     event.preventDefault()
     setBusy(true)
     setError('')
-    api('POST', `/groups/${group.id}/elder`, { name, phone, lang, asked, hour: 19 }).then(() => {
+    api('POST', `/groups/${group.id}/elder`, { name, phone, lang, asked, hour }).then(() => {
       keepTel(group.id, phone) // so that this phone can ring them with one tap
       onSaved()
     }, (problem: ApiError) => {
@@ -36,6 +38,7 @@ export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void 
 
   return (
     <form className="st elder-form" onSubmit={save}>
+      <p>{t(phones ? 'elder.what' : 'elder.what_here')}</p>
       <label>
         {t('elder.name')}
         <input type="text" data-testid="elder.name" required maxLength={40} value={name}
@@ -48,15 +51,26 @@ export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void 
       </label>
       <label>
         {t('elder.lang')}
-        <select data-testid="elder.lang" value={lang} onChange={(e) => setLang(e.target.value)}>
+        <select data-testid="elder.lang" required value={lang} onChange={(e) => setLang(e.target.value)}>
+          <option value="">{t('elder.lang_choose')}</option>
           {languages?.map((language) => (
             <option key={language.code} value={language.code}>{language.native_name}</option>
           ))}
         </select>
       </label>
+      {phones && <fieldset className="elder-when">
+        <legend>{t('elder.when')}</legend>
+        {[10, 19].map((at) => (
+          <label key={at}>
+            <input type="radio" name="hour" checked={hour === at} onChange={() => setHour(at)} />
+            <span>{t(at === 10 ? 'ui.ajji.ten_am' : 'ui.ajji.seven_pm')}</span>
+          </label>
+        ))}
+      </fieldset>}
       <label className="elder-tick">
         <input data-testid="elder.asked" type="checkbox" required checked={asked}
-          onChange={(e) => setAsked(e.target.checked)} />
+          onInvalid={(e) => { e.preventDefault(); setError('elder.asked_first') }}
+          onChange={(e) => { setAsked(e.target.checked); setError('') }} />
         <span>{t('elder.asked')}</span>
       </label>
       {error && <p className="elder-error" role="alert">{t(error)}</p>}

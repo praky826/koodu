@@ -105,14 +105,16 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
 /**
  * The same, as a suggestion at the end of the conversation: use it, pass it over for another,
  * or put it away. Using it only fills the message box; nothing is sent until they send it.
+ * `quiet`: people are already talking, so it is one line until it is wanted.
  */
-export function Talk({ groupId, use, came }: { groupId: string; use: (question: string) => void; came: () => void }) {
+export function Talk({ groupId, quiet, use, came }: { groupId: string; quiet: boolean; use: (question: string) => void; came: () => void }) {
   const t = useT()
   const navigate = useNavigate()
   const { data, reload } = useLoad<Today>(`/groups/${groupId}/topics`)
   const [open, setOpen] = useState<string>()
   const [at, setAt] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [closed, setClosed] = useState(quiet)
   const here = !!data
   useEffect(() => {
     if (here) came()
@@ -135,6 +137,12 @@ export function Talk({ groupId, use, came }: { groupId: string; use: (question: 
     setBusy(false)
   }
   const topic = data.topics[at] ?? data.topics[0]
+  if (topic && closed)
+    return (
+      <div className="ct talk-in">
+        <button type="button" className="chip" data-testid="connect.show" onClick={() => setClosed(false)}><I.chat />{t('connect.title')}</button>
+      </div>
+    )
   if (!topic)
     return (
       <div className="ct talk-in">
