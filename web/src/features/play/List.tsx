@@ -6,6 +6,7 @@ import { I } from '../../ui/icons'
 import { Hd, Scr } from '../../ui/screen'
 import { Tip } from '../../ui/Tip'
 import { Hub } from '../games/Hub'
+import { MORE_GAMES } from '../games/shown'
 import type { Play } from './types'
 
 export function List() {
@@ -45,10 +46,16 @@ export function List() {
     <>
       <Hd title={group?.name ?? ''} back={g ? `/g/${g}` : '/'} />
       <Scr pad="0 18px 130px">
-        <h1 style={{ marginBottom: 14 }}>{t('games.title')}</h1>
-        <Tip id="games" />
-        <Hub g={g} />
-        <div className="sec"><h2>{t('play.title')}</h2></div>
+        <h1 style={{ marginBottom: 14 }}>{t(MORE_GAMES ? 'games.title' : 'play.title')}</h1>
+        {MORE_GAMES ? (
+          <>
+            <Tip id="games" />
+            <Hub g={g} />
+            <div className="sec"><h2>{t('play.title')}</h2></div>
+          </>
+        ) : (
+          <p className="mu">{t('games.photo_how')}</p>
+        )}
         {!data && !error && <div className="skel" style={{ marginTop: 20 }} role="status" aria-label={t('play.loading')} />}
         {(error || data?.length === 0) && (
           <div className="cd empty" style={{ marginTop: 20 }}>

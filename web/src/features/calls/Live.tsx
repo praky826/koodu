@@ -7,6 +7,7 @@ import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
 import { Av, Clip } from '../../ui/screen'
+import { MORE_GAMES } from '../games/shown'
 import { Hum } from './Hum'
 import type { Media, Video, Voice } from './livekit'
 import type { Joined } from './types'
@@ -261,7 +262,7 @@ export function Live({ call, onLeave, onFail }: Props) {
         {game && <Hum others={others} onStop={() => setGame(false)} />}
         <div
           className="abs"
-          style={{ left: 0, right: 0, bottom: 'max(24px, env(safe-area-inset-bottom))', padding: '0 14px', display: 'grid', gridTemplateColumns: `repeat(${one ? 3 : 4}, 1fr)` }}
+          style={{ left: 0, right: 0, bottom: 'max(24px, env(safe-area-inset-bottom))', padding: '0 14px', display: 'grid', gridTemplateColumns: `repeat(${MORE_GAMES && !one ? 4 : 3}, 1fr)` }}
         >
           <div>
             <button type="button" className={`cb ${muted ? 'off' : ''}`} aria-label={t('ui.call.mute')} aria-pressed={muted} onClick={mute}>
@@ -275,7 +276,7 @@ export function Live({ call, onLeave, onFail }: Props) {
             </button>
             <p className="cl">{t('ui.call.video')}</p>
           </div>
-          {!one && (
+          {MORE_GAMES && !one && (
             <div>
               <button type="button" className={`cb ${game ? 'off' : ''}`} aria-label={t('ui.call.play_game')} aria-pressed={game} onClick={() => setGame(!game)}>
                 <I.snd />

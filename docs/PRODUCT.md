@@ -22,7 +22,7 @@ flowchart TD
   You --> Help[How Koodu works, tips again]
 ```
 
-The four tabs stay in sight inside a courtyard too. They hide only for the camera, recording, calls, a wrap, a game round and forms.
+The four tabs stay in sight inside a courtyard too. They hide only for the camera, recording, calls, a wrap and forms.
 
 ## Journeys
 
