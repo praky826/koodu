@@ -75,6 +75,10 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 - Something a person may not see answers 404.
 - Deleting a memory, moment or account also deletes sound, transcript, summary and files.
 
+## What is going on now, for "Something to talk about"
+
+The team writes it in `content/this-week.en.json`: a match, a festival, some news, each with the days it shows and the interests it is for. It comes before the general topics, needs no restart, and leaves by itself after its last day. News carries a source and a link. `tests/acceptance/rohit/test_this_week.py` checks the file.
+
 ## For someone adding a feature
 
 - Tables are in `schema.py`. Files that people keep go through `media.py`, so that deleting an account finds them.

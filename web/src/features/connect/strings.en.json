@@ -31,6 +31,7 @@
   "connect.both": "You and {name} both enjoy {what}",
   "connect.yours": "You enjoy {what}",
   "connect.from_group": "For all of you",
+  "connect.now": "Right now: {what}",
   "connect.sample": "Sample topic",
   "connect.open": "Start conversation",
   "connect.another": "Another topic",
