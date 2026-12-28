@@ -7,6 +7,7 @@ never sent twice: these jobs do not retry, and a call row exists before it is ma
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -23,7 +24,7 @@ from koodu import ai, clock, config, db, i18n
 from koodu.ai import spend
 from koodu.db import Conn
 from koodu.errors import ApiError
-from koodu.features.elder import news, sarvam, store
+from koodu.features.elder import news, sarvam, starters, store
 from koodu.features.elder.outcome import Outcome, apply_outcome, cost, keep_hold
 from koodu.ids import new_id
 from koodu.languages import LANGUAGES
@@ -192,7 +193,14 @@ async def run_call(conn: Conn, payload: dict) -> None:
         return
     call_id, kind, elder, found, values = prepared
     lang = elder["lang"]
-    told = await news.script(found, lang, ai.Ctx("elder"))
+    ctx = ai.Ctx("elder")
+    told, starter = await asyncio.gather(
+        news.script(found, lang, ctx), starters.for_news(found, elder["group_id"], lang, ctx)
+    )
+    if starter:  # read after the news; "anything to tell them?" follows and takes the answer
+        told = f"{told} {starters.spoken(starter, lang)}"
+        with conn.tx():
+            starters.said(conn, starter)
     lines = {
         key: i18n.text(lang, f"elder.{key}", values)
         for key in ("consent_no", "ask_message", "ask_call", "ask_time", "bye", f"greet_{kind}")

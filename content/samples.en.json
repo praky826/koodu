@@ -358,5 +358,37 @@
       "minutes": 5,
       "action": "memory"
     }
-  ]
+  ],
+  "starters": {
+    "any": [
+      "What does this photo make you think of?"
+    ],
+    "about": {
+      "My dosa became a map": [
+        "Do your dosas ever come out in funny shapes?",
+        "Who made the best dosas when you were young?"
+      ],
+      "Look what opened today": [
+        "Which flowers did you have at home when you were young?"
+      ],
+      "Thatha is still unbeaten": [
+        "Who taught you to play?"
+      ],
+      "Still reading the morning paper": [
+        "What do you like to read first in the paper?"
+      ],
+      "Our street, all lit up": [
+        "How did your street look at festival time when you were small?"
+      ],
+      "Hot dosas, come fast": [
+        "What do you like to eat with a hot dosa?"
+      ],
+      "Same road, new flowers": [
+        "Did you have a favourite road to walk on?"
+      ],
+      "Window seat, as always": [
+        "Which train journey do you remember best?"
+      ]
+    }
+  }
 }

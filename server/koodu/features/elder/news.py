@@ -1,7 +1,8 @@
 """What there is to tell, and the script that tells it.
 
 Only photos (not those marked "don't use again") and moments kept in the group. Never a
-reply, reaction, story or memory, nor anything about tasks, the plant or calls.
+reply, reaction, story or memory, nor anything about tasks, the plant or calls. (Stories kept
+for the whole courtyard are told only when they ask: see `agent.py`.)
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from dataclasses import dataclass
 
 from PIL import Image
 
-from koodu import ai, config, db, policy
+from koodu import ai, clock, config, db, policy
 from koodu.db import Conn
 from koodu.languages import LANGUAGES, written_in
 
@@ -29,7 +30,7 @@ _LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 @dataclass(frozen=True)
 class Found:
     upto: int  # the newest event looked at
-    photos: list[dict]  # oldest first: id, name, caption, description, file
+    photos: list[dict]  # oldest first: id, name, caption, description, file, moment (0 or 1)
 
     def __bool__(self) -> bool:
         return bool(self.photos)
@@ -52,14 +53,15 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
         if event["kind"] == "moment":
             row = conn.execute(
                 "SELECT m.id, m.owner_id, COALESCE(m.caption, m.transcript, '') AS caption,"
-                " '' AS description, '' AS file, u.name, u.handle"
-                " FROM moment m JOIN app_user u ON u.id = m.owner_id WHERE m.id = ?",
+                " COALESCE(s.description, '') AS description, m.file, 1 AS moment,"
+                " u.name, u.handle FROM moment m JOIN app_user u ON u.id = m.owner_id"
+                " LEFT JOIN moment_shows s ON s.moment_id = m.id WHERE m.id = ?",
                 (event["ref_id"],),
             ).fetchone()
         elif event["kind"] == "photo":
             row = conn.execute(
-                "SELECT p.id, p.owner_id, p.caption, p.description, p.file, u.name, u.handle"
-                " FROM photo p JOIN app_user u ON u.id = p.owner_id"
+                "SELECT p.id, p.owner_id, p.caption, p.description, p.file, 0 AS moment,"
+                " u.name, u.handle FROM photo p JOIN app_user u ON u.id = p.owner_id"
                 " WHERE p.id = ? AND p.no_reuse = 0",
                 (event["ref_id"],),
             ).fetchone()
@@ -90,7 +92,19 @@ def _jpeg(file: str) -> bytes | None:
         return None
 
 
-async def _look(photo: dict, ctx: ai.Ctx) -> str:
+def keep_description(conn: Conn, photo: dict, text: str) -> None:
+    """For a photo that was not deleted while the model looked at it."""
+    if photo.get("moment"):
+        conn.execute(
+            "INSERT OR REPLACE INTO moment_shows(moment_id, description, created_at)"
+            " SELECT id, ?, ? FROM moment WHERE id = ?",
+            (text, clock.iso(clock.now()), photo["id"]),
+        )
+    else:
+        conn.execute("UPDATE photo SET description = ? WHERE id = ?", (text, photo["id"]))
+
+
+async def look(photo: dict, ctx: ai.Ctx) -> str:
     """What the picture shows, described once and then kept."""
     text = _clean(photo["description"])
     if text or not photo["file"]:
@@ -101,7 +115,7 @@ async def _look(photo: dict, ctx: ai.Ctx) -> str:
     text = _clean((await ai.describe(jpeg, ctx)).value)
     if text:
         with db.write() as conn:
-            conn.execute("UPDATE photo SET description = ? WHERE id = ?", (text, photo["id"]))
+            keep_description(conn, photo, text)
     return text
 
 
@@ -112,7 +126,9 @@ async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
     caption = _clean(photo["caption"])
     if caption and not (await ai.safe_to_read(caption, ctx)).value:
         return plain
-    seen = await _look(photo, ctx)
+    # A moment's own words are enough here; its picture is looked at when it has none.
+    known = photo.get("moment") and caption
+    seen = _clean(photo["description"]) if known else await look(photo, ctx)
     if seen and not (await ai.safe_to_read(seen, ctx)).value:
         seen = ""
     if not (caption or seen):
@@ -137,11 +153,11 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
         return ""
     turn = asyncio.Semaphore(AT_ONCE)
 
-    async def look(photo: dict) -> dict:
+    async def one(photo: dict) -> dict:
         async with turn:
             return await _fact(photo, ctx)
 
-    facts: list[dict] = await asyncio.gather(*map(look, found.photos[-MAX_PHOTOS:]))
+    facts: list[dict] = await asyncio.gather(*map(one, found.photos[-MAX_PHOTOS:]))
     if len(found.photos) > MAX_PHOTOS:
         facts.append({"key": "more", "n": len(found.photos) - MAX_PHOTOS})
     # A set B script was checked inside news(), before it was translated.

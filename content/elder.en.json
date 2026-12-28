@@ -24,5 +24,21 @@
   "sent": "I will pass it on.",
   "not_sent": "All right, I will not send it.",
   "urgent": "Please phone someone in your family, or 112, now. I will ask the family to call you, and end this call so your line is free.",
-  "bye": "Take care, {elder}."
+  "bye": "Take care, {elder}.",
+  "about_photo": "I have a question about {name}'s photo.",
+  "starter_plain": "Would you like to tell me about this photograph?",
+  "starter_thanks": "Thank you for telling me.",
+  "told_story": "{name} told a story: {caption}.",
+  "you_said": "You told them: {caption}.",
+  "that_was": "That was {when}.",
+  "today": "today",
+  "yesterday": "yesterday",
+  "days_ago": "{n} days ago",
+  "weeks_ago": "{n} weeks ago",
+  "months_ago": "{n} months ago",
+  "not_known": "I do not know that. I only know what the family has shared here.",
+  "that_is_all": "That is all {name} has shared here.",
+  "who_to_ask": "{name} shared it, so {name} would know.",
+  "ask_call_who": "Shall I ask {name} to phone you?",
+  "all_right": "All right."
 }

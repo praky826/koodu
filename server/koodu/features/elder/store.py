@@ -134,6 +134,17 @@ def call_time(db: Conn, elder_id: str) -> dict | None:
     return dict(row) if row else None
 
 
+def call_who(db: Conn, elder_id: str) -> str | None:
+    """The user id of whoever they asked for by name, while that person is in the family."""
+    row = db.execute(
+        "SELECT w.user_id FROM elder_call_who w JOIN elder e ON e.id = w.elder_id"
+        " JOIN member m ON m.group_id = e.group_id AND m.user_id = w.user_id"
+        " WHERE w.elder_id = ? AND m.left_at IS NULL AND m.removed = 0",
+        (elder_id,),
+    ).fetchone()
+    return row["user_id"] if row else None
+
+
 def wants_call(db: Conn, elder) -> bool:
     """Until the next counted group call."""
     if not elder["wants_call"]:

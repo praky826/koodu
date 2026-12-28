@@ -46,6 +46,8 @@ CAPS = {
     "text": 25,
     "gate": 10,
     "describe": 30,
+    "family": 60,  # a grandparent's questions about the family: choosing and answering
+    "starter": 20,  # something to ask them about a photo, made once for each
     "sandbox": 100,
 }
 GLOBAL_CAP = 2_500

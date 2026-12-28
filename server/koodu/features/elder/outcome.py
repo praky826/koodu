@@ -39,6 +39,7 @@ class Outcome:
     duration_s: float = 0
     message_lang: str = ""
     call_time: str = ""  # their words, never turned into a clock time
+    call_who: str = ""  # whom they asked for by name: a user id, read back and agreed to
     voice_file: str = ""  # their message in their own voice, already in `kept/`
 
 
@@ -120,6 +121,16 @@ def _post_message(conn: Conn, elder, group, call, outcome: Outcome) -> bool:
     return True
 
 
+def _keep_who(conn: Conn, elder, outcome: Outcome) -> None:
+    """Whom they asked for, while that is someone of the family. As the time: the latest wins."""
+    conn.execute("DELETE FROM elder_call_who WHERE elder_id = ?", (elder["id"],))
+    if outcome.call_who in policy.active_members(conn, elder["group_id"]):
+        conn.execute(
+            "INSERT INTO elder_call_who(elder_id, user_id) VALUES (?, ?)",
+            (elder["id"], outcome.call_who),
+        )
+
+
 def _keep_time(conn: Conn, elder, outcome: Outcome) -> None:
     """The latest request's time; an earlier one must not stay beside a new request."""
     conn.execute("DELETE FROM elder_call_time WHERE elder_id = ?", (elder["id"],))
@@ -189,6 +200,7 @@ def _apply(call_id: str, outcome: Outcome, failed: bool, consent_known: bool) ->
         _post_message(conn, elder, group, call, outcome)
         if outcome.wants_call and not outcome.stop:
             _keep_time(conn, elder, outcome)
+            _keep_who(conn, elder, outcome)
             conn.execute(
                 "UPDATE elder SET wants_call = ? WHERE id = ?",
                 (store.newest_event(conn) or -1, elder["id"]),

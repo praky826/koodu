@@ -5,6 +5,7 @@ No answer says how a call went: not the state, the tries, busy or how long it to
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import time, timedelta
 from typing import Literal
@@ -14,13 +15,22 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, StrictBool, ValidationError
 from starlette.concurrency import run_in_threadpool
 
-from koodu import ai, clock, config, db, i18n, media, policy, stream, tulsi, words
+from koodu import ai, clock, config, db, i18n, limits, media, policy, stream, tulsi, words
 from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
 from koodu.features.demo import sample
-from koodu.features.elder import news, sarvam, store, talk, transcript
+from koodu.features.elder import (
+    agent,
+    family_graph,
+    news,
+    sarvam,
+    starters,
+    store,
+    talk,
+    transcript,
+)
 from koodu.features.elder.outcome import (
     MESSAGE_MAX,
     TIME_MAX,
@@ -31,6 +41,7 @@ from koodu.features.elder.outcome import (
     settle_hold,
 )
 from koodu.features.elder.phone import LONGEST_S
+from koodu.features.moments import view as moments
 from koodu.ids import new_id
 from koodu.languages import LANGUAGES
 
@@ -102,6 +113,9 @@ def _card(conn: Conn, user: User, group) -> dict:
     said = store.call_time(conn, elder["id"]) if card["wants_call"] else None
     if said:
         card["call_time"] = said
+    # Told to nobody else: the others see that a call is wanted, not whose it would be.
+    if card["wants_call"] and store.call_who(conn, elder["id"]) == user.id:
+        card["asked_for_you"] = True
     return card
 
 
@@ -208,6 +222,40 @@ def _nothing_new() -> JSONResponse:
     return JSONResponse({"error": error}, status_code=409)
 
 
+def _family(group_id: str, holder: str):
+    def read() -> family_graph.FamilyGraph:
+        with db.read() as conn:
+            return family_graph.for_grandparent(conn, group_id, holder)
+
+    return read
+
+
+@router.post("/groups/{g}/elder/starters/{m}")
+async def starter(g: str, m: str, user: User = Depends(current_user)):
+    """Something to ask the grandparent about a photo of this courtyard."""
+    with db.write() as conn:
+        group = policy.require_group(conn, user.id, g)
+        elder = _elder(conn, g)
+        moment = moments.require(conn, m, user.id)
+        if elder is None or g not in moments.groups_of(conn, moment["id"]):
+            raise ApiError(404)
+        if not starters.is_kept(conn, g, m, elder["lang"], user.id):
+            limits.take(conn, "ask_ai", user.id)
+    ctx = ai.Ctx("elder", user.id, group["world_id"])
+    found = await starters.for_photo(g, m, elder["lang"], ctx, user.id)
+    if found is None:
+        raise ApiError(404)
+    if not found.id:  # the plain question is a fixed line, so it needs no translation
+        lang = user.lang if user.lang in LANGUAGES else "en"
+        return {
+            "id": "",
+            "text": i18n.text(lang, "elder.starter_plain"),
+            "lang": lang,
+            "source": found.source,
+        }
+    return {"id": found.id, "text": found.text, "lang": found.lang, "source": found.source}
+
+
 @router.post("/groups/{g}/elder/play")
 async def play(g: str, user: User = Depends(current_user)):
     """A call inside the app, on the member's own phone. It moves no due date."""
@@ -229,7 +277,10 @@ async def play(g: str, user: User = Depends(current_user)):
         return _nothing_new()
 
     lang = elder["lang"]
-    told = await news.script(found, lang, ai.Ctx("elder", user.id, group["world_id"]))
+    ctx = ai.Ctx("elder", user.id, group["world_id"])
+    told, starter = await asyncio.gather(
+        news.script(found, lang, ctx), starters.for_news(found, g, lang, ctx, user.id)
+    )
     reads = user.lang if user.lang in LANGUAGES else "en"
     values = {
         "elder": elder["name"],
@@ -259,6 +310,8 @@ async def play(g: str, user: User = Depends(current_user)):
                 clock.iso(clock.now(group["world_id"])),
             ),
         )
+        if starter:
+            starters.said(conn, starter)
 
     keys = (
         "consent_no",
@@ -293,6 +346,8 @@ async def play(g: str, user: User = Depends(current_user)):
         "news": told,
         "lines": lines,
     }
+    if starter:
+        answer["starter"] = starters.spoken(starter, lang)
     if reads != lang:  # whoever holds the phone may not speak the grandparent's language
         answer["subtitles"] = {
             "first_message": i18n.text(reads, greeting, values),
@@ -301,6 +356,10 @@ async def play(g: str, user: User = Depends(current_user)):
         }
     if mode == "models":
         held = talk.Talk(lang, kind, answer["first_message"], told, lines, names)
+        held.family, held.reads = _family(g, user.id), reads
+        if starter:
+            held.starter = answer["starter"]
+            held.focus = agent.Focus(item=starter.item)
         talk.begin(call_id, held)
         # The greeting is made while the phone rings, and the news while the greeting is heard.
         talk.prepare(held, held.first, ai.Ctx("agent", user.id, user.world_id))
@@ -321,6 +380,7 @@ def called(g: str, user: User = Depends(current_user)):
             raise ApiError(404)
         conn.execute("UPDATE elder SET wants_call = 0 WHERE id = ?", (elder["id"],))
         conn.execute("DELETE FROM elder_call_time WHERE elder_id = ?", (elder["id"],))
+        conn.execute("DELETE FROM elder_call_who WHERE elder_id = ?", (elder["id"],))
         tulsi.add(conn, g, None, "call")
         members = policy.active_members(conn, g)
         stream.hint(members, "elder", g)
@@ -394,19 +454,21 @@ def _own_call(conn: Conn, user: User, call_id: str) -> None:
 async def turn(
     c: str,
     audio: UploadFile | None = File(None),
+    text: str = Form("", max_length=MESSAGE_MAX),
     start: bool = Form(False),
     user: User = Depends(current_user),
 ):
-    """One turn of a `models` call: their answer in (none for silence), the next line out."""
+    """One turn of a `models` call: their answer in (none for silence), the next line out.
+    `text` is an answer typed for them, for when there is no microphone."""
     with db.read() as conn:
         _own_call(conn, user, c)
     held = talk.get(c)
     ctx = ai.Ctx("agent", user.id, user.world_id)
     if start:
-        text, listen = talk.line_to_start(held)
-        talk.prepare(held, " ".join(filter(None, (held.news, held.lines["ask_message"]))), ctx)
+        line, listen = talk.line_to_start(held)
+        talk.prepare(held, talk.after_yes(held), ctx)
     else:
-        heard, clip = "", b""
+        heard, clip = text, b""
         if audio is not None:
             clip = await audio.read(MAX_CLIP + 1)
             if len(clip) > MAX_CLIP:
@@ -415,12 +477,15 @@ async def turn(
             if found is None:  # not the same as silence, which would count against them
                 raise ApiError(503)
             heard = found
-        text, listen = await talk.answer(held, heard, ctx, clip)
+        line, listen = await talk.answer(held, heard, ctx, clip)
         talk.prepare_next(held, ctx)
-    sound = await talk.voice(held, text, ctx)
+    sound = await talk.voice(held, line, ctx)
     if not listen:
         talk.end(c)
-    return {"say": text, "audio": sound, "listen": listen}
+    said = {"say": line, "audio": sound, "listen": listen}
+    if held.under and held.reads != held.lang:
+        said["under"] = held.under  # this line for whoever holds the phone
+    return said
 
 
 def _claim(user: User) -> str:
@@ -491,3 +556,18 @@ def _time_words(conn: Conn, user: User, group_id: str):
 
 
 words.register("call_time", _time_words)
+
+
+def _starter_words(conn: Conn, user: User, id: str):
+    """For "See translation" and "Listen" under a question about a photo."""
+    row = conn.execute(
+        "SELECT * FROM talk_starter WHERE id = ? AND moment_id IS NOT NULL AND text != ''", (id,)
+    ).fetchone()
+    if row is None:
+        raise ApiError(404)
+    policy.require_group(conn, user.id, row["group_id"])
+    moments.require(conn, row["moment_id"], user.id)
+    return row["text"], row["lang"]
+
+
+words.register("starter", _starter_words)

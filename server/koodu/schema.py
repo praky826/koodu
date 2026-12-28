@@ -219,6 +219,11 @@ CREATE TABLE IF NOT EXISTS elder_call_time (
   said TEXT NOT NULL,
   lang TEXT
 );
+-- Whom they asked for by name, beside elder.wants_call. No row: anyone in the family.
+CREATE TABLE IF NOT EXISTS elder_call_who (
+  elder_id TEXT PRIMARY KEY REFERENCES elder(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS elder_call (
   id TEXT PRIMARY KEY,
   elder_id TEXT NOT NULL REFERENCES elder(id) ON DELETE CASCADE,
@@ -466,6 +471,28 @@ CREATE TABLE IF NOT EXISTS moment_group (
   PRIMARY KEY (moment_id, group_id)
 );
 CREATE INDEX IF NOT EXISTS moment_group_group ON moment_group(group_id);
+-- What a moment's picture shows, described once, as photo.description is for a photo.
+CREATE TABLE IF NOT EXISTS moment_shows (
+  moment_id TEXT PRIMARY KEY REFERENCES moment(id) ON DELETE CASCADE,
+  description TEXT NOT NULL,
+  created_at TEXT
+);
+-- Questions to ask a grandparent about a photo (elder/starters.py). `made_from` marks the
+-- caption they were made from. An empty text is a failed try, kept so that opening a screen
+-- again does not pay again.
+CREATE TABLE IF NOT EXISTS talk_starter (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  moment_id TEXT REFERENCES moment(id) ON DELETE CASCADE,
+  photo_id TEXT REFERENCES photo(id) ON DELETE CASCADE,
+  lang TEXT NOT NULL,
+  text TEXT NOT NULL,
+  made_from TEXT NOT NULL,
+  asked INT NOT NULL DEFAULT 0,
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS talk_starter_moment ON talk_starter(moment_id);
+CREATE INDEX IF NOT EXISTS talk_starter_photo ON talk_starter(photo_id);
 CREATE TABLE IF NOT EXISTS moment_react (
   moment_id TEXT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,

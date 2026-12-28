@@ -637,6 +637,8 @@ MEANT = {
     "louder": "They cannot hear well, or want it louder or slower",
     "again": "They did not understand, or want it said again",
     "stop": "They want no more of these calls at all",
+    "family": "They ask to be told something about the family: a photo, who shared it, what "
+    "somebody is doing or said, a story",
     "message": "They tell something: news, a wish, a memory, words for the family",
     "time": "They say when, such as a time of day or after a meal",
     "unclear": "None of these, or it cannot be told",
