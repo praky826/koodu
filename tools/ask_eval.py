@@ -6,7 +6,9 @@
     uv run python tools/ask_eval.py --simulated     # no key: checks that this tool works
 
 Without the real AI the numbers say nothing about quality, and the output says so. The echoes
-are read once and kept in --data, so a second run pays only for the questions.
+are read once and kept in --data, and a run that finds answers in --out asks only what is
+missing there. A question during which any call was refused or lost is asked again, so that a
+rate limit never looks like a wrong answer.
 """
 # ruff: noqa: E402
 
@@ -15,6 +17,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
 import os
 import sys
 import time
@@ -33,7 +36,8 @@ from koodu.features.ask.graph import Graph
 
 # Measured on small runs on 28 Dec 2026, in rupees.
 PER_ECHO, PER_LINKED, PER_PLAIN = 0.07, 0.13, 0.05
-AT_ONCE = 4
+AT_ONCE = 2
+TRIES, PAUSE_S = 6, 15  # after a refused call (429), for the per-minute limit to refill
 
 
 def build(echoes: list) -> None:
@@ -92,6 +96,18 @@ def right(answer: str, accept: list) -> bool:
     return all(any(words.plain(one) in said for one in group) for group in accept)
 
 
+class Lost(logging.Filter):
+    """Counts calls that Sarvam refused or that did not come back."""
+
+    count = 0
+
+    def filter(self, record) -> bool:
+        if record.getMessage().startswith("Sarvam"):
+            Lost.count += 1
+            return False
+        return True
+
+
 async def ask_one(question, links: bool) -> dict:
     id, hops, asked, needs, accept = question
     with db.read() as conn:
@@ -99,7 +115,12 @@ async def ask_one(question, links: bool) -> dict:
     start = time.monotonic()
     out = await agent.run(agent.Asker(graph, ai.Ctx("ask")), asked, links)
     needed = {f"e{n}" for n in needs}
-    ok = out.state != "found" if hops == 0 else out.state == "found" and right(out.answer, accept)
+    # "failed" is a lost call. It is never right, not even where nothing was told.
+    ok = (
+        out.state in ("none", "unsure")
+        if hops == 0
+        else out.state == "found" and right(out.answer, accept)
+    )
     return {
         "id": id,
         "hops": hops,
@@ -132,6 +153,24 @@ def table(results: list[dict]) -> None:
         )
 
 
+async def reach(questions: list) -> None:
+    """How often plain search alone has every echo needed among its first few. The map may
+    read more echoes than plain search does, and this shows how much of its lead is only that."""
+    with db.read() as conn:
+        graph = Graph(conn, family.ASKER, "family")
+    asker = agent.Asker(graph, ai.Ctx("ask"))
+    told = [q for q in questions if q[3]]
+    vectors = await asker._vectors([q[2] for q in told])
+    print("\nPlain search has every echo needed in its first")
+    for most in (agent.PER_LOOK, 8, agent.MOST_READ):
+        got = sum(
+            {f"e{n}" for n in q[3]}
+            <= {id for _, id in asker.finder.rank(q[2], vector, least=-1.0)[:most]}
+            for q, vector in zip(told, vectors, strict=True)
+        )
+        print(f"  {most:>2} echoes: {got}/{len(told)}")
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--yes", action="store_true", help="spend Sarvam credit")
@@ -139,8 +178,9 @@ async def main() -> None:
     parser.add_argument("--only", default="", help="question numbers, such as 1,15,29")
     parser.add_argument("--small", action="store_true", help="only the echoes these need")
     parser.add_argument("--way", choices=("both", "map", "plain"), default="both")
+    parser.add_argument("--most", type=float, help="rupees after which no question is asked")
     parser.add_argument("--data", type=Path, help="where the echoes are kept once read")
-    parser.add_argument("--out", type=Path, help="write every answer to this JSON file")
+    parser.add_argument("--out", type=Path, help="every answer, as JSON (in --data)")
     args = parser.parse_args()
 
     only = {int(n) for n in args.only.split(",") if n.strip()}
@@ -156,6 +196,7 @@ async def main() -> None:
 
     mode = "fake" if args.simulated else "live"
     folder = args.data or ROOT / "data" / f"eval-{mode}"
+    args.out = args.out or folder / "answers.json"
     env = config.read_env() | {"KOODU_DATA": str(folder), "SARVAM_MODE": mode, "KOODU_TEST": "1"}
     config.use(config.load(env))
     os.environ["SARVAM_MODE"] = mode
@@ -167,14 +208,38 @@ async def main() -> None:
     print(f"Echoes read: ₹{spent() - before:.2f}")
     gate = asyncio.Semaphore(AT_ONCE)
 
-    async def one(question, links):
-        async with gate:
-            return await ask_one(question, links)
+    stop = args.most or most * 1.4
 
-    results = await asyncio.gather(*(one(q, links) for q in questions for links in ways))
+    logging.getLogger("koodu.ai").addFilter(Lost())
+    kept = json.loads(args.out.read_text(encoding="utf-8")) if args.out.exists() else []
+    have = {(r["id"], r["way"]): r for r in kept if r["state"] != "failed"}
+
+    async def one(question, links):
+        way = (question[0], "map" if links else "plain")
+        if way in have:
+            return
+        async with gate:
+            for _ in range(TRIES):
+                if spent() - before > stop:
+                    return
+                lost = Lost.count
+                found = await ask_one(question, links)
+                if Lost.count == lost:
+                    have[way] = found
+                    return
+                await asyncio.sleep(PAUSE_S)
+
+    wanted = [(q, links) for q in questions for links in ways]
+    await asyncio.gather(*(one(q, links) for q, links in wanted))
+    keys = [(q[0], "map" if links else "plain") for q, links in wanted]
+    results = [have[key] for key in keys if key in have]
+    if len(results) < len(keys):
+        print(f"NOT COMPLETE: {len(keys) - len(results)} answers are missing. Run it again.")
     table(results)
+    if False in ways:
+        await reach(questions)
     print(f"\nSpent in this run: ₹{spent() - before:.2f}")
-    if args.out:
+    if results:
         args.out.write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     if args.simulated:
         print("SIMULATED: plain rules answered, not the AI. These are not results.")

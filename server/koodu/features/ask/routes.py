@@ -8,15 +8,20 @@ from __future__ import annotations
 
 import json
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from koodu import ai, clock, db, limits, policy
+from koodu.ai import ask
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
 from koodu.features.ask import agent, graph, index
 from koodu.features.ask.graph import Graph
+from koodu.features.photos.picture import re_encode
+from koodu.features.voice import audio as sound
 from koodu.ids import new_id
 
 router = APIRouter()
@@ -176,6 +181,9 @@ def _thread(conn: Conn, user_id: str, id: str):
 def _turns(conn: Conn, seen: Graph, thread_id: str) -> list[dict]:
     """An answer is shown only while its reader may open every echo that was read for it."""
     out = []
+    speaks = conn.execute(
+        "SELECT lang, voice_lang FROM app_user WHERE id = ?", (seen.user_id,)
+    ).fetchone()
     for row in conn.execute(
         "SELECT * FROM ask_turn WHERE thread_id = ? ORDER BY created_at, rowid", (thread_id,)
     ).fetchall():
@@ -184,6 +192,7 @@ def _turns(conn: Conn, seen: Graph, thread_id: str) -> list[dict]:
             (row["id"],),
         ).fetchall()
         one = {"id": row["id"], "question": row["question"], "at": row["created_at"]}
+        one["photo"] = json.loads(row["photo_json"])["shows"] if row["photo_json"] else None
         if row["state"] == "gone" or any(u["memory_id"] not in seen.echoes for u in used):
             gone = {"state": "gone", "answer": "", "source": row["source"]}
             out.append(one | gone | {"echoes": [], "steps": []})
@@ -193,6 +202,7 @@ def _turns(conn: Conn, seen: Graph, thread_id: str) -> list[dict]:
             | {
                 "state": row["state"],
                 "answer": row["answer"],
+                "lang": ask.tongue(row["answer"], *speaks),
                 "source": row["source"],
                 "echoes": [seen.echo(u["memory_id"]) for u in used if u["cited"]],
                 "steps": [_step(seen, step) for step in json.loads(row["steps_json"])],
@@ -219,25 +229,73 @@ class Question(BaseModel):
 
 @router.post("/groups/{g}/ask")
 async def put(g: str, body: Question, user: User = Depends(current_user)):
-    question = " ".join(body.question.split())
+    return await _put(g, body.question, body.thread, user)
+
+
+@router.post("/groups/{g}/ask/photo")
+async def put_photo(
+    g: str,
+    question: str = Form(min_length=1, max_length=QUESTION_MAX),
+    thread: str | None = Form(None, max_length=64),
+    file: UploadFile = File(),
+    user: User = Depends(current_user),
+):
+    """A question about a photo. The photo is looked at once and not kept: what stays is a
+    line on what was seen in it, which only the person who asked can read."""
+    with db.write() as conn:  # refuse before the picture is worked on
+        policy.require_group(conn, user.id, g)
+        limits.take(conn, "ask_ai", user.id)
+    picture = await run_in_threadpool(re_encode, file.file)
+    seen = await ask.look(picture, ai.Ctx("ask", user.id, user.world_id))
+    if seen.value is None:
+        raise ApiError(503)
+    return await _put(g, question, thread, user, seen.value)
+
+
+@router.post("/groups/{g}/ask/heard")
+async def heard(g: str, audio: UploadFile = File(), user: User = Depends(current_user)):
+    """A spoken question, written down. It is asked with a second call, so the person sees
+    what was heard. The sound is not kept."""
+    with db.write() as conn:
+        seen = Graph(conn, user.id, g)
+        limits.take(conn, "ask_ai", user.id)
+    clip = await run_in_threadpool(sound.read, audio.file)
+    names = [
+        name
+        for one in sorted(seen.entities.values(), key=lambda e: (-len(e.echoes), e.id))
+        if one.kind in ("person", "place")
+        for name in (one.member or one.given, *one.names)
+        if name
+    ]
+    found = await ask.hear(clip[0], names, ai.Ctx("ask", user.id, user.world_id))
+    if not found.value:
+        raise ApiError(503)
+    return {"text": found.value[:QUESTION_MAX], "source": found.source}
+
+
+async def _put(g: str, asked: str, thread: str | None, user: User, photo: dict | None = None):
+    question = " ".join(asked.split())
     if not question:
         raise ApiError(400)
     with db.write() as conn:
         seen = Graph(conn, user.id, g)
-        limits.take(conn, "ask_ai", user.id)
+        if photo is None:  # else it was counted with the photo
+            limits.take(conn, "ask_ai", user.id)
         earlier = []
-        if body.thread:
-            if _thread(conn, user.id, body.thread)["group_id"] != g:
+        if thread:
+            if _thread(conn, user.id, thread)["group_id"] != g:
                 raise ApiError(404)
-            earlier = _turns(conn, seen, body.thread)
+            earlier = _turns(conn, seen, thread)
             if len(earlier) >= TURNS:
                 raise ApiError(400)
+        before = _last_photo(conn, thread) if thread else None
     told = [t for t in earlier if t["state"] == "found"][-REMEMBERS:]
     asker = agent.Asker(
         seen,
         ai.Ctx("ask", user.id, user.world_id),
         [{"asked": t["question"], "answered": t["answer"]} for t in told],
-        [e["id"] for e in told[-1]["echoes"]] if told else [],
+        [e["id"] for e in told[-1]["echoes"]] if told and photo is None else [],
+        photo or before,
     )
     out = await agent.run(asker, question)
     with db.write() as conn:
@@ -246,7 +304,6 @@ async def put(g: str, body: Question, user: User = Depends(current_user)):
         if any(id not in now.echoes or now.text(id) != seen.text(id) for id in out.read):
             out = agent.Outcome("gone", "", out.source, [], [], [])
         at = clock.iso(clock.now(user.world_id))
-        thread = body.thread
         if thread:
             _thread(conn, user.id, thread)
         else:
@@ -258,7 +315,7 @@ async def put(g: str, body: Question, user: User = Depends(current_user)):
         turn = new_id()
         conn.execute(
             "INSERT INTO ask_turn(id, thread_id, question, answer, state, source, steps_json,"
-            " created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            " photo_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 turn,
                 thread,
@@ -267,6 +324,7 @@ async def put(g: str, body: Question, user: User = Depends(current_user)):
                 out.state,
                 out.source,
                 json.dumps(out.steps, ensure_ascii=False),
+                json.dumps(photo, ensure_ascii=False) if photo else None,
                 at,
             ),
         )
@@ -283,6 +341,33 @@ async def put(g: str, body: Question, user: User = Depends(current_user)):
             ],
         )
         return {"id": thread, "group_id": g, "turns": _turns(conn, now, thread)}
+
+
+def _last_photo(conn: Conn, thread: str) -> dict | None:
+    """The photo of the turn just before, which "it" may still mean."""
+    row = conn.execute(
+        "SELECT photo_json FROM ask_turn WHERE thread_id = ? ORDER BY created_at DESC, rowid DESC"
+        " LIMIT 1",
+        (thread,),
+    ).fetchone()
+    return json.loads(row["photo_json"]) if row and row["photo_json"] else None
+
+
+@router.get("/ask/{id}/{turn}/audio")
+async def aloud(id: str, turn: str, user: User = Depends(current_user)):
+    """An answer read aloud. 404 when there is no voice for it: the browser's own may read it."""
+    with db.write() as conn:
+        thread = _thread(conn, user.id, id)
+        turns = _turns(conn, Graph(conn, user.id, thread["group_id"]), id)
+        one = next((t for t in turns if t["id"] == turn and t["state"] == "found"), None)
+        if one is None:
+            raise ApiError(404)
+        limits.take(conn, "ask_ai", user.id)
+    lang = ask.tongue(one["answer"], user.lang, user.voice_lang)
+    said = await ask.say(one["answer"], lang, ai.Ctx("ask", user.id, user.world_id))
+    if said.value is None:
+        raise ApiError(404)
+    return Response(said.value, media_type="audio/wav", headers={"Cache-Control": "no-store"})
 
 
 @router.get("/groups/{g}/ask")

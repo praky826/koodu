@@ -8,11 +8,11 @@ import { useLoad } from '../../live'
 import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Foot, Hd, Sample, Scr } from '../../ui/screen'
+import { useVoice } from '../../ui/Words'
 import { day } from '../memories/memory'
-import { useCourtyard, useLabel, type MapData, type Step, type Thread, type Turn } from './data'
+import { Bar } from './Bar'
+import { useCourtyard, useLabel, type Asked, type MapData, type Step, type Thread, type Turn } from './data'
 import { Courtyards, Source } from './parts'
-
-const MAX = 300
 
 export function Ask() {
   const t = useT()
@@ -20,9 +20,12 @@ export function Ask() {
   const [search, setSearch] = useSearchParams()
   const id = search.get('t') ?? ''
   const [thread, setThread] = useState<Thread>()
-  const [asking, setAsking] = useState('')
+  const [asking, setAsking] = useState<Asked & { url?: string }>()
+  const [aloud, setAloud] = useState('') // the answer to a spoken question is read out
   const [text, setText] = useState(search.get('q') ?? '')
   const [past, setPast] = useState(false)
+  // Shown while this screen is open. The server keeps no photo.
+  const [photos, setPhotos] = useState<Record<string, string>>({})
   const list = useRef<HTMLDivElement>(null)
 
   // Coming back from an echo finds the same conversation.
@@ -37,20 +40,26 @@ export function Ask() {
     if (all && all.length > 1) void all[all.length - 1].scrollIntoView({ block: 'start' })
   }, [thread, asking])
 
-  const ask = async (question: string) => {
-    const wanted = question.trim()
-    if (!wanted || asking || !g) return
-    setAsking(wanted)
-    setText('')
+  const ask = async (asked: Asked) => {
+    if (asking || !g) return false
+    const url = asked.photo && URL.createObjectURL(asked.photo)
+    setAsking({ ...asked, url })
     try {
-      const found = await api<Thread>('POST', `/groups/${g}/ask`, { question: wanted, thread: id || null })
+      const found = asked.photo
+        ? await api<Thread>('POST', `/groups/${g}/ask/photo`, photoForm(asked, id))
+        : await api<Thread>('POST', `/groups/${g}/ask`, { question: asked.question, thread: id || null })
+      const last = found.turns[found.turns.length - 1]
+      if (url) setPhotos((all) => ({ ...all, [last.id]: url }))
+      if (asked.spoken) setAloud(last.id)
       setThread(found)
       setSearch({ g, t: found.id }, { replace: true })
+      return true
     } catch (error) {
-      setText(wanted)
+      if (url) URL.revokeObjectURL(url)
       toast(t(error instanceof ApiError && error.status === 429 ? 'ask.too_many' : 'ask.failed'))
+      return false
     } finally {
-      setAsking('')
+      setAsking(undefined)
     }
   }
   const turns = id ? (thread?.turns ?? []) : []
@@ -66,22 +75,19 @@ export function Ask() {
       <Scr pad="6px 20px 150px" style={{ '--col': '760px' } as React.CSSProperties}>
         {!id && <Courtyards groups={groups} g={g} choose={(next) => setSearch({ g: next }, { replace: true })} />}
         {groups?.length === 0 && <div className="cd empty"><I.tree /><h3>{t('memories.no_group')}</h3></div>}
-        {!turns.length && !asking && g && <Start key={g} g={g} onAsk={ask} />}
+        {!turns.length && !asking && g && <Start key={g} g={g} onAsk={(question) => void ask({ question })} />}
         <div ref={list} className="ask-turns" aria-live="polite">
-          {turns.map((turn) => <Answered key={turn.id} turn={turn} />)}
+          {turns.map((turn) => <Answered key={turn.id} turn={turn} thread={id} photo={photos[turn.id]} aloud={aloud === turn.id} />)}
           {asking && (
             <article className="st">
-              <p className="ask-q" dir="auto">{asking}</p>
+              <Said question={asking.question} photo={asking.url} />
               <p className="ask-wait" role="status"><i /><i /><i />{t('ask.looking')}</p>
             </article>
           )}
         </div>
       </Scr>
       <Foot>
-        <form className="ask-bar" onSubmit={(event) => { event.preventDefault(); void ask(text) }}>
-          <input type="text" value={text} maxLength={MAX} dir="auto" disabled={!g} aria-label={t('ask.box')} placeholder={t(turns.length ? 'ask.more' : 'ask.box')} data-testid="ask.box" onChange={(event) => setText(event.target.value)} />
-          <button type="submit" className="ask-send" aria-label={t('ask.send')} data-testid="ask.send" disabled={!text.trim() || !!asking}><I.send /></button>
-        </form>
+        <Bar key={g} g={g} first={!turns.length} busy={!!asking} text={text} setText={setText} onAsk={ask} />
       </Foot>
       {past && <Past g={g} onClose={() => setPast(false)} onOpen={(one) => { setPast(false); setSearch({ g, t: one }) }} onGone={(one) => { if (one === id) setSearch({ g }) }} />}
     </>
@@ -114,13 +120,40 @@ function Start({ g, onAsk }: { g: string; onAsk: (question: string) => void }) {
   )
 }
 
-function Answered({ turn }: { turn: Turn }) {
+const photoForm = ({ question, photo }: Asked, thread: string) => {
+  const form = new FormData()
+  form.append('question', question)
+  if (thread) form.append('thread', thread)
+  form.append('file', photo!)
+  return form
+}
+
+function Said({ question, photo }: { question: string; photo?: string }) {
   const t = useT()
+  return (
+    <div className="ask-q">
+      {photo && <img src={photo} alt={t('ask.photo_yours')} />}
+      <p dir="auto">{question}</p>
+    </div>
+  )
+}
+
+function Answered({ turn, thread, photo, aloud }: { turn: Turn; thread: string; photo?: string; aloud: boolean }) {
+  const t = useT()
+  const voice = useVoice(() => `/api/ask/${thread}/${turn.id}/audio`, turn.id)
+  const listen = () => voice.play(turn.answer, turn.lang || 'en')
+  const said = useRef(false)
+  useEffect(() => {
+    if (!aloud || said.current || turn.state !== 'found') return
+    said.current = true
+    listen()
+  }, [aloud]) // eslint-disable-line react-hooks/exhaustive-deps
   const quoted = turn.state === 'found' && turn.source === 'fake'
   return (
     <article className="st" data-testid="ask.turn">
-      <p className="ask-q" dir="auto">{turn.question}</p>
+      <Said question={turn.question} photo={photo} />
       <div className="cd ask-a">
+        {turn.photo && <p className="mu sm ask-saw">{t('ask.photo_saw', { what: turn.photo })}</p>}
         {turn.source === 'fake' && turn.state !== 'gone' && <Sample source="fake">{t('ask.sample')}</Sample>}
         {turn.state === 'found' ? (
           <p className="ask-said" dir="auto" data-testid="ask.answer">{quoted ? <q>{turn.answer}</q> : turn.answer}</p>
@@ -129,6 +162,12 @@ function Answered({ turn }: { turn: Turn }) {
             <h3 data-testid="ask.answer">{t(`ask.${turn.state}_title`)}</h3>
             <p style={{ marginTop: 4 }}>{t(`ask.${turn.state}_text`)}</p>
           </>
+        )}
+        {turn.state === 'found' && (
+          <button type="button" className="ask-listen" data-testid="ask.listen" aria-pressed={voice.playing} onClick={listen}>
+            {voice.playing ? <I.x /> : <I.snd />}
+            {t(voice.playing ? 'ui.words.stop' : 'ui.words.listen')}
+          </button>
         )}
         {turn.echoes.length > 0 && (
           <>

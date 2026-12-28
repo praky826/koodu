@@ -297,6 +297,9 @@ class Sarvam:
         found = [r for r in self.requests if r.url.path == path]
         return [json.loads(r.content) for r in found]
 
+    def raw_at(self, path: str) -> bytes:
+        return b"".join(r.content for r in self.requests if r.url.path == path)
+
     @property
     def raw(self) -> str:
         return "\n".join(r.content.decode("utf-8", "replace") for r in self.requests)

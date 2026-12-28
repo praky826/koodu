@@ -682,6 +682,7 @@ CREATE TABLE IF NOT EXISTS ask_turn (
   state TEXT NOT NULL,
   source TEXT NOT NULL,
   steps_json TEXT NOT NULL DEFAULT '[]',
+  photo_json TEXT, -- what was seen in a photo they added; the photo itself is not kept
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ask_turn_thread ON ask_turn(thread_id);

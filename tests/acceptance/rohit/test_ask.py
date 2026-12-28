@@ -4,6 +4,7 @@ good real answers are (tools/ask_eval.py measures that)."""
 
 import array
 import asyncio
+import io
 import json
 import sys
 import uuid
@@ -13,12 +14,13 @@ from pathlib import Path
 import httpx
 import pytest
 from conftest import START
-from helpers import KEY, live_settings, pretend_sarvam, rows
+from helpers import KEY, live_settings, pretend_sarvam, rows, wav
 from koodu import ai, config, db, scheduler
 from koodu.ai import ask, spend, words
 from koodu.features.ask import agent, by_hand, index
 from koodu.features.ask.graph import Graph, take_away
 from koodu.features.memories import sample as stories
+from PIL import Image
 
 SEWING = "Our wedding was in Madurai. My brother Raman brought a sewing machine."
 SCHOOL = "Raman played the harmonium at the temple festival in 1979."
@@ -659,3 +661,113 @@ def test_the_invented_family_is_consistent():
         everything = " ".join([told[n] for n in needs] + list(made.MEMBERS.values())).casefold()
         for group in accept:
             assert any(one.casefold() in everything for one in group), (id, group)
+
+
+# --- by voice, and about a photo ------------------------------------------------------------
+
+
+def picture() -> dict:
+    out = io.BytesIO()
+    Image.new("RGB", (40, 30), "brown").save(out, "PNG")
+    return {"file": ("photo.png", out.getvalue(), "image/png")}
+
+
+def test_a_spoken_question_is_written_down_and_not_kept(family, reads):
+    paati, _, arjun, other, group = family
+    tell(paati, group, SEWING)
+    reads()
+    clip = {"audio": ("question.wav", wav(), "audio/wav")}
+    path = f"/api/groups/{group['id']}/ask/heard"
+    said = arjun.client.post(path, files=clip)
+    assert said.status_code == 200 and said.json()["text"] and said.json()["source"] == "fake"
+    assert not rows("SELECT * FROM ask_turn")  # it is asked by a second call
+    assert other.client.post(path, files=clip).status_code == 404
+    assert arjun.client.post(path, files={"audio": ("x", b"no sound")}).status_code == 400
+
+
+def test_the_familys_names_help_it_hear(live):
+    live.text = "Where is Meenakshi?"
+    heard = asyncio.run(ask.hear(wav(), ["Meenakshi", "Meenakshi", "x" * 65], ai.Ctx("ask")))
+    assert heard.value == "Where is Meenakshi?"
+    sent = live.raw_at("/speech-to-text")
+    assert b"unknown" in sent and sent.count(b"Meenakshi") == 1 and b"xxxx" not in sent
+
+
+def test_names_from_a_private_echo_are_not_sent(family, reads, monkeypatch):
+    paati, _, arjun, _, group = family
+    tell(paati, group, "I hid it at Kanchipuram.", "private")
+    tell(paati, group, "We lived in Madurai.")
+    reads()
+    sent = []
+
+    async def hear(audio, names, ctx):
+        sent.extend(names)
+        return ai.AiResult("Where?", "sarvam")
+
+    monkeypatch.setattr(ask, "hear", hear)
+    clip = {"audio": ("question.wav", wav(), "audio/wav")}
+    arjun.client.post(f"/api/groups/{group['id']}/ask/heard", files=clip)
+    assert "Madurai" in sent and "Kanchipuram" not in sent
+
+
+def test_only_the_asker_can_hear_an_answer_and_only_while_it_stands(family, reads, monkeypatch):
+    paati, _, arjun, _, group = family
+    id = tell(paati, group, SEWING)
+    reads()
+    thread = asked(arjun, group, "Who brought the sewing machine?")
+    path = f"/api/ask/{thread['id']}/{thread['turns'][0]['id']}/audio"
+    assert arjun.client.get(path).status_code == 404  # no voice without a key
+
+    async def say(text, lang, ctx):
+        return ai.AiResult(f"{lang}:{text}".encode(), "sarvam")
+
+    monkeypatch.setattr(ask, "say", say)
+    said = arjun.client.get(path)
+    assert said.status_code == 200 and said.content.startswith(b"en:")
+    assert said.headers["cache-control"] == "no-store"
+    assert paati.client.get(path).status_code == 404
+    paati.client.patch(f"/api/memories/{id}", json={"visibility": "private"})
+    assert arjun.client.get(path).status_code == 404
+
+
+def test_the_voice_fits_the_letters():
+    assert ask.tongue("மதுரையில்", "en", "en") == "ta"
+    assert ask.tongue("In Madurai", "ta") == "en"
+    assert ask.tongue("मदुरै में", "mr", "hi") == "mr" and ask.tongue("मदुरै में", "ta") == "hi"
+    assert ask.tongue("ମଦୁରାଇ", "en") == "od" and ask.tongue("1968", "en") == ""
+
+
+def test_a_photo_is_looked_at_and_not_kept(family, reads, tmp_path):
+    paati, _, arjun, other, group = family
+    tell(paati, group, SEWING)
+    reads()
+    path = f"/api/groups/{group['id']}/ask/photo"
+    before = {p for p in config.settings().data.rglob("*") if p.is_file()}
+    data = {"question": "Who brought the sewing machine?"}
+    turn = arjun.client.post(path, data=data, files=picture()).json()["turns"][0]
+    assert turn["photo"] == "a sample photo" and turn["state"] == "found"
+    after = {p for p in config.settings().data.rglob("*") if p.is_file()}
+    assert {p for p in after - before if not p.name.startswith("koodu.db")} == set()
+    assert other.client.post(path, data=data, files=picture()).status_code == 404
+    bad = {"file": ("x.png", b"not a picture", "image/png")}
+    assert arjun.client.post(path, data=data, files=bad).status_code == 400
+
+
+def test_what_the_photo_shows_leads_the_search(live):
+    graph = small(("m", "Raman brought a sewing machine.", "group"))
+    says(
+        live,
+        '{"shows": "An old black sewing machine.", "things": ["sewing machine", 7, ""]}',
+        {"question": "Who had a sewing machine?", "searches": ["sewing machine"]},
+        {"do": "answer", "who": 0, "words": ""},
+        {"known": True, "answer": "Raman brought one.", "from": [1]},
+    )
+    seen = asyncio.run(ask.look(b"webp", ai.Ctx("ask"))).value
+    assert seen == {"shows": "An old black sewing machine.", "things": ["sewing machine"]}
+    asker = agent.Asker(graph, ai.Ctx("ask", "me"), photo=seen)
+    out = asyncio.run(agent.run(asker, "What is this?"))
+    assert out.state == "found" and out.cited == ["m"]
+    chats = live.at("/v2/chat/completions")
+    assert "data:image/webp" in json.dumps(chats[0])
+    assert all("sewing machine" in json.dumps(c) for c in chats[1:])
+    assert "data:image" not in json.dumps(chats[1:])

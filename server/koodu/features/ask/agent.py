@@ -56,6 +56,7 @@ class Asker:
     ctx: Ctx
     before: list[dict] = field(default_factory=list)  # [{asked, answered}], oldest first
     before_echoes: list[str] = field(default_factory=list)  # what the last answer rested on
+    photo: dict | None = None  # {"shows", "things"}, when they added one
 
     @cached_property
     def finder(self) -> Finder:
@@ -65,12 +66,12 @@ class Asker:
 
     async def plan(self, state: State) -> dict:
         asked = state["question"]
-        found = await ask.read(asked, self.before, self.ctx)
+        found = await ask.read(asked, self.before, self.ctx, self.photo)
         if found is None and self.before and len(words.terms(asked)) < 4:
             # Plain rules: a short question goes on from the one before it.
             return {"question": f"{self.before[-1]['asked']} {asked}", "searches": [asked]}
         if found is None or not found.value:
-            return {"searches": [asked]}
+            return {"searches": [asked, *(self.photo["things"][:2] if self.photo else [])]}
         full = found.value["question"]
         return {"question": full, "searches": found.value["searches"] or [full]}
 
@@ -129,7 +130,7 @@ class Asker:
         read = state["read"]
         if not read:
             return {"result": {"state": "none", "source": self._source}}
-        found = await ask.answer(state["question"], self._evidence(read, []), self.ctx)
+        found = await ask.answer(state["question"], self._evidence(read, []), self.ctx, self.photo)
         if found is None:
             return {"result": self._quote(state["question"], read)}
         if found.value is None:

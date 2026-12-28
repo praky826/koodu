@@ -45,12 +45,18 @@ export type Step = {
   who: Entity | null
   found: Pick<Echo, 'id' | 'open' | 'title' | 'author' | 'reply'>[]
 }
+/** A question on its way: what was typed or heard, and perhaps a photo. */
+export type Asked = { question: string; photo?: File; spoken?: boolean }
 export type Turn = {
   id: string
   question: string
+  /** What Koodu saw in the photo that came with it. */
+  photo: string | null
   at: string
   state: 'found' | 'none' | 'unsure' | 'failed' | 'gone'
   answer: string
+  /** The language to read it aloud in. */
+  lang?: string
   source: string
   echoes: Echo[]
   steps: Step[]

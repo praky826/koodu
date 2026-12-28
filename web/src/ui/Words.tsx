@@ -29,7 +29,11 @@ export type WordKind =
 type Read = { original: string; lang: string; text: string; to: string; source: string }
 
 /** Plays Bulbul's voice from the server; without one, the browser's own voice reads. */
-export function useWordAudio(kind: WordKind, id: string) {
+export const useWordAudio = (kind: WordKind, id: string) =>
+  useVoice((lang) => `/api/words/${kind}/${encodeURIComponent(id)}/audio?lang=${lang}`, `${kind} ${id}`)
+
+/** `key`: what is being read. Another one stops the sound. */
+export function useVoice(from: (lang: string) => string, key: string) {
   const t = useT()
   const audio = useRef<HTMLAudioElement | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -46,11 +50,11 @@ export function useWordAudio(kind: WordKind, id: string) {
       alive.current = false
       stop()
     }
-  }, [kind, id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   const play = (text: string, lang: string) => {
     if (playing) return stop()
     setPlaying(true)
-    const sound = new Audio(`/api/words/${kind}/${encodeURIComponent(id)}/audio?lang=${lang}`)
+    const sound = new Audio(from(lang))
     audio.current = sound
     sound.onended = stop
     const instead = () => {
@@ -68,7 +72,11 @@ export function useWordAudio(kind: WordKind, id: string) {
       }, 500)
     }
     sound.onerror = instead
-    sound.play().catch(instead)
+    sound.play().catch((problem: DOMException) => {
+      // A browser that wants a tap first: the button is still there for it.
+      if (problem.name === 'NotAllowedError') stop()
+      else instead()
+    })
   }
   return { playing, play, stop }
 }
