@@ -11,7 +11,7 @@ COPY web/ web/
 RUN npm --prefix web run build
 
 FROM python:3.13-slim
-COPY --from=ghcr.io/astral-sh/uv:0.14 /uv /usr/local/bin/uv
+RUN pip install --no-cache-dir --root-user-action=ignore uv==0.14.0
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock README.md ./
@@ -25,7 +25,7 @@ COPY tools/backup.sh tools/
 RUN useradd --system --uid 10001 koodu && mkdir /data && chown koodu /data
 USER koodu
 ENV KOODU_DATA=/data KOODU_HOST=0.0.0.0 KOODU_PORT=8000 PYTHONUNBUFFERED=1
-VOLUME /data
+# The host attaches a lasting disk at /data. No VOLUME line: Railway refuses to build with one.
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
     CMD ["/app/.venv/bin/python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=4)"]

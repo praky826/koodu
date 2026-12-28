@@ -116,6 +116,32 @@ Open it at exactly `http://localhost:8000`. For any other address or port, add
 
 Run exactly one copy: a second one on the same volume refuses to start.
 
+### On Railway, without a server of your own
+
+Railway builds this `Dockerfile` and gives an `https://….up.railway.app` address. Its trial is
+5 dollars for 30 days and asks for no card. We ran the image as Railway does (its variables, a
+disk owned by root, 1 GB of memory); **it has not been tried on Railway itself**.
+
+1. The repository must be yours, or its owner does this. Otherwise fork it on GitHub and untick
+   "Copy the `main` branch only".
+2. On <https://railway.com>, sign in with GitHub and make a project from that repository. In the
+   service's settings, under the source, choose the branch.
+3. In **Variables**, open the raw editor and paste this, with a secret of your own
+   (`openssl rand -base64 32`; keep a copy):
+
+   ```
+   KOODU_SECRET=
+   PORT=8000
+   RAILWAY_RUN_UID=0
+   ```
+
+   The last line is needed: Railway's disk belongs to root, and Koodu cannot write there without it.
+4. Add a **volume** to the service, mounted at `/data`. Without it, every deploy loses everything.
+5. In the settings, under networking, generate a domain, with port 8000.
+6. Deploy again, so that Koodu learns its address. Then open `/api/health` on it.
+
+Keep it at one replica, with sleeping off. Set `KOODU_ORIGIN` only for a domain of your own.
+
 ### On one server with Docker and Caddy
 
 You need an always-on Linux server with a public address (2 CPUs and 2 GB of memory are a
@@ -139,7 +165,7 @@ To update: `git pull`, then step 4 again. Running jobs finish before the old ser
 
 Another host works too if it runs this `Dockerfile` as **one** instance with a lasting disk
 at `/data`, serves it over HTTPS without buffering `/api/stream`, and sets `KOODU_ORIGIN`
-(the exact public `https://` address) and `KOODU_SECRET`. No such host has been tried.
+(the exact public `https://` address) and `KOODU_SECRET`.
 
 ### Before you share the link
 

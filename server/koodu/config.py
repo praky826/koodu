@@ -128,7 +128,9 @@ def load(env: dict[str, str] | None = None) -> Settings:
         port = int(get("KOODU_PORT", "8000"))
     except ValueError:
         raise ConfigError("KOODU_PORT must be a number") from None
-    origin = get("KOODU_ORIGIN", f"http://localhost:{port}").rstrip("/")
+    given = get("RAILWAY_PUBLIC_DOMAIN")  # Railway sets it once the service has an address
+    here = f"https://{given}" if given else f"http://localhost:{port}"
+    origin = get("KOODU_ORIGIN", here).rstrip("/")
     data = Path(get("KOODU_DATA", "./data"))
     if not data.is_absolute():
         data = ROOT / data

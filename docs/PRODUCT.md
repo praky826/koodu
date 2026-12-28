@@ -69,7 +69,7 @@ Found and changed while doing this:
 - Of the version of 27 December: axe-core 4 (WCAG 2.0 to 2.2, A and AA) on 20 screens at 390 x 844: no violations. Open sheets, the photo viewer and calls were not scanned, and no screen reader was used.
 - Seen at 320, 390, 820 and 1280 pixels wide, in three text sizes, and in Tamil and Hindi.
 - The walkthrough file (`tools/flow-demo/check.cjs`): the walk, the free tour and the self-playing story (`check.cjs SIZE walk|explore|story`) all pass at the phone and laptop sizes tried, opened from disk with the network off; axe-core finds nothing on its screens.
-- Server tests on 28 December: all pass but two old limits on how much wording there may be (`tests/content/test_wording.py`). The 6 container tests need Docker and were not run.
+- Server tests on 28 December: all pass but two old limits on how much wording there may be (`tests/content/test_wording.py`). The 6 container tests need Docker; five of them passed on the same day, on an image with this machine's certificates.
 
 ## Known limits
 

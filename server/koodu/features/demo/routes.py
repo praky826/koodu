@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import math
+import os
 from contextlib import asynccontextmanager
 from datetime import datetime, time, timedelta
 from typing import Literal
@@ -58,10 +59,18 @@ async def lifespan(app):
 router = APIRouter(lifespan=lifespan)
 
 
+def _address(request: Request) -> str:
+    """The visitor's own. Railway puts it in X-Real-IP; seen without that, everyone would
+    share one address and one limit. Elsewhere a visitor could write that header themself."""
+    if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
+        return request.headers.get("x-real-ip", "")
+    return request.client.host if request.client else ""
+
+
 @router.post("/demo/start")
 async def start(request: Request, response: Response):
     with db.write() as conn:
-        limits.take(conn, "sandbox", request.client.host if request.client else "")
+        limits.take(conn, "sandbox", _address(request))
     world_id, guest = await run_in_threadpool(seed.create)
     auth.start_session(response, guest)
     with db.write() as conn:  # the account ends with its sandbox
