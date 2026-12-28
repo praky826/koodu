@@ -69,7 +69,7 @@ def test_a_queued_push_is_delivered_at_the_next_tick(person, make_group, push, t
     tick()
     (message,) = asha.phone.messages
     assert which(message, "snap", vars={"name": "Ravi", "group": "Family"})
-    assert f"/g/{group['id']}/snaps" in message
+    assert f"/g/{group['id']}" in message
     (item,) = pushes("snap")
     assert item["state"] == "sent" and item["sent_at"] and item["variant"].startswith("snap.")
 
@@ -78,12 +78,12 @@ def test_a_queued_push_is_delivered_at_the_next_tick(person, make_group, push, t
 @pytest.mark.parametrize(
     ("kind", "ttl", "path"),
     [
-        ("chai", 3600, "/camera?ritual=1"),
-        ("snap", 21600, "/g/{g}/snaps"),
-        ("elder_message", 21600, "/g/{g}/snaps"),
-        ("elder_call_me", 21600, "/g/{g}/snaps"),
+        ("chai", 3600, "/moments/new"),
+        ("snap", 21600, "/g/{g}"),
+        ("elder_message", 21600, "/g/{g}/ajji"),
+        ("elder_call_me", 21600, "/g/{g}/ajji"),
         ("wrapped", 21600, "/g/{g}/wrapped"),
-        ("question", 21600, "/stories"),
+        ("question", 21600, "/"),
         ("call", 45, "/g/{g}"),
         ("stage", 21600, "/g/{g}"),
         ("spark", 21600, "/g/{g}"),

@@ -30,9 +30,8 @@ export const ICON = { moment: I.cam, memory: I.mic, call: I.vid, game: I.pic, do
 export function useGo(groupId: string) {
   const navigate = useNavigate()
   return (action: Action) => {
-    if (action === 'moment') navigate(`/moments/new?g=${groupId}`)
+    if (action === 'moment' || action === 'game') navigate(`/moments/new?g=${groupId}`) // 'game': kept from older days
     if (action === 'memory') navigate(`/memories/new?g=${groupId}`)
-    if (action === 'game') navigate(`/play?g=${groupId}`, { state: { from: `/quest/${groupId}` } })
     if (action === 'call') emit('open_call', { group_id: groupId })
   }
 }

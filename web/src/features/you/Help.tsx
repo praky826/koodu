@@ -5,7 +5,7 @@ import { I } from '../../ui/icons'
 import { Hd, Scr } from '../../ui/screen'
 import { resetTips } from '../../ui/Tip'
 
-const PARTS = [['courtyard', I.pot], ['quest', I.leaf], ['moment', I.cam], ['snap', I.pic], ['memory', I.book], ['wrap', I.gift], ['talk', I.chat], ['privacy', I.shield]] as const
+const PARTS = [['courtyard', I.pot], ['quest', I.leaf], ['moment', I.cam], ['memory', I.book], ['wrap', I.gift], ['talk', I.chat], ['privacy', I.shield]] as const
 
 export function Help() {
   const t = useT()

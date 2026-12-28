@@ -36,8 +36,7 @@ const useBegin = () => {
   return (topic: Topic) => {
     if (topic.action === 'call') emit('open_call', { group_id: topic.group_id })
     if (topic.action === 'memory') navigate(`/memories/new?g=${topic.group_id}&q=${encodeURIComponent(topic.starter)}`)
-    if (topic.action === 'moment') navigate(`/moments/new?g=${topic.group_id}`)
-    if (topic.action === 'game') navigate(`/play/new?g=${topic.group_id}`)
+    if (topic.action === 'moment' || topic.action === 'game') navigate(`/moments/new?g=${topic.group_id}`)
   }
 }
 

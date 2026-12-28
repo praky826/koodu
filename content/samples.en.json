@@ -73,7 +73,7 @@
         "Let the others guess."
       ],
       "minutes": 5,
-      "action": "game"
+      "action": "moment"
     },
     {
       "for": [
@@ -255,7 +255,7 @@
         "Let the others guess."
       ],
       "minutes": 5,
-      "action": "game"
+      "action": "moment"
     },
     {
       "for": [

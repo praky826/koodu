@@ -167,9 +167,9 @@ function Courtyard({ id }: { id: string }) {
   const call = () => emit('open_call', { group_id: id })
   const alone = !group.members.some((p) => p.id !== me.id)
   const share = [
+    { key: 'call', icon: <I.vid />, go: call },
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
     { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
-    { key: 'call', icon: <I.vid />, go: call },
     { key: 'chat', icon: <I.chat />, go: () => navigate(`/g/${id}/chat`) },
   ]
 
@@ -189,7 +189,7 @@ function Courtyard({ id }: { id: string }) {
             {/* The four things to do, then what has been going on; the rest follows. */}
             <div className="court-do" role="group" aria-label={t('courtyard.do')}>
               {share.map(({ key, icon, go }) => (
-                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} className={key === 'call' && calling ? 'live-now' : undefined}
+                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} className={key === 'call' ? `do-call ${calling ? 'live-now' : ''}` : undefined}
                   onClick={go}>
                   <span className="tl">{icon}{key === 'chat' && unread > 0 && <b className="dot-new pop" aria-hidden="true">{unread > 9 ? '9+' : unread}</b>}</span>
                   <span>{t(`courtyard.do_${key}`)}</span>

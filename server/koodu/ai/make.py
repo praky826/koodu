@@ -26,7 +26,7 @@ DICTATE_CLIP_S = 30  # one request; a longer recording goes to a job
 DICTATE_MAX_S = 180  # the longest recording the app takes
 JOB_POLL_S = 5  # Sarvam asks for 5 s or more
 JOB_WAIT_S = 120  # under store.WRITING_FOR, so the screen is still waiting
-ACTIONS = ("moment", "memory", "call", "game", "done")
+ACTIONS = ("moment", "memory", "call", "done")
 VISION = ai.VISION_MODEL
 
 
@@ -139,8 +139,6 @@ def _quest(value) -> dict | None:
     if not title or not body or not steps or not isinstance(minutes, int):
         return None
     action = value.get("action") if value.get("action") in ACTIONS else "done"
-    if action == "game" and "photo" not in " ".join([title, body, *steps]).casefold():
-        action = "done"  # some other guessing: the button would open the wrong thing
     return {
         "title": title,
         "body": body,

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import gzip
+from functools import lru_cache
+
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, PlainTextResponse
+from fastapi.responses import FileResponse, PlainTextResponse, Response
 
 from koodu import config
 from koodu.errors import ApiError
@@ -25,6 +28,15 @@ TYPES = {  # set here: Windows can report .js as text/plain, which the browser r
 }
 
 
+SQUEEZED = {".html", ".js", ".css", ".json", ".webmanifest", ".svg", ".wasm"}
+
+
+@lru_cache(maxsize=128)
+def _gzip(path, changed: int) -> bytes:
+    """Only the app's own files: an answer that holds someone's words is never compressed."""
+    return gzip.compress(path.read_bytes(), 6)
+
+
 @router.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
 def page(path: str, request: Request):
     if path == "api" or path.startswith("api/"):
@@ -41,8 +53,11 @@ def page(path: str, request: Request):
                 "The web app is not built yet. Run: npm --prefix web run build", status_code=503
             )
     cache = "public, max-age=31536000, immutable" if asset else "no-cache"
-    return FileResponse(
-        target,
-        media_type=TYPES.get(target.suffix, "application/octet-stream"),
-        headers={"Cache-Control": cache},
-    )
+    kind = TYPES.get(target.suffix, "application/octet-stream")
+    headers = {"Cache-Control": cache}
+    if target.suffix in SQUEEZED:
+        headers["Vary"] = "Accept-Encoding"
+        if "gzip" in request.headers.get("accept-encoding", "") and "range" not in request.headers:
+            headers["Content-Encoding"] = "gzip"
+            return Response(_gzip(target, target.stat().st_mtime_ns), 200, headers, kind)
+    return FileResponse(target, media_type=kind, headers=headers)

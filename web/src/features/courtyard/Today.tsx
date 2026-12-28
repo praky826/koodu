@@ -7,19 +7,16 @@ import { useLoad } from '../../live'
 import { I } from '../../ui/icons'
 import { calmNow } from '../../ui/motion'
 import type { Moment } from '../moments/types'
-import { BLURRED, Once, usePeeks } from '../photos/Pile'
 import { QuestCard, type Today as Quest } from '../quest/quest'
 
 export function Today({ group, name, quest }: { group: string; name: string; quest: Quest }) {
   const t = useT()
   const navigate = useNavigate()
   const { data: scenes } = useLoad<Moment[]>(`/groups/${group}/moments`, ['plant'])
-  const { counts, open } = usePeeks([group])
   const fresh = scenes?.filter((one) => one.new) ?? []
-  const peeks = counts?.[group] ?? 0
-  const ready = !!scenes && !!counts
+  const ready = !!scenes
   const state = quest.quest?.state
-  const shows = !ready ? 'wait' : fresh.length ? 'scenes' : peeks ? 'peeks' : `quest-${state}`
+  const shows = !ready ? 'wait' : fresh.length ? 'scenes' : `quest-${state}`
 
   // Going from one thing to the next, the card changes its height instead of jumping.
   const box = useRef<HTMLDivElement>(null)
@@ -35,18 +32,18 @@ export function Today({ group, name, quest }: { group: string; name: string; que
     )
   })
 
-  const photos = (n: number, pictures: string[], once: boolean) => (
+  const photos = (n: number, pictures: string[]) => (
     <div className="today glow bloom">
       <button type="button" className="today-open" data-testid="today.photos"
-        aria-label={once ? undefined : n === 1 ? t('moments.open_one', { group: name }) : t('moments.open', { n, group: name })}
-        onClick={() => (once ? void open(group) : navigate(`/moments/g/${group}`))}>
+        aria-label={n === 1 ? t('moments.open_one', { group: name }) : t('moments.open', { n, group: name })}
+        onClick={() => navigate(`/moments/g/${group}`)}>
         <span className="today-fan" aria-hidden="true">
-          {pictures.slice(0, 3).reverse().map((src) => <span key={src}><img src={src} alt="" className={once ? 'lk' : undefined} /></span>)}
+          {pictures.slice(0, 3).reverse().map((src) => <span key={src}><img src={src} alt="" /></span>)}
         </span>
         <span className="g">
           <span className="mu sm">{t('courtyard.today')}</span>
-          <b className="today-title">{once ? (n === 1 ? t('photos.new_one') : t('photos.new', { n })) : n === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n })}</b>
-          {once ? <Once /> : <span className="mu sm">{t('ui.group.pile_tap')}</span>}
+          <b className="today-title">{n === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n })}</b>
+          <span className="mu sm">{t('ui.group.pile_tap')}</span>
         </span>
         <I.go />
       </button>
@@ -60,8 +57,7 @@ export function Today({ group, name, quest }: { group: string; name: string; que
   return (
     <div ref={box} className="today-box" data-testid="courtyard.today" data-shows={shows}>
       {!ready ? <div className="skel" aria-busy="true" />
-        : fresh.length ? photos(fresh.length, fresh.map((one) => one.image_url), false)
-        : peeks ? photos(peeks, BLURRED, true)
+        : fresh.length ? photos(fresh.length, fresh.map((one) => one.image_url))
         : <QuestCard groupId={group} today={quest} />}
     </div>
   )

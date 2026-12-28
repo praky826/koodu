@@ -4,7 +4,7 @@
  */
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { api, ApiError } from '../../api'
+import { api, ApiError, type Group } from '../../api'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { useHealth } from '../../i18n/server'
@@ -55,9 +55,11 @@ export function Setup() {
     if (!(await save({ setup_done: true }))) return
     setBusy(true)
     const token = sessionStorage.getItem('koodu_join')
+    let to = '/'
     if (token) {
       try {
-        await api('POST', `/invites/${token}/accept`)
+        const joined = await api<Group>('POST', `/invites/${token}/accept`)
+        to = `/g/${joined.id}` // what they came for
         sessionStorage.removeItem('koodu_join')
         if (sessionStorage.getItem('koodu_next')?.split('?')[0] === `/join/${token}`)
           sessionStorage.removeItem('koodu_next')
@@ -65,7 +67,7 @@ export function Setup() {
         // Both are kept: from Home the join screen tries again, or says what is wrong.
       }
     }
-    navigate('/')
+    navigate(to)
   }
 
   if (step === 'name')

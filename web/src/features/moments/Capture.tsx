@@ -19,7 +19,7 @@ function draw(source: CanvasImageSource, width: number, height: number): Promise
 function Choose({ onFile, wide }: { onFile: (file: File) => void; wide?: boolean }) {
   const t = useT()
   return (
-    <label className={`photos-choose ${wide ? 'bt b1' : 'moments-pick'}`} style={wide ? { flexDirection: 'row' } : undefined}>
+    <label className={`moments-choose ${wide ? 'bt b1' : 'moments-pick'}`} style={wide ? { flexDirection: 'row' } : undefined}>
       <I.pic />
       {t(wide ? 'moments.choose' : 'moments.gallery')}
       <input

@@ -73,6 +73,7 @@
   "courtyard.note_elder": "{name} sent word",
   "courtyard.note_voice": "{name} left you a voice message",
   "courtyard.note_chai": "Chai time",
+  "courtyard.note_chai_text": "Who might be having theirs?",
   "courtyard.line_moment": "1 new photo",
   "courtyard.line_moments": "{n} new photos",
   "courtyard.add": "Add a courtyard",
@@ -124,5 +125,7 @@
   "courtyard.away_show": "Show them",
   "courtyard.away_hide": "Show less",
   "courtyard.suggest": "Something small for today",
-  "courtyard.stage_line": "{plant} {stage}"
+  "courtyard.stage_line": "{plant} {stage}",
+  "courtyard.demo_link": "This link opens only inside this demo. Your own family starts with a new courtyard.",
+  "courtyard.demo_own": "Start your own"
 }

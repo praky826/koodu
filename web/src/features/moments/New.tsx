@@ -8,12 +8,14 @@ import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { fileName } from '../../ui/recorder'
 import { Foot, Hd, Op, Scr } from '../../ui/screen'
-import { newClientId, send } from '../photos/store'
 import { Capture } from './Capture'
 import { Voice, type Said } from './Voice'
 
 type Step = 'photo' | 'words' | 'who' | 'done'
-type Kind = 'moment' | 'snap'
+
+const newClientId = () =>
+  crypto.randomUUID?.() ??
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
 
 export function New() {
   const t = useT()
@@ -29,7 +31,6 @@ export function New() {
   const [said, setSaid] = useState<Said>()
   const [recording, setRecording] = useState(false)
   const [caption, setCaption] = useState('')
-  const [kind, setKind] = useState<Kind>('moment')
   const [touched, setTouched] = useState<string[]>()
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<string>()
@@ -49,22 +50,10 @@ export function New() {
   const names = groups?.filter((g) => picked.includes(g.id)).map((g) => g.name) ?? []
 
   const leave = () => navigate(from ?? (here ? `/g/${here}` : '/moments'))
-  const tap = (id: string) => {
-    if (kind === 'snap') return setTouched([id])
-    setTouched(picked.includes(id) ? picked.filter((one) => one !== id) : [...picked, id])
-  }
-  const choose = (next: Kind) => {
-    setKind(next)
-    if (next === 'snap' && picked.length > 1) setTouched(picked.slice(0, 1))
-  }
-
+  const tap = (id: string) => setTouched(picked.includes(id) ? picked.filter((one) => one !== id) : [...picked, id])
   const share = async () => {
     if (busy || !photo || !picked.length) return
     const words = caption.trim() || undefined
-    if (kind === 'snap') {
-      send({ blob: photo, kind, groupId: picked[0], voice: said, caption: words, noReuse: localStorage.getItem('koodu_no_reuse') === '1' })
-      return navigate(`/g/${picked[0]}`, { replace: true, state: { contact: 'snap' } })
-    }
     setBusy(true)
     setProblem(undefined)
     const form = new FormData()
@@ -162,17 +151,7 @@ export function New() {
           <img className="moments-thumb" src={url} alt={t('ui.review.alt')} />
           <p className="g">{caption.trim() || t(said ? 'moments.with_voice' : 'moments.just_photo')}</p>
         </div>
-        <h2>{t('moments.which_kind')}</h2>
-        <div className="st" style={{ margin: '12px 0 24px' }}>
-          {(['moment', 'snap'] as const).map((one) => (
-            <Op key={one} on={kind === one} testid={`moments.kind-${one}`} onClick={() => choose(one)}>
-              <b>{t(`moments.kind.${one}`)}</b>
-              <br />
-              <span className="mu sm">{t(`moments.kind.${one}_help`)}</span>
-            </Op>
-          ))}
-        </div>
-        <h2>{t(kind === 'snap' ? 'moments.pick_one' : 'moments.pick')}</h2>
+        <h2>{t('moments.pick')}</h2>
         <div className="st" style={{ marginTop: 12 }}>
           {!groups && <div className="skel" />}
           {groups?.map((g) => (

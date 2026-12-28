@@ -5,7 +5,6 @@ import { api, type Group } from '../api'
 import { useMe } from '../auth'
 import { WhoToRing } from '../features/calls/Who'
 import { useUnread } from '../features/journal/unread'
-import { usePeeks } from '../features/photos/Pile'
 import { usePlants } from '../features/plant/store'
 import type { VoiceList } from '../features/tasks/quests'
 import { useT } from '../i18n'
@@ -105,14 +104,13 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** What is new to this person in one courtyard. `notice`: the first line the bell has for it. */
-type News = { fresh: number; calling: boolean; peeks: number; messages: number; notice?: string }
-const isNew = (news: News) => news.calling || news.fresh > 0 || news.peeks > 0 || news.messages > 0 || !!news.notice
+type News = { fresh: number; calling: boolean; messages: number; notice?: string }
+const isNew = (news: News) => news.calling || news.fresh > 0 || news.messages > 0 || !!news.notice
 
 /** Something new or changed in this courtyard, or nothing at all. */
-function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, peeks, messages, notice }: News) {
+function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, messages, notice }: News) {
   if (calling) return t('courtyard.call_open')
   if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
-  if (peeks) return peeks === 1 ? t('photos.new_one') : t('photos.new', { n: peeks })
   if (messages) return messages === 1 ? t('journal.new_messages_one') : t('journal.new_messages', { n: messages })
   if (notice) return notice
   if (plant.vitality !== 'active') return t(`plant.v_${plant.recovering ? 'back' : wordOf(plant.vitality)}`)
@@ -246,12 +244,10 @@ export function Home() {
   const { data: quests } = useLoad<{ group_id: string; title: string; lang: string; state: string }[]>('/quests/today', ['plant'])
   const ids = useMemo(() => plants?.map((p) => p.group_id), [plants])
   const unread = useUnread(ids)
-  const { counts: peeks } = usePeeks(ids)
   const { lines, seen, ready } = useNotices(plants ?? [])
   const newsOf = (id: string): News => ({
     fresh: moments?.find((m) => m.id === id)?.new ?? 0,
     calling: calls?.includes(id) ?? false,
-    peeks: peeks?.[id] ?? 0,
     messages: unread?.[id] ?? 0,
     notice: lines.find((line) => line.group === id)?.title,
   })
@@ -262,7 +258,7 @@ export function Home() {
     const timer = setTimeout(() => setWaited(true), 1500)
     return () => clearTimeout(timer)
   }, [])
-  const known = waited || (!!moments && !!unread && !!peeks && ready)
+  const known = waited || (!!moments && !!unread && ready)
   const sorted = known && plants ? [...plants].sort((a, b) => Number(isNew(newsOf(b.group_id))) - Number(isNew(newsOf(a.group_id)))) : undefined
   const slide = useSlide(sorted?.map((p) => p.group_id).join() ?? '')
   // Someone who tapped "Create" or "Join" before signing up lands here to do it.

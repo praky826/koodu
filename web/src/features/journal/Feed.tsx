@@ -148,7 +148,7 @@ export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line
     ? `${game.answer}. ${right.length ? t('journal.guessed', { names: new Intl.ListFormat(getLang() === 'od' ? 'or' : getLang()).format(right) }) : ''}`
     : topic?.title
   const to = {
-    game: game && `/play/${game.id}`, topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
+    game: undefined, topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
     bloom: `/g/${group}/plant`, elder_note: `/g/${group}/ajji`, quest: undefined, quest_told: undefined, call: undefined,
   }[kind]
   const grown = kind === 'stage' || kind === 'bloom' || kind === 'plant'

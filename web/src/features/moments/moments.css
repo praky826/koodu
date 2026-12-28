@@ -29,3 +29,8 @@
 .moments-month { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; }
 .ph .moments-month button { aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--c2); }
 .moments-month img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* The picker: the file input covers its button. */
+.moments-choose { position: relative; cursor: pointer; }
+.moments-choose input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.moments-choose:focus-within { outline: 3px solid var(--sprout); outline-offset: 2px; }

@@ -14,7 +14,6 @@ import { Home } from './screens/Home'
 import { Join } from './screens/Join'
 import { People } from './screens/People'
 import { Settings } from './screens/Settings'
-import { StoriesSoon } from './screens/Stories'
 import { Welcome, WelcomeSlot } from './screens/Welcome'
 import { clearMarks } from './tulsi'
 import { Toasts } from './ui'
@@ -34,7 +33,6 @@ const core = [
   { path: '/join/:token', Component: Join },
   { path: '/settings', Component: Settings },
   { path: '/profile', Component: Settings },
-  { path: '/stories', Component: StoriesSoon },
 ]
 const routes = [...core.filter((r) => !hasRoute(r.path)), ...featureRoutes]
 

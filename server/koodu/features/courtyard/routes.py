@@ -13,6 +13,7 @@ from koodu.auth import User, current_user
 from koodu.errors import ApiError
 from koodu.features.courtyard import journal
 from koodu.ids import new_id
+from koodu.languages import written_in
 
 router = APIRouter()
 
@@ -105,11 +106,11 @@ def write(g: str, body: Message, user: User = Depends(current_user)):
     with db.write() as conn:
         policy.require_group(conn, user.id, g)
         limits.take(conn, "reply", user.id)
-        message_id = new_id()
+        message_id, lang = new_id(), written_in(text, user.lang)
         conn.execute(
             "INSERT INTO group_message(id, group_id, user_id, text, lang, created_at)"
             " VALUES (?, ?, ?, ?, ?, ?)",
-            (message_id, g, user.id, text, user.lang, clock.iso(clock.now(user.world_id))),
+            (message_id, g, user.id, text, lang, clock.iso(clock.now(user.world_id))),
         )
         stream.hint(policy.active_members(conn, g), "plant", g)
         return {"id": message_id}

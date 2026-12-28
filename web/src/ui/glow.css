@@ -12,7 +12,7 @@
 .mem-record > span { position: relative; }
 .court-do .tl::before { opacity: .22; }
 .court-do button:is(:hover, :active, :focus-visible) .tl::before { opacity: .85; }
-.court-do .live-now .tl { background: var(--clay); color: var(--on-clay); }
+.court-do .do-call .tl { background: var(--clay); color: var(--on-clay); }
 .court-do .live-now .tl::before { opacity: .9; box-shadow: 0 0 20px 6px #ee9468b3; }
 
 .ph .dk button > span { position: relative; }

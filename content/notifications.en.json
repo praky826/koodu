@@ -55,9 +55,9 @@
     {"id": "plant.1", "plain": true, "title": "{group} has a new plant", "body": "It looks different now. Everything you grew together is still there."}
   ],
   "question": [
-    {"id": "question.1", "plain": true, "title": "This week's new question", "body": "One question, in your own words."},
-    {"id": "question.2", "title": "This week's question is a good one", "body": "Short answers welcome. So are long ones with side characters."},
-    {"id": "question.3", "title": "Everyone has a story about this", "body": "Tell yours and read theirs."}
+    {"id": "question.1", "plain": true, "title": "Sunday, a good day to ring", "body": "Who would like to hear from you?"},
+    {"id": "question.2", "title": "Someone is near their phone", "body": "Ring them before the lunch nap, or after it."},
+    {"id": "question.3", "title": "Two minutes is a call too", "body": "Ask what they cooked. The rest follows."}
   ],
   "spark": [
     {"id": "spark.1", "plain": true, "title": "A small idea for today", "body": "There are three new ones in {group}."},

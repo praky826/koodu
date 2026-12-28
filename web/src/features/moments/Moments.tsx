@@ -1,15 +1,12 @@
-/** The Scenes tab: take one, open the new ones, the guessing game, then the recent ones and
- *  the older ones by month. */
-import { useMemo, useState } from 'react'
+/** The Photos tab: take one, open the new ones, then the recent ones, the older ones by month. */
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../auth'
 import { getLang, useT } from '../../i18n'
 import { useLoad, useSync } from '../../live'
-import { Button, Sheet } from '../../ui'
+import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { Scr, Top } from '../../ui/screen'
 import { MomentEntry } from '../journal/Feed'
-import { BLURRED, Once, usePeeks } from '../photos/Pile'
 import { ago, type Courtyard } from './types'
 
 /** How many are shown large before the rest go under their months. */
@@ -20,14 +17,10 @@ export function Moments() {
   const navigate = useNavigate()
   const now = useSync()?.world.now
   const { tz } = useMe()
-  const [choosing, setChoosing] = useState(false)
   const { data, reload } = useLoad<Courtyard[]>('/moments', ['plant'])
   const open = (group: string, at?: string) =>
     navigate(`/moments/g/${group}${at ? `?at=${at}` : ''}`, { state: { from: '/moments' } })
-  const ids = useMemo(() => data?.map((yard) => yard.id), [data])
-  const { counts: peeks, open: openPeeks } = usePeeks(ids)
   const fresh = data?.filter((yard) => yard.new) ?? []
-  const once = data?.filter((yard) => peeks?.[yard.id]) ?? []
   const full = data?.filter((yard) => yard.items.length) ?? []
   // Every courtyard's together, newest first. One sent to several shows once.
   const listed = new Set<string>()
@@ -52,23 +45,10 @@ export function Moments() {
         {t('moments.take')}
       </button>
 
-      {choosing && (
-        <Sheet title={t('play.title')} onClose={() => setChoosing(false)}>
-          <div>
-            {data?.map((yard) => (
-              <button key={yard.id} type="button" className="li" onClick={() => navigate(`/play?g=${yard.id}`)}>
-                <span className="g"><b>{yard.name}</b></span>
-                <span className="go"><I.go /></span>
-              </button>
-            ))}
-          </div>
-        </Sheet>
-      )}
-
       {!data && <div className="skel" style={{ marginTop: 24, height: 260 }} />}
 
-      {fresh.length + once.length > 0 && <div className="sec"><h2>{t('moments.for_you')}</h2></div>}
-      {fresh.length + once.length > 0 && (
+      {fresh.length > 0 && <div className="sec"><h2>{t('moments.for_you')}</h2></div>}
+      {fresh.length > 0 && (
         <div className="moments-piles">
           {fresh.map((yard) => (
             <div key={yard.id}>
@@ -96,31 +76,9 @@ export function Moments() {
               </p>
             </div>
           ))}
-          {once.map((yard) => (
-            <div key={`once ${yard.id}`}>
-              <button type="button" className="pile" data-testid="photos.pile"
-                aria-label={`${yard.name}: ${peeks![yard.id] === 1 ? t('ui.group.pile_open_one') : t('ui.group.pile_open', { n: peeks![yard.id] })}. ${t('photos.once')}`}
-                onClick={() => void openPeeks(yard.id)}>
-                {BLURRED.map((picture) => <span key={picture}><img className="full lk" src={picture} alt="" /><span className="shade" /></span>)}
-                <em className="moments-count">{peeks![yard.id] === 1 ? t('photos.new_one') : t('photos.new', { n: peeks![yard.id] })}<Once /></em>
-              </button>
-              <p className="ct"><b style={{ color: 'var(--ink)' }}>{yard.name}</b></p>
-            </div>
-          ))}
         </div>
       )}
 
-      {!!data?.length && (
-        <button type="button" className="cd rw" style={{ marginTop: 22, width: '100%' }} data-testid="moments.throwback"
-          onClick={() => (data.length === 1 ? navigate(`/play?g=${data[0].id}`) : setChoosing(true))}>
-          <span className="tl bloom"><I.dice /></span>
-          <span className="g">
-            <b>{t('play.title')}</b>
-            <span className="mu sm" style={{ display: 'block' }}>{t('play.how')}</span>
-          </span>
-          <I.go />
-        </button>
-      )}
       {data && !full.length && (
         <div className="cd empty" style={{ marginTop: 24 }}>
           <I.pic />

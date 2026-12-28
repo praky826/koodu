@@ -16,7 +16,7 @@
   "account.privacy": "Privacy",
   "account.delete": "Delete account",
   "account.delete_ask": "All you shared goes. There is no undo.",
-  "account.p_photos": "A photo opens once; Saturday's wrapped may show it again for 7 days. Unopened, instants end in a day, peeks in a week. Photos and their voice go within 16 days. Screenshots cannot be stopped.",
+  "account.p_photos": "Photos stay in the courtyards you chose until you delete them. A deleted photo goes with its voice and its replies. Screenshots cannot be stopped.",
   "account.p_kept": "Your account, captions, replies, stories, voice notes and reports stay until you delete your account. Grandparent messages stay until the grandparent is removed. Translations and audio last a week, notification records 90 days, backups 3 days.",
   "account.p_ai": "Sarvam's AI gets speech you turn into text, words to translate, captions and names. For a grandparent's news, its Gemma model sees uncaptioned photos. Sarvam records grandparent calls.",
   "account.p_more": "Koodu does not say who opened a photo. Only those you send a voice note to hear it. Delete your account in Settings."

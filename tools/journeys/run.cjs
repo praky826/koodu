@@ -36,7 +36,7 @@ const id = (name) => `[data-testid="${name}"]`
   const text = (page, words) => page.getByText(words, { exact: false })
 
   const fresh = await open()
-  await task('1 See what Koodu is', fresh, async (p) => { await see(text(p, 'Your people. Your courtyard.')); await see(p.locator(id('welcome.start'))) })
+  await task('1 See what Koodu is', fresh, async (p) => { await see(text(p, 'Call home more often.')); await see(p.locator(id('welcome.start'))) })
   await task('2 Create an account and a courtyard', fresh, async (p) => {
     await tap(p.locator(id('welcome.start')))
     await tap(p.locator('button', { hasText: 'English' }))
@@ -106,7 +106,8 @@ const id = (name) => `[data-testid="${name}"]`
     await see(text(p, 'quest'))
   })
   await task('10 Open Around the courtyard', meera, async (p) => { await tap(yard(p, 'VIT Room 204')); await tap(p.locator(id('courtyard.journal'))); await see(p.locator(id('journal'))) })
-  await task('10b Find Throwback Detective', meera, async (p) => { await tap(p.locator(id('dock.moments'))); await tap(p.locator(id('moments.throwback'))); await tap(p.locator('dialog').getByText('Namma Veedu')); await see(p.locator(id('play.new'))) })
+  await task('10b Ring the grandparent who asked, and say you talked', meera, async (p) => { await tap(p.locator(id('calls.would-like'))); await see(text(p, 'Something to tell them')); await tap(p.locator(id('calls.talked'))); await see(text(p, 'Your plant grew')) })
+  await task('10c Hear what the grandparent hears', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.settings'))); await tap(p.locator(id('elder.tile'))); await tap(p.locator(id('elder.play'))); await tap(p.locator(id('elder.answer'))); await see(p.locator(id('elder.subtitle'))) })
   await task('11 Begin a group call', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.getByText('Call the group', { exact: true })); await see(p.locator(id('calls.screen')).or(p.locator(id('calls.person'))).or(p.locator('dialog'))) })
   await task('12 Find the weekly wraps', meera, async (p) => { await tap(p.locator(id('dock.memories'))); await tap(p.locator(id('memories.kind-wraps'))); await see(p.locator(id('wraps'))) })
   await task('13 Change to another courtyard from inside one', meera, async (p) => { await tap(yard(p, 'Namma Veedu')); await tap(p.locator(id('courtyard.switch'))); await tap(p.locator('dialog').getByText('Sunday Cousins')); await see(p.locator(id('plant.ring'))) })

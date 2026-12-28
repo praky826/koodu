@@ -33,12 +33,12 @@ SWITCH = {kind: kind for kind in ORDER} | {"elder_call_me": "elder", "elder_mess
 SWITCH["plant"] = "stage"
 MORNING_KINDS = {"wrapped", "elder_message", "elder_call_me"}  # wait out the night
 PATHS = {
-    "chai": "/camera?ritual=1",
-    "snap": "/g/{g}/snaps",
-    "elder_message": "/g/{g}/snaps",
-    "elder_call_me": "/g/{g}/snaps",
+    "chai": "/moments/new",
+    "snap": "/g/{g}",
+    "elder_message": "/g/{g}/ajji",
+    "elder_call_me": "/g/{g}/ajji",
     "wrapped": "/g/{g}/wrapped",
-    "question": "/stories",
+    "question": "/",
 }
 TTL = {"call": 45, "chai": 3600}  # seconds; others 6 hours
 TTL_OTHER = 6 * 3600

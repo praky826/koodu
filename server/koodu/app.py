@@ -16,6 +16,7 @@ from koodu.core import accounts, groups, jobs, live, testing
 from koodu.errors import CODES, ApiError
 from koodu.lock import DataLock
 from koodu.middleware import Guard
+from koodu.ranges import Ranges
 
 
 def _error(status: int, message_key: str | None = None) -> JSONResponse:
@@ -54,7 +55,8 @@ def create_app(settings: config.Settings | None = None, *, run_scheduler: bool =
             lock.release()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(Guard)
+    app.add_middleware(Ranges)
+    app.add_middleware(Guard)  # outermost
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, error: ApiError):
