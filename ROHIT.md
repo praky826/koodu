@@ -57,7 +57,7 @@ It comes back over a few good days, not after one tap. It says nothing about who
 | Voice to words | Dictate | a sample sentence |
 | Quests, story questions, titles, summaries, wrap captions | sarvam-105b-conversations | samples in `content/samples.en.json`, or the person's own words |
 | Pick the best quest, check a summary invents nothing, judge a guess | Sarvam Prism | a plain rule |
-| Translation | Mayura, or Sarvam Translate for the languages Mayura lacks | a sample |
+| Translation | Sarvam Translate | a sample |
 | Reading aloud | Bulbul | the browser's own voice |
 | Photo clues | Gemma on Token Factory | sample clues |
 

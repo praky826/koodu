@@ -1,4 +1,4 @@
-"""Read, translate (Mayura or Sarvam Translate) and hear (Bulbul) anything registered in
+"""Read, translate (Sarvam Translate) and hear (Bulbul) anything registered in
 `koodu.words`. The original always comes back too: a translation never replaces it."""
 
 from __future__ import annotations

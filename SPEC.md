@@ -85,7 +85,7 @@ Checked 25 Dec on docs.sarvam.ai.
 | B (12) | Assamese, Bodo, Dogri, Kashmiri, Konkani, Maithili, Manipuri, Nepali, Sanskrit, Santali, Sindhi, Urdu | Sarvam Translate once, at build time | Saaras v4 | Text only. "Listen in…" offers a set A language, chosen at setup | English from 105B, then Sarvam Translate |
 
 - Grandparent calls support 12: set A plus Assamese. If their language is not listed, the form asks which listed language they understand best.
-- User text: Mayura (`modern-colloquial`) when both languages are in set A, otherwise Sarvam Translate.
+- User text: Sarvam Translate for every language. Mayura's colloquial mode left short captions in English.
 - A missing string shows English, never a blank or a key. Urdu, Kashmiri and Sindhi lay out right to left if their catalogue is in Arabic script.
 - Formal translation can spoil a joke, so set B uses only notifications marked `plain`.
 - Before the key arrives: English is complete, Hindi and Kannada are drafts. Other languages are selectable and say "Koodu is still learning this language. Showing English."
@@ -96,7 +96,7 @@ Checked 25 Dec on docs.sarvam.ai.
 | Sarvam 105B (`sarvam-105b-conversations`) | Screen text for set A, wrapped titles, the news script |
 | Saaras (`saaras:v4`) | Puppet answers, spoken stories |
 | Bulbul (`bulbul:v4-flash`) | Puppet, story question, wrapped narration |
-| Mayura / Sarvam Translate | "See translation", set B screens |
+| Sarvam Translate | "See translation", set B screens |
 | Prism (`sarvam-prism`) | Two gates: is this caption all right to read aloud to a grandparent; does the script say only what the facts say |
 | Gemma 4 31B (`gemma4`, Token Factory) | One plain sentence about an uncaptioned photo, only for the news call |
 | Voice Agents | The grandparent call |
