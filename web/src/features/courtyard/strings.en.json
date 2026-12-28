@@ -1,4 +1,8 @@
 {
+  "courtyard.do_chat": "Text the group",
+  "courtyard.bell": "Notifications",
+  "courtyard.bell_none": "Nothing new just now.",
+  "courtyard.bell_you": "Just for you",
   "courtyard.mine": "My courtyards",
   "courtyard.create": "Create a courtyard",
   "courtyard.join": "Join a courtyard",

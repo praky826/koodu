@@ -6,7 +6,7 @@ Reads and writes web/public/plants.
 
 `--layers` takes the folder that `render.py --masks --out MASKS` filled. The backdrops are made
 only from our own renders. bounds.json holds, as parts of the picture:
-`foot` (the lowest point), `top` and `half` (highest point and half width on each of the 30 days,
+`foot`, `top` and `half` (lowest and highest point and half width on each of the 30 days,
 with room for the flowers of a week together).
 """
 
@@ -142,7 +142,7 @@ def bounds():
             ]
             boxes.append([pick(b[i] for b in seen) for i, pick in enumerate((min, min, max, max))])
         out[name] = {
-            "foot": round(max(b[3] for b in boxes) / 900, 3),
+            "foot": [round(b[3] / 900, 3) for b in boxes],
             "top": [round(b[1] / 900, 3) for b in boxes],
             "half": [round(max(360 - b[0], b[2] - 360) / 720, 3) for b in boxes],
         }

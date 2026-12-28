@@ -22,11 +22,12 @@ import { useTitle, type Memory } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
 import './journal.css'
 
-type Line = 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
+type Line = 'game' | 'topic' | 'quest' | 'quest_told' | 'call' | 'stage' | 'bloom' | 'elder_note' | 'plant'
 export type Entry = { id: string; at: string; by: Person | null; mine: boolean } & (
   | { kind: 'moment'; moment: Moment }
   | { kind: 'memory'; memory: Memory & { replies: number } }
-  | { kind: Line; topic?: { id: string; title: string; lang: string } }
+  | { kind: 'message'; message: { id: string; text: string; lang: string } }
+  | { kind: Line; game?: { id: string; answer: string | null; right: string[] }; topic?: { id: string; title: string; lang: string } }
 )
 export type Player = ReturnType<typeof usePlayer>
 const DAY = 24 * 60 * 60 * 1000
@@ -129,8 +130,27 @@ function MemoryEntry({ entry, player, clock }: { entry: Entry & { kind: 'memory'
   )
 }
 
+/** Words someone wrote to everyone here. */
+function MessageEntry({ entry, group, clock, changed }: { entry: Entry & { kind: 'message' }; group: string; clock: string; changed: () => unknown }) {
+  const t = useT()
+  const { message } = entry
+  const remove = () =>
+    api('DELETE', `/groups/${group}/messages/${message.id}`).then(changed, (problem: ApiError) => toast(t(problem.messageKey)))
+  return (
+    <article className="jr" data-testid="journal.message">
+      <Head by={entry.by!} mine={entry.mine} what="message">{clock}</Head>
+      <Words kind="message" id={message.id} text={message.text} lang={message.lang} listen={false} style={{ color: 'var(--ink)', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }} />
+      {entry.mine && (
+        <div className="jr-do">
+          <button type="button" data-testid="journal.delete" onClick={() => void remove()}><span>{t('journal.delete')}</span></button>
+        </div>
+      )}
+    </article>
+  )
+}
+
 const ICON: Record<Line, (typeof I)[keyof typeof I]> = {
-  topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
+  game: I.pic, topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
 }
 
 function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {
@@ -138,13 +158,16 @@ function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; gro
   const navigate = useNavigate()
   const called = useCalled()
   const species = useTulsis().data?.find((plant) => plant.group_id === group)?.species ?? 'tulsi'
-  const { kind, topic } = entry
+  const { kind, game, topic } = entry
   const Icon = ICON[kind]
   const plant = t(`plant.${species}.name`)
   const words = kind === 'bloom' ? t(`journal.bloom_${species}`) : t(`journal.${kind}${entry.mine ? '_mine' : ''}`, { name: entry.by ? called(entry.by) : '', plant })
-  const more = topic?.title
+  const right = game?.right ?? []
+  const more = game?.answer
+    ? `${game.answer}. ${right.length ? t('journal.guessed', { names: new Intl.ListFormat(getLang() === 'od' ? 'or' : getLang()).format(right) }) : ''}`
+    : topic?.title
   const to = {
-    topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
+    game: game && `/play/${game.id}`, topic: topic && `/topics/${topic.id}`, plant: `/g/${group}/plant`, stage: `/g/${group}/plant`,
     bloom: `/g/${group}/plant`, elder_note: `/g/${group}/ajji`, quest: undefined, quest_told: undefined, call: undefined,
   }[kind]
   const grown = kind === 'stage' || kind === 'bloom' || kind === 'plant'
@@ -173,7 +196,9 @@ export function Feed({ items, group, name, changed }: { items: Entry[]; group: s
         return (
           <div key={entry.id}>
             {(i === 0 || when.key(items[i - 1].at) !== when.key(entry.at)) && <h3 className="jr-day">{when.day(entry.at)}</h3>}
-            {entry.kind === 'moment' ? (
+            {entry.kind === 'message' ? (
+              <MessageEntry entry={entry} group={group} clock={clock} changed={changed} />
+            ) : entry.kind === 'moment' ? (
               <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} />
             ) : entry.kind === 'memory' ? (
               <MemoryEntry entry={entry} player={player} clock={clock} />

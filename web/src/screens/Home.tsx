@@ -135,11 +135,12 @@ function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) 
 type Missed = { kind: 'memory' | 'moments' | 'bloom' | 'stage'; group_id: string; group: string; name?: string; ref?: string; voice?: boolean; n?: number }
 const AWAY = 'koodu_away_since'
 
-type Line = { icon: ReactNode; title: string; text: string; to: string }
+/** `group`: the courtyard it belongs to; without one it was sent to this person alone. */
+type Line = { group?: string; icon: ReactNode; title: string; text: string; to: string }
 
-/** One quiet inbox: what people sent this person, and what happened since they last put it
- *  away. Several things are one line until it is opened. */
-function Inbox({ plants }: { plants: TulsiState[] }) {
+/** The bell: what people sent this person, and what happened since they last put it away,
+ *  set out courtyard by courtyard in the order of the courtyards below. */
+function Bell({ plants }: { plants: TulsiState[] }) {
   const t = useT()
   const navigate = useNavigate()
   const me = useMe()
@@ -152,7 +153,6 @@ function Inbox({ plants }: { plants: TulsiState[] }) {
   const { data: voice } = useLoad<VoiceList>('/voice', ['inbox'])
   const messages = useMessages()
   const kind = (id: string) => t(`plant.${plants.find((p) => p.group_id === id)?.species ?? 'tulsi'}.name`)
-  const place = (id: string) => plants.find((p) => p.group_id === id)?.name ?? ''
   const at = now ? new Date(now).getTime() : 0
   const say = (m: Missed) => {
     if (m.kind === 'memory') return t(m.voice ? 'courtyard.away_voice' : 'courtyard.away_memory', { name: m.name ?? '' })
@@ -160,47 +160,55 @@ function Inbox({ plants }: { plants: TulsiState[] }) {
     return t(m.kind === 'bloom' ? 'courtyard.away_bloom' : 'courtyard.away_stage', { plant: kind(m.group_id) })
   }
   const ICON = { memory: <I.mic />, moments: <I.cam />, bloom: <I.leaf />, stage: <I.pot /> }
-  const lines: Line[] = !data ? [] : [
+  const lines: Line[] = [
     ...messages
       .filter((m) => at - new Date(m.sent_at).getTime() < DAY_MS && localStorage.getItem(`koodu_elder_heard_${m.id}`) === null)
-      .map((m) => ({ icon: <I.call />, title: t('courtyard.note_elder', { name: m.elder_name }), text: place(m.group_id), to: `/g/${m.group_id}/ajji` })),
+      .map((m) => ({ group: m.group_id, icon: <I.call />, title: t('courtyard.note_elder', { name: m.elder_name }), text: '', to: `/g/${m.group_id}/ajji` })),
     ...(voice?.received ?? [])
       .filter((n) => n.is_new)
       .map((n) => ({ icon: <I.mic />, title: t('courtyard.note_voice', { name: n.from.name }), text: n.title, to: `/memories/note/${n.id}` })),
     ...(wraps ?? [])
       .filter((w) => w.ready && localStorage.getItem(`koodu_wrap_seen_${w.group_id}_${w.week_start}`) === null)
-      .map((w) => ({ icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` })),
-    ...data.items.map((m) => ({
-      icon: ICON[m.kind], title: say(m), text: m.group,
+      .map((w) => ({ group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` })),
+    ...(data?.items ?? []).map((m) => ({
+      group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
       to: m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`,
     })),
   ]
-  if (!lines.length) return null
-  const row = (line: Line, i: number) => (
-    <button key={i} type="button" className="away-line" onClick={() => navigate(line.to)}>
-      {line.icon}
-      <span className="g">{line.title}{line.text && <span className="mu sm"> · {line.text}</span>}</span>
-      <I.go />
-    </button>
-  )
+  const sections = [
+    ...plants.map((p) => ({ id: p.group_id, name: p.name, lines: lines.filter((line) => line.group === p.group_id) })),
+    { id: 'you', name: t('courtyard.bell_you'), lines: lines.filter((line) => !plants.some((p) => p.group_id === line.group)) },
+  ].filter((section) => section.lines.length)
   return (
-    <section className="away" data-testid="home.away" aria-label={t('courtyard.away')}>
-      {lines.length === 1 ? row(lines[0], 0) : (
-        <button type="button" className="away-line" aria-expanded={open} data-testid="home.away-open" onClick={() => setOpen(!open)}>
-          <I.bell />
-          <span className="g">{t('courtyard.away_n', { n: lines.length })}</span>
-          <I.go style={{ rotate: open ? '-90deg' : '90deg' }} />
-        </button>
+    <>
+      <button type="button" className="home-add home-bell" data-testid="home.bell" onClick={() => setOpen(true)}
+        aria-label={lines.length ? `${t('courtyard.bell')}: ${t('courtyard.away_n', { n: lines.length })}` : t('courtyard.bell')}>
+        <I.bell />
+        {lines.length > 0 && <b aria-hidden="true">{lines.length > 9 ? '9+' : lines.length}</b>}
+      </button>
+      {open && (
+        <Sheet title={t('courtyard.bell')} onClose={() => setOpen(false)}>
+          <div className="away" data-testid="home.away">
+            {!sections.length && <p>{t('courtyard.bell_none')}</p>}
+            {sections.map((section) => (
+              <section key={section.id} data-testid="home.away-group" aria-label={section.name}>
+                <h3>{section.name}</h3>
+                {section.lines.map((line, i) => (
+                  <button key={i} type="button" className="away-line" onClick={() => navigate(line.to)}>
+                    {line.icon}
+                    <span className="g">{line.title}{line.text && <span className="mu sm"> · {line.text}</span>}</span>
+                    <I.go />
+                  </button>
+                ))}
+              </section>
+            ))}
+            {!!data?.items.length && (
+              <button type="button" className="quest-link" style={{ padding: 0 }} data-testid="home.away-dismiss" onClick={() => { localStorage.setItem(key, data.now); setSince(data.now) }}>{t('courtyard.away_done')}</button>
+            )}
+          </div>
+        </Sheet>
       )}
-      {open && lines.length > 1 && (
-        <>
-          {lines.map(row)}
-          {data!.items.length > 0 && (
-            <button type="button" className="quest-link" style={{ padding: 0 }} data-testid="home.away-dismiss" onClick={() => { localStorage.setItem(key, data!.now); setSince(data!.now); setOpen(false) }}>{t('courtyard.away_done')}</button>
-          )}
-        </>
-      )}
-    </section>
+    </>
   )
 }
 
@@ -244,6 +252,7 @@ export function Home() {
               <h1>{me.name ? t('courtyard.hello', { name: me.name }) : t('courtyard.hello_plain')}</h1>
               {plants?.length === 0 && <p style={{ marginTop: 8 }}>{t('courtyard.empty')}</p>}
             </span>
+            {!!plants?.length && <Bell plants={plants} />}
             {!!plants?.length && (
               <button type="button" className="home-add" aria-label={t('courtyard.add')} data-testid="home.add" onClick={() => setOpen('add')}>
                 <I.plus />
@@ -257,8 +266,7 @@ export function Home() {
             </div>
           ) : plants.length ? (
             <>
-              <Inbox plants={plants} />
-              <h2 style={{ margin: '24px 0 14px' }}>{t('courtyard.mine')}</h2>
+              <h2 style={{ margin: '0 0 14px' }}>{t('courtyard.mine')}</h2>
               <div className="cols yards">
                 {plants.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
               </div>

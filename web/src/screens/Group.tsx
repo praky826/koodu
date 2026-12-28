@@ -6,48 +6,18 @@ import { useMe } from '../auth'
 import { emit, on } from '../bus'
 import { Slot } from '../features'
 import { Tour } from '../features/courtyard/Tour'
-import { Talk } from '../features/connect/Talk'
+import { Recent } from '../features/journal/Recent'
 import { expectContact, playContact, usePlants } from '../features/plant/store'
 import { QuestCard, useQuest } from '../features/quest/quest'
 import { elderTime, type Elder } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useHint, useLoad, useSync } from '../live'
-import { wordOf, type ContactKind, type TulsiState } from '../tulsi'
+import { type ContactKind, type TulsiState } from '../tulsi'
 import { Button, Sheet, toast } from '../ui'
 import { Tip } from '../ui/Tip'
 import { I } from '../ui/icons'
 import { Mini, PlantStage, type PlantHandle } from '../ui/plant/stage'
 import { Av, Hd, Li } from '../ui/screen'
-
-/** The stage and how far along it is. Never a number of points. */
-function Stage({ plant }: { plant: TulsiState }) {
-  const t = useT()
-  const navigate = useNavigate()
-  const { stage, progress, blooming, vitality, recovering } = plant
-  const state = recovering ? 'back' : wordOf(vitality)
-  const kind = t(`plant.${plant.species}.name`)
-  return (
-    <>
-      <div className="rw" style={{ gap: 8 }}>
-        <h1 className="g">{t(blooming ? 'plant.your_bloom' : `plant.your_${stage}`, { plant: kind })}</h1>
-        <button type="button" data-testid="plant.tile" className="quest-link" style={{ padding: 0 }}
-          onClick={() => navigate(`/g/${plant.group_id}/plant`)}>
-          {t('courtyard.how')}
-        </button>
-      </div>
-      <div className="dots" role="img" aria-label={t('courtyard.progress', { n: stage + 1 })}>
-        {[0, 1, 2, 3, 4].map((n) => (
-          <i key={n}>
-            <b style={{ width: n < stage ? '100%' : n === stage ? `${Math.max(0.12, progress) * 100}%` : 0 }} />
-          </i>
-        ))}
-      </div>
-      <p style={{ marginTop: 8 }} data-testid="plant.vitality" data-vitality={vitality}>
-        {state !== 'active' && stage > 0 ? t(`plant.lately_${state}`) : blooming ? t(`plant.${plant.species}.milestone`) : t(`plant.now_${stage}`)}
-      </p>
-    </>
-  )
-}
 
 /** The name, which opens the list of the person's other courtyards. */
 function Switcher({ name, id, plants }: { name: string; id: string; plants: TulsiState[] }) {
@@ -145,20 +115,6 @@ function Courtyard({ id }: { id: string }) {
     [id],
   )
 
-  // Every task finished here waters the plant: yours, and anyone else's once you see it.
-  const done = plant?.done ?? 0
-  const date = plant?.date
-  useEffect(() => {
-    const key = `koodu_mark_watered_${id}` // the date, and how many have been watered on it
-    const [on, watered] = localStorage.getItem(key)?.split(' ') ?? []
-    if (!date || done <= (on === date ? Number(watered) : 0)) return
-    const timer = setTimeout(() => {
-      localStorage.setItem(key, `${date} ${done}`)
-      stage.current?.water()
-    }, 500)
-    return () => clearTimeout(timer)
-  }, [done, date, id])
-
   const ready = !!plant && !!group
   useEffect(() => {
     if (!pending || !ready) return
@@ -209,17 +165,32 @@ function Courtyard({ id }: { id: string }) {
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
     { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
     { key: 'call', icon: <I.vid />, go: call },
-    { key: 'journal', icon: <I.chat />, go: () => navigate(`/g/${id}/journal`) },
+    { key: 'chat', icon: <I.chat />, go: () => navigate(`/g/${id}/chat`) },
   ]
 
   return (
     <>
-      {plant && <PlantStage plant={plant} height="42%" floor={0.88} clear={0.24} scroll={scroll} handle={stage} />}
+      {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} ring />}
       <div className="scr" ref={scroll} onScroll={(e) => setScrolled(e.currentTarget.scrollTop > e.currentTarget.clientHeight * 0.32)}>
-        <div style={{ height: '38%' }} />
+        <div className="plant-how">
+          {plant && (
+            <button type="button" className="chip" data-testid="plant.tile" onClick={() => navigate(`/g/${id}/plant`)}>
+              {t('courtyard.how')}
+            </button>
+          )}
+        </div>
         <div className="sheet" style={{ paddingBottom: 120 }}>
           <div className="z">
-            {plant && <Stage plant={plant} />}
+            {/* The four things to do, then what has been going on; the rest follows. */}
+            <div className="court-do" role="group" aria-label={t('courtyard.do')}>
+              {share.map(({ key, icon, go }) => (
+                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} onClick={go}>
+                  <span className="tl">{icon}</span>
+                  <span>{t(`courtyard.do_${key}`)}</span>
+                </button>
+              ))}
+            </div>
+            <Recent group={id} name={group.name} />
             <div className="st" style={{ marginTop: 16 }}>
               {calling && (
                 <button type="button" className="cd rw" onClick={call}>
@@ -251,16 +222,7 @@ function Courtyard({ id }: { id: string }) {
                 </div>
               )}
             </div>
-            <div className="court-do" role="group" aria-label={t('courtyard.do')}>
-              {share.map(({ key, icon, go }) => (
-                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} onClick={go}>
-                  <span className="tl">{icon}</span>
-                  <span>{t(key === 'journal' ? 'journal.title' : `courtyard.do_${key}`)}</span>
-                </button>
-              ))}
-            </div>
             <Slot name="group" group={group} />
-            <Talk groupId={id} />
             <div className="sec" style={{ marginBottom: 0 }}><h2>{t('courtyard.here')}</h2></div>
             {!alone && <Tip id="courtyard" />}
             <Faces members={group.members} onOpen={() => navigate(`/g/${id}/people`)} />

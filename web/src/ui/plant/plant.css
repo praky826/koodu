@@ -26,14 +26,6 @@
   .plant-fx i:nth-child(2) { --x: 1; } .plant-fx i:nth-child(3) { --x: 2; } .plant-fx i:nth-child(4) { --x: 3; } .plant-fx i:nth-child(5) { --x: 4; }
   .plant-fx:is(.call, .grew) i { bottom: 24%; width: 9px; height: 9px; border-radius: 50%; background: #f3e6a4; box-shadow: 0 0 12px 3px #f3e6a488; opacity: 0; animation: mote 3s ease-out calc(var(--x, 0) * .22s) both; }
 }
-/* The watering can: in, tipped, pouring, and away. */
-.plant-water { position: absolute; left: 55%; width: 0; }
-.plant-water svg { position: absolute; left: -11px; top: -61px; width: 115px; height: 86px; opacity: 0; transform-origin: 58.3% 55.6%; filter: drop-shadow(0 4px 6px #0007); animation: can 3.8s ease-in-out forwards; }
-.plant-water i { position: absolute; top: 0; left: calc(var(--side) * 2px); width: 5px; height: 11px; border-radius: 50% 50% 50% 50% / 68% 68% 38% 38%; background: linear-gradient(#e8f7ff, #6fbfe8); opacity: 0; animation: pour 0.7s cubic-bezier(.45, 0, 1, .8) calc(0.85s + var(--n) * 0.085s) both; }
-.plant-water b { position: absolute; bottom: -6px; left: -24px; width: 48px; height: 12px; border-radius: 50%; border: 2px solid #bfe6fa; opacity: 0; animation: splash 0.55s ease-out 1.55s 4 both; }
-@keyframes can { 0% { opacity: 0; transform: translate(26px, -12px) rotate(0deg); } 12% { opacity: 1; transform: rotate(0deg); } 22%, 76% { opacity: 1; transform: rotate(-35deg); } 88% { opacity: 1; transform: rotate(0deg); } 100% { opacity: 0; transform: translate(26px, -12px); } }
-@keyframes pour { 0% { opacity: 0; top: 0; transform: translateX(3px) rotate(35deg); } 12% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; top: 100%; transform: translateX(calc(var(--side) * 4px - 8px)) rotate(0deg); } }
-@keyframes splash { 0% { opacity: 0.9; transform: scale(.3); } 100% { opacity: 0; transform: scale(1.2); } }
 @keyframes beam { 0% { opacity: 0; transform: translateX(-60%) rotate(14deg); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateX(60%) rotate(14deg); } }
 @keyframes glow { 0%, 100% { opacity: 0; } 40% { opacity: 1; } }
 @keyframes mote { 25% { opacity: 1; } 100% { opacity: 0; transform: translate(calc((var(--x, 0) - 2) * 16px), -190px); } }
@@ -57,3 +49,8 @@
 .ph .pick-days [aria-current] .mini + span { color: var(--go); font-weight: 600; }
 .pick-days .later .mini { opacity: .5; }
 .pick-days small { display: block; margin-top: 3px; font-size: .72rem; font-weight: 400; white-space: nowrap; }
+/* The circle of light under the pot: how far the plant has grown (ring.tsx draws it). */
+.plant-box canvas.plant-ring { left: -20%; top: -10%; width: 140%; height: 120%; }
+.plant-box canvas.plant-ring.front { z-index: 1; pointer-events: none; }
+.plant-how { position: relative; height: 38%; }
+.plant-how button { position: absolute; right: 14px; bottom: 12px; }

@@ -1,5 +1,5 @@
 /** "Something to talk about": one topic, more only when asked. It never calls by itself. */
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, type ApiError } from '../../api'
 import { emit } from '../../bus'
@@ -102,63 +102,63 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
   )
 }
 
-export function Talk({ groupId }: { groupId: string }) {
+/**
+ * The same, as a suggestion at the end of the conversation: use it, pass it over for another,
+ * or put it away. Using it only fills the message box; nothing is sent until they send it.
+ */
+export function Talk({ groupId, use, came }: { groupId: string; use: (question: string) => void; came: () => void }) {
   const t = useT()
   const navigate = useNavigate()
   const { data, reload } = useLoad<Today>(`/groups/${groupId}/topics`)
   const [open, setOpen] = useState<string>()
-  const [more, setMore] = useState(false)
+  const [at, setAt] = useState(0)
   const [busy, setBusy] = useState(false)
+  const here = !!data
+  useEffect(() => {
+    if (here) came()
+  }, [here]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!data?.on) return null
-  const head = <div className="sec"><h2>{t('connect.title')}</h2></div>
   if (!data.ready)
     return (
-      <>
-        {head}
-        <button type="button" className="cd rw" data-testid="connect.start" onClick={() => navigate('/interests')}>
-          <span className="tl bloom"><I.chat /></span>
-          <b className="g">{t('connect.start')}</b>
-          <I.go />
-        </button>
-      </>
+      <button type="button" className="cd rw talk-in" data-testid="connect.start" onClick={() => navigate('/interests')}>
+        <span className="tl bloom"><I.chat /></span>
+        <b className="g">{t('connect.start')}</b>
+        <I.go />
+      </button>
     )
   const another = async () => {
+    // The ones already there first; after the last of them a new one is asked for, and it comes first.
+    if (at + 1 < data.topics.length) return setAt(at + 1)
     setBusy(true)
-    await api('POST', `/groups/${groupId}/topics`).then(() => setMore(true), (problem: ApiError) => toast(t(problem.messageKey)))
+    await api('POST', `/groups/${groupId}/topics`).then(() => setAt(0), (problem: ApiError) => toast(t(problem.messageKey)))
     await reload()
     setBusy(false)
   }
-  const [first, ...rest] = data.topics
-  const shown = data.topics.find((one) => one.id === open)
-  if (!first)
+  const topic = data.topics[at] ?? data.topics[0]
+  if (!topic)
     return (
-      <>
-        {head}
-        <div className="cd rw"><p className="g">{t('connect.none')}</p><button type="button" className="chip" disabled={busy} onClick={() => void another()}>{t('connect.another')}</button></div>
-      </>
+      <div className="ct talk-in">
+        <button type="button" className="chip" data-testid="connect.another" disabled={busy} onClick={() => void another()}>{t('connect.title')}</button>
+      </div>
     )
-  const dismiss = (topic: Topic) => api('POST', `/topics/${topic.id}/dismiss`).then(reload, (problem: ApiError) => toast(t(problem.messageKey)))
+  const dismiss = () => api('POST', `/topics/${topic.id}/dismiss`).then(reload, (problem: ApiError) => toast(t(problem.messageKey)))
+  const shown = data.topics.find((one) => one.id === open)
   return (
-    <>
-      {head}
-      <div data-testid="connect.card">
-        <div className="rw" style={{ gap: 8 }}>
-          <span className="g chips" style={{ gap: 8 }}><span className="chip"><Why topic={first} /></span><Sample source={data.live || first.now ? first.source : 'fake'}>{t('connect.sample')}</Sample></span>
-          <button type="button" className="rd" style={{ background: 'none', boxShadow: 'none' }} aria-label={t('connect.dismiss')} onClick={() => void dismiss(first)}><I.x /></button>
-        </div>
-        {first.now && <p data-testid="connect.now" style={{ marginTop: 12 }}>{t('connect.now', { what: first.title })}</p>}
-        <h3 className="talk-ask" style={{ margin: first.now ? '4px 0 16px' : '12px 0 16px' }}>{first.starter}</h3>
-        <Button variant="ghost" data-testid="connect.open" onClick={() => setOpen(first.id)}><I.chat />{t('connect.open')}</Button>
-        <div className="ct"><button type="button" className="quest-link" disabled={busy} data-testid="connect.another" onClick={() => void another()}>{t('connect.another')}</button></div>
-        {more && rest.map((topic) => (
-          <button key={topic.id} type="button" className="li" onClick={() => setOpen(topic.id)}>
-            <span className="g"><b>{topic.title}</b><span className="mu sm">{t(`connect.${topic.category}`)}</span></span>
-            <span className="go"><I.go /></span>
-          </button>
-        ))}
+    <div className="cd talk-in" data-testid="connect.card">
+      <div className="rw" style={{ gap: 8 }}>
+        <span className="g mu sm">{t('connect.title')}</span>
+        <Sample source={data.live || topic.now ? topic.source : 'fake'}>{t('connect.sample')}</Sample>
+        <button type="button" className="talk-x" aria-label={t('connect.dismiss')} data-testid="connect.dismiss" onClick={() => void dismiss()}><I.x /></button>
+      </div>
+      {topic.now && <p data-testid="connect.now" className="sm">{t('connect.now', { what: topic.title })}</p>}
+      <button type="button" className="talk-q" onClick={() => setOpen(topic.id)}>{topic.starter}</button>
+      <p className="mu sm"><Why topic={topic} /></p>
+      <div className="rw talk-do">
+        <button type="button" className="chip" data-testid="connect.open" onClick={() => use(topic.starter)}><I.chat />{t('connect.open')}</button>
+        <button type="button" className="quest-link" data-testid="connect.another" disabled={busy} onClick={() => void another()}>{t('connect.another')}</button>
       </div>
       {shown && <Sheet title={shown.title} onClose={() => setOpen(undefined)}><Full topic={shown} change={reload} /></Sheet>}
-    </>
+    </div>
   )
 }
 

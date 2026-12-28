@@ -105,7 +105,19 @@ export function New() {
           {names.length === 1 ? t('moments.shared_one', { group: names[0] }) : t('moments.shared', { n: names.length })}
         </h1>
         <p style={{ margin: '10px 0 26px' }}>{t('moments.shared_help')}</p>
-        <Button onClick={() => navigate(`/g/${picked.includes(here ?? '') ? here : picked[0]}`, { replace: true, state: { contact: 'moment' } })}>
+        {/* Posted from Around the courtyard: the way back to see it there. */}
+        {from?.endsWith('/chat') && (
+          <Button data-testid="moments.back-to-chat" onClick={() => navigate(from, { replace: true })}>
+            {t('journal.back_to_chat')}
+          </Button>
+        )}
+        {from?.endsWith('/journal') && (
+          <Button data-testid="moments.back-to-journal" onClick={() => navigate(from, { replace: true })}>
+            <I.chat />
+            {t('journal.title')}
+          </Button>
+        )}
+        <Button variant={from?.endsWith('/journal') || from?.endsWith('/chat') ? 'quiet' : undefined} onClick={() => navigate(`/g/${picked.includes(here ?? '') ? here : picked[0]}`, { replace: true, state: { contact: 'moment' } })}>
           <I.leaf />
           {t('moments.see_plant')}
         </Button>

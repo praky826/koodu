@@ -397,7 +397,7 @@ def pot(plant, kind):
         )
         soil(plant, 0.42)
     elif kind in ("cream", "sage"):
-        # A glazed bowl on a wooden stool: these two plants hang, and need the room.
+        # A glazed bowl: these two plants hang.
         glaze = {"cream": "#e9dfc9", "sage": "#7f9c84"}[kind]
         low = rgb({"cream": "#b98a63", "sage": "#52695a"}[kind])
 
@@ -412,32 +412,6 @@ def pot(plant, kind):
             profile(0.40, 0.25, 0.56, 0.92, rim=0.018, lip=0.03, belly=0.06), dipped, sides=200
         )
         soil(plant, 0.37)
-        grain = np.random.default_rng(3)
-
-        def wood(H, A):
-            k = 0.5 + 0.5 * np.sin(A * 9 + 5 * np.sin(A * 2)) * grain.uniform(0.7, 1, H.shape)
-            return mix(rgb("#6b4229"), rgb("#9a6540"), k)
-
-        plant.turned(
-            [
-                (0.001, 0.50),
-                (0.42, 0.50),
-                (0.44, 0.515),
-                (0.44, 0.545),
-                (0.42, 0.56),
-                (0.001, 0.56),
-            ],
-            wood,
-            "wood",
-            160,
-        )
-        for i in range(3):
-            a = math.radians(30 + 120 * i)
-            top = np.array([0.27 * math.cos(a), 0.27 * math.sin(a), 0.51])
-            foot = np.array([0.40 * math.cos(a), 0.40 * math.sin(a), -0.02])
-            plant.tube(
-                np.linspace(top, foot, 9), 0.036, 0.024, rgb("#7d4f31"), part="wood", sides=16
-            )
     elif kind == "stone":
 
         def stone(H, A):

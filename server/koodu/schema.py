@@ -563,6 +563,16 @@ CREATE TABLE IF NOT EXISTS moment_reply (
   created_at TEXT
 );
 CREATE INDEX IF NOT EXISTS moment_reply_moment ON moment_reply(moment_id);
+-- What people write to their courtyard, shown in Around the courtyard.
+CREATE TABLE IF NOT EXISTS group_message (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  lang TEXT NOT NULL DEFAULT 'en',
+  created_at TEXT
+);
+CREATE INDEX IF NOT EXISTS group_message_group ON group_message(group_id, created_at);
 -- Koodu Connect. A profile is private until `share` is on.
 CREATE TABLE IF NOT EXISTS interest_profile (
   user_id TEXT PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,

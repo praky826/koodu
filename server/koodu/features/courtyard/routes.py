@@ -8,10 +8,11 @@ from typing import Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
-from koodu import db, policy, stream
+from koodu import clock, db, limits, policy, stream, words
 from koodu.auth import User, current_user
 from koodu.errors import ApiError
 from koodu.features.courtyard import journal
+from koodu.ids import new_id
 
 router = APIRouter()
 
@@ -70,7 +71,7 @@ def put_about(g: str, body: About, user: User = Depends(current_user)):
 @router.get("/groups/{g}/journal")
 def get_journal(
     g: str,
-    kind: Literal["all", "moments", "memories", "activities"] = "all",
+    kind: Literal["all", "moments", "memories", "activities", "chat"] = "all",
     before: str | None = Query(None, max_length=40),
     n: int = Query(journal.PAGE, ge=1, le=journal.PAGE),
     user: User = Depends(current_user),
@@ -78,3 +79,50 @@ def get_journal(
     with db.read() as conn:
         policy.require_group(conn, user.id, g)
         return journal.page(conn, user, g, kind, before, n)
+
+
+class Message(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+
+
+def _message_text(conn, user, id: str) -> tuple[str, str]:
+    row = conn.execute("SELECT * FROM group_message WHERE id = ?", (id,)).fetchone()
+    if row is None or row["user_id"] in policy.hidden(conn, user.id):
+        raise ApiError(404)
+    policy.require_group(conn, user.id, row["group_id"])
+    return row["text"], row["lang"]
+
+
+words.register("message", _message_text)
+
+
+@router.post("/groups/{g}/messages", status_code=201)
+def write(g: str, body: Message, user: User = Depends(current_user)):
+    """A few words to everyone in the courtyard. Writing does not grow the plant."""
+    text = body.text.strip()
+    if not text:
+        raise ApiError(400)
+    with db.write() as conn:
+        policy.require_group(conn, user.id, g)
+        limits.take(conn, "reply", user.id)
+        message_id = new_id()
+        conn.execute(
+            "INSERT INTO group_message(id, group_id, user_id, text, lang, created_at)"
+            " VALUES (?, ?, ?, ?, ?, ?)",
+            (message_id, g, user.id, text, user.lang, clock.iso(clock.now(user.world_id))),
+        )
+        stream.hint(policy.active_members(conn, g), "plant", g)
+        return {"id": message_id}
+
+
+@router.delete("/groups/{g}/messages/{m}", status_code=204)
+def unwrite(g: str, m: str, user: User = Depends(current_user)):
+    with db.write() as conn:
+        policy.require_group(conn, user.id, g)
+        gone = conn.execute(
+            "DELETE FROM group_message WHERE id = ? AND group_id = ? AND user_id = ?",
+            (m, g, user.id),
+        ).rowcount
+        if not gone:
+            raise ApiError(404)
+        stream.hint(policy.active_members(conn, g), "plant", g)

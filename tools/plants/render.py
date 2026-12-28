@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import grow  # noqa: E402
 
 POT = ("pot", "soil", "wood")
-VERSION = 4
+VERSION = 5
 STAGE_DAYS = (1, 2, 7, 15, 30)  # the same as in server/koodu/tulsi.py
 SIZE = (720, 900)
 MINI = (240, 300)

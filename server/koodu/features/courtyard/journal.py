@@ -1,12 +1,12 @@
 """Around the Courtyard: what a group's people shared and did, newest first.
 
-It keeps nothing of its own. Every line is read from the moment, memory, topic or
-event it is about, so a photograph shown here is the one in Moments, and deleting it there
+It keeps nothing of its own. Every line is read from the message, moment, memory, game,
+topic or event it is about, so a photograph shown here is the one in Moments, and deleting it there
 takes it away here.
 
 Names stand only beside what a person shared themselves. Private and selected memories are
 left out, even for those who may open them. A quest names someone only when they asked for
-it (`quest_told`).
+it (`quest_told`), and a photo game only names who guessed right, to people who may know.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from koodu.auth import User
 from koodu.db import Conn
 from koodu.features.memories import store
 from koodu.features.moments import view
+from koodu.features.throwback import routes as throwback
 
 PAGE = 20
 SMALL_GROUP = 3  # in a pair, "the quest was done" would say who did it
@@ -46,7 +47,17 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
         } | more
 
     items: list[dict] = []
-    if kind in ("all", "moments"):
+    if kind in ("all", "chat"):
+        sql = (
+            "SELECT * FROM group_message WHERE group_id = ? AND created_at < ?"
+            " ORDER BY created_at DESC, rowid DESC"
+        )
+        for row in _take(conn, sql, (g, until), "user_id", shown, n):
+            message = {"id": row["id"], "text": row["text"], "lang": row["lang"]}
+            items.append(
+                item("message", row["id"], row["created_at"], row["user_id"], message=message)
+            )
+    if kind in ("all", "moments", "chat"):
         sql = (
             "SELECT m.* FROM moment m JOIN moment_group x ON x.moment_id = m.id"
             " WHERE x.group_id = ? AND m.created_at < ? ORDER BY m.created_at DESC"
@@ -59,7 +70,7 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
             count = sum(reply["user_id"] in shown for reply in replies)
             card = view.card(conn, row, user.id) | {"replies": count}
             items.append(item("moment", row["id"], row["created_at"], row["owner_id"], moment=card))
-    if kind in ("all", "memories"):
+    if kind in ("all", "memories", "chat"):
         sql = (
             "SELECT * FROM memory WHERE group_id = ? AND visibility = 'group'"
             " AND reply_to IS NULL AND state = 'ready' AND created_at < ?"
@@ -73,6 +84,18 @@ def page(conn: Conn, user: User, g: str, kind: str, before: str | None, n: int) 
                 item("memory", row["id"], row["created_at"], row["author_id"], memory=story)
             )
     if kind in ("all", "activities"):
+        sql = (
+            "SELECT * FROM game WHERE group_id = ? AND clues_json != '[]' AND created_at < ?"
+            " ORDER BY created_at DESC"
+        )
+        for row in _take(conn, sql, (g, until), "owner_id", shown, n):
+            play = throwback._shape(conn, user, row)
+            result = {
+                "id": row["id"],
+                "answer": play.get("answer"),
+                "right": [guess["name"] for guess in play.get("right", [])],
+            }
+            items.append(item("game", row["id"], row["created_at"], row["owner_id"], game=result))
         sql = "SELECT * FROM topic WHERE group_id = ? AND shared_at < ? ORDER BY shared_at DESC"
         for row in _take(conn, sql, (g, until), "user_id", shown, n):
             # The title never gives the answer away.

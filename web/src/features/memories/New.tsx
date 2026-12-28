@@ -1,6 +1,6 @@
 /** Tell a story: one question, your voice or your words, then who can see it. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Group, type GroupWithMembers } from '../../api'
 import { useAuth } from '../../auth'
 import { emit } from '../../bus'
@@ -64,6 +64,7 @@ export function New() {
 function Story({ group, given }: { group: Group; given: string }) {
   const t = useT()
   const navigate = useNavigate()
+  const from = (useLocation().state as { from?: string } | null)?.from
   const { me } = useAuth()
   const languages = useLanguages()
   const { data: full } = useLoad<GroupWithMembers>(`/groups/${group.id}`)
@@ -131,7 +132,8 @@ function Story({ group, given }: { group: Group; given: string }) {
     try {
       const saved = await api<Memory>('POST', '/memories', form)
       if (who.visibility === 'group') emit('contact', { group_id: group.id, kind: 'memory' })
-      if (!gone.current) navigate(`/memories/${saved.id}`, { replace: true, state: { fresh: true } })
+      // Told from the conversation, and to everyone: back there, where it now shows.
+      if (!gone.current) navigate(from && who.visibility === 'group' ? from : `/memories/${saved.id}`, { replace: true, state: { fresh: true } })
     } catch {
       if (!gone.current) setSaving('failed')
     }

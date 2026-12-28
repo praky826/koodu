@@ -15,7 +15,7 @@ MINUTE, HOUR, DAY = 60, 3600, 86400
 
 LIMITS: dict[str, tuple[int, int]] = {  # name: (how many, per seconds)
     "photo": (60, DAY),  # per person
-    "reply": (30, MINUTE),  # per person, photo and story replies together
+    "reply": (30, MINUTE),  # per person, replies and courtyard messages together
     "invite": (10, DAY),  # per person
     "call_start": (5, HOUR),  # per group, or per pair of people
     "sandbox": (20, HOUR),  # per address

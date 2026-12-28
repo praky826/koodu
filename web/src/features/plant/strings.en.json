@@ -1,4 +1,7 @@
 {
+  "plant.ring": "How much your plant has grown",
+  "plant.rain_done": "Your {plant} soaked it up",
+  "plant.rain_skip": "Tap to skip",
   "plant.title": "How it grows",
   "plant.people": "All of you",
   "plant.people_text": "It grows a day when everyone does a task.",

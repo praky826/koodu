@@ -1,6 +1,6 @@
 /** /g/:id/journal : Around the Courtyard, what these people shared and did, newest first. */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { api, type ApiError, type Group } from '../../api'
 import type { RouteDef } from '../../features'
 import { useT } from '../../i18n'
@@ -8,6 +8,7 @@ import { useHint, useLoad } from '../../live'
 import { Button } from '../../ui'
 import { I } from '../../ui/icons'
 import { Hd, Scr } from '../../ui/screen'
+import { Chat } from './Chat'
 import { Feed, type Entry, type Page } from './Feed'
 
 const KINDS = ['all', 'moments', 'memories', 'activities'] as const
@@ -57,7 +58,6 @@ function useJournal(group: string, kind: Kind) {
 
 function Journal() {
   const t = useT()
-  const navigate = useNavigate()
   const { id = '' } = useParams()
   const [search, setSearch] = useSearchParams()
   const asked = search.get('kind') as Kind
@@ -67,9 +67,7 @@ function Journal() {
   const failed = error ?? problem
   return (
     <>
-      <Hd title="" back={`/g/${id}`} right={
-        <button type="button" className="rd" aria-label={t('moments.take')} onClick={() => navigate(`/moments/new?g=${id}`, { state: { from: `/g/${id}/journal` } })}><I.cam /></button>
-      } />
+      <Hd title="" back={`/g/${id}`} />
       <Scr pad="4px 20px 130px" data-testid="journal">
         <h1>{t('journal.title')}</h1>
         <p style={{ marginTop: 8 }}>{group?.name}</p>
@@ -90,4 +88,7 @@ function Journal() {
   )
 }
 
-export const routes: RouteDef[] = [{ path: '/g/:id/journal', Component: Journal }]
+export const routes: RouteDef[] = [
+  { path: '/g/:id/journal', Component: Journal },
+  { path: '/g/:id/chat', Component: Chat },
+]

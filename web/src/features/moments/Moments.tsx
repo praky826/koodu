@@ -3,10 +3,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useT } from '../../i18n'
 import { useLoad, useSync } from '../../live'
-import { Button } from '../../ui'
+import { Button, Sheet } from '../../ui'
 import { I } from '../../ui/icons'
 import { Scr } from '../../ui/screen'
-import { Tip } from '../../ui/Tip'
 import { MomentEntry } from '../journal/Feed'
 import { ago, type Courtyard } from './types'
 
@@ -17,6 +16,7 @@ export function Moments() {
   const navigate = useNavigate()
   const now = useSync()?.world.now
   const [shown, setShown] = useState(STEP)
+  const [choosing, setChoosing] = useState(false)
   const { data, reload } = useLoad<Courtyard[]>('/moments', ['plant'])
   const open = (group: string, at?: string) =>
     navigate(`/moments/g/${group}${at ? `?at=${at}` : ''}`, { state: { from: '/moments' } })
@@ -38,7 +38,29 @@ export function Moments() {
         {t('moments.take')}
       </button>
 
-      <div style={{ marginTop: 14 }}><Tip id="moments" /></div>
+      {!!data?.length && (
+        <button type="button" className="cd rw" style={{ marginTop: 14, width: '100%' }} data-testid="moments.throwback"
+          onClick={() => (data.length === 1 ? navigate(`/play?g=${data[0].id}`) : setChoosing(true))}>
+          <span className="tl bloom"><I.dice /></span>
+          <span className="g">
+            <b>{t('play.title')}</b>
+            <span className="mu sm" style={{ display: 'block' }}>{t('play.how')}</span>
+          </span>
+          <I.go />
+        </button>
+      )}
+      {choosing && (
+        <Sheet title={t('play.title')} onClose={() => setChoosing(false)}>
+          <div>
+            {data?.map((yard) => (
+              <button key={yard.id} type="button" className="li" onClick={() => navigate(`/play?g=${yard.id}`)}>
+                <span className="g"><b>{yard.name}</b></span>
+                <span className="go"><I.go /></span>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
 
       {!data && <div className="skel" style={{ marginTop: 24, height: 260 }} />}
 

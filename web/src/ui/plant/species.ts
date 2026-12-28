@@ -12,7 +12,7 @@ export const BOTANICAL: Record<Species, string> = {
   hibiscus: 'Hibiscus rosa-sinensis',
 }
 /** Change it together with ASSET_VERSION in server/koodu/species.py. */
-const VERSION = 4
+const VERSION = 5
 
 /** Fresh, dry after one date without everyone's task, and drier after more. */
 export type Vitality = 'active' | 'quiet' | 'long'
@@ -46,7 +46,7 @@ export const shotOf = ({ day, blooming, vitality = 'active' }: Plant) => {
  */
 export function place(species: Species, day: number, floor: number, clear: number, wide: number) {
   const { foot, top, half } = bounds[species]
-  const fit = (n: number) => Math.min((floor - clear) / (foot - top[n - 1]), (wide * 0.47) / (half[n - 1] * 0.8))
+  const fit = (n: number) => Math.min((floor - clear) / (foot[n - 1] - top[n - 1]), (wide * 0.47) / (half[n - 1] * 0.8))
   const k = Math.min(fit(day), fit(GROWN) * 1.25, 1.75)
-  return { height: `${k * 100}%`, top: `${(floor - foot * k) * 100}%` }
+  return { height: `${k * 100}%`, top: `${(floor - foot[day - 1] * k) * 100}%` }
 }
