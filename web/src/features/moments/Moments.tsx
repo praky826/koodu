@@ -32,6 +32,7 @@ export function Moments() {
   return (
     <Scr top={0} pad="calc(var(--sb) + 18px) 20px 130px">
       <h1>{t('moments.title')}</h1>
+      <p className="mu" style={{ marginTop: 6 }}>{t('moments.tagline')}</p>
       <button type="button" className="bt bc" style={{ marginTop: 18 }} data-testid="moments.take" onClick={() => navigate('/moments/new', { state: { from: '/moments' } })}>
         <I.cam />
         {t('moments.take')}
