@@ -45,3 +45,6 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"eval/ask/family*.py" = ["E501"]  # stories, one to a line
