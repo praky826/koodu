@@ -14,13 +14,14 @@ from dataclasses import dataclass
 
 from PIL import Image
 
-from koodu import ai, config, db, i18n, policy
+from koodu import ai, config, db, policy
 from koodu.db import Conn
 from koodu.languages import LANGUAGES
 
 log = logging.getLogger("koodu.elder")
 
-MAX_PHOTOS = 6
+MAX_PHOTOS = 150  # the newest this many are looked at; any older are only counted
+AT_ONCE = 4  # photos looked at together
 CAPTION_MAX = 120
 _LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 
@@ -89,35 +90,48 @@ def _jpeg(file: str) -> bytes | None:
         return None
 
 
-async def _about(photo: dict, ctx: ai.Ctx) -> str:
-    """The caption, else a description of the picture; empty when it should not be read."""
-    text = _clean(photo["caption"])
-    if not text:
-        text = _clean(photo["description"])
-        if not text and photo["file"]:
-            jpeg = await asyncio.to_thread(_jpeg, photo["file"])
-            if jpeg:
-                described = await ai.describe(jpeg, ctx)
-                text = _clean(described.value)
-                if text:
-                    with db.write() as conn:
-                        conn.execute(
-                            "UPDATE photo SET description = ? WHERE id = ?", (text, photo["id"])
-                        )
-    if text and not (await ai.safe_to_read(text, ctx)).value:
+async def _look(photo: dict, ctx: ai.Ctx) -> str:
+    """What the picture shows, described once and then kept."""
+    text = _clean(photo["description"])
+    if text or not photo["file"]:
+        return text
+    jpeg = await asyncio.to_thread(_jpeg, photo["file"])
+    if not jpeg:
         return ""
+    text = _clean((await ai.describe(jpeg, ctx)).value)
+    if text:
+        with db.write() as conn:
+            conn.execute("UPDATE photo SET description = ? WHERE id = ?", (text, photo["id"]))
     return text
+
+
+async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
+    """`caption` is their words, else what the picture shows. `shows` is both, when there are
+    both. A caption that should not be read silences the whole photo."""
+    plain = {"key": "photo_plain", "name": _clean(photo["name"])}
+    caption = _clean(photo["caption"])
+    if caption and not (await ai.safe_to_read(caption, ctx)).value:
+        return plain
+    seen = await _look(photo, ctx)
+    if seen and not (await ai.safe_to_read(seen, ctx)).value:
+        seen = ""
+    if not (caption or seen):
+        return plain
+    fact = plain | {"key": "photo_caption", "caption": caption or seen}
+    return fact | ({"shows": seen} if caption and seen else {})
 
 
 async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     """Never call this inside a transaction."""
     if not found:
         return ""
-    facts: list[dict] = []
-    for photo in found.photos[:MAX_PHOTOS]:
-        about = await _about(photo, ctx)
-        fact = {"key": "photo_caption" if about else "photo_plain", "name": _clean(photo["name"])}
-        facts.append(fact | ({"caption": about} if about else {}))
+    turn = asyncio.Semaphore(AT_ONCE)
+
+    async def look(photo: dict) -> dict:
+        async with turn:
+            return await _fact(photo, ctx)
+
+    facts: list[dict] = await asyncio.gather(*map(look, found.photos[-MAX_PHOTOS:]))
     if len(found.photos) > MAX_PHOTOS:
         facts.append({"key": "more", "n": len(found.photos) - MAX_PHOTOS})
     written = (await ai.news(facts, lang, ctx)).value
@@ -125,4 +139,4 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     checked = LANGUAGES[lang].set == "B"
     if written and (checked or (await ai.faithful(facts, written, ctx)).value):
         return written
-    return " ".join(i18n.text(lang, f"elder.{fact['key']}", fact) for fact in facts)
+    return ai.plain_news(facts, lang)
