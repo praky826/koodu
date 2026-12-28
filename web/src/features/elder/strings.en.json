@@ -41,5 +41,9 @@
   "elder.hangup": "Hang up",
   "elder.back": "Back to the app",
   "elder.simulated": "Simulated call. No phone is called.",
-  "elder.here": "Played here. No phone is called."
+  "elder.here": "Played here. No phone is called.",
+  "elder.ask_about": "Something to ask {name}",
+  "elder.asked_you": "They asked for you by name.",
+  "elder.type": "Or type their words",
+  "elder.type_send": "Send their words"
 }

@@ -41,8 +41,8 @@ export function Handset({ call, name, photo, onClose }: { call: Play; name: stri
   }, [])
 
   /** The words of this step, in either language. */
-  const words = ({ lines, first_message, news }: Pick<Play, 'lines' | 'first_message' | 'news'>) => {
-    const told = [news, lines.ask_message].filter(Boolean).join(' ')
+  const words = ({ lines, first_message, news, starter }: Pick<Play, 'lines' | 'first_message' | 'news' | 'starter'>) => {
+    const told = [news, starter, lines.ask_message].filter(Boolean).join(' ')
     return {
       ring: '',
       live: turn ? '' : first_message,

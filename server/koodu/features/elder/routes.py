@@ -352,6 +352,7 @@ async def play(g: str, user: User = Depends(current_user)):
         answer["subtitles"] = {
             "first_message": i18n.text(reads, greeting, values),
             "news": ai.subtitles(news.plain(found), reads),
+            **({"starter": await starters.under(starter, reads, ctx)} if starter else {}),
             "lines": {key: i18n.text(reads, f"elder.{key}", values) for key in lines},
         }
     if mode == "models":

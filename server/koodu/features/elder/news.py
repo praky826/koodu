@@ -126,9 +126,9 @@ async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
     caption = _clean(photo["caption"])
     if caption and not (await ai.safe_to_read(caption, ctx)).value:
         return plain
-    # A moment's own words are enough here; its picture is looked at when it has none.
-    known = photo.get("moment") and caption
-    seen = _clean(photo["description"]) if known else await look(photo, ctx)
+    # A moment's own words are enough here: a description beside them drowns "My dosa became a
+    # map" in plates and bowls. Its picture is looked at when it has none.
+    seen = "" if photo.get("moment") and caption else await look(photo, ctx)
     if seen and not (await ai.safe_to_read(seen, ctx)).value:
         seen = ""
     if not (caption or seen):

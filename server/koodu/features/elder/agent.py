@@ -97,6 +97,9 @@ _AFTER = (
     "after afterwards next then बाद ನಂತರ ಆಮೇಲೆ பிறகு அப்புறம் తర్వాత പിന്നെ नंतर પછી পরে ਬਾਅਦ ପରେ".split()
 )
 _AGAIN = "again once repeat फिर दोबारा ಮತ್ತೆ மறுபடி மீண்டும் మళ్ళీ మళ్లీ വീണ്ടും पुन्हा ફરી আবার ਫਿਰ ପୁଣି".split()
+_ANYONE = (
+    "anyone anybody someone somebody कोई किसी ಯಾರಾದರೂ யாராவது ఎవరైనా ആരെങ്കിലും कोणी कुणी કોઈ কেউ ਕੋਈ କେହି"
+).split()
 _ELSE = "else more another और ಇನ್ನ இன்ன வேற ఇంకా വേറെ आणखी બીજ আর ਹੋਰ ଆଉ".split()
 _DAYS = {
     "today": "today morning आज ಇವತ್ತು ಇಂದು இன்று இன்னிக்கு ఈరోజు ഇന്ന് આજે আজ ਅੱਜ ଆଜି".split(),
@@ -156,6 +159,11 @@ def is_question(lang: str, text: str, graph: FamilyGraph, focus: Focus) -> bool:
     return False
 
 
+def of_anyone(text: str) -> bool:
+    """ "Did anyone go to the hospital?" is asked of us. It is no message for the family."""
+    return any(word in _ANYONE for word in words(text))
+
+
 # --- choosing a tool ------------------------------------------------------------------------
 
 
@@ -169,7 +177,7 @@ def _by_words(text: str, graph: FamilyGraph, focus: Focus) -> Plan:
     about = " ".join(w for w in left if not _starts([w], _PHOTO + _STORY))
     subject = bool(graph.terms(about))
     if focus.item and _starts(said, _AGAIN):
-        return Plan("story_again")
+        return Plan("story_again", who)
     if focus.item and "ask" in said and said[0] in ("who", "whom"):
         return Plan("who_to_ask")
     if focus.item and _starts(said, _AFTER) and not person:
@@ -182,6 +190,8 @@ def _by_words(text: str, graph: FamilyGraph, focus: Focus) -> Plan:
         return Plan("search_family", who, about, day)
     if focus.item and not person and not _starts(said, _ELSE) and _starts(said, _OF_IT):
         return Plan("photo_details")
+    if _starts(said, _ELSE) and who in ("", focus.person) and focus.person:
+        return Plan("what_else", focus.person)
     if who or focus.person:
         return Plan("member_details", who or focus.person, "", day)
     return Plan("recent_updates", day=day)
@@ -227,6 +237,9 @@ def _photo_details(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
     if not plan.person and (this := graph.fact(focus.item)) and plan.day == "any":
         return [this]
     if plan.person:
+        this = graph.get_photo_context(focus.item)
+        if this and this.by and this.by.id == plan.person and plan.day == "any":
+            return [this]
         return graph.get_person_activity(plan.person, LOOKED_AT, kinds=PICTURES)
     return graph.get_photos(LOOKED_AT)
 
@@ -238,6 +251,12 @@ def _member_details(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
     if plan.about:
         return graph.search_family_context(plan.about, LOOKED_AT, person)
     return graph.get_person_activity(person, LOOKED_AT)
+
+
+def _what_else(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
+    """What the same person shared and was not told yet in this call."""
+    told = _member_details(graph, Plan(plan.tool, plan.person), focus)
+    return [fact for fact in told if fact.item.id not in focus.told]
 
 
 def _related_stories(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
@@ -271,6 +290,16 @@ def _what_came_next(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
     return (same or facts)[:1]
 
 
+def _story_again(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
+    """The last story told in this call, by that person if one was named; else that person's
+    newest; else whatever was spoken of last."""
+    told = [f for id in reversed(focus.told) if (f := graph.fact(id)) and f.item.kind in TOLD]
+    if plan.person:
+        told = [f for f in told if f.by and f.by.id == plan.person]
+        told = told or graph.get_person_activity(plan.person, 1, kinds=TOLD)
+    return told[:1] or _this(graph, plan, focus)
+
+
 def _this(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
     this = graph.fact(focus.item)
     return [this] if this else []
@@ -279,10 +308,11 @@ def _this(graph: FamilyGraph, plan: Plan, focus: Focus) -> list[Fact]:
 READ: dict[str, Callable[[FamilyGraph, Plan, Focus], list[Fact]]] = {
     "photo_details": _photo_details,
     "member_details": _member_details,
+    "what_else": _what_else,
     "related_stories": _related_stories,
     "search_family": _search_family,
     "recent_updates": _recent_updates,
-    "story_again": _this,
+    "story_again": _story_again,
     "what_came_next": _what_came_next,
     "who_to_ask": _this,
 }
@@ -403,6 +433,16 @@ def _remember(focus: Focus, facts: list[Fact]) -> None:
         focus.told += [f.item.id for f in facts if f.item.id not in focus.told]
 
 
+def _one_short(facts: list[Fact]) -> bool:
+    """Nothing to put together: it is said as it is, with no model to wait for."""
+    return not facts or (len(facts) == 1 and len(words(_words_of(facts[0]))) <= PLAIN)
+
+
+async def _answer(text: str, graph: FamilyGraph, facts: list[Fact], lang: str, ctx: ai.Ctx):
+    shown = [_shown(graph, fact) for fact in facts]
+    return (await family.answer(text, shown, lang, ctx)).value
+
+
 async def reply(
     text: str,
     graph: FamilyGraph,
@@ -410,12 +450,23 @@ async def reply(
     lang: str,
     ctx: ai.Ctx,
     reads: str | None = None,
+    plan: Plan | None = None,
 ) -> Reply:
-    """What to say to a question. `focus` is moved to whatever was told."""
+    """What to say to a question. `focus` is moved to whatever was told. `plan` was chosen
+    while the call was still finding out what they meant."""
     reads = reads or lang
-    plan = await choose(text, lang, graph, focus, ctx)
-    facts = await _to_be_told(look_up(graph, plan, focus), ctx)
+    plan = plan or await choose(text, lang, graph, focus, ctx)
     by_model = plan.source == "model"
+    looked = look_up(graph, plan, focus)
+    ahead = None
+    if by_model and plan.tool not in ("who_to_ask", "story_again") and not _one_short(looked):
+        # They are waiting on a phone: the answer is written while the words are checked, and
+        # thrown away if anything in them should not be read out.
+        ahead = asyncio.create_task(_answer(text, graph, looked, lang, ctx))
+    facts = await _to_be_told(looked, ctx)
+    if ahead and len(facts) != len(looked):
+        ahead.cancel()
+        ahead = None
 
     if plan.tool == "who_to_ask" and facts and facts[0].by and not _own(graph, facts[0]):
         by = facts[0].by
@@ -425,14 +476,10 @@ async def reply(
         said, under = await _plainly(graph, facts, lang, reads, ctx, READ_OUT)
         return Reply(said, tuple(facts), under)
 
-    if plan.tool == "member_details":
-        # "What else?" goes on from what was told; a person asked about anew starts over.
-        fresh = [f for f in facts if f.item.id not in focus.told]
-        if facts and not fresh and plan.person in ("", focus.person):
-            name = graph.nodes[plan.person or focus.person].name
-            said, under = _fixed("that_is_all", lang, reads, {"name": name})
-            return Reply(said, (), under)
-        facts = fresh or facts
+    if plan.tool == "what_else" and not facts and (plan.person or focus.person) in graph.nodes:
+        name = graph.nodes[plan.person or focus.person].name
+        said, under = _fixed("that_is_all", lang, reads, {"name": name})
+        return Reply(said, (), under)
 
     missed = not facts and by_model and plan.tool != "not_about_family" and plan.day == "any"
     if missed:  # their word for it may not be the family's: let the model look at the newest
@@ -448,15 +495,13 @@ async def reply(
         said, under = _fixed("not_known", lang, reads)
         return Reply(said, (), under)
 
-    one_short = len(facts) == 1 and len(words(_words_of(facts[0]))) <= PLAIN
-    if by_model and (missed or not one_short):
-        shown = [_shown(graph, fact) for fact in facts]
-        found = (await family.answer(text, shown, lang, ctx)).value
-        if found:
+    if by_model and (missed or not _one_short(facts)):
+        found = await (ahead or _answer(text, graph, facts, lang, ctx))
+        if found and found["text"]:
             used = [facts[n] for n in found["used"]]
             _remember(focus, used)
             return Reply(found["text"], tuple(used))
-        if missed:
+        if missed or found:  # there is news, but not of what they asked
             said, under = _fixed("not_known", lang, reads)
             return Reply(said, (), under)
     if plan.tool == "photo_details" or (plan.about and plan.tool != "recent_updates"):

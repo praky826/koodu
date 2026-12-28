@@ -151,6 +151,7 @@ export function Ajji() {
         {card.wants_call && (
           <div style={{ background: 'var(--soft)', borderRadius: 18, padding: '14px 16px', marginTop: 14 }}>
             <p style={{ color: 'var(--ink)' }}>{t('ui.ajji.call_back', { names: group.name })}</p>
+            {card.asked_for_you && <p style={{ color: 'var(--ink)' }}>{t('elder.asked_you')}</p>}
             {card.call_time && <Words kind="call_time" id={id} text={card.call_time.text} lang={card.call_time.lang} />}
           </div>
         )}

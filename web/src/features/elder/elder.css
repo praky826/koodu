@@ -36,6 +36,13 @@
 .elder-state.listening::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-inline-end: 8px; border-radius: 50%; background: #ff7a66; animation: dot .8s infinite alternate; }
 .ph .elder-phone :focus-visible { outline-color: #fff; }
 .ph .elder-display :focus-visible { outline-color: #16240e; outline-offset: -3px; }
+.elder-type { display: flex; gap: 8px; align-items: center; }
+.ph .elder-type input { flex: 1; min-width: 0; min-height: 48px; font: inherit; color: #fff; background: #ffffff14; border: 1.5px solid #7f8b84; border-radius: 14px; padding: 8px 14px; user-select: text; }
+.elder-type input::placeholder { color: #c4cdc7; }
+/* Something to ask them, under a photo. */
+.elder-ask { margin-top: 10px; padding: 10px 14px; border-radius: 16px; background: var(--soft); }
+.moments-foot .elder-ask { background: var(--night); }
+.elder-ask .ask-who { display: flex; align-items: center; gap: 6px; }
 /* The top of their page. */
 .elder-top { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
 .ph .elder-when { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }

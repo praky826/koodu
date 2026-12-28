@@ -56,8 +56,8 @@ def test_from_a_photo_to_a_call_back(make_user, make_group, new_client, fake_clo
     assert not ananya.client.get(f"{g}/elder").json()["wants_call"]
     say("yes")
     last = say("After seven in the evening")
-    assert last["listen"] and call["starter"] in last["say"]
-    say("no")
+    # Back to what was open. The photo is not brought up a second time.
+    assert last["listen"] and last["say"].endswith("Would you like to tell them anything?")
     assert say("no")["listen"] is False
 
     # The family receives it, and only Ananya learns that it was she who was asked for.

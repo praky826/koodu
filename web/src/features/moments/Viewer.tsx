@@ -8,6 +8,8 @@ import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av, NoteBar, Sample } from '../../ui/screen'
 import { Words } from '../../ui/Words'
+import { AskAbout } from '../elder/AskAbout'
+import type { ElderCard } from '../elder/types'
 import { Replies } from './Replies'
 import { ago, type Moment, type Reaction } from './types'
 
@@ -19,6 +21,7 @@ export function Viewer() {
   const from = (useLocation().state as { from?: string } | null)?.from
   const now = useSync()?.world.now
   const { data: group } = useLoad<Group>(`/groups/${id}`)
+  const { data: elder } = useLoad<ElderCard>(`/groups/${id}/elder`)
   const { data, error, reload } = useLoad<Moment[]>(`/groups/${id}/moments`, ['plant'])
   // The order is fixed when the screen opens, so a new one never moves what you look at.
   const [order, setOrder] = useState<string[]>()
@@ -208,6 +211,7 @@ export function Viewer() {
           <I.chat />
           {moment.replies ? (moment.replies === 1 ? t('moments.replies_one') : t('moments.replies', { n: moment.replies })) : t('moments.reply')}
         </button>
+        {elder?.name && <AskAbout key={moment.id} group={id} moment={moment.id} name={elder.name} />}
         {moment.groups && moment.groups.length > 1 && (
           <p className="ct sm" style={{ marginTop: 10 }}>
             {t('moments.also_in', { groups: moment.groups.join(', ') })}

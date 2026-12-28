@@ -44,6 +44,7 @@ export function RingElder({ group, elder, onClose }: { group: string; elder: Eld
     <Sheet x title={t('calls.call_one', { name })} onClose={onClose}>
       <div className="ring-who">
         <Av name={name} src={elder.photo} size={84} />
+        {elder.asked_for_you && <p data-testid="elder.asked-you">{t('elder.asked_you')}</p>}
         {elder.call_time && (
           <div className="ring-said">
             <span className="mu sm">{t('calls.they_said')}</span>
@@ -51,7 +52,7 @@ export function RingElder({ group, elder, onClose }: { group: string; elder: Eld
           </div>
         )}
       </div>
-      <Tell group={group} />
+      <Tell group={group} elder={name} />
       {!rang && (demo ? <SampleDial onRang={() => setRang(true)} /> : <Dial of={group} onRang={() => setRang(true)} />)}
       <Talked rang={rang} name={name} busy={busy} onYes={() => void done()} onNo={() => { onClose(); toast(t('calls.no_answer_text')) }} />
     </Sheet>

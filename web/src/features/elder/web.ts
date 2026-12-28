@@ -28,7 +28,7 @@ export async function start(call: Play, onTurn: (turn: Turn) => void, onEnd: () 
       agent_variables: {
         call_kind: call.kind,
         elder_name: call.elder_name,
-        news: call.news,
+        news: [call.news, call.starter].filter(Boolean).join(' '),
         line_consent_no: call.lines.consent_no,
         line_ask_message: call.lines.ask_message,
         line_ask_call: call.lines.ask_call,

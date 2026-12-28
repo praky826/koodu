@@ -25,6 +25,7 @@ from koodu.features.elder.transcript import words
 from koodu.ids import new_id
 
 TRY_AGAIN = timedelta(days=1)
+TRIES = 2  # photos that one call may look at for its question
 
 
 @dataclass(frozen=True)
@@ -198,7 +199,7 @@ async def for_news(
     found: news.Found, group_id: str, lang: str, ctx: ai.Ctx, holder: str | None = None
 ) -> Starter | None:
     """One question for a call: about the newest photo in its news with words of its own, that
-    was not asked about before. One photo a call, so a call costs one try at most."""
+    was not asked about before; else about the one before it. The plain question otherwise."""
     if not found:
         return None
     with db.read() as conn:
@@ -214,7 +215,13 @@ async def for_news(
     able = [p for p in reversed(found.photos) if graph.get_photo_context(p["id"])]
     fresh = [p for p in able if p["id"] not in asked] or able
     fresh.sort(key=lambda p: not p["caption"])  # stable: the newest with words comes first
-    return await for_photo(group_id, fresh[0]["id"], lang, ctx, holder) if fresh else None
+    first = None
+    for photo in fresh[:TRIES]:
+        starter = await for_photo(group_id, photo["id"], lang, ctx, holder)
+        if starter and starter.id:
+            return starter
+        first = first or starter
+    return first
 
 
 def said(conn: Conn, starter: Starter) -> None:
@@ -229,3 +236,13 @@ def spoken(starter: Starter | None, lang: str) -> str:
         return ""
     lead = i18n.text(lang, "elder.about_photo", {"name": starter.by})
     return f"{lead} {starter.text}"
+
+
+async def under(starter: Starter, reads: str, ctx: ai.Ctx) -> str:
+    """The same for whoever holds the phone and reads another language."""
+    if starter.id:
+        said = await ai.translate(starter.text, starter.lang, reads, "starter", ctx)
+        text = starter.text if said.source == "fallback" else said.value
+    else:
+        text = i18n.text(reads, "elder.starter_plain")
+    return f"{i18n.text(reads, 'elder.about_photo', {'name': starter.by})} {text}"

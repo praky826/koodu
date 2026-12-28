@@ -37,7 +37,8 @@ packages = ["server/koodu"]
 asyncio_default_fixture_loop_scope = "function"
 markers = [
   "sample: Sarvam is left in fake mode in a file that otherwise pretends it",
-  "covers(*ids): the requirements a test covers"]
+  "covers(*ids): the requirements a test covers",
+]
 
 [tool.ruff]
 line-length = 100

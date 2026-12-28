@@ -3,22 +3,27 @@
  * plays each line and records the answer. On a laptop linked to a phone, the sound goes
  * to and from the call through whatever speaker and microphone the browser is given.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { Button, toast } from '../../ui'
+import { I } from '../../ui/icons'
 import { hush, speak } from '../../ui/speak'
 import { Keypad } from './Keypad'
 import { listen, type Listening } from './listen'
 import type { Play } from './types'
 
 type Step = 'ring' | 'thinking' | 'speaking' | 'listening' | 'stuck' | 'done'
-type Line = { say: string; audio: string | null; listen: boolean }
+/** `under`: the line in the language of whoever holds the phone, when only the server knows it. */
+type Line = { say: string; audio: string | null; listen: boolean; under?: string }
 
 export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: string; photo?: string; onClose: () => void }) {
   const t = useT()
   const [step, setStep] = useState<Step>('ring')
   const [text, setText] = useState('')
+  const [below, setBelow] = useState<string>()
+  const [typing, setTyping] = useState('')
+  const typed = useRef('')
   const sound = useRef<HTMLAudioElement>(undefined)
   const ear = useRef<Listening>(undefined)
   const over = useRef(false)
@@ -59,6 +64,7 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
     }
     if (over.current) return
     setText(line.say)
+    setBelow(line.under)
     setStep('speaking')
     await say(line)
     if (over.current) return
@@ -74,7 +80,9 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
       const clip = await ear.current.done
       if (over.current) return
       const form = new FormData()
-      if (clip) form.set('audio', clip, 'answer.wav')
+      if (typed.current) form.set('text', typed.current)
+      else if (clip) form.set('audio', clip, 'answer.wav')
+      typed.current = ''
       await turn(form)
     } catch {
       if (over.current) return
@@ -89,6 +97,21 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
     void turn(form)
   }
 
+  /** Their words typed for them: without a microphone, or when it does not hear them. */
+  const type = (event: FormEvent) => {
+    event.preventDefault()
+    const words = typing.trim()
+    if (!words) return
+    setTyping('')
+    if (step === 'listening' && ear.current) {
+      typed.current = words
+      return ear.current.cancel()
+    }
+    const form = new FormData()
+    form.set('text', words)
+    void turn(form)
+  }
+
   const hangUp = () => {
     quiet()
     if (step === 'ring' || step === 'done') return onClose()
@@ -99,10 +122,12 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
   const under = () => {
     const theirs = call.subtitles
     if (!theirs || step === 'ring') return undefined
+    if (below) return below
     let words = text
     const swap = (from: string, to: string) => from && (words = words.replace(from, () => to))
     swap(call.first_message, theirs.first_message)
     swap(call.news, theirs.news)
+    swap(call.starter ?? '', theirs.starter ?? '')
     for (const key of Object.keys(call.lines) as (keyof Play['lines'])[]) {
       // Around their own words, which stay as they said them.
       const there = theirs.lines[key].split('{message}')
@@ -134,6 +159,12 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
       )}
       {step === 'stuck' && (
         <Button data-testid="elder.listen-again" onClick={() => void (text ? hear() : answer())}>{t('elder.listen_again')}</Button>
+      )}
+      {(step === 'listening' || (step === 'stuck' && text)) && (
+        <form className="elder-type" onSubmit={type}>
+          <input value={typing} maxLength={500} data-testid="elder.type" aria-label={t('elder.type')} placeholder={t('elder.type')} onChange={(event) => setTyping(event.target.value)} />
+          <button type="submit" className="rd" aria-label={t('elder.type_send')} disabled={!typing.trim()}><I.go /></button>
+        </form>
       )}
       {step === 'done' && <Button data-testid="elder.back" onClick={onClose}>{t('elder.back')}</Button>}
     </Keypad>

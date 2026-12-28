@@ -208,6 +208,9 @@ def _waiting(talk: Talk) -> str:
     """The question to come back to. The greeting is not said twice."""
     if talk.step == "greet" and not talk.pending:
         return talk.lines["who_consent" if talk.kind == "consent" else "who_news"]
+    if talk.step == "message" and talk.starter:
+        talk.starter = ""  # they have something else in mind: the photo is not brought up again
+        return talk.lines["ask_message"]
     return _question(talk)
 
 
@@ -216,11 +219,17 @@ def _may_be_told(talk: Talk) -> bool:
     return talk.consent or talk.heard or talk.kind == "news"
 
 
-async def _tell(talk: Talk, said: str, graph: FamilyGraph, ctx: ai.Ctx) -> tuple[str, bool]:
-    """Answer, and listen again. The open question waits until they have no more to ask."""
+async def _tell(
+    talk: Talk, said: str, graph: FamilyGraph, ctx: ai.Ctx, plan: agent.Plan | None, sure: bool
+) -> tuple[str, bool] | None:
+    """Answer, and listen again. The open question waits until they have no more to ask. None
+    when it may have been a message ("When is Arjun coming?") and nothing was found."""
     talk.questions += 1
+    reads = talk.reads or talk.lang
+    found = await agent.reply(said, graph, talk.focus, talk.lang, ctx, reads, plan)
+    if not sure and not found.facts:
+        return None
     waiting = _waiting(talk)
-    found = await agent.reply(said, graph, talk.focus, talk.lang, ctx, talk.reads or talk.lang)
     if found.ask:
         return _ask_for_call(talk, found.ask, graph, waiting, found.text, found.under)
     talk.pending, talk.again = waiting, False
@@ -247,8 +256,20 @@ def _after_call(talk: Talk, *parts: str) -> tuple[str, bool]:
     """Back to what was open when they asked for the call, or on to the goodbye."""
     step, waiting = talk.returns
     if step in ("greet", "message", "confirm"):
-        return _line(talk, step, *parts, waiting)
+        line = _line(talk, step, *parts, waiting)
+        talk.said = waiting  # if it has to be said again, only the question is
+        return line
     return _bye(talk, *parts)
+
+
+def _read_back(talk: Talk, said: str, clip: bytes, before: str = "") -> tuple[str, bool]:
+    """Say their message to them. Only a yes to this sends it."""
+    talk.message = said[:MESSAGE_MAX].rstrip(" .।")
+    talk.clip = clip
+    shall = talk.lines["read_back_voice" if clip else "read_back"]
+    if talk.message.endswith(("?", "!")):
+        shall = shall.replace("{message}.", "{message}").replace("{message}।", "{message}")
+    return _line(talk, "confirm", before, shall.replace("{message}", talk.message))
 
 
 async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tuple[str, bool]:
@@ -275,15 +296,30 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
         aside = None if sounds_so else _aside(talk, said)
         if aside:
             return aside
+        # "Yaaraavathu ... poonaangalaa?" has no word of ours in it, but it is still a question.
+        asked_back = graph is not None and "?" in said and len(transcript.words(said)) > 2
         asked = talk.said if talk.pending else _question(talk)
-        found = (await ai.understand(asked, said, ctx)).value
+        plan = None
+        if sounds_so and _may_be_told(talk) and talk.questions < QUESTIONS:
+            # Both at once, so that nobody waits twice. The plan only names what to look up.
+            understood, plan = await asyncio.gather(
+                ai.understand(asked, said, ctx),
+                agent.choose(said, talk.lang, graph, talk.focus, ctx),
+            )
+        else:
+            understood = await ai.understand(asked, said, ctx)
+        found = understood.value
         meant, call_me = found["meant"], found["call_me"]
         if found["unwell"]:
             talk.wants_call = True  # the family hears that a call is wanted, and no reason
             text, _ = _line(talk, "done", talk.lines["urgent"])
             return text, False
         # The words decide only when the model did not: "who" and "again" may be about a photo.
-        asks = meant == "family" or (sounds_so and meant in ("", "unclear", "who", "again"))
+        unsure = ("", "unclear", "who", "again") + (("message",) if "?" in said else ())
+        asks = meant == "family" or (sounds_so and meant in unsure)
+        of_us = asked_back and agent.of_anyone(said)
+        asks = asks or (asked_back and meant in ("unclear", "again")) or (of_us and meant in unsure)
+        sure = meant != "message" or of_us
         wants = call_me or transcript.asks_for_a_call(said)
         if graph is not None and asks and not wants and talk.step != "stop":
             if not _may_be_told(talk):
@@ -291,8 +327,11 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
             if talk.step != "greet":
                 talk.heard = talk.consent = True
             if talk.questions < QUESTIONS:
-                return await _tell(talk, said, graph, ctx)
-            return _line(talk, talk.step, _waiting(talk))
+                told = await _tell(talk, said, graph, ctx, plan, sure)
+                if told:
+                    return told
+            else:
+                return _line(talk, talk.step, _waiting(talk))
         aside = _aside(talk, said, "" if meant == "family" else meant)
         if aside:
             return aside
@@ -357,17 +396,16 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx, clip: bytes = b"") -> tupl
             return _on_to_the_call(talk, graph)
         if graph is None and (call_me or transcript.asks_for_a_call(said)):
             talk.wants_call = True  # "and ask Arjun to call me"
-        talk.message = said[:MESSAGE_MAX].rstrip(" .।")
-        talk.clip = clip
-        shall = lines["read_back_voice" if clip else "read_back"]
         thanks = i18n.text(talk.lang, "elder.starter_thanks") if starter else ""
-        return _line(talk, "confirm", thanks, shall.replace("{message}", talk.message))
+        return _read_back(talk, said, clip, thanks)
     if talk.step == "confirm":
         yes = bool(said) and _yes(talk, said, meant)
         if call_me and yes is not False:
             # "Yes, tell Meena to call" is a yes to the call. Whether to send is asked again.
             talk.wants_call = True
             yes = None
+        elif yes is None and meant == "message" and not transcript.is_yes(talk.lang, said):
+            return _read_back(talk, said, clip)  # "no, tell them this": the new words count
         if yes is None and not talk.again:
             return _repeat(talk)
         talk.confirmed = bool(yes)

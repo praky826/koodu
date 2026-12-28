@@ -142,6 +142,101 @@ def test_nothing_is_added_when_the_model_makes_things_up(home, monkeypatch):
     assert all(word in found.text for word in words) and "Cricket" not in found.text
 
 
+class Model:
+    """Stands in for Sarvam's: picks the tool it was told to and says what it was told to."""
+
+    def __init__(self, monkeypatch, tool, person="", about="", says=None):
+        self.shown = None
+        chosen = {"tool": tool, "person": person, "about": about, "day": "any"}
+
+        async def plan(*_):
+            return ai.AiResult(chosen, "sarvam")
+
+        async def answer(_question, facts, *_):
+            self.shown = facts
+            return ai.AiResult(says is not None and {"text": says, "used": [0]}, "sarvam")
+
+        monkeypatch.setattr(model, "plan", plan)
+        monkeypatch.setattr(model, "answer", answer)
+
+
+def ask(home, focus, question="?"):
+    return asyncio.run(agent.reply(question, for_ajji(home.group), focus, "en", CTX))
+
+
+def test_what_else_leaves_out_what_was_told(home, monkeypatch):
+    model = Model(monkeypatch, "what_else", says="Exams and tomatoes.")
+    focus = agent.Focus(home.ananya.id, home.birthday, [home.birthday])
+    assert ask(home, focus).text == "Exams and tomatoes."
+    assert "Birthday" not in str(model.shown) and len(model.shown) == 2
+
+
+def test_other_news_is_no_answer(home, monkeypatch):
+    Model(monkeypatch, "recent_updates", says="")
+    focus = agent.Focus()
+    assert ask(home, focus, "Did anyone go to the hospital?").text == line("not_known")
+    assert not focus.item
+
+
+def test_the_story_of_arjun_again_is_his_story_and_not_his_photo(home, monkeypatch):
+    tale = tell(home.arjun, home.group, "I missed the last bus and walked home singing.")
+    Model(monkeypatch, "story_again", person="Arjun")
+    found = ask(home, agent.Focus(home.arjun.id, home.cricket, [tale, home.cricket]))
+    assert "walked home singing" in found.text
+
+
+def test_an_answer_made_from_words_that_should_not_be_read_is_thrown_away(home, monkeypatch):
+    share(home.ananya, home.group, caption="UNSAFE joke")
+    model = Model(monkeypatch, "member_details", person="Ananya", says="All of it.")
+    assert ask(home, agent.Focus()).text == "All of it."
+    assert "UNSAFE" not in str(model.shown)  # asked again, without it
+
+
+def test_a_name_the_model_gives_must_be_of_the_family(home, monkeypatch):
+    Model(monkeypatch, "member_details", person="Somebody Else", says="Made up.")
+    assert ask(home, agent.Focus()).text == line("not_known")
+
+
+def test_a_question_meant_for_the_family_is_still_a_message(call, monkeypatch):
+    async def understand(*_):
+        return ai.AiResult({"meant": "message", "unwell": False, "call_me": False}, "sarvam")
+
+    monkeypatch.setattr(ai, "understand", understand)
+    said = "When is Arjun coming to the wedding?"
+    assert said.rstrip("?") in call.say(said) and call.held.step == "confirm"
+
+
+def means(monkeypatch, *meant):
+    """What the model takes each answer to be, one after the other."""
+    left = list(meant)
+
+    async def understand(*_):
+        return ai.AiResult({"meant": left.pop(0), "unwell": False, "call_me": False}, "sarvam")
+
+    monkeypatch.setattr(ai, "understand", understand)
+
+
+def test_a_question_about_anyone_is_never_sent_as_a_message(call, monkeypatch):
+    means(monkeypatch, "message")
+    assert call.say("Did anyone go to the hospital?") == line("not_known")
+    assert call.held.message == ""
+
+
+def test_a_new_message_takes_the_place_of_the_one_read_back(call, monkeypatch):
+    means(monkeypatch, "message", "message", "yes")
+    call.say("I went to the temple")
+    said = call.say("I ate well and the rain has stopped")
+    assert "rain has stopped" in said and "temple" not in said
+    assert not call.held.confirmed
+    call.say("yes")
+    assert call.held.confirmed and call.held.message == "I ate well and the rain has stopped"
+
+
+def test_a_question_the_model_hears_as_say_it_again_is_answered(call, monkeypatch):
+    means(monkeypatch, "again")
+    assert call.say("ஊருக்கு எல்லாரும் போனாங்களா?") == line("not_known")
+
+
 def test_a_tool_the_server_does_not_know_does_nothing(home):
     plan = agent.Plan("delete_everything", home.ananya.id)
     assert agent.look_up(for_ajji(home.group), plan, agent.Focus()) == []
