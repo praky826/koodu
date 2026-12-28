@@ -1,21 +1,48 @@
 # Koodu
 
-> Water the plant. Keep your people close.
+> Call home more often.
 
-Koodu gives each family or friend group one shared tulsi plant that grows when its people
-share a moment, do a small task or call together. Built for the Sarvam Year-End Hackathon,
-"Call Family More". See [SPEC.md](SPEC.md) for what it does and [CONTRACTS.md](CONTRACTS.md)
-for how the parts fit.
+**For your people, and for the one who is not in the group chat.** Built for the Sarvam
+Year-End Hackathon, track "Call Family More".
 
-**Status:** the foundation is built (sign-up, groups, invite links, live updates). Photos, the
-plant, calls, stories and the grandparent call are being built on top of it; the Sarvam
-models below are planned uses and are faked until then. Nothing needs a key.
+![Home with a grandparent who asked for a call, the call sheet, the courtyard and its plant, the grandparent's keypad phone, and family stories](docs/screens.webp)
 
-## See it without installing anything
+| | |
+|---|---|
+| Live app | *Not hosted yet* |
+| Video | *Not recorded yet; the script is in [docs/DEMO.md](docs/DEMO.md)* |
+| Try it here | `./dev.sh`, open <http://localhost:8000>, tap **Try the demo**. No keys needed |
 
-Open `koodu-interactive-flow-demo.html` in a browser (double-click it) and press Start: two people use Koodu by themselves for about four minutes. Then try it yourself. It is a walkthrough of the idea with made-up people: one file, no server, no npm, no internet. **It is not the app.** It has its own sample data, calls nothing, and nothing in `web/` or `server/` uses it.
+## The idea
 
-The app itself is what the rest of this page is about.
+Every family has someone who is not in the group chat: a keypad phone, another language, no
+wish to learn an app. They hear the news last, and they wait to be called.
+
+1. **Koodu rings them.** Every two days, if there is news, on their ordinary phone and in
+   their language. It says it is a computer, tells what the family shared, and asks if they
+   would like to say something back, or would like a call, and when.
+2. **You see who asked.** "Thatha would like a call. After seven in the evening." One tap
+   rings them, with two things to tell them.
+3. **Talking grows the family's plant.** A date on which you talked grows it two days. A photo,
+   a story or a small task done by two of you grows it one. It never goes back, and nobody is
+   ever told who called and who did not.
+
+Around that: one-to-one and group calls, photos that stay, stories kept in the teller's own
+voice, one small quest a day, and "See translation" and "Listen" on what people write.
+
+## What is real and what is a sample
+
+Without keys everything runs, and whatever is a sample says so on the screen.
+
+| Part | Without keys | With keys |
+|---|---|---|
+| The grandparent's call | Played on screen, step by step, nobody is rung | `VOICE_MODE=models` speaks in the browser; `phone` rings a phone. **`phone` has never been tried on a real line** |
+| Calls between people | Connect, but carry no sound | LiveKit carries sound and picture. **Not tried with real keys** |
+| Words, translation, titles, news | Samples written by hand | Sarvam. Ran once, on 28 December 2026 |
+| Ringing a grandparent yourself | Opens your phone's own dialler | The same |
+
+Hindi, Kannada and Tamil are drafts that **no native speaker has read yet**; lines without a
+translation show in English.
 
 ## Run it
 
@@ -44,7 +71,7 @@ HTTPS, so those need a hosted copy.
 |---|---|
 | Sarvam 105B (`sarvam-105b-conversations`) | Screen text, weekly wrapped titles, the news script |
 | Saaras (`saaras:v4`) | Spoken answers and stories |
-| Bulbul (`bulbul:v4-flash`) | The puppet, story questions, wrapped narration |
+| Bulbul (`bulbul:v4-flash`) | The grandparent's call, "Listen", wrapped narration |
 | Sarvam Translate | "See translation" and screen text for more languages |
 | Prism (`sarvam-prism`) | Safety checks on what is read to a grandparent |
 | Gemma 4 31B (Token Factory) | A sentence about an uncaptioned photo, for the news call |
@@ -104,6 +131,14 @@ Another host works too if it runs this `Dockerfile` as **one** instance with a l
 at `/data`, serves it over HTTPS without buffering `/api/stream`, and sets `KOODU_ORIGIN`
 (the exact public `https://` address) and `KOODU_SECRET`. No such host has been tried.
 
+### Before you share the link
+
+- Open `/api/health`: `ai`, `voice` and `calls` say which parts are real.
+- Sign up on a phone over HTTPS, allow the microphone, record a story and play it back.
+- On an iPhone, notifications need Add to Home Screen first.
+- Real Sarvam stops at the caps in `server/koodu/ai/spend.py`: 3 rupees for each demo visitor
+  and 100 in all. After that the demo goes on with samples.
+
 ### Backups
 
 `tools/backup.sh` writes `/data/backups/koodu-YYYY-MM-DD.db` (UTC date). It is safe while
@@ -155,3 +190,10 @@ curl -X POST http://localhost:8000/api/test/clock -H "Origin: http://localhost:8
 ## Licence
 
 [MIT](LICENSE)
+
+## More
+
+- [ROHIT.md](ROHIT.md): how it works inside, the rules every feature follows, known gaps.
+- [docs/PRODUCT.md](docs/PRODUCT.md): map, journeys and test results.
+- `koodu-interactive-flow-demo.html`: a walkthrough of an **earlier** version, in one file that
+  opens without a server. It is not the app, and some of what it shows is gone.

@@ -1,25 +1,31 @@
 # Rohit's version of Koodu
 
-"A shared courtyard that grows with your family." One branch, `rohits-version`, started from praky's `ui` branch. `main` is untouched.
+"Call home more often." This branch, `burning-laude-token-cuz-why-not`, started from `sarvam-ready`. `main` and `ui` are untouched.
 
 ## What was there, and what changed
 
 | Kept from praky | Changed here | New here |
 | --- | --- | --- |
-| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, Throwback Detective, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
+| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never goes back; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, photos with replies, family memories, topics to talk about, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
 
 ## Two separate things
 
 - **The app** is `web/` and `server/`. Run it with `./dev.sh`.
-- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. On a laptop it opens inside a phone, with a button for full width. Double-click it: no install, no server, no internet. **Start** plays a four-minute story by itself, with two people on two phones (one phone at a time on a small screen); it can be paused, sped up and skipped by part. **Try it yourself** opens every part, and **Step by step** is the guided tour of 21 screens. The people are made up, and it shares no code path, data or route with the app. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
+- **The walkthrough** is one file, `koodu-interactive-flow-demo.html`. On a laptop it opens inside a phone, with a button for full width. Double-click it: no install, no server, no internet. **Start** plays a four-minute story by itself, with two people on two phones (one phone at a time on a small screen); it can be paused, sped up and skipped by part. **Try it yourself** opens every part, and **Step by step** is the guided tour of 21 screens. The people are made up, and it shares no code path, data or route with the app. It shows an **earlier** version, with parts that are gone. It is made from `tools/flow-demo/` (`build.py`), and `node tools/flow-demo/check.cjs 390x844` clicks through all of it.
 
 ## How the app is laid out
 
 On a laptop the app opens inside a phone frame (`web/src/Desk.tsx`), with a button for the full-width layout.
 
-Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memories Echoes, snaps Peeks, and the shared story question This week's question; the code, addresses and data keep the old names. Weekly wraps and old photos are inside Echoes; Throwback Detective also has its own button in Scenes. The Hindi, Kannada and Tamil names carry the meaning and still need someone who speaks each language to check them. A courtyard has its name and switcher, its plant with a ring that shows its growth, four boxes (scene, echo, call, text chat), one card for today (waiting photos, otherwise the quest), then the latest three of Around the courtyard. People, the grandparent and settings are behind the button at the top right. Something to talk about is in the chat (`/g/:id/chat`).
+Four tabs: Home, Photos, Stories, You. The code, addresses and data keep older names: moments are Photos, memories are Stories. Weekly wraps are inside Stories.
 
-"Around the courtyard" (`/g/:id/journal`) is one list of what was shared: scenes, echoes, activities and milestones, with replies under what they answer. It reads the same records as Scenes and Echoes, so nothing is stored twice. Echoes is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
+**Home puts calling first.** A grandparent who asked for a call is the card at the top, with when and in their own words; under it, "Who shall we ring?" with everyone's face; then the courtyards. The code is in `web/src/features/calls/`: `RingElder.tsx` is the sheet (two things to tell them, their phone's number, "We talked"), `Who.tsx` the card and the faces. A grandparent's number for your own dialler is kept only on your phone (`kept.ts`) and goes when you sign out.
+
+A courtyard has its name and switcher, its plant in a yard with a kolam of 30 loops, one lit for each day it grew (`ui/plant/kolam.tsx`), four boxes (call first), the grandparent's card, one card for today, then the latest three of Around the courtyard. People, the grandparent and settings are behind the button at the top right.
+
+**Taken out of the app on this branch**, so that calling is what is left: Throwback Detective, This week's question, and photos that open once (Peeks and the 4 pm camera that opened by itself). Their server routes, tables and tests stay, so nobody's data is lost, but no screen leads there. The Sunday notification that was the weekly question now asks who you would like to ring.
+
+"Around the courtyard" (`/g/:id/journal`) is one list of what was shared: photos, stories, activities and milestones, with replies under what they answer. It reads the same records as Photos and Stories, so nothing is stored twice. Stories is the library to keep; the journal is what has been happening. Maps, journeys and test results are in `docs/PRODUCT.md`.
 
 ## The six plants
 
@@ -29,16 +35,16 @@ The pictures are our own 3D renders in `web/public/plants`. `manifest.json` list
 
 ## How a plant grows
 
-Every plant is a seed on day 1 and fully grown on day 30, with a picture of its own for each day (`day-01` to `day-30`; `bloom-day-…` in a week together). It grows with the tasks and the calendar:
+Every plant is a seed on day 1 and fully grown on day 30, with a picture of its own for each day (`day-01` to `day-30`; `bloom-day-…` in a week together). The rule is in `server/koodu/tulsi.py`:
 
-- On a date when every member did a task (a quest or something from the list), it grows one day. Only one, however many tasks are done.
-- On a date when someone did none, it goes back one day, never below the seed, and its leaves dry. This is settled when the date is over, in the time zone of the group.
-- Someone who joins is not waited for on their first date.
-- Photos and calls do not make it older. They decide when it flowers.
+- **A date on which people talked: two days** (`TALKED`). A group call or a call between two people of 30 seconds or more, a grandparent's message, or "We talked" after ringing an ordinary phone.
+- **A date on which two different people did anything: one day** (`SHARED`, `PEOPLE`). Someone alone in a courtyard grows it by themself.
+- **Any other date: nothing.** It never goes back.
+- More on the same date adds no more.
 
-A full plant stays for 10 more such dates, then a new pot starts. The app shows the date of each day it grew. It never says who has or has not done a task. The rule is in `server/koodu/tulsi.py`; set `EVERYONE = False` there and one person's task is enough for the date. How far each plant is on each day is in `DAYS` in `tools/plants/grow.py`.
+A call between two people grows every courtyard they share. "We talked" is a person's word and is not checked; the server does not store who said it. A full plant stays for 10 more such dates, then a new pot starts.
 
-`server/koodu/growth.py` scores each day. The score does not change how fast the plant grows; who came by decides only when it flowers. It holds every number, in `Rule`.
+`server/koodu/growth.py` scores each day. The score does not change how fast the plant grows; who came by decides when it flowers. It holds every number, in `Rule`.
 
 - **People, 6 of 10.** How many different people came by today, against a fair target: half the group, at least 2, at most 6.
 - **Variety, 2 of 10.** Up to three different kinds of thing: photos, memories, quests, talking, games, the grandparent.
@@ -50,13 +56,13 @@ Doing the same thing again adds nothing. The plant has its best week, in its own
 
 `server/koodu/vitality.py`. Every day from 2 to 30 has its own dry pictures.
 
-| Dates in a row without everyone's task | Looks | Picture |
+| Quiet dates in a row | Looks | Picture |
 | --- | --- | --- |
-| 0 | fresh | `day-…` |
-| 1 | dry | `quiet-day-…` |
-| 2 or more | very dry | `long-day-…` |
+| 0 or 1 | fresh | `day-…` |
+| 2 to 4 | drooping | `quiet-day-…` |
+| 5 or more | very dry | `long-day-…` |
 
-It is fresh again as soon as everyone has done a task. What opened with the plant, such as deeper story questions, stays open. It sends no notification.
+It is fresh again on the next date that counts, and it is as big as it was. It sends no notification.
 
 ## Which Sarvam model does what
 
@@ -67,7 +73,7 @@ It is fresh again as soon as everyone has done a task. What opened with the plan
 | Pick the best quest, check a summary invents nothing, judge a guess | Sarvam Prism | a plain rule |
 | Translation | Sarvam Translate | a sample |
 | Reading aloud | Bulbul | the browser's own voice |
-| Photo clues | Gemma on Token Factory | sample clues |
+| What an uncaptioned photo shows, for the grandparent's news | Gemma on Token Factory | nothing is said |
 
 All of it is in `server/koodu/ai/`. Nothing in the browser knows a key. Every answer carries where it came from, and anything that is a sample says so on screen.
 
@@ -79,7 +85,7 @@ Put `SARVAM_MODE=live` and `SARVAM_API_KEY=...` in `.env` (never in chat, code o
 
 - A moment goes only to the courtyards its sender tapped. None is chosen for them except the one they were in.
 - A memory is private unless its author says otherwise. Private and selected memories never reach the timeline, the wrap, the plant or a count.
-- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal names those who guessed an old photo right, never those who did not, and a call without saying who joined.
+- Nobody sees who opened, skipped, answered or did something. The one exception is a person's own choice: after a quest they may tap "Tell the courtyard you did it". The journal shows a call without saying who joined.
 - Something a person may not see answers 404.
 - Deleting a memory, moment or account also deletes sound, transcript, summary and files.
 
@@ -97,21 +103,24 @@ The team writes it in `content/this-week.en.json`: a match, a festival, some new
 
 ## Left for later
 
-Real telephone calls, closeness settings on screen, live news and match topics, video, the rest of the translations.
+A real telephone line for the grandparent's call, LiveKit keys, live news and match topics, video, the rest of the translations.
 
 ## Known gaps
 
 - The main features ran once against the real Sarvam on 28 December (no phone calls, no voice agent). Nothing has run on a real phone.
-- Hindi and Kannada cover 1,371 of 1,761 lines and Tamil 481: the main screens. The rest shows in English (2 tests in `test_setup_languages.py` fail for this). No native speaker has read any of it.
-- There is more on screen than the old wording limits allow (4 tests in `tests/content/test_wording.py` fail for this).
+- Hindi and Kannada cover all but 264 lines of the screens, and Tamil all but 384; those show in English. **No native speaker has read any of it**, and much of the grandparent's call is new.
+- There is more on screen than the old wording limits allow (2 tests in `tests/content/test_wording.py` fail for this, as they did before this branch).
 - The browser tests in `web/e2e` were written for older screens: most fail, here and before the new layout alike (13 pass). They need rewriting.
 - `node tools/journeys/run.cjs` does the acceptance tasks by itself, on the new screens. It is not a test with people.
-- "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds is written down by a Dictate job (up to 3 minutes).
+- A story longer than 30 seconds is written down by a Dictate job (up to 3 minutes).
 
 ## Words on screen
 - Less explaining, more showing: a heading of 2 to 5 words, one short line only if it is needed, buttons of 2 to 4 words.
 - Explanations go behind a tap (`.more` in `web/src/styles.css`). Privacy, consent and quest steps stay in view.
 - Never shorten what people wrote. A changed English line changes in Hindi, Kannada and Tamil too, or it says so.
 - The grandparent's news is photos and moments only. Tasks, group calls and plant growth are left out (changes R19).
+- The call says who it is when asked, takes "later" and "stop" for what they mean, and asks before it stops for good (`elder/talk.py`).
+- The demo's grandparent call can be played again and again. A real grandparent never hears the same news twice.
+- Sound is served in parts (`server/koodu/ranges.py`), because Safari does not play it otherwise.
 - The grandparent's script looks at every photo and sums up alike ones, in place of reading the first six.
 - `VOICE_MODE=models`: the grandparent call uses Bulbul, Saaras and Prism turn by turn, with no voice agent. `web` and `phone` still use the agent.
