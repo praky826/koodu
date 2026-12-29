@@ -20,6 +20,7 @@ from koodu.db import Conn
 
 CALL_AT = time(18, 0)
 LAST_AT = time(20, 30)
+ASK_FROM = time(8, 0)  # asking someone just added: quiet hours end, until LAST_AT
 RETRY_AFTER = timedelta(minutes=45)
 CONSENT_DATES = 3  # due dates on which we ask before the card turns off
 FINAL = ("done", "no_answer", "failed", "unknown")

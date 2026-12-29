@@ -135,6 +135,7 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - Never shorten what people wrote. A changed English line changes in Hindi, Kannada and Tamil too, or it says so.
 - The grandparent's news is photos and moments only. Tasks, group calls and plant growth are left out (changes R19).
 - The grandparent's script looks at every photo and sums up alike ones, in place of reading the first six. It says what each photo is of in a few words, then what was written with it, and never describes how the picture looks. Scenes are looked at too, unless `ELDER_SEES_SCENES=0`.
+- A grandparent who has just been added is rung at once and asked for their yes (08:00 to 20:30, only where the button rings a real phone). After a yes the same call goes on to the news; with none it says so. If no call goes out, the page says why and the button stays.
 - `VOICE_MODE=models`: the grandparent call uses Bulbul, Saaras and Prism turn by turn, with no voice agent. `web` and `phone` still use the agent.
 
 ## Recorded group calls

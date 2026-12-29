@@ -132,7 +132,8 @@ def apply_outcome(
     """In one transaction, only if the call is not final. False when nothing was done.
 
     `failed` marks a call that could not be placed. `consent_known` is False when we
-    only know that a call connected (a lost webhook): consent is then left as it was.
+    only know that a call connected (a lost webhook, and no clear yes or no in Sarvam's list
+    of attempts): consent is then left as it was.
     """
     with db.write() as conn:
         call = conn.execute("SELECT * FROM elder_call WHERE id = ?", (call_id,)).fetchone()

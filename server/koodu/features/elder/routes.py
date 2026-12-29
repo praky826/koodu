@@ -153,7 +153,12 @@ def add(g: str, body: NewElder, user: User = Depends(current_user)):
         if body.hour:
             store.set_hour(conn, elder_id, body.hour)
         stream.hint(policy.active_members(conn, g), "elder", g)
-        return _card(conn, user, group)
+        saved = _card(conn, user, group)
+    # The page then presses the button for them (play), so that every limit on it applies and
+    # what is saved stays saved whatever becomes of the call.
+    if saved.get("rings") and store.ASK_FROM <= local.time() <= store.LAST_AT:
+        saved["ask_now"] = True
+    return saved
 
 
 @router.put("/groups/{g}/elder/time", status_code=204)

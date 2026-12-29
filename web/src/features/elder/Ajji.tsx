@@ -62,33 +62,14 @@ export function Ajji() {
     )
   if (!group || !card) return <Hd title="" back={back} />
 
-  if (card.status === 'none')
-    return (
-      <>
-        <Hd title={t('ui.ajji.add')} back={back} />
-        <Scr pad="6px 20px 40px">
-          <AddForm group={group} onSaved={() => void reload()} />
-        </Scr>
-      </>
-    )
-
-  const name = card.name
-  const note = snaps?.items.find((item) => item.kind === 'elder')
-  const time = t(HOURS[card.hour] ?? HOURS[18])
-
   const report = (problem: ApiError) => {
     if (problem.code !== 'nothing_new') toast(t(problem.messageKey))
     void reload()
   }
-  const closed = () => {
-    setCall(undefined)
-    void reload()
-  }
-  const play = () => {
-    if (busy) return ring.show()
-    if (ring.state === 'calling') return ring.show() // still ringing: say so, do not ask again
+  /** `rings`: their real phone, otherwise a call played here. */
+  const start = (rings: boolean) => {
     setBusy(true)
-    if (card.rings) ring.begin()
+    if (rings) ring.begin()
     api<Play | Ringing>('POST', `${path}/play`)
       .then(
         (started) => {
@@ -97,12 +78,42 @@ export function Ajji() {
           setCall(started)
         },
         (problem: ApiError) => {
-          if (!card.rings) return report(problem)
+          if (!rings) return report(problem)
           ring.refused(problem)
           void reload()
         },
       )
       .finally(() => setBusy(false))
+  }
+  /** Someone just added is asked at once, on their own phone; or it says why not. */
+  const saved = (added: ElderCard) => {
+    void reload()
+    if (added.ask_now) return start(true)
+    if (added.rings) ring.skipped('ui.ajji.ask_later')
+    toast(t(added.rings ? 'ui.ajji.ask_later' : added.mode === 'phone' ? 'ui.ajji.not_listed' : 'elder.no_phones'))
+  }
+
+  if (card.status === 'none')
+    return (
+      <>
+        <Hd title={t('ui.ajji.add')} back={back} />
+        <Scr pad="6px 20px 40px">
+          <AddForm group={group} mode={card.mode} onSaved={saved} />
+        </Scr>
+      </>
+    )
+
+  const name = card.name
+  const note = snaps?.items.find((item) => item.kind === 'elder')
+  const time = t(HOURS[card.hour] ?? HOURS[18])
+
+  const closed = () => {
+    setCall(undefined)
+    void reload()
+  }
+  const play = () => {
+    if (busy || ring.state === 'calling') return ring.show() // still ringing: say so, do not ask again
+    start(!!card.rings)
   }
   const remove = () =>
     api('DELETE', path).then(() => {

@@ -194,6 +194,8 @@
   "ui.ajji.ring_hello": "If there is nothing new, Koodu just says hello from the family.",
   "ui.ajji.ring_only": "Koodu no longer calls by itself. You can still call from here.",
   "ui.ajji.not_listed": "Koodu cannot ring this number from here, so the button plays a sample call on this screen.",
+  "ui.ajji.asks_on_save": "After you save, Koodu calls them and asks if family news by phone is fine. No news is told before they say yes.",
+  "ui.ajji.ask_later": "Saved. It is too early or too late in the day for Koodu to call by itself. Call them from here when it suits them.",
   "ui.ajji.add": "Add a grandparent",
   "ui.ajji.seven_pm": "7 pm",
   "ui.ajji.six_pm": "6 pm",

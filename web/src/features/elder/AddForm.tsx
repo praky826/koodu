@@ -5,11 +5,14 @@ import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
 import { Button } from '../../ui'
+import type { ElderCard } from './types'
 
 /** The languages a call can be in (SPEC Languages). */
 const CALL = ['en', 'hi', 'bn', 'gu', 'kn', 'ml', 'mr', 'od', 'pa', 'ta', 'te', 'as']
 
-export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void }) {
+type Props = { group: Group; mode: ElderCard['mode']; onSaved: (saved: ElderCard) => void }
+
+export function AddForm({ group, mode, onSaved }: Props) {
   const t = useT()
   const me = useMe()
   const languages = useLanguages()?.filter((language) => CALL.includes(language.code))
@@ -24,7 +27,7 @@ export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void 
     event.preventDefault()
     setBusy(true)
     setError('')
-    api('POST', `/groups/${group.id}/elder`, { name, phone, lang, asked, hour: 19 }).then(onSaved, (problem: ApiError) => {
+    api<ElderCard>('POST', `/groups/${group.id}/elder`, { name, phone, lang, asked, hour: 19 }).then(onSaved, (problem: ApiError) => {
       setError(problem.messageKey)
       setBusy(false)
     })
@@ -55,6 +58,7 @@ export function AddForm({ group, onSaved }: { group: Group; onSaved: () => void 
           onChange={(e) => setAsked(e.target.checked)} />
         <span>{t('elder.asked')}</span>
       </label>
+      {mode === 'phone' && <p className="sm">{t('ui.ajji.asks_on_save')}</p>}
       {error && <p className="elder-error" role="alert">{t(error)}</p>}
       <Button type="submit" data-testid="elder.save" disabled={busy}>
         {t('elder.save')}

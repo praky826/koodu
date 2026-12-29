@@ -10,6 +10,8 @@ export type ElderCard = {
   mode: 'fake' | 'models' | 'web' | 'phone'
   /** The button rings their real phone, news or not; otherwise it plays the call here. */
   rings?: true
+  /** Only in the answer to adding them: ring them now, to ask for their yes. */
+  ask_now?: true
   /** When the call is made: 10 or 19 by choice, else 18. */
   hour: number
 }

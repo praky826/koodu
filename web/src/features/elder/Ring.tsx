@@ -70,6 +70,8 @@ export function useRing(path: string) {
       setState(undefined)
       setOpen(false)
     },
+    /** No call was made, and the page says why. */
+    skipped: (messageKey: string) => setState({ refused: messageKey }),
     /** With no answer at all from the server, the call may still have gone out. */
     refused: (problem: ApiError) => setState(problem.status === 0 ? 'unknown' : { refused: problem.messageKey }),
     line: (t: T, name: string) => {

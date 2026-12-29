@@ -61,16 +61,15 @@ def _allowed(elder) -> str | None:
 
 
 def rings(elder, group) -> bool:
-    """May the button on their page ring their real phone? Only a number that is listed:
-    ELDER_DIAL_PUBLIC lets the timetable dial, never a button. It stays when there is no
+    """May the button on their page ring their real phone? A listed number, or any number when
+    ELDER_DIAL_PUBLIC=1. It stays when there is no
     news and after three unanswered dates; only their own no or stop takes it away."""
     if not _phones_on() or group["world_id"] or not elder["phone_enc"]:
         return False
     if elder["consent"] in ("no", "stopped"):
         return False
-    listed = {store.number(n) for n in config.settings().elder_dial_allowlist}
     try:
-        return store.decrypt(elder["phone_enc"]) in listed
+        return _allowed(elder) is not None
     except InvalidToken:  # a row this server's key did not write
         return False
 
@@ -299,8 +298,9 @@ async def _place(conn: Conn, prepared) -> str | None:
     call_id, kind, elder, found, values = prepared
     lang = elder["lang"]
     greeting = f"greet_{kind}"
-    if kind == "news" and not found:  # only the button calls with nothing new
-        greeting = "greet_hello"
+    if not found:  # the first call, which asks, and the button need no news
+        if kind == "news":
+            greeting = "greet_hello"
         told = i18n.text(lang, "elder.no_news", values)
     else:
         told = await news.script(found, lang, ai.Ctx("elder"))
@@ -565,12 +565,19 @@ async def run_look(conn: Conn, payload: dict) -> None:
     status = found.get("connectivity_status") if found else None
     if status == "connected":
         seconds = _seconds(found.get("duration_in_seconds"))
-        variables = found.get("agent_variables")
-        stop = isinstance(variables, dict) and str(variables.get("stop")).lower() == "yes"
+        # "Your agent's variables and their final values at the end of the call": so a clear
+        # yes or no counts here too. Without one, consent is left as it was.
+        said = _from_payload({"final_agent_variables": found.get("agent_variables")})
         outcome = Outcome(
-            connected=True, heard_news=seconds > HEARD_S, stop=stop, duration_s=seconds
+            connected=True,
+            consent_given=said.consent_given,
+            consent_refused=said.consent_refused,
+            heard_news=seconds > HEARD_S,
+            stop=said.stop,
+            duration_s=seconds,
         )
-        apply_outcome(call_id, outcome, consent_known=False)
+        known = said.consent_given or said.consent_refused
+        apply_outcome(call_id, outcome, consent_known=known)
     elif status in ("no_answer", "busy", "failed"):
         apply_outcome(call_id, Outcome(), failed=status == "failed")
     elif n == LOOKS - 1:

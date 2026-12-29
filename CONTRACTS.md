@@ -84,7 +84,7 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | GET `/groups/{g}/wrapped` | → `Wrapped`, or 404 | T10 |
 | GET `/groups/{g}/wrapped/image/{p}`, `/wrapped/audio/{n}?lang=` | bytes | T10 |
 | POST `/groups/{g}/wrapped/pin` | 204 | T10 |
-| GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}` | T11 |
+| GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}`. POST adds `ask_now:true` when `rings` holds and it is 08:00 to 20:30 there: the page then calls `play` at once, to ask for their yes | T11 |
 | POST `/groups/{g}/elder/play` | start an in-app call → `{call_id,mode,first_message,news,lines}`; 409 `nothing_new` (in-app plays only). In `phone` mode, for a number on `ELDER_DIAL_ALLOWLIST` outside a sandbox, it rings the real phone and answers only `{mode:"phone"}`; 409 within 5 minutes of the last phone call, 429 over `elder_ring`, 503 when the call never left | T11 |
 | GET `/groups/{g}/elder/ring` | what became of the real call the caller has just placed → `{state}`: `calling`, `received`, `voicemail`, `no_answer`, `busy`, `failed` or `unknown`; 404 for everyone else, and after a restart | T11 |
 | POST `/elder-calls/{c}/finish` | `Outcome`, or `{transcript}` in `web` mode → 204; only the member who started it | T11 |
@@ -262,13 +262,13 @@ Phone mode maps the webhook to this: `status=="connected"`, `final_agent_variabl
 
 **The button** (`POST /elder/play` when `ElderCard.rings`) runs steps 3 to 5 at once and at any hour. `rings` holds with or without news and after three unanswered dates; only consent `no` or `stopped` ends it. With consent `yes` and nothing new it greets with `elder.greet_hello`, and `news` is the fixed line `elder.no_news` (`call_kind` stays `news`). The answer never says whether there was news. `ELDER_DIAL_PUBLIC` alone never lets it ring. The row has `mode` phone and neither `due_on` nor `started_by`, so no member can finish it. It moves `next_due` to 2 days on unless it had nothing new to tell, is not tried again, and cancels a second try still due that day. It does not add to `consent_tries`.
 
-The webhook address is sent only when hosted: Sarvam cannot reach localhost. The lookup below then settles the call, so consent and messages said on it are not kept.
+The webhook address is sent only when hosted: Sarvam cannot reach localhost. The lookup below then settles the call: a clear yes, no or stop is kept, a message is not.
 
 A `created` call older than 5 minutes (a crash before dialing) becomes `failed`; the news waits.
 
 **Webhook.** URL holds a random 128-bit secret made per call; only its hash is stored. Accept if the hash matches and `attempt_id` matches or is still empty (the webhook can arrive before our POST returns). Already final: return 200 and do nothing. Then discard the transcript.
 
-**No webhook** 30 minutes after `dialing` or `placed`: look in Sarvam's List attempts (cached 60 seconds; contains full phone numbers, so keep in memory only) by `attempt_id`, or by number and time if there is none. Not connected: treat as that status. Connected: `done`, move the cursor if it lasted over 45 seconds, post no message. Not found after 3 looks, 10 minutes apart: `unknown`, cursor stays.
+**No webhook** 30 minutes after `dialing` or `placed`: look in Sarvam's List attempts (cached 60 seconds; contains full phone numbers, so keep in memory only) by `attempt_id`, or by number and time if there is none. Not connected: treat as that status. Connected: `done`, move the cursor if it lasted over 45 seconds, keep `consent_given` when it is a clear yes or no in the final `agent_variables`, post no message. Not found after 3 looks, 10 minutes apart: `unknown`, cursor stays.
 
 **`apply_outcome`**, in one transaction, only if not final:
 
