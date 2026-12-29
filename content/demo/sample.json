@@ -234,36 +234,43 @@
  "people": {
   "amma": {
    "name": "Amma Revathi",
+   "kin": "mother",
    "circle": "closest",
    "story": "When my mother stroked my hair at night."
   },
   "appa": {
    "name": "Appa Suresh",
+   "kin": "father",
    "circle": "closest",
    "story": "Riding behind my dad on his scooter in the rain."
   },
   "paati": {
    "name": "Paati Lakshmi",
+   "kin": "grandmother",
    "circle": "closest",
    "story": "Drying appalams on the terrace with my sisters."
   },
   "thatha": {
    "name": "Thatha Raghavan",
+   "kin": "grandfather",
    "circle": "close",
    "story": "Listening to the cricket on one radio with the whole street."
   },
   "arjun": {
    "name": "Arjun",
+   "kin": "elder_brother",
    "circle": "close",
    "story": "Winning one game of carrom against Thatha."
   },
   "karthik": {
    "name": "Karthik",
+   "kin": "cousin",
    "circle": "close",
    "story": "When we chatted all night at that wedding."
   },
   "ananya": {
    "name": "Ananya",
+   "kin": "younger_sister",
    "circle": "close",
    "story": "The night we all slept on the terrace."
   },

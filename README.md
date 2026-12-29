@@ -185,6 +185,14 @@ curl -X POST http://localhost:8000/api/test/clock -H "Origin: http://localhost:8
      -H "Content-Type: application/json" -d '{"now": "2027-01-02T16:00:00+05:30"}'
 ```
 
+## Team
+
+Built by The Inverted Full Stack:
+
+- Rohit ([@royeet1](https://github.com/royeet1))
+- [@praky826](https://github.com/praky826)
+- [@trsaswat06](https://github.com/trsaswat06)
+
 ## Licence
 
 [MIT](LICENSE)

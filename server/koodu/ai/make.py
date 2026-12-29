@@ -12,12 +12,11 @@ import contextlib
 import json
 import math
 import random
-from functools import cache
 
 import httpx
 from sarvamai.core.api_error import ApiError
 
-from koodu import ai, config
+from koodu import ai
 from koodu.ai import AiResult, Ctx, spend
 from koodu.ai.client import run
 from koodu.languages import LANGUAGES
@@ -30,9 +29,7 @@ ACTIONS = ("moment", "memory", "call", "game", "done")
 VISION = ai.VISION_MODEL
 
 
-@cache
-def samples() -> dict:
-    return json.loads((config.ROOT / "content" / "samples.en.json").read_text(encoding="utf-8"))
+samples = ai.samples
 
 
 def _text(value, most: int) -> str | None:

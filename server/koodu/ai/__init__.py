@@ -17,6 +17,7 @@ import math
 import re
 import wave
 from dataclasses import dataclass
+from functools import cache
 from typing import Any
 
 from koodu import clock, config, db, i18n
@@ -33,6 +34,7 @@ __all__ = [
     "faithful",
     "news",
     "safe_to_read",
+    "samples",
     "speak",
     "spend",
     "titles",
@@ -94,6 +96,11 @@ def _fake(value: Any) -> AiResult:
 
 def _fallback(value: Any = None) -> AiResult:
     return AiResult(value, "fallback")
+
+
+@cache
+def samples() -> dict:
+    return json.loads((config.ROOT / "content" / "samples.en.json").read_text(encoding="utf-8"))
 
 
 def _live() -> bool:
@@ -301,7 +308,12 @@ async def _translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> s
 
 async def translate(text: str, src: str, dst: str, feature: str, ctx: Ctx) -> AiResult:
     if not _live():
-        return _fake(f"[{dst}] {text}")
+        if not ctx.world_id:
+            return _fake(f"[{dst}] {text}")
+        # A visitor of the demo gets the written English of the sample people's words, or is
+        # told that there is no translation. Never the original again under another name.
+        written = samples()["in_english"].get(text) if dst == "en" else None
+        return _fake(written) if written else _fallback()
     if src not in LANGUAGES or dst not in LANGUAGES:
         return _fallback()
     if src == dst or not text.strip():
