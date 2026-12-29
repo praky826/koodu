@@ -3,12 +3,12 @@ import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
 import { Live } from './Live'
 import { Ringing } from './Ringing'
-import type { Joined } from './types'
+import type { Joined, OnTape } from './types'
 import { reopen, useModal } from './useModal'
 
-type Props = { call: Joined; onCancel: () => void; onLeave: () => void; onFail: () => void }
+type Props = { call: Joined; onCancel: () => void; onLeave: () => void; onFail: () => void; onTape: (tape: OnTape | null) => void }
 
-export function CallScreen({ call, onCancel, onLeave, onFail }: Props) {
+export function CallScreen({ call, onCancel, onLeave, onFail, onTape }: Props) {
   const t = useT()
   const ref = useModal()
   return (
@@ -36,7 +36,7 @@ export function CallScreen({ call, onCancel, onLeave, onFail }: Props) {
           </div>
         </Ringing>
       ) : (
-        <Live call={call} onLeave={onLeave} onFail={onFail} />
+        <Live call={call} onLeave={onLeave} onFail={onFail} onTape={onTape} />
       )}
     </dialog>
   )

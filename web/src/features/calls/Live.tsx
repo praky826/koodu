@@ -1,6 +1,6 @@
 /**
- * Who is in the call now. With LiveKit there is sound and video; without it the sample
- * clips and initials stand in, and a label says so (R26).
+ * Who is in the call now. With LiveKit a group hears each other and two people also see each
+ * other; without it the sample clips and initials stand in, and a label says so (R26).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useMe } from '../../auth'
@@ -8,15 +8,18 @@ import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
 import { Av, Clip } from '../../ui/screen'
 import type { Media, Video, Voice } from './livekit'
-import type { Joined } from './types'
+import { Recording } from './Recording'
+import { Starters } from './Starters'
+import type { Joined, OnTape } from './types'
+import './calls.css'
 
 const CLIPS = ['stove', 'fan'] as const
 /** The prototype's rhythm of who is speaking, where nobody can be heard. */
 const RHYTHM = [0, 2, 0, 9]
 
-type Props = { call: Joined; onLeave: () => void; onFail: () => void }
+type Props = { call: Joined; onLeave: () => void; onFail: () => void; onTape: (tape: OnTape | null) => void }
 
-export function Live({ call, onLeave, onFail }: Props) {
+export function Live({ call, onLeave, onFail, onTape }: Props) {
   const t = useT()
   const me = useMe()
   const one = call.kind === 'person'
@@ -26,13 +29,10 @@ export function Live({ call, onLeave, onFail }: Props) {
   const [voices, setVoices] = useState<Voice[]>([])
   const [blocked, setBlocked] = useState(false)
   const [muted, setMuted] = useState(false)
-  const [video, setVideo] = useState(true)
-  const [own, setOwn] = useState<MediaStream>()
-  const [noCamera, setNoCamera] = useState(false)
+  const [video, setVideo] = useState(one)
   const [seconds, setSeconds] = useState(0)
   const media = useRef<Media>(undefined)
-  const wanted = useRef({ mic: true, camera: true })
-  const gone = useRef(false)
+  const wanted = useRef({ mic: true, camera: one })
   const fail = useRef(onFail)
   fail.current = onFail
 
@@ -64,28 +64,10 @@ export function Live({ call, onLeave, onFail }: Props) {
     }
   }, [call.mode, call.url, call.token])
 
-  useEffect(() => () => own?.getTracks().forEach((track) => track.stop()), [own])
-  useEffect(() => {
-    gone.current = false
-    return () => void (gone.current = true)
-  }, [])
-
   const turnCamera = (is: boolean) => {
     setVideo(is)
     wanted.current.camera = is
     media.current?.camera(is)
-    if (!is) setOwn(undefined)
-  }
-  const useCamera = async () => {
-    turnCamera(true)
-    if (!fake) return
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } })
-      if (gone.current) stream.getTracks().forEach((track) => track.stop())
-      else setOwn(stream)
-    } catch {
-      setNoCamera(true)
-    }
   }
   const mute = () => {
     setMuted(!muted)
@@ -108,21 +90,12 @@ export function Live({ call, onLeave, onFail }: Props) {
   const voiceOf = (name: string) => voices.find((v) => !v.mine && v.name === name)
 
   const myVideo = videos.find((v) => v.mine)
-  const picture = !video ? null : own ? <Own stream={own} /> : myVideo ? <Picture video={myVideo} mirror /> : null
+  const picture = video && myVideo ? <Picture video={myVideo} mirror /> : null
   const myTile = (
     <>
       {picture ?? (
         <span className="full" style={{ display: 'grid', placeItems: 'center', alignContent: 'center', gap: 10 }}>
           <Av name={t('ui.common.you')} size={60} />
-          {!one && !noCamera && (
-            <button
-              type="button"
-              style={{ background: '#ffffff2b', borderRadius: 12, minHeight: 48, padding: '0 12px', fontWeight: 500, fontSize: 16 }}
-              onClick={() => void useCamera()}
-            >
-              {t('ui.call.use_camera')}
-            </button>
-          )}
         </span>
       )}
       <span className="nm">
@@ -150,18 +123,13 @@ export function Live({ call, onLeave, onFail }: Props) {
     </>
   )
 
-  const tiles = [
-    ...theirs.map(({ name, video: shown }, i) => ({
-      key: `${name}-${i}`,
-      person: true,
-      sp: voiceOf(name)?.speaking || speaking === i,
-      body: theirTile(name, shown, i, 76),
-    })),
-    ...free.map((shown) => ({ key: shown.id, person: false, sp: false, body: <Picture video={shown} /> })),
-    { key: 'me', person: true, sp: !!voices.find((v) => v.mine)?.speaking, body: myTile },
+  const people = [
+    ...theirs.map(({ name }, i) => {
+      const voice = voiceOf(name)
+      return { key: `${name}-${i}`, name, muted: voice?.muted, speaking: voice?.speaking || speaking === i }
+    }),
+    { key: 'me', name: t('ui.common.you'), muted, speaking: !!voices.find((v) => v.mine)?.speaking },
   ]
-  const columns = tiles.length > 8 ? 3 : 2
-  const rows = Math.max(2, Math.ceil(tiles.length / columns))
   const [before, after] = t('ui.call.ask_about', { title: '\n' }).split('\n')
 
   return (
@@ -211,29 +179,19 @@ export function Live({ call, onLeave, onFail }: Props) {
             )}
           </>
         ) : (
-          <div
-            className="abs"
-            style={{
-              left: 10,
-              right: 10,
-              top: 'calc(var(--sb) + 58px)',
-              bottom: 156,
-              display: 'grid',
-              gap: 8,
-              gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
-            }}
-          >
-            {tiles.map((tile) => (
-              <div
-                key={tile.key}
-                className={`tile ${tile.sp ? 'sp' : ''}`}
-                data-testid={tile.person ? 'calls.person' : undefined}
-                style={{ position: 'relative' }}
-              >
-                {tile.body}
-              </div>
-            ))}
+          <div className="abs" style={{ left: 18, right: 18, top: 'calc(var(--sb) + 100px)', bottom: 156, display: 'grid', gridTemplateRows: '1fr auto', gap: 14, overflowY: 'auto' }}>
+            <div className="calls-people">
+              {people.map((person) => (
+                <div key={person.key} className={person.speaking ? 'sp' : ''} data-testid="calls.person">
+                  <span className="face"><Av name={person.name} size={people.length > 6 ? 64 : 88} /></span>
+                  <span className="nm">
+                    {person.muted && <I.mute />}
+                    {person.name}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <Starters groupId={call.id} />
           </div>
         )}
         {fake && (
@@ -243,11 +201,6 @@ export function Live({ call, onLeave, onFail }: Props) {
             style={{ left: 10, right: 10, bottom: 128, color: '#d5ddd7', fontSize: 13 }}
           >
             {t('calls.fake')}
-          </p>
-        )}
-        {noCamera && (
-          <p className="say" role="status">
-            {t('ui.camera.unavailable')}
           </p>
         )}
         {blocked && (
@@ -265,12 +218,18 @@ export function Live({ call, onLeave, onFail }: Props) {
             </button>
             <p className="cl">{t(muted ? 'ui.call.muted' : 'ui.call.mute')}</p>
           </div>
-          <div>
-            <button type="button" className={`cb ${video ? '' : 'off'}`} aria-label={t('ui.call.video')} aria-pressed={video} onClick={() => turnCamera(!video)}>
-              {video ? <I.vid /> : <I.novid />}
-            </button>
-            <p className="cl">{t('ui.call.video')}</p>
-          </div>
+          {one ? (
+            <div>
+              <button type="button" className={`cb ${video ? '' : 'off'}`} aria-label={t('ui.call.video')} aria-pressed={video} onClick={() => turnCamera(!video)}>
+                {video ? <I.vid /> : <I.novid />}
+              </button>
+              <p className="cl">{t('ui.call.video')}</p>
+            </div>
+          ) : (
+            <div>
+              <Recording groupId={call.id} tape={call.tape ?? null} muted={muted} mine={() => media.current?.mine()} changed={onTape} />
+            </div>
+          )}
           <div>
             <button type="button" className="cb" data-testid="calls.leave" style={{ background: '#c93c2b' }} aria-label={t('ui.call.leave_call')} onClick={onLeave}>
               <I.end />
@@ -291,13 +250,4 @@ function Picture({ video, mirror }: { video: Video; mirror?: boolean }) {
     return () => void video.track.detach(element)
   }, [video.track])
   return <video ref={ref} autoPlay playsInline muted style={mirror ? { transform: 'scaleX(-1)' } : undefined} />
-}
-
-function Own({ stream }: { stream: MediaStream }) {
-  const ref = useRef<HTMLVideoElement>(null)
-  useEffect(() => {
-    ref.current!.srcObject = stream
-    void ref.current!.play().catch(() => {})
-  }, [stream])
-  return <video ref={ref} autoPlay playsInline muted style={{ transform: 'scaleX(-1)' }} />
 }

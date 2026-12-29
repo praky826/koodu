@@ -84,6 +84,8 @@ class Graph:
         # Everything here is made from these: open to the viewer, and told by someone who said
         # that Koodu may read their echoes.
         self.echoes = {id: row for id, row in self.open.items() if row["author_id"] in agreed}
+        # Kept from a recorded group call (features/calls/tape.py).
+        self.calls = {row["memory_id"] for row in conn.execute("SELECT memory_id FROM call_echo")}
         self.people = {
             row["id"]: row["name"] or row["handle"]
             for row in conn.execute(
@@ -290,6 +292,7 @@ class Graph:
             "words": self.text(memory_id),
             "lang": row["lang"],
             "audio": row["file"] is not None,
+            "call": memory_id in self.calls,
             "at": row["created_at"],
             "author": {"id": row["author_id"], "name": self.author(memory_id)},
         }

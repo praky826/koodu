@@ -136,3 +136,11 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - The grandparent's news is photos and moments only. Tasks, group calls and plant growth are left out (changes R19).
 - The grandparent's script looks at every photo and sums up alike ones, in place of reading the first six. It says what each photo is of in a few words, then what was written with it, and never describes how the picture looks. Scenes are looked at only with `ELDER_SEES_SCENES=1`.
 - `VOICE_MODE=models`: the grandparent call uses Bulbul, Saaras and Prism turn by turn, with no voice agent. `web` and `phone` still use the agent.
+
+## Recorded group calls
+- A group call is sound only. One-to-one calls keep video. The plant counts group calls as before.
+- Nothing is recorded until someone in the call says yes, and then only those who say yes. Each device records its own microphone. Everyone sees the sign, and anyone can stop it. A no is stored nowhere and told to nobody.
+- Pieces become text at once (`ask.hear`); the sound is never written to disk. After the call `ask.talk` writes a summary, picks what may be worth keeping (each from one person's own words) and a question for next time. The rest of what each one said can be kept too.
+- Nothing is an echo until its speaker keeps it. They choose who can open it: those recorded in the call (the starting choice) or the courtyard, and can change it later. Ask Koodu then searches it like any echo, by the same rules, and marks it "from a call".
+- A yes taken back, leaving the courtyard or deleting the account takes the words, picks and summary with it (triggers in `schema.py`). What nobody kept goes after 7 days.
+- Code: `server/koodu/features/calls/tape.py`, `web/src/features/calls/{tape.ts,Recording,After,Starters}`.

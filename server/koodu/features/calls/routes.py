@@ -14,12 +14,11 @@ from livekit import api
 from koodu import clock, config, db, limits, notify_queue, policy, scheduler, stream
 from koodu.auth import User, current_user
 from koodu.errors import ApiError
-from koodu.features.calls import pair, presence
+from koodu.features.calls import pair, presence, tape
 from koodu.ids import new_id
 
 router = APIRouter()
 
-ON_VIDEO = 8  # later joiners may only use the microphone
 TOKEN_LIFE = timedelta(minutes=10)  # to get into the room; LiveKit renews it from there
 
 
@@ -67,15 +66,15 @@ def join(g: str, user: User = Depends(current_user)):
                 conn, "call", others, g, vars={"group": group["name"]}, dedupe=f"call:{room}"
             )
         room = presence.room(conn, presence.of_group(g))
-        others_in = sum(1 for r in presence.there(conn, g) if r["user_id"] != user.id)
         presence.arrive(conn, group, user.id)
         presence.count(conn, group)
         present = presence.names(conn, g, user.id)
         # The room shows a name to everyone in it, so leave it out if a block is involved.
         blocks = policy.hidden(conn, user.id) & policy.active_members(conn, g)
+        recording = tape.view(conn, g, user.id)
     _wake()
     name = "" if blocks else user.person()["name"]
-    return _answer(present, room, name, others_in < ON_VIDEO)
+    return _answer(present, room, name, False) | {"tape": recording}  # sound only
 
 
 @router.post("/groups/{g}/call/beat")
@@ -89,8 +88,9 @@ def beat(g: str, user: User = Depends(current_user)):
         presence.arrive(conn, group, user.id)
         presence.count(conn, group)
         present = presence.names(conn, g, user.id)
+        recording = tape.view(conn, g, user.id)
     _wake()
-    return {"present": present}
+    return {"present": present, "tape": recording}
 
 
 @router.post("/groups/{g}/call/leave")
@@ -107,6 +107,7 @@ def leave(g: str, user: User = Depends(current_user)):
                 "DELETE FROM live_presence WHERE group_id = ? AND user_id = ?", (g, user.id)
             )
             presence.settle(conn, group)
+            tape.tend(conn, group)
         return {"present": presence.names(conn, g, user.id)}
 
 

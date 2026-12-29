@@ -124,6 +124,7 @@ def test_limits_count_and_refuse(new_client, fake_clock):
         "reply": 30,
         "invite": 10,
         "call_start": 5,
+        "call_tape": 6,
         "sandbox": 20,
         "elder_ring": 10,
         "voice": 30,

@@ -73,7 +73,11 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | POST `/stories` | `{text,closer_text?,closer_to?:"closest"/"close"}` → same as `/stories/week` | T7 |
 | PUT `/stories/{s}/love`, POST `/stories/{s}/reply` | `{on}`; `{text}` | T7 |
 | POST `/groups/{g}/call` | open or join → `{mode:"fake"/"livekit",url?,token?,present:[name]}` | T8 |
-| POST `/groups/{g}/call/beat`, `/leave` | every 10 s → `{present:[name]}` | T8 |
+| POST `/groups/{g}/call/beat`, `/leave` | every 10 s → `{present:[name],tape:{id,mine}/null}` (joining answers `tape` too) | T8 |
+| POST `/groups/{g}/call/tape`, `/tape/stop` | `{yes}` → `{tape}`: my own yes or no, only while in the call; anyone in it may stop | calls |
+| POST `/groups/{g}/call/tape/{id}/piece`, `/done`, `/seen`, DELETE `/groups/{g}/call/tape/{id}` | multipart `audio`, `len_s`, `ago_s` → `{heard}`; the sound is not stored. `seen` drops what I did not keep; DELETE takes back all I said | calls |
+| GET `/groups/{g}/call/notes`, POST `/notes/{id}/keep`, DELETE `/notes/{id}` | my own words from recorded calls; `{words,to:"call"/"courtyard"}` → `{memory}` | calls |
+| GET `/groups/{g}/call/starters` | → `[{id,text,lang}]`, from kept words the caller may open | calls |
 | GET, PUT `/push/prefs` | `{chai,snap,call,elder,wrapped,stage,question,spark:bool, muted_groups:[id]}` | T9 |
 | GET `/push/key`, POST, DELETE `/push/subscription` | VAPID key; browser subscription | T9 |
 | POST `/push/opened` | `{push_id}` → 204 | T9 |
@@ -198,7 +202,7 @@ stream.hint(user_ids, type, group_id=None) -> None
 - `notify_queue.push` stores the item; after the transaction commits it calls `notify.on_push(item_ids)` if that feature exists, so a call rings at once and not at the next tick.
 - Anything that depends on time takes `world_id` from its group or person. Real push and dialling check it first.
 - `events.record` kinds: `photo`, `task` (actor always NULL), `call` (actor and ref always NULL), `stage`, `elder_note`. Private replies, reactions, stories, opens and undone photos create no event. The photo event is written when `release_at` passes.
-- Stream events: `{"type":"pile"|"inbox"|"snaps"|"call"|"call_end"|"plant"|"elder"|"wrapped","group_id":null|"…"}`. Hints only; the client then calls the API. For an instant the only hint is `pile`.
+- Stream events: `{"type":"pile"|"inbox"|"snaps"|"call"|"call_end"|"tape"|"plant"|"elder"|"wrapped","group_id":null|"…"}`. Hints only; the client then calls the API. For an instant the only hint is `pile`.
 - `call` hints ring in the app: full-screen, sound, 45 seconds, for members not already present.
 
 ## 5. AI gateway

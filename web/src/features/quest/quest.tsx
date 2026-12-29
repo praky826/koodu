@@ -24,7 +24,7 @@ export type Quest = {
   group_did: boolean
   ideas: { title: string; minutes: number; action: Action }[]
 }
-export const ICON = { moment: I.cam, memory: I.mic, call: I.vid, game: I.pic, done: I.heart }
+export const ICON = { moment: I.cam, memory: I.mic, call: I.call, game: I.pic, done: I.heart }
 
 /** Opens the part of the app that an action needs. */
 export function useGo(groupId: string) {

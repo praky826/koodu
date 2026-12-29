@@ -131,7 +131,7 @@ function MemoryEntry({ entry, group, player, clock }: { entry: Entry & { kind: '
 }
 
 const ICON: Record<Line, (typeof I)[keyof typeof I]> = {
-  game: I.pic, topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.vid, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
+  game: I.pic, topic: I.chat, quest: I.chk, quest_told: I.chk, call: I.call, stage: I.pot, bloom: I.leaf, elder_note: I.call, plant: I.leaf,
 }
 
 export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {

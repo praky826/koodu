@@ -18,6 +18,7 @@ export type Echo = {
   words: string
   lang: string
   audio: boolean
+  call?: boolean
   at: string
   author: Person
 }

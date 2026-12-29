@@ -11,7 +11,7 @@ import threading
 
 from koodu import db
 
-TYPES = ("pile", "inbox", "snaps", "call", "call_end", "plant", "elder", "wrapped")
+TYPES = ("pile", "inbox", "snaps", "call", "call_end", "tape", "plant", "elder", "wrapped")
 KEEPALIVE_S = 15
 _CLOSE = None
 

@@ -262,6 +262,8 @@ class Asker:
             }
             if row["question"]:
                 one["was_asked"] = row["question"]
+            if id in graph.calls:
+                one["said_in"] = f"a family phone call about {row['title'] or 'many things'}"
             if row["reply_to"] in place:
                 one["answers"] = place[row["reply_to"]]
             echoes.append(one)

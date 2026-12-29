@@ -10,7 +10,7 @@
  */
 
 // Chrome and Firefox take WebM, Safari MP4.
-const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+export const TYPES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
 
 export type Recording = {
   stop(): Promise<{ blob: Blob; seconds: number }>

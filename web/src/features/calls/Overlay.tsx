@@ -13,7 +13,7 @@ import { mark } from '../../tulsi'
 import { toast } from '../../ui'
 import { CallScreen } from './CallScreen'
 import { Ring } from './Ring'
-import type { Joined, Target } from './types'
+import type { Joined, OnTape, Target } from './types'
 
 const BEAT_MS = 10000
 const RINGING_MS = 2600
@@ -40,6 +40,8 @@ export function Overlay() {
   const joining = useRef(false)
   /** Since when two have been here, and whether they were for long enough. */
   const together = useRef<{ since?: number; enough: boolean }>({ enough: false })
+  /** Goes up when I start or stop a recording: an answer from before that is out of date. */
+  const tapes = useRef(0)
   const here = useRef(pathname)
   here.current = pathname
 
@@ -111,7 +113,7 @@ export function Overlay() {
       joining.current = true
       try {
         close()
-        const answer = await send<Pick<Joined, 'mode' | 'url' | 'token' | 'present'>>(paths(target).join)
+        const answer = await send<Pick<Joined, 'mode' | 'url' | 'token' | 'present' | 'tape'>>(paths(target).join)
         current.current = target
         if (target.kind === 'group') emit('plant_hold', { group_id: target.id, hold: true })
         together.current = { enough: false }
@@ -155,12 +157,13 @@ export function Overlay() {
   const beat = useCallback(() => {
     const target = current.current
     if (!target) return
-    send<{ present: string[] }>(paths(target).beat).then(
-      ({ present }) => {
+    const before = tapes.current
+    send<{ present: string[]; tape?: OnTape | null }>(paths(target).beat).then(
+      ({ present, tape }) => {
         if (current.current !== target) return
         if (!present.length) return over(false)
         count(present.length)
-        setCall((c) => c && { ...c, present })
+        setCall((c) => c && { ...c, present, tape: tapes.current === before ? tape : c.tape })
       },
       (problem: ApiError) => {
         if (problem.status === 404 && current.current === target) close(false)
@@ -201,6 +204,7 @@ export function Overlay() {
         )
       return
     }
+    if (hint.type === 'tape' && hint.group_id === current.current?.id) return beat()
     if (hint.type === 'call_end' && !hint.group_id && current.current?.kind === 'person') beat()
     if (!ringing) return
     if (ringing.kind === 'person') {
@@ -228,6 +232,10 @@ export function Overlay() {
           call={call}
           onCancel={() => close()}
           onLeave={() => over()}
+          onTape={(tape) => {
+            tapes.current += 1
+            setCall((c) => c && { ...c, tape })
+          }}
           onFail={() => {
             close()
             failed()

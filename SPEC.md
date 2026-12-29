@@ -46,7 +46,7 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 **Group life**
 - R11: Each group has one tulsi with stages Seed, Sprout, Young plant, Full plant, Flowering. It never shrinks. The rule sits behind one function (CONTRACTS 6). Rule for now: a day gives 1 drop if one person shared (photo or task), 2 if two or more did or there was a group call; stages start at 0, 1, 6, 15 and 30 drops. No names or per-person counts.
 - R12: Three tasks a day per group, the same for all members, not repeated within 7 days, suited to the group type. Only the person who did a task sees "Done".
-- R13: **Call the whole group** rings every other member (R22). Anyone can join while it is open. It counts for the plant when two different accounts are in it together for 30 seconds, once a day. Afterwards nothing about who rang, joined or did not is stored or shown.
+- R13: **Call the whole group** rings every other member (R22). Anyone can join while it is open. It counts for the plant when two different accounts are in it together for 30 seconds, once a day. Afterwards nothing about who rang, joined or did not is stored or shown. Exception: a recorded call (`ROHIT.md`, "Recorded group calls") keeps, for 7 days at most, who agreed to be recorded.
 - R14: Weekly wrapped is built for each group on Saturday 20:00 group time from the week's snaps and instants: most laughs, most loved, each contributor's best moment with a kind title, plant growth, summary. People with no photos are not mentioned. No photos means a short plant-only version and no push. "Hear it" reads slides aloud. Playable for 7 days.
 
 **Stories**

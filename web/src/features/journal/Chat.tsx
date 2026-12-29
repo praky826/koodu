@@ -14,6 +14,7 @@ import { I } from '../../ui/icons'
 import { useCalled } from '../../ui/people'
 import { Av, Foot, Hd, NoteBar, Scr } from '../../ui/screen'
 import { Words } from '../../ui/Words'
+import { Starters } from '../calls/Starters'
 import { Talk } from '../connect/Talk'
 import { useTitle } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
@@ -135,7 +136,7 @@ export function Chat() {
           </span>
         }
         right={
-          <button type="button" className="rd" aria-label={t('courtyard.do_call')} data-testid="chat.call" onClick={() => emit('open_call', { group_id: id })}><I.vid /></button>
+          <button type="button" className="rd" aria-label={t('courtyard.do_call')} data-testid="chat.call" onClick={() => emit('open_call', { group_id: id })}><I.call /></button>
         }
       />
       <Scr pad="6px 20px 170px" data-testid="chat" onPointerDown={(e) => { if (held && !(e.target as Element).closest('.chat-delete')) setHeld(undefined) }}>
@@ -183,6 +184,7 @@ export function Chat() {
             </div>
           </div>
         ))}
+        <Starters groupId={id} use={(question) => { setText(question.slice(0, 500)); box.current?.focus() }} />
         <Talk groupId={id} came={toEnd} use={(question) => { setText(question.slice(0, 500)); box.current?.focus() }} />
         <div ref={end} />
       </Scr>
@@ -190,7 +192,7 @@ export function Chat() {
         <div className="chat-chips" role="group" aria-label={t('courtyard.do')}>
           <button type="button" data-testid="chat.photo" onClick={() => navigate(`/moments/new?g=${id}`, { state: { from: here } })}><I.pic />{t('journal.chip_photo')}</button>
           <button type="button" data-testid="chat.echo" onClick={() => navigate(`/memories/new?g=${id}`, { state: { from: here } })}><I.mic />{t('journal.chip_echo')}</button>
-          <button type="button" data-testid="chat.video" onClick={() => emit('open_call', { group_id: id })}><I.vid />{t('journal.chip_call')}</button>
+          <button type="button" data-testid="chat.video" onClick={() => emit('open_call', { group_id: id })}><I.call />{t('journal.chip_call')}</button>
         </div>
         <form className="jr-post" onSubmit={(event) => void send(event)}>
           <input ref={box} type="text" value={text} maxLength={500} enterKeyHint="send" aria-label={t('journal.write')} placeholder={t('journal.write')}

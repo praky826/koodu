@@ -109,7 +109,7 @@ def _ids(text: str) -> list[str]:
     return value
 
 
-def _shared(conn: Conn, memory) -> None:
+def shared(conn: Conn, memory) -> None:
     """The courtyard can see it from now on: an event, the plant, today's quest, a hint."""
     group, author = memory["group_id"], memory["author_id"]
     events.record(conn, group, "memory", author, memory["id"])
@@ -213,7 +213,7 @@ def tell(
                     seen_by = store.audience(conn, parent) | {parent["author_id"], user.id}
                     stream.hint(seen_by, "plant", g)
             elif visibility == "group":
-                _shared(conn, memory)
+                shared(conn, memory)
             elif people:
                 stream.hint(people, "plant", g)
             answer = store.shape(conn, user.id, memory)
@@ -359,7 +359,7 @@ def _set_visibility(conn: Conn, memory, visibility: str, to: list[str]) -> None:
     )
     now = conn.execute("SELECT * FROM memory WHERE id = ?", (id,)).fetchone()
     if visibility == "group" and memory["visibility"] != "group":
-        _shared(conn, now)
+        shared(conn, now)
     elif memory["visibility"] == "group" and visibility != "group":
         _unshared(conn, now)
     else:

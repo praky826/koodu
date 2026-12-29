@@ -359,6 +359,47 @@ CREATE TABLE IF NOT EXISTS voice_to (
   PRIMARY KEY (note_id, viewer_id)
 );
 CREATE INDEX IF NOT EXISTS voice_to_viewer ON voice_to(viewer_id);
+-- A recorded group call: see features/calls/tape.py. Only those who said yes are in it.
+CREATE TABLE IF NOT EXISTS call_tape (
+  id TEXT PRIMARY KEY,
+  group_id TEXT NOT NULL REFERENCES grp(id) ON DELETE CASCADE,
+  state TEXT NOT NULL DEFAULT 'on',
+  started_at TEXT NOT NULL,
+  stopped_at TEXT,
+  summary TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'sarvam'
+);
+CREATE UNIQUE INDEX IF NOT EXISTS call_tape_on ON call_tape(group_id) WHERE state = 'on';
+CREATE TABLE IF NOT EXISTS call_yes (
+  tape_id TEXT NOT NULL REFERENCES call_tape(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  done INT NOT NULL DEFAULT 0,
+  seen INT NOT NULL DEFAULT 0,
+  PRIMARY KEY (tape_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS call_line (
+  id TEXT PRIMARY KEY,
+  tape_id TEXT NOT NULL REFERENCES call_tape(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  at_s REAL NOT NULL,
+  text TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS call_note (
+  id TEXT PRIMARY KEY,
+  tape_id TEXT NOT NULL REFERENCES call_tape(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  about TEXT NOT NULL DEFAULT '',
+  line TEXT NOT NULL DEFAULT '',
+  words TEXT NOT NULL,
+  starter TEXT NOT NULL DEFAULT '',
+  rest INT NOT NULL DEFAULT 0
+);
+-- An echo that was kept from a call, and a question that goes on from it.
+CREATE TABLE IF NOT EXISTS call_echo (
+  memory_id TEXT PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
+  tape_id TEXT NOT NULL,
+  starter TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS pair_call (
   a_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
   b_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
@@ -736,6 +777,23 @@ CREATE TRIGGER IF NOT EXISTS ask_told AFTER INSERT ON memory WHEN new.question !
   UPDATE ask_request SET memory_id = new.id, aside = 1
     WHERE to_id = new.author_id AND group_id = new.group_id AND text = new.question
       AND memory_id IS NULL;
+END;
+
+-- A yes to a recording taken back, by hand or by leaving, takes all they said with it.
+CREATE TRIGGER IF NOT EXISTS call_no AFTER DELETE ON call_yes BEGIN
+  DELETE FROM call_line WHERE tape_id = old.tape_id AND user_id = old.user_id;
+  DELETE FROM call_note WHERE tape_id = old.tape_id AND user_id = old.user_id;
+  UPDATE call_note SET starter = '', line = '', about = '' WHERE tape_id = old.tape_id;
+  UPDATE call_tape SET summary = '' WHERE id = old.tape_id;
+END;
+CREATE TRIGGER IF NOT EXISTS call_left AFTER UPDATE ON member
+WHEN new.left_at IS NOT NULL OR new.removed = 1 BEGIN
+  DELETE FROM call_yes WHERE user_id = new.user_id
+    AND tape_id IN (SELECT id FROM call_tape WHERE group_id = new.group_id);
+END;
+CREATE TRIGGER IF NOT EXISTS call_words AFTER UPDATE OF text, transcript ON memory
+WHEN coalesce(old.transcript, old.text) IS NOT coalesce(new.transcript, new.text) BEGIN
+  UPDATE call_echo SET starter = '' WHERE memory_id = old.id;
 END;
 
 -- When an echo's words change or go, so does everything made from them.

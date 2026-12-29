@@ -18,6 +18,7 @@ LIMITS: dict[str, tuple[int, int]] = {  # name: (how many, per seconds)
     "reply": (30, MINUTE),  # per person, replies and courtyard messages together
     "invite": (10, DAY),  # per person
     "call_start": (5, HOUR),  # per group, or per pair of people
+    "call_tape": (6, HOUR),  # per group: a recording started
     "sandbox": (20, HOUR),  # per address
     "elder_ring": (10, DAY),  # per grandparent: their real phone, rung by the button
     "voice": (30, DAY),  # per person

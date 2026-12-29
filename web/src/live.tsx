@@ -15,6 +15,7 @@ export type HintType =
   | 'snaps'
   | 'call'
   | 'call_end'
+  | 'tape'
   | 'plant'
   | 'elder'
   | 'wrapped'

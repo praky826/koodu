@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { GroupWithMembers } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
+import { AfterCall } from '../features/calls/After'
 import { KinCard } from '../features/courtyard/Kin'
 import { Today } from '../features/courtyard/Today'
 import { Tour } from '../features/courtyard/Tour'
@@ -169,7 +170,7 @@ function Courtyard({ id }: { id: string }) {
   const share = [
     { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
     { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
-    { key: 'call', icon: <I.vid />, go: call },
+    { key: 'call', icon: <I.call />, go: call },
     { key: 'chat', icon: <I.chat />, go: () => navigate(`/g/${id}/chat`) },
   ]
 
@@ -198,10 +199,11 @@ function Courtyard({ id }: { id: string }) {
             </div>
             <div className="st in" style={{ marginTop: 14, '--d': 4 } as React.CSSProperties}>
               <Today group={id} name={group.name} quest={quest} />
+              <AfterCall groupId={id} />
               <KinCard group={group} reload={reload} />
               {calling && (
                 <button type="button" className="cd rw" onClick={call}>
-                  <span className="tl clay"><I.vid /></span>
+                  <span className="tl clay"><I.call /></span>
                   <span className="g">
                     <b>{t('courtyard.call_open')}</b>
                   </span>

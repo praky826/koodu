@@ -8,6 +8,8 @@ export type Media = {
   mic: (on: boolean) => void
   camera: (on: boolean) => void
   close: () => void
+  /** A copy of my own microphone. */
+  mine: () => MediaStream | undefined
 }
 type Events = {
   videos: (videos: Video[]) => void
@@ -100,6 +102,13 @@ export function open(url: string, token: string, on: Events, want: { mic: boolea
     camera: (is) => {
       camera = is
       if (connected) void setCamera().then(show)
+    },
+    mine: () => {
+      const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track?.mediaStreamTrack
+      if (!track) return undefined
+      const copy = track.clone()
+      copy.enabled = true
+      return new MediaStream([copy])
     },
     close: () => {
       closed = true

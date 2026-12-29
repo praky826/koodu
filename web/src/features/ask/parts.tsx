@@ -39,7 +39,7 @@ export function Source({ echo, quote, line }: { echo: Echo; quote?: string; line
       <Av id={echo.author.id} name={echo.author.name} size={36} />
       <span className="g">
         <span className="mu sm">
-          <b>{echo.author.name}</b> · {day(echo.at)}{echo.reply ? ` · ${t('ask.a_reply')}` : ''}
+          <b>{echo.author.name}</b> · {day(echo.at)}{echo.reply ? ` · ${t('ask.a_reply')}` : ''}{echo.call ? ` · ${t('calls.from')}` : ''}
         </span>
         {line && <span className="ask-line" dir="auto">{line}</span>}
         <q dir="auto" lang={echo.lang}>{quote ?? echo.words}</q>
