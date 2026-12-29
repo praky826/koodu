@@ -23,7 +23,7 @@ from helpers import (
     sent_photo,
     without_time,
 )
-from koodu import clock, config, db, events, i18n, scheduler
+from koodu import ai, clock, config, db, events, i18n, scheduler
 
 DAY = "2026-12-23"
 HOOK = re.compile(r"/api/hooks/elder/[^/\"\\]+/[^/\"\\]+")
@@ -1037,3 +1037,44 @@ class TestRingNoBudget:
         assert answer.status_code == 503 and line.calls == 0
         assert answer.json()["error"]["message_key"] == "ui.ajji.no_budget"
         assert ring_state(line) == 404
+
+
+# --- what a photo is of -----------------------------------------------------------------
+
+
+@pytest.mark.covers("R19")
+@pytest.mark.parametrize(
+    ("given", "told"),
+    [
+        ("a temple visit", "Ravi shared a photo: a temple visit."),
+        ("The photo shows a birthday cake.", "Ravi shared a photo: a birthday cake."),
+        (
+            "In this picture, children playing cricket",
+            "Ravi shared a photo: children playing cricket.",
+        ),
+        (
+            "A group of six people in bright clothes standing close together before a tall temple",
+            "Ravi shared a photo.",
+        ),
+    ],
+)
+def test_a_photo_is_named_and_not_described(line, monkeypatch, given, told):
+    async def describe(jpeg, ctx):
+        return ai.AiResult(given, "sarvam")
+
+    monkeypatch.setattr(ai, "describe", describe)
+    line.photo(line.family.ravi)
+    due(line)
+    assert line.at("18:00") == 1
+    assert line.news == told
+
+
+@pytest.mark.covers("R19")
+def test_a_long_description_kept_from_before_is_asked_for_again(line):
+    line.photo(line.family.ravi)
+    old = "The image shows a woman in a red sari sitting on a wooden chair beside a green wall"
+    run("UPDATE photo SET description = ?", old)
+    due(line)
+    assert line.at("18:00") == 1
+    assert line.news == "Ravi shared a photo: a sample photo."
+    assert rows("SELECT description FROM photo")[0]["description"] == "a sample photo"

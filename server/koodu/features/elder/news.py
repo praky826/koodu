@@ -23,7 +23,13 @@ log = logging.getLogger("koodu.elder")
 MAX_PHOTOS = 150  # the newest this many are looked at; any older are only counted
 AT_ONCE = 4  # photos looked at together
 CAPTION_MAX = 120
+TOPIC_WORDS = 10  # what a picture is of is a few words; more is a description of it
 _LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_LEAD = re.compile(
+    r"^(?:in\s+)?(?:(?:this|the|an?)\s+)?(?:photo(?:graph)?|picture|image)\s*"
+    r"(?:(?:shows|depicts|captures|features|of|is\s+of)\s+|[,:]\s*)",
+    re.IGNORECASE,
+)
 
 
 @dataclass(frozen=True)
@@ -90,15 +96,22 @@ def _jpeg(file: str) -> bytes | None:
         return None
 
 
+def _topic(text: str | None) -> str:
+    """What a picture is of, without "The photo shows"; empty when it describes the picture."""
+    topic = _LEAD.sub("", _clean(text))
+    return topic if len(topic.split()) <= TOPIC_WORDS else ""
+
+
 async def _look(photo: dict, ctx: ai.Ctx) -> str:
-    """What the picture shows, described once and then kept."""
-    text = _clean(photo["description"])
+    """What the picture is of, in a few words, asked once and then kept. A longer
+    description kept from before is asked for again."""
+    text = _topic(photo["description"])
     if text or not photo["file"]:
         return text
     jpeg = await asyncio.to_thread(_jpeg, photo["file"])
     if not jpeg:
         return ""
-    text = _clean((await ai.describe(jpeg, ctx)).value)
+    text = _topic((await ai.describe(jpeg, ctx)).value)
     if text:
         with db.write() as conn:
             conn.execute("UPDATE photo SET description = ? WHERE id = ?", (text, photo["id"]))
@@ -106,8 +119,8 @@ async def _look(photo: dict, ctx: ai.Ctx) -> str:
 
 
 async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
-    """`caption` is their words, else what the picture shows. `shows` is both, when there are
-    both. A caption that should not be read silences the whole photo."""
+    """`caption` is their words, else what the picture is of. `shows` is that too, when there
+    are both. A caption that should not be read silences the whole photo."""
     plain = {"key": "photo_plain", "name": _clean(photo["name"])}
     caption = _clean(photo["caption"])
     if caption and not (await ai.safe_to_read(caption, ctx)).value:
