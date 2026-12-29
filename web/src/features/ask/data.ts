@@ -40,7 +40,7 @@ export type OneData = Entity & {
   source: string
 }
 export type Step = {
-  do: 'search' | 'follow' | 'replies'
+  do: 'search' | 'follow' | 'replies' | 'related'
   words: string
   who: Entity | null
   found: Pick<Echo, 'id' | 'open' | 'title' | 'author' | 'reply'>[]
@@ -58,7 +58,11 @@ export type Turn = {
   /** The language to read it aloud in. */
   lang?: string
   source: string
-  echoes: Echo[]
+  /** No answer, but these echoes are about the same thing; each has a `line` on what it tells. */
+  near?: boolean
+  /** What is read aloud: the answer, or that there is none and what the related echoes tell. */
+  say?: string
+  echoes: (Echo & { line?: string })[]
   steps: Step[]
   /** People this question was put to, and the echo told for it, if it is open to the asker. */
   sent: Sent[]

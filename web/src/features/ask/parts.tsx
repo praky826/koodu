@@ -31,7 +31,7 @@ export function Face({ one, size = 44 }: { one: Entity; size?: number }) {
 }
 
 /** An echo that something came from. It opens the echo itself. */
-export function Source({ echo, quote }: { echo: Echo; quote?: string }) {
+export function Source({ echo, quote, line }: { echo: Echo; quote?: string; line?: string }) {
   const t = useT()
   const navigate = useNavigate()
   return (
@@ -41,6 +41,7 @@ export function Source({ echo, quote }: { echo: Echo; quote?: string }) {
         <span className="mu sm">
           <b>{echo.author.name}</b> · {day(echo.at)}{echo.reply ? ` · ${t('ask.a_reply')}` : ''}
         </span>
+        {line && <span className="ask-line" dir="auto">{line}</span>}
         <q dir="auto" lang={echo.lang}>{quote ?? echo.words}</q>
       </span>
       {echo.audio ? <I.play /> : <I.go />}

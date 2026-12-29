@@ -145,10 +145,10 @@ function Said({ question, photo }: { question: string; photo?: string }) {
 function Answered({ turn, thread, photo, aloud, g, onAgain }: { turn: Turn; thread: string; photo?: string; aloud: boolean; g: string; onAgain: () => void }) {
   const t = useT()
   const voice = useVoice(() => `/api/ask/${thread}/${turn.id}/audio`, turn.id)
-  const listen = () => voice.play(turn.answer, turn.lang || 'en')
+  const listen = () => voice.play(turn.say ?? '', turn.lang || 'en')
   const said = useRef(false)
   useEffect(() => {
-    if (!aloud || said.current || turn.state !== 'found') return
+    if (!aloud || said.current || !turn.say) return
     said.current = true
     listen()
   }, [aloud]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,11 +163,11 @@ function Answered({ turn, thread, photo, aloud, g, onAgain }: { turn: Turn; thre
           <p className="ask-said" dir="auto" data-testid="ask.answer">{quoted ? <q>{turn.answer}</q> : turn.answer}</p>
         ) : (
           <>
-            <h3 data-testid="ask.answer">{t(`ask.${turn.state}_title`)}</h3>
-            <p style={{ marginTop: 4 }}>{t(`ask.${turn.state}_text`)}</p>
+            <h3 data-testid="ask.answer">{t(turn.near ? 'ask.near_title' : `ask.${turn.state}_title`)}</h3>
+            <p style={{ marginTop: 4 }}>{t(turn.near ? 'ask.near_text' : `ask.${turn.state}_text`)}</p>
           </>
         )}
-        {turn.state === 'found' && (
+        {turn.say && (
           <button type="button" className="ask-listen" data-testid="ask.listen" aria-pressed={voice.playing} onClick={listen}>
             {voice.playing ? <I.x /> : <I.snd />}
             {t(voice.playing ? 'ui.words.stop' : 'ui.words.listen')}
@@ -175,8 +175,8 @@ function Answered({ turn, thread, photo, aloud, g, onAgain }: { turn: Turn; thre
         )}
         {turn.echoes.length > 0 && (
           <>
-            <p className="mu sm ask-from">{t(turn.state === 'found' ? 'ask.from' : 'ask.near')}</p>
-            {turn.echoes.map((echo) => <Source key={echo.id} echo={echo} />)}
+            {!turn.near && <p className="mu sm ask-from">{t(turn.state === 'found' ? 'ask.from' : 'ask.near')}</p>}
+            {turn.echoes.map((echo) => <Source key={echo.id} echo={echo} line={echo.line} />)}
           </>
         )}
         <Keeper g={g} thread={thread} turn={turn} onAgain={onAgain} />
@@ -192,7 +192,7 @@ function How({ steps, answered }: { steps: Step[]; answered: boolean }) {
   const does = (step: Step) =>
     step.do === 'search' ? t('ask.step_search', { words: step.words })
       : step.do === 'follow' && step.who ? t('ask.step_follow', { name: label(step.who) })
-        : t(step.do === 'follow' ? 'ask.step_link' : 'ask.step_replies')
+        : t(step.do === 'follow' ? 'ask.step_link' : step.do === 'related' ? 'ask.step_related' : 'ask.step_replies')
   return (
     <details className="ask-how" data-testid="ask.how">
       <summary>{t('ask.how')}</summary>

@@ -111,8 +111,29 @@ class Asker:
         out, first = await self.answer(state), state.get("first")
         if first and out["result"]["state"] != "found":
             if first["result"]["state"] in ("found", "unsure"):
-                return {"result": first["result"], "read": first["read"], "steps": first["steps"]}
+                out = {"result": first["result"], "read": first["read"], "steps": first["steps"]}
+        if out["result"]["state"] in ("none", "unsure"):
+            return out | await self._related(state, out)
         return out
+
+    async def _related(self, state: State, out: dict) -> dict:
+        """No answer: the echoes read on the way that are about the same thing, each with a line
+        on what it tells. They are offered as related, never as the answer."""
+        read, steps = list(out.get("read", state["read"])), out.get("steps", state["steps"])
+        first = state.get("first") or {}
+        self._add(read, [*state["read"], *first.get("read", [])])
+        if not read:
+            return {}
+        near = await ask.related(state["question"], self._evidence(read, []), self.ctx, self.photo)
+        if not near:
+            return {}
+        ids = [read[n - 1] for n, _ in near]
+        step = {"do": "related", "found": ids, "lines": [line for _, line in near]}
+        return {
+            "read": read,
+            "steps": [*steps, step],
+            "result": out["result"] | {"cited": ids},
+        }
 
     async def search(self, state: State) -> dict:
         read, steps, looked = list(state["read"]), list(state["steps"]), list(state["looked"])

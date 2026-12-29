@@ -616,6 +616,70 @@ def test_a_wish_is_not_told_as_done(live, listed):
         assert said["answer"] == "They rode there." and asked == [None]
 
 
+def test_related_echoes_are_picked_from_what_was_read_and_checked(live):
+    told = ["We had a radio.", "Say more.", "The bus was late.", "A radio is heard."]
+    echoes = [{"n": n, "by": "Paati", "told": one} for n, one in enumerate(told, 1)]
+    echoes[3]["answers"] = 1
+    picks = [
+        *({"n": 9, "line": "No such echo"}, {"n": "1", "line": "x"}, "junk", {"n": 3}),
+        *({"n": 1, "line": "Paati tells of a radio."}, {"n": 1, "line": "Again"}),
+        *({"n": 4, "line": "INVENTED"}, {"n": 2, "line": "FAR away"}),
+    ]
+    says(live, {"related": picks})
+    usual, asked = live._decide, []
+
+    def decide(body):
+        state = body["state"]
+        asked.append(state)
+        live.yes = 0.1 if state.get("line") == "INVENTED" else 0.95
+        live.yes = 0.1 if "FAR" in state.get("in_short", "") else live.yes
+        return usual(body)
+
+    live._decide = decide
+    evidence = {"echoes": echoes, "links": []}
+    found = asyncio.run(ask.related("What colour was the radio?", evidence, ai.Ctx("ask")))
+    assert found == [(1, "Paati tells of a radio."), (4, "")]  # a stretched line is left out
+    assert any(s["echo"].get("said_in_reply_to") == told[0] for s in asked)
+    for nothing in ({"related": []}, {"related": "x"}, "not json"):
+        says(live, nothing)
+        assert asyncio.run(ask.related("Radio?", evidence, ai.Ctx("ask"))) == []
+
+
+def test_no_answer_offers_related_echoes_and_says_that_they_are_not_it(
+    make_user, make_group, reads, monkeypatch
+):
+    paati, arjun = make_user("Lakshmi"), make_user("Arjun")
+    group = make_group(paati, members=[arjun])
+    agree(paati)
+    agree(arjun)
+    first = tell(paati, group, SEWING)
+    reads()
+
+    async def nothing(*_):
+        return ai.AiResult({"answer": "", "from": []}, "sarvam")
+
+    async def related(question, evidence, ctx, photo=None):
+        return [(1, "Lakshmi tells of a sewing machine.")] if evidence["echoes"] else []
+
+    monkeypatch.setattr(ask, "answer", nothing)
+    monkeypatch.setattr(ask, "related", related)
+    thread = asked(arjun, group, "What did the sewing machine cost?")
+    turn = thread["turns"][0]
+    assert turn["state"] == "none" and turn["answer"] == "" and turn["near"]
+    assert [(e["id"], e["line"]) for e in turn["echoes"]] == [
+        (first, "Lakshmi tells of a sewing machine.")
+    ]
+    assert turn["say"].startswith("I could not find that exactly. ")
+    assert "not the answer" in turn["say"] and turn["say"].endswith(turn["echoes"][0]["line"])
+    assert turn["steps"][-1]["do"] == "related" and "lines" not in turn["steps"][-1]
+
+    # Taken back by its teller: the line made from the echo goes with it.
+    agree(paati, False)
+    turn = arjun.client.get(f"/api/ask/{thread['id']}").json()["turns"][0]
+    assert turn["state"] == "gone" and not turn["echoes"]
+    assert not rows("SELECT 1 FROM ask_turn WHERE steps_json LIKE '%sewing machine.%'")
+
+
 def small(*echoes) -> Graph:
     """Me and you in one courtyard, and what you told: (id, words, visibility). As I see it."""
     now = "2026-12-01T00:00:00Z"
@@ -666,7 +730,9 @@ def test_the_loop_ends_and_its_money_has_a_cap(live):
     asks = [{"do": "search", "who": 0, "words": f"story {n}"} for n in range(20)]
     says(live, {"question": "Which story?", "searches": ["story"]}, *asks)
     asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), "Which story?"))
-    assert len(live.at("/v2/chat/completions")) == 1 + 1 + agent.MOST_ROUNDS + 1
+    assert (
+        len(live.at("/v2/chat/completions")) == 1 + 1 + agent.MOST_ROUNDS + 1 + 1
+    )  # the last looks for related echoes
     assert {r["feature"] for r in rows("SELECT DISTINCT feature FROM ai_spend")} == {"ask"}
 
     before = len(live.requests)

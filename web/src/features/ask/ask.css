@@ -30,6 +30,8 @@ html:not([lang^=en]) .ph .ask-doors button { padding: 12px; gap: 8px; font-size:
 .ask-from { margin: 18px 0 2px; }
 .ph .ask-source { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px 0; text-align: left; border-top: 1px solid var(--line); color: var(--ink); }
 .ask-source .g { min-width: 0; }
+.ask-line { display: block; margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
+.ask-line + q { -webkit-line-clamp: 2; color: var(--mute); font-size: .92em; }
 .ask-source q { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; line-height: 1.5; overflow-wrap: anywhere; }
 .ph .ask-source > svg.i { flex: none; width: 20px; height: 20px; margin-top: 8px; color: var(--sprout); }
 .ask-how { margin-top: 8px; border-top: 1px solid var(--line); }

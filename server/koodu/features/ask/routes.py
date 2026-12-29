@@ -13,7 +13,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from koodu import ai, clock, db, limits, policy
+from koodu import ai, clock, db, i18n, limits, policy
 from koodu.ai import ask
 from koodu.auth import User, current_user
 from koodu.db import Conn
@@ -226,18 +226,43 @@ def _turns(conn: Conn, seen: Graph, thread_id: str) -> list[dict]:
             gone = {"state": "gone", "answer": "", "source": row["source"]}
             out.append(one | gone | {"echoes": [], "steps": []})
             continue
+        steps = json.loads(row["steps_json"])
+        # The lines on related echoes are kept with the steps, which go when an echo does.
+        lines = {
+            id: line
+            for step in steps
+            if step["do"] == "related"
+            for id, line in zip(step["found"], step["lines"], strict=True)
+        }
+        lang = ask.tongue(
+            row["answer"] or " ".join(lines.values()).strip() or row["question"], *speaks
+        )
         out.append(
             one
             | {
                 "state": row["state"],
                 "answer": row["answer"],
-                "lang": ask.tongue(row["answer"], *speaks),
+                "say": row["answer"] or _near(lines, lang),
+                "near": bool(lines),
+                "lang": lang,
                 "source": row["source"],
-                "echoes": [seen.echo(u["memory_id"]) for u in used if u["cited"]],
-                "steps": [_step(seen, step) for step in json.loads(row["steps_json"])],
+                "echoes": [
+                    seen.echo(u["memory_id"]) | {"line": lines.get(u["memory_id"], "")}
+                    for u in used
+                    if u["cited"]
+                ],
+                "steps": [_step(seen, step) for step in steps],
             }
         )
     return out
+
+
+def _near(lines: dict[str, str], lang: str) -> str:
+    """What is read aloud when there is no answer but related echoes: first that it is not one."""
+    if not lines:
+        return ""
+    lead = [i18n.text(lang or "en", f"ask.near_{part}") for part in ("title", "text")]
+    return " ".join([f"{lead[0]}.", lead[1], *filter(None, lines.values())])
 
 
 def _step(seen: Graph, step: dict) -> dict:
@@ -388,12 +413,11 @@ async def aloud(id: str, turn: str, user: User = Depends(current_user)):
     with db.write() as conn:
         thread = _thread(conn, user.id, id)
         turns = _turns(conn, Graph(conn, user.id, thread["group_id"]), id)
-        one = next((t for t in turns if t["id"] == turn and t["state"] == "found"), None)
+        one = next((t for t in turns if t["id"] == turn and t.get("say")), None)
         if one is None:
             raise ApiError(404)
         limits.take(conn, "ask_ai", user.id)
-    lang = ask.tongue(one["answer"], user.lang, user.voice_lang)
-    said = await ask.say(one["answer"], lang, ai.Ctx("ask", user.id, user.world_id))
+    said = await ask.say(one["say"], one["lang"], ai.Ctx("ask", user.id, user.world_id))
     if said.value is None:
         raise ApiError(404)
     return Response(said.value, media_type="audio/wav", headers={"Cache-Control": "no-store"})
