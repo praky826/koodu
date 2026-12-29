@@ -313,7 +313,7 @@ Hung up early means connected without `heard_news`: no retry. In-app plays have 
 | `SARVAM_STOP` | 0 | 1 refuses all spending |
 | `VOICE_MODE` | `fake` | `web` or `phone`; need `SARVAM_AGENT_KEY`, `_ORG`, `_WORKSPACE`, `_APP`, `_APP_VERSION`; phone also `_CONNECTION`, `_NUMBER` (all prefixed `SARVAM_AGENT`) |
 | `ELDER_DIAL_ALLOWLIST`, `ELDER_DIAL_PUBLIC` | empty, 0 | Numbers that may be dialled; 1 only after the TRAI answer |
-| `ELDER_SEES_SCENES` | 0 | 1: `describe` also looks at moments, not only snaps, for the grandparent's news |
+| `ELDER_SEES_SCENES` | 1 | 1: `describe` also looks at moments, not only snaps, for the grandparent's news |
 | `CALL_MODE` | `fake` | `livekit` needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` |
 | `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | made on first run | Web push |
 

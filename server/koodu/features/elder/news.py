@@ -25,12 +25,20 @@ AT_ONCE = 4  # photos looked at together
 CAPTION_MAX = 120
 TRIES = 2  # the plain backup tells only the newest few photos, so a wrong script is written again
 TOPIC_WORDS = 10  # what a picture is of is a few words; more is a description of it
+LOOKS = 2  # a photo with no answer is looked at once more, so that the call can name it
 _LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _LEAD = re.compile(
     r"^(?:in\s+)?(?:(?:this|the|an?)\s+)?(?:photo(?:graph)?|picture|image)\s*"
     r"(?:(?:shows|depicts|captures|features|of|is\s+of)\s+|[,:]\s*)",
     re.IGNORECASE,
 )
+# Where the thing itself ends and how it looks begins: "a phone | lying on a wooden table".
+_DETAIL = re.compile(
+    r"\s*[,;:.]\s|\s+(?:in|on|with|wearing|sitting|standing|lying|placed|against|beside|near"
+    r"|next to|in front of|before|showing|that|which)\s",
+    re.IGNORECASE,
+)
+_ARTICLE = re.compile(r"^(?:An?|The|Some|Two|Three|Four|Five|Several|Many)\b")
 
 
 @dataclass(frozen=True)
@@ -104,7 +112,13 @@ def _jpeg(file: str) -> bytes | None:
 def _topic(text: str | None) -> str:
     """What a picture is of, without "The photo shows"; empty when it describes the picture."""
     topic = _LEAD.sub("", _clean(text))
+    topic = _ARTICLE.sub(lambda found: found[0].lower(), topic)  # it is said inside a sentence
     return topic if len(topic.split()) <= TOPIC_WORDS else ""
+
+
+def _named(text: str | None) -> str:
+    """As _topic, but a description is cut down to the thing it is about, not thrown away."""
+    return _topic(text) or _topic(_DETAIL.split(_LEAD.sub("", _clean(text)), maxsplit=1)[0])
 
 
 KEEP_LOOK = {
@@ -124,7 +138,12 @@ async def _look(photo: dict, ctx: ai.Ctx) -> str:
     jpeg = await asyncio.to_thread(_jpeg, photo["file"])
     if not jpeg:
         return ""
-    text = _topic((await ai.describe(jpeg, ctx)).value)
+    for _ in range(LOOKS):
+        text = _named((await ai.describe(jpeg, ctx)).value)
+        if text:
+            break
+    else:
+        log.warning("no words for what a %s is of", photo["kind"])
     if text:
         with db.write() as conn:
             conn.execute(KEEP_LOOK[photo["kind"]], {"text": text, "id": photo["id"]})
@@ -132,8 +151,8 @@ async def _look(photo: dict, ctx: ai.Ctx) -> str:
 
 
 async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
-    """`caption` is their words, else what the picture is of. With both, `shows` is what it is
-    of and `wrote` their words. A caption that should not be read silences the whole photo."""
+    """`shows` is what the picture is of. `caption` is their words alone; with both, their
+    words are `wrote`. A caption that should not be read silences the whole photo."""
     plain = {"key": "photo_plain", "name": _clean(photo["name"])}
     caption = _clean(photo["caption"])
     if caption and not (await ai.safe_to_read(caption, ctx)).value:
@@ -143,8 +162,10 @@ async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
         seen = ""
     if caption and seen:
         return plain | {"key": "photo_both", "shows": seen, "wrote": caption}
-    if caption or seen:
-        return plain | {"key": "photo_caption", "caption": caption or seen}
+    if seen:
+        return plain | {"key": "photo_shows", "shows": seen}
+    if caption:
+        return plain | {"key": "photo_caption", "caption": caption}
     return plain
 
 

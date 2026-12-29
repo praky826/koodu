@@ -811,6 +811,7 @@
  "elder.consent_no": "कोई बात नहीं। मैं दोबारा फ़ोन नहीं करूँगी। अपना ख़याल रखिए।",
  "elder.more": "{n} और फ़ोटो भी हैं।",
  "elder.photo_caption": "{name} ने एक फ़ोटो साझा की: {caption}।",
+ "elder.photo_shows": "{name} ने एक फ़ोटो साझा की: {shows}।",
  "elder.photo_both": "{name} ने एक फ़ोटो साझा की: {shows}। साथ में लिखा: {wrote}।",
  "elder.photo_plain": "{name} ने एक फ़ोटो साझा की।",
  "elder.tasks": "परिवार ने {n} छोटे काम पूरे किए।",

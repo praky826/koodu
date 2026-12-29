@@ -10,6 +10,7 @@
   "consent_no": "That is fine. I will not call again. Take care.",
   "more": "There are {n} more photos too.",
   "photo_caption": "{name} shared a photo: {caption}.",
+  "photo_shows": "{name} shared a photo of {shows}.",
   "photo_both": "{name} shared a photo of {shows}, and wrote: {wrote}.",
   "photo_plain": "{name} shared a photo.",
   "tasks": "The family finished {n} small tasks.",

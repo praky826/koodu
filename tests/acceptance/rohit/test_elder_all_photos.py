@@ -54,7 +54,7 @@ def test_a_scene_is_looked_at_only_when_that_is_on(looks, settings, make_user, m
     said = told_now()
     if looks:
         assert "Amma shared a photo of a sample photo, and wrote: Finally here." in said
-        assert "Amma shared a photo: a sample photo." in said
+        assert "Amma shared a photo of a sample photo." in said
         assert kept() == 2 and told_now() == said
         assert amma.client.delete(f"/api/moments/{first['id']}").status_code < 300
         assert kept() == 1  # what was seen goes with the photo

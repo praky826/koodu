@@ -811,6 +811,7 @@
  "elder.consent_no": "ಪರವಾಗಿಲ್ಲ. ನಾನು ಮತ್ತೆ ಕರೆ ಮಾಡುವುದಿಲ್ಲ. ಆರೋಗ್ಯ ನೋಡಿಕೊಳ್ಳಿ.",
  "elder.more": "ಇನ್ನೂ {n} ಫೋಟೋಗಳಿವೆ.",
  "elder.photo_caption": "{name} ಒಂದು ಫೋಟೋ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ: {caption}.",
+ "elder.photo_shows": "{name} ಒಂದು ಫೋಟೋ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ: {shows}.",
  "elder.photo_both": "{name} ಒಂದು ಫೋಟೋ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ: {shows}. ಜೊತೆಗೆ ಬರೆದಿದ್ದಾರೆ: {wrote}.",
  "elder.photo_plain": "{name} ಒಂದು ಫೋಟೋ ಹಂಚಿಕೊಂಡಿದ್ದಾರೆ.",
  "elder.tasks": "ಕುಟುಂಬ {n} ಸಣ್ಣ ಕೆಲಸಗಳನ್ನು ಮುಗಿಸಿದೆ.",

@@ -243,7 +243,7 @@ def test_what_the_news_says(line):
     assert line.vars["call_kind"] == "news"
     news = line.news
     assert "Appa shared a photo of a sample photo, and wrote: Hot dosa." in news
-    assert "Ravi shared a photo: a sample photo." in news
+    assert "Ravi shared a photo of a sample photo." in news
     assert "Ravi shared a photo." in news and "UNSAFE" not in news
     assert "tasks" not in news and "group call" not in news and "plant" not in news
     assert "Amma" not in news and "Between us" not in news and "Oops" not in news
@@ -1063,16 +1063,17 @@ class TestRingNoBudget:
 @pytest.mark.parametrize(
     ("given", "told"),
     [
-        ("a temple visit", "Ravi shared a photo: a temple visit."),
-        ("The photo shows a birthday cake.", "Ravi shared a photo: a birthday cake."),
+        ("a temple visit", "Ravi shared a photo of a temple visit."),
+        ("The photo shows a birthday cake.", "Ravi shared a photo of a birthday cake."),
         (
             "In this picture, children playing cricket",
-            "Ravi shared a photo: children playing cricket.",
+            "Ravi shared a photo of children playing cricket.",
         ),
         (
             "A group of six people in bright clothes standing close together before a tall temple",
-            "Ravi shared a photo.",
+            "Ravi shared a photo of a group of six people.",
         ),
+        ("A phone", "Ravi shared a photo of a phone."),
     ],
 )
 def test_a_photo_is_named_and_not_described(line, monkeypatch, given, told):
@@ -1093,5 +1094,5 @@ def test_a_long_description_kept_from_before_is_asked_for_again(line):
     run("UPDATE photo SET description = ?", old)
     due(line)
     assert line.at("18:00") == 1
-    assert line.news.startswith("Ravi shared a photo: a sample photo. That is all")
+    assert line.news.startswith("Ravi shared a photo of a sample photo. That is all")
     assert rows("SELECT description FROM photo")[0]["description"] == "a sample photo"
