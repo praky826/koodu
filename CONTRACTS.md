@@ -101,6 +101,8 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | PUT `/groups/{g}/elder/time` | `{hour:10\|19}` → 204. Without a choice it stays 18 | T11 |
 | POST `/demo/start` | new sandbox and session → `Me` | T12 |
 | POST `/demo/advance` | `{to:"four_pm"/"next_day"/"saturday"}` → `/sync` result; 404 outside a sandbox | T12 |
+| GET `/demo/ai` | `{live}`: is Sarvam on, or are these samples; 404 outside a sandbox | T12 |
+| POST `/demo/call-again` | the sandbox's grandparent call has news again → 204; 404 outside a sandbox | T12 |
 | POST `/groups/{g}/leave`, `/groups/{g}/remove` | `{user_id}` for remove | T13 |
 | POST `/blocks`, DELETE `/blocks/{u}`, POST `/reports` | `{user_id}`; `{kind,id,reason}` | T13 |
 | DELETE `/me` | `{pin}` → 204 | T13 |

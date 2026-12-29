@@ -28,6 +28,7 @@ export function CallScreen({ call, onCancel, onLeave, onFail, onTape }: Props) {
               className="cb"
               style={{ background: '#c93c2b', width: 72, height: 72 }}
               aria-label={t('ui.call.cancel_call')}
+              data-testid="calls.cancel"
               onClick={onCancel}
             >
               <I.end />

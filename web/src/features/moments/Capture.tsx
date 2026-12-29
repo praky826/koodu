@@ -1,8 +1,10 @@
 /** The camera, or a photo from the phone. Nothing leaves the phone here. */
 import { useEffect, useRef, useState } from 'react'
+import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { toast } from '../../ui'
 import { I } from '../../ui/icons'
+import ours from '../../../../content/demo/rangoli.webp'
 
 const MAX_SIDE = 1280
 
@@ -39,6 +41,7 @@ function Choose({ onFile, wide }: { onFile: (file: File) => void; wide?: boolean
 
 export function Capture({ onTaken, onClose }: { onTaken: (photo: Blob) => void; onClose: () => void }) {
   const t = useT()
+  const { is_demo } = useMe()
   const video = useRef<HTMLVideoElement>(null)
   const busy = useRef(false)
   const [camera, setCamera] = useState<'starting' | 'ready' | 'none'>('starting')
@@ -82,6 +85,16 @@ export function Capture({ onTaken, onClose }: { onTaken: (photo: Blob) => void; 
         () => toast(t('moments.bad_photo')),
       )
 
+  /** In the demo there is a picture ready, for someone with no camera or nothing to show. */
+  const sample = (className: string) =>
+    is_demo && (
+      <button type="button" className={className} data-testid="demo.photo"
+        onClick={() => void fetch(ours).then((r) => r.blob()).then((blob) => pick(new File([blob], 'photo')))}>
+        <I.pic />
+        {t('demo.photo')}
+      </button>
+    )
+
   return (
     <>
       <div className="full dark" data-testid="photos.camera">
@@ -108,6 +121,7 @@ export function Capture({ onTaken, onClose }: { onTaken: (photo: Blob) => void; 
           </span>
           <h2>{t('moments.no_camera')}</h2>
           <p role="status">{t('moments.no_camera_help')}</p>
+          {sample('bt b1')}
           <Choose wide onFile={pick} />
           <button type="button" className="bt b3" onClick={() => setTurn(turn + 1)}>
             {t('moments.try_camera')}
@@ -126,7 +140,7 @@ export function Capture({ onTaken, onClose }: { onTaken: (photo: Blob) => void; 
               onClick={() => void shoot()}
             />
           </div>
-          <span />
+          {sample('moments-pick') || <span />}
           <p className="ct sm">{t('moments.not_sent_yet')}</p>
         </div>
       )}

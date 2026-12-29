@@ -14,7 +14,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 from starlette.concurrency import run_in_threadpool
 
-from koodu import auth, clock, db, limits, scheduler, stream
+from koodu import auth, clock, config, db, limits, scheduler, stream
 from koodu.auth import User, current_user
 from koodu.core.live import sync_result
 from koodu.errors import ApiError
@@ -25,6 +25,7 @@ log = logging.getLogger("koodu.demo")
 LOOK_EVERY_S = 2
 WEEK = timedelta(days=7)
 MORNING = time(9)
+AGAIN = 3  # how many of the last photos a repeated call tells of
 
 
 def _anything_due() -> bool:
@@ -177,3 +178,40 @@ async def advance(body: Advance, user: User = Depends(current_user)):
     for kind in ("pile", "inbox", "snaps", "plant", "elder", "wrapped"):
         stream.hint({user.id}, kind)
     return sync_result(user)
+
+
+@router.get("/demo/ai")
+def ai_here(user: User = Depends(current_user)):
+    """Whether Sarvam is really at work, for the list of what it does in each feature."""
+    if user.world_id is None:
+        raise ApiError(404)
+    return {"live": config.settings().sarvam_mode == "live"}
+
+
+@router.post("/demo/call-again", status_code=204)
+async def call_again(user: User = Depends(current_user)):
+    """The grandparent's call can be played once more: the last few things shared are news
+    again, and a "stop calling" said in play is undone. Does nothing while there is news."""
+    if user.world_id is None:
+        raise ApiError(404)
+    with db.write() as conn:
+        for elder in conn.execute(
+            "SELECT e.id, e.group_id, e.news_cursor, e.consent FROM elder e"
+            " JOIN grp g ON g.id = e.group_id WHERE g.world_id = ?",
+            (user.world_id,),
+        ).fetchall():
+            shared = [
+                row["id"]
+                for row in conn.execute(
+                    "SELECT id FROM event WHERE group_id = ? AND kind IN ('photo', 'moment')"
+                    " ORDER BY id DESC LIMIT ?",
+                    (elder["group_id"], AGAIN),
+                )
+            ]
+            fresh = bool(shared) and shared[0] > elder["news_cursor"]
+            cursor = elder["news_cursor"] if fresh or not shared else shared[-1] - 1
+            conn.execute(
+                "UPDATE elder SET news_cursor = ?, consent = 'yes' WHERE id = ?",
+                (cursor, elder["id"]),
+            )
+    stream.hint({user.id}, "elder")

@@ -119,7 +119,7 @@ export function New() {
             {t('journal.title')}
           </Button>
         )}
-        <Button variant={from?.endsWith('/journal') || from?.endsWith('/chat') ? 'quiet' : undefined} onClick={() => navigate(`/g/${picked.includes(here ?? '') ? here : picked[0]}`, { replace: true, state: { contact: 'moment' } })}>
+        <Button data-testid="moments.see-plant" variant={from?.endsWith('/journal') || from?.endsWith('/chat') ? 'quiet' : undefined} onClick={() => navigate(`/g/${picked.includes(here ?? '') ? here : picked[0]}`, { replace: true, state: { contact: 'moment' } })}>
           <I.leaf />
           {t('moments.see_plant')}
         </Button>
@@ -149,7 +149,7 @@ export function New() {
           </p>
         </Scr>
         <Foot>
-          <Button disabled={recording} onClick={() => setStep('who')}>
+          <Button disabled={recording} data-testid="moments.next" onClick={() => setStep('who')}>
             {t('moments.next')}
           </Button>
         </Foot>

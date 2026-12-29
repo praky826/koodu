@@ -9,6 +9,7 @@ import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Av } from '../../ui/screen'
 import { hush, speak } from '../../ui/speak'
+import { Meaning } from './Meaning'
 import type { Play } from './types'
 import { start, type Session, type Turn } from './web'
 
@@ -161,6 +162,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
           <p className="sm ct" data-testid="elder.simulated">{t(web ? 'elder.here' : 'elder.simulated')}</p>
           <p className={`elder-screen ${step === 'ring' ? 'dot' : ''}`} data-testid="elder.screen"
             lang={step === 'ring' ? undefined : call.lang} aria-live="polite">{screen}</p>
+          {step !== 'ring' && <Meaning call={call} said={screen} />}
           <div className="st">
             {step === 'consent' && (
               <>

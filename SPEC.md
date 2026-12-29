@@ -131,7 +131,7 @@ The voice is the tulsi: warm, dry, a little nosy, never needy.
 | `text` | 105B | Titles and scripts, under ₹0.05 each | 25 |
 | `gate` | Prism ₹4 per 1M input tokens | About ₹0.002 a check | 10 |
 | `describe` | Gemma ₹35 in / ₹90 out per 1M tokens | About ₹0.06 a photo (token count per image UNVERIFIED) | 30 |
-| `sandbox` | mixed | Everything a demo sandbox triggers, ₹3 each | 100 |
+| `sandbox` | mixed | Everything a demo sandbox triggers, ₹8 each | 300 |
 | Reserve | | | 175 |
 
 - All days except the `i18n` build: ₹250 a day across features. Warn in logs at 50% and 80%.

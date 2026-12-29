@@ -48,12 +48,12 @@ CAPS = {
     "gate": 10,
     "describe": 30,
     "ask": 100,
-    "sandbox": 100,
+    "sandbox": 300,
 }
 GLOBAL_CAP = 2_500
 DAY_CAP = 250
 NOT_IN_THE_DAY = "i18n"  # the one-time catalogue build
-WORLD_CAP = 3
+WORLD_CAP = 8  # one spoken grandparent call is about 3, and the rest of a visit needs some
 # Per person per day: 3 minutes of speech input, 2,000 characters translated.
 PERSON_CAPS = {
     "stt": 3 * PRICES["dictate"],  # the dearer of the two, so 3 minutes fit

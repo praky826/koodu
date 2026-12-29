@@ -126,12 +126,12 @@ def test_the_global_cap_is_2500_whatever_it_was_spent_on(live):
 
 
 @pytest.mark.covers("R25", "R30")
-def test_a_sandbox_has_three_rupees_and_all_of_them_a_hundred(live):
-    assert hold("describe", 2.5, world_id="w1") is not None
+def test_a_sandbox_has_eight_rupees_and_all_of_them_three_hundred(live):
+    assert hold("describe", 7.5, world_id="w1") is not None
     assert hold("text", 0.6, world_id="w1") is None
     assert hold("text", 0.5, world_id="w1") is not None
     assert hold("text", 0.5, world_id="w2") is not None
-    used("sandbox", 96, world="w3")
+    used("sandbox", 291, world="w3")
     assert hold("text", 1, world_id="w4") is None
     assert hold("text", 1) is not None  # real people are not held back by it
 

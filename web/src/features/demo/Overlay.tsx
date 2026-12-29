@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router-dom'
 import { useMe } from '../../auth'
 import { Controls } from './Controls'
+import { Guide } from './Guide'
 import { Label } from './Label'
 
 export function Overlay() {
@@ -27,6 +28,7 @@ function Sandbox({ timeZone }: { timeZone: string }) {
   return (
     <>
       <Label />
+      <Guide />
       {pathname === '/' && target && createPortal(<Controls timeZone={timeZone} />, target)}
     </>
   )

@@ -82,7 +82,7 @@ def test_what_a_guest_finds(start):
     assert first[0]["d"] <= (now_of(guest) - timedelta(days=21)).date().isoformat()
     assert family["has_elder"] is True
     card = guest.client.get(f"/api/groups/{family['id']}/elder").json()
-    assert (card["name"], card["lang"], card["news_ready"]) == ("Thatha Raghavan", "ta", True)
+    assert (card["name"], card["lang"], card["news_ready"]) == ("Kamala Paati", "ta", True)
 
 
 @pytest.mark.covers("R30")

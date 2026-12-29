@@ -11,10 +11,13 @@ import { I } from '../../ui/icons'
 import { Av } from '../../ui/screen'
 import { hush, speak } from '../../ui/speak'
 import { listen, type Listening } from './listen'
+import { Meaning } from './Meaning'
 import type { Play } from './types'
 
 type Step = 'ring' | 'thinking' | 'speaking' | 'listening' | 'stuck' | 'done'
-type Line = { say: string; audio: string | null; listen: boolean }
+/** `answers`: only in a demo, for someone who does not speak the language or has no microphone. */
+type Answer = { text: string; means: string }
+type Line = { say: string; audio: string | null; listen: boolean; answers?: Answer[] }
 
 export function ModelsCall({ call, name, onClose }: { call: Play; name: string; onClose: () => void }) {
   const t = useT()
@@ -24,6 +27,10 @@ export function ModelsCall({ call, name, onClose }: { call: Play; name: string; 
   const sound = useRef<HTMLAudioElement>(undefined)
   const ear = useRef<Listening>(undefined)
   const over = useRef(false)
+  const [answers, setAnswers] = useState<Answer[]>([])
+  const [reply, setReply] = useState<Answer>()
+  // Counts the turns, so that a microphone opened in an earlier one is not listened to.
+  const turns = useRef(0)
 
   const quiet = () => {
     over.current = true
@@ -51,6 +58,7 @@ export function ModelsCall({ call, name, onClose }: { call: Play; name: string; 
 
   /** Send what was heard (or that the call starts), say the next line, then listen. */
   const turn = async (form: FormData) => {
+    turns.current++
     setStep('thinking')
     let line: Line
     try {
@@ -62,28 +70,40 @@ export function ModelsCall({ call, name, onClose }: { call: Play; name: string; 
     }
     if (over.current) return
     setText(line.say)
+    setAnswers(line.answers ?? [])
     setStep('speaking')
     await say(line)
     if (over.current) return
     if (!line.listen) return setStep('done')
-    await hear()
+    await hear(line.answers ?? [])
   }
 
-  const hear = async () => {
+  const hear = async (ready = answers) => {
     setStep('listening')
+    const mine = turns.current
     try {
-      ear.current = await listen()
-      if (over.current) return ear.current.cancel()
-      const clip = await ear.current.done
-      if (over.current) return
+      const opened = await listen()
+      if (over.current || mine !== turns.current) return opened.cancel()
+      ear.current = opened
+      const clip = await opened.done
+      if (over.current || mine !== turns.current) return
       const form = new FormData()
       if (clip) form.set('audio', clip, 'answer.wav')
       await turn(form)
     } catch {
-      if (over.current) return
-      toast(t('errors.unavailable'))
+      if (over.current || mine !== turns.current) return
+      if (!ready.length) toast(t('errors.unavailable'))
       setStep('stuck')
     }
+  }
+
+  /** A ready answer, tapped instead of spoken. */
+  const tap = (ready: Answer) => {
+    const form = new FormData()
+    form.set('said', ready.text)
+    setReply(ready)
+    void turn(form)
+    ear.current?.cancel()
   }
 
   const answer = () => {
@@ -112,12 +132,19 @@ export function ModelsCall({ call, name, onClose }: { call: Play; name: string; 
             lang={step === 'ring' ? undefined : call.lang} aria-live="polite">
             {step === 'ring' ? t('elder.ringing') : text}
           </p>
+          {step !== 'ring' && <Meaning call={call} said={text} reply={reply} />}
           <p className="sm ct" data-testid="elder.state">
             {step === 'listening' && t('elder.listening')}
             {step === 'speaking' && t('elder.speaking')}
             {step === 'thinking' && t('elder.thinking')}
           </p>
           <div className="st">
+            {(step === 'listening' || step === 'stuck') && answers.map((ready) => (
+              <Button key={ready.text} variant="ghost" className="elder-ready" data-testid="elder.ready" onClick={() => tap(ready)}>
+                <span lang={call.lang}>{ready.text}</span>
+                <span className="sm">{ready.means}</span>
+              </Button>
+            ))}
             {step === 'listening' && (
               <Button data-testid="elder.finished" onClick={() => ear.current?.finish()}>{t('elder.finished')}</Button>
             )}

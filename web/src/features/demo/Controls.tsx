@@ -6,6 +6,7 @@ import { emit } from '../../bus'
 import { getLang, useT } from '../../i18n'
 import { useSync } from '../../live'
 import { Button, toast } from '../../ui'
+import { guide, useGuide } from './stops'
 import { Nudge } from './Nudge'
 
 /** If the app's own clock has not caught up by now, go on anyway. */
@@ -14,6 +15,7 @@ const CATCH_UP_MS = 3000
 export function Controls({ timeZone }: { timeZone: string }) {
   const t = useT()
   const now = useSync()?.world.now
+  const { mode } = useGuide()
   const [busy, setBusy] = useState(false)
   // The lock screen, and the sample time it waits for.
   const [lock, setLock] = useState<{ since?: number; ready: boolean }>()
@@ -60,6 +62,9 @@ export function Controls({ timeZone }: { timeZone: string }) {
           </Button>
         ))}
       </div>
+      {mode === 'off' && (
+        <Button variant="ghost" data-testid="demo.guide" onClick={() => guide.set({ mode: 'ask' })}>{t('demo.around')}</Button>
+      )}
       {/* Always inside the phone, wherever the controls are. */}
       {lock &&
         createPortal(

@@ -15,3 +15,5 @@
 .ph .elder-call .bt.b1 { background: #fff !important; color: #15231b !important; }
 .ph .elder-call .bt.b2 { background: #ffffff2b !important; box-shadow: none; }
 .ph .elder-call :focus-visible { outline-color: #fff; }
+.ph .elder-means { margin: -12px 0 18px; text-align: center; color: #ffffffb8; }
+.ph .elder-ready { flex-direction: column; gap: 2px; height: auto; padding: 10px 16px !important; }

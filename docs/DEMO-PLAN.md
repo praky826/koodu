@@ -1,6 +1,8 @@
 # Guided demo: master plan
 
-Status: a plan. Nothing here is built yet.
+Status (29 December): steps 1 to 3 of section 8 are built, on samples only. Not built: your photos and voices, "Listen to a call". Not tried: live Sarvam, a real phone, a first-time visitor. Where the built words differ from this plan, the app's are shorter.
+
+**Decided:** the grandmother is Tamil, Kamala Paati ("Ajji" below). Demo visitors may spend ₹300 in all and ₹8 each. Every feature has a "Sarvam AI" button that names the models at work there; it says so when the site runs on samples.
 
 **Goal.** Someone who has never seen Koodu taps "Try the demo", is asked how they want to see it, and is led by the hand through every main feature in the real app. The high point: **they answer the grandmother's phone call themselves.**
 
@@ -99,10 +101,10 @@ Replace Thatha as the called person with **Ajji**, who has no app at all. Then t
 
 From the prices in `server/koodu/ai/spend.py`, a spoken call of about 1,200 characters comes to roughly **₹2.50 to ₹3**. This is an estimate; no live call was measured.
 
-| Limit | Now | Problem | Proposed |
+| Limit | Before | Problem | Now |
 | --- | --- | --- | --- |
 | Per visitor | ₹3 | One call can use all of it, leaving nothing for Ask Koodu | ₹8 |
-| All demo visitors | ₹100 | About 35 visitors, then only samples | To decide |
+| All demo visitors | ₹100 | About 35 visitors, then only samples | ₹300 (all of Koodu still stops at ₹250 a day) |
 
 Fixed lines are already kept and reused. Ask Koodu's notes on the sample stories should be made once and copied to each visitor, not made again each time.
 
@@ -143,11 +145,11 @@ Each step leaves a demo that works.
 
 | Step | What | Needs from you |
 | --- | --- | --- |
-| 1 | The first question, the guide card, and stops 1 to 3 | Nothing |
-| 2 | Grandma's call: Ajji, being grandma, subtitles, live voice in the demo | Ajji's language |
-| 3 | Stops 5 to 10, the ending, the short tour | Nothing |
+| 1 | The first question, the guide card, and stops 1 to 3 | Done |
+| 2 | Grandma's call: Kamala Paati, being grandma, subtitles, live voice in the demo | Done |
+| 3 | Stops 5 to 10, the ending, the short tour, the "Sarvam AI" lists | Done |
 | 4 | Your photos and voices, and "Listen to a call" | Section 7 |
-| 5 | The card's words in the other ten languages, then a run on real phones with people who have never seen it | Someone who reads each language |
+| 5 | The card's words: drafts exist in Hindi, Kannada and Tamil; the other seven show English. Then a run on real phones with people who have never seen it | Someone who reads each language |
 
 **Where:** the guide goes in `web/src/features/demo/`; its words in `strings.en.json` there; sample people in `content/demo/sample.json`; the call rule in `server/koodu/features/elder/routes.py`.
 
@@ -159,6 +161,4 @@ Each step leaves a demo that works.
 
 | # | Question | Suggestion |
 | --- | --- | --- |
-| 1 | Ajji's language? | The one your real grandmother voice speaks. Otherwise Kannada, since "Ajji" is Kannada |
-| 2 | Total budget for demo visitors? | ₹300 |
-| 3 | Real photos of people, or only food, places and hands? | Only food, places and hands, plus one old photo with permission |
+| 1 | Real photos of people, or only food, places and hands? | Only food, places and hands, plus one old photo with permission |

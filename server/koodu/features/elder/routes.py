@@ -20,7 +20,7 @@ from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
-from koodu.features.elder import news, phone, sarvam, store, talk, transcript
+from koodu.features.elder import news, phone, sarvam, store, talk, transcript, visit
 from koodu.features.elder.outcome import (
     MESSAGE_MAX,
     TIME_MAX,
@@ -62,6 +62,8 @@ def _elder(conn: Conn, group_id: str):
 
 def _card(conn: Conn, user: User, group) -> dict:
     mode = config.settings().voice_mode
+    if group["world_id"]:  # a sandbox rings nobody, whatever the site does
+        mode = "models" if config.settings().sarvam_mode == "live" else "fake"
     elder = _elder(conn, group["id"])
     if elder is None:
         return {
@@ -222,6 +224,8 @@ async def play(g: str, user: User = Depends(current_user)):
     }
     voice_mode = config.settings().voice_mode
     mode = voice_mode if voice_mode in ("web", "models") else "fake"
+    if group["world_id"]:
+        mode = visit.mode(user.id, group["world_id"])
     call_id = new_id()
     with db.write() as conn:
         now_there = _elder(conn, g)
@@ -266,6 +270,9 @@ async def play(g: str, user: User = Depends(current_user)):
         "news": told,
         "lines": lines,
     }
+    if group["world_id"] and user.lang != lang:
+        ctx = ai.Ctx("elder", user.id, group["world_id"])
+        answer["subtitles"] = await visit.subtitles(answer, greeting, found, values, user.lang, ctx)
     if mode == "models":
         held = talk.Talk(lang, kind, answer["first_message"], told, lines)
         talk.begin(call_id, held)
@@ -352,9 +359,11 @@ async def turn(
     c: str,
     audio: UploadFile | None = File(None),
     start: bool = Form(False),
+    said: str = Form("", max_length=MESSAGE_MAX),
     user: User = Depends(current_user),
 ):
-    """One turn of a `models` call: their answer in (none for silence), the next line out."""
+    """One turn of a `models` call: their answer in (none for silence), the next line out.
+    `said` is a ready answer someone trying the demo tapped; nobody else may type one."""
     with db.read() as conn:
         _own_call(conn, user, c)
     held = talk.get(c)
@@ -362,8 +371,8 @@ async def turn(
     if start:
         text, listen = talk.line_to_start(held)
     else:
-        heard = ""
-        if audio is not None:
+        heard = said if user.world_id else ""
+        if audio is not None and not heard:
             clip = await audio.read(MAX_CLIP + 1)
             if len(clip) > MAX_CLIP:
                 raise ApiError(413)
@@ -375,7 +384,10 @@ async def turn(
     sound = await talk.voice(held, text, ctx)
     if not listen:
         talk.end(c)
-    return {"say": text, "audio": sound, "listen": listen}
+    line = {"say": text, "audio": sound, "listen": listen}
+    if user.world_id and listen:
+        line["answers"] = visit.answers(held.lang, held.step)
+    return line
 
 
 def _claim(user: User) -> str:

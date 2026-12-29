@@ -18,3 +18,48 @@ html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; tr
 .ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: 18px; background: var(--card); color: var(--ink); padding: 16px; }
 .demo-nudge .g > * { display: block; }
 .ph .demo-lock .bt.b3 { color: #fff !important; margin-top: auto; }
+
+/* The guide: a light card, unlike anything of the app, at the end of the screen where the
+   thing it speaks of is not. */
+.ph .guide { position: fixed; z-index: 65; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto; padding: 12px 14px; border-radius: 22px; background: #f6f2e6; color: #15231b; box-shadow: 0 14px 40px #000b; text-align: start; }
+.ph.docked > .guide { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.ph .guide.high { bottom: auto; top: calc(var(--sb) + 6px); }
+.ph .guide :is(p, b, .sm, .mu) { color: inherit; }
+.guide .sm { display: block; font-size: .9375rem; opacity: .75; }
+.guide b { display: block; font-size: 1.125rem; line-height: 1.25; }
+.guide p { margin: 6px 0 10px; }
+.ph .guide-x { display: grid; place-items: center; width: 48px; height: 48px; margin: -4px -6px -4px 0; border-radius: 50%; color: inherit; flex: none; }
+.guide-do { gap: 8px; }
+.ph .guide .bt { width: auto; flex: 1; min-height: 50px; padding: 8px 14px; }
+.ph .guide .guide-do .bt.b1 { background: #1f5134 !important; color: #fff !important; }
+.ph .guide .guide-do .bt.b3 { color: #1f5134 !important; }
+.ph .guide :focus-visible, .ph .guide-pill:focus-visible { outline-color: #1f5134; }
+.guide-list { list-style: none; margin: 8px 0 0; padding: 0; max-height: 46vh; overflow-y: auto; }
+.ph .guide-list button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border-radius: 12px; color: inherit; text-align: start; }
+.ph .guide-list [aria-current] { background: #1f513420; font-weight: 600; }
+.ph .guide-pill { position: fixed; z-index: 65; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 16px; border-radius: 24px; background: #f6f2e6; color: #15231b; font-weight: 600; box-shadow: 0 8px 24px #000a; }
+.ph.docked > .guide-pill { bottom: calc(88px + env(safe-area-inset-bottom)); }
+.ph .guide-pill.high { bottom: auto; top: calc(var(--sb) + 6px); }
+.guide-ring { position: fixed; z-index: 64; pointer-events: none; border-radius: 20px; border: 3px solid #ffd86b; box-shadow: 0 0 0 4px #ffd86b40, 0 0 26px #ffd86b80; }
+@media (min-width: 900px) {
+  .ph .guide, .ph.docked > .guide { left: auto; right: 24px; bottom: 24px; width: 380px; }
+  .ph.docked > .guide-pill { bottom: 24px; }
+}
+/* The grandparent's call under the card: the answers stay in sight. */
+.elder-call:has(> .guide.high) .elder-scroll { padding-top: calc(var(--sb) + 200px); }
+.elder-call:has(> .guide):has(.st > :not([data-testid="elder.back"])) .elder-who { display: none; }
+.ph .elder-call:has(> .guide) .elder-screen { margin: 6px 0 14px; font-size: 1.125rem; max-height: 17vh; overflow-y: auto; }
+.ph .elder-call:has(> .guide) .elder-screen + .elder-means { margin-top: 0; max-height: 17vh; overflow-y: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .guide-ring { animation: dot 1.2s infinite alternate; }
+}
+
+/* What Sarvam does here. */
+.ph .guide .guide-do .guide-ai { background: #e6dcc0 !important; color: #15231b !important; font-weight: 600; white-space: nowrap; }
+.ai-list { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+.ai-list b, .ai-list span { display: block; }
+.guide .ai-list b { font-size: 1.0625rem; }
+.guide .ai-here { max-height: 38vh; overflow-y: auto; margin-bottom: 8px; }
+.ph .ai-samples { font-size: 1rem; opacity: .85; }
+.ph .ai-tab { position: fixed; z-index: 20; right: 0; top: 46%; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 16px 0 0 16px; background: #f6f2e6; color: #15231b; font-weight: 700; box-shadow: 0 6px 18px #0009; }
