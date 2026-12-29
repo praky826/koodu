@@ -212,7 +212,12 @@ def test_stop_and_no_in_the_app(family, make_group):
     other = make_group(family.amma, "Cousins", "cousins")
     assert add_elder(family.amma, other).status_code == 200  # the number is free again
     call = play(family.amma, other)
-    assert finish(family.amma, call, consent_given=False, heard_news=False).status_code == 204
+    unsure = {"consent_given": False, "heard_news": False}
+    assert finish(family.amma, call, **unsure).status_code == 204  # hung up early
+    (asked,) = rows("SELECT * FROM elder WHERE group_id = ?", other["id"])
+    assert asked["consent"] == "pending" and asked["phone_enc"]
+    call = play(family.amma, other)
+    assert finish(family.amma, call, consent_refused=True, **unsure).status_code == 204
     (said_no,) = rows("SELECT * FROM elder WHERE group_id = ?", other["id"])
     assert said_no["consent"] == "no"
     assert not said_no["phone_enc"] and not said_no["phone_hash"]

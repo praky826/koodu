@@ -21,7 +21,6 @@ from koodu.features.elder import transcript
 from koodu.features.elder.outcome import MESSAGE_MAX, TIME_MAX, Outcome, apply_outcome
 
 FORGOTTEN_AFTER = timedelta(minutes=10)
-SHORT_NO = 3  # words: "no", "no nothing". A longer answer with "not" in it is a message.
 
 
 @dataclass
@@ -37,6 +36,7 @@ class Talk:
     again: bool = False  # the question has been asked twice
     connected: bool = False
     consent: bool = False
+    refused: bool = False
     heard: bool = False
     message: str = ""
     confirmed: bool = False
@@ -48,6 +48,7 @@ class Talk:
         return Outcome(
             connected=self.connected,
             consent_given=self.consent,
+            consent_refused=self.refused,
             heard_news=self.heard,
             message=self.message if self.confirmed else "",
             message_confirmed=self.confirmed,
@@ -81,15 +82,11 @@ def end(call_id: str) -> None:
     apply_outcome(call_id, talk.outcome() if talk else Outcome())
 
 
-def _short_no(lang: str, text: str) -> bool:
-    return len(transcript.words(text)) <= SHORT_NO and transcript.is_no(lang, text)
-
-
 async def _yes(talk: Talk, answer: str, ctx: ai.Ctx) -> bool | None:
     """True, False, or None when it cannot be told."""
     if transcript.is_yes(talk.lang, answer):
         return True
-    if _short_no(talk.lang, answer):
+    if transcript.is_short_no(talk.lang, answer):
         return False
     return True if (await ai.said_yes(talk.said, answer, ctx)).value else None
 
@@ -134,7 +131,9 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
         if yes is None and not talk.again:
             return _repeat(talk)
         if not yes:
-            if talk.kind == "consent":
+            # Asked twice, a longer answer with a no in it is a no too.
+            if talk.kind == "consent" and (yes is False or transcript.is_no(talk.lang, said)):
+                talk.refused = True
                 text, _ = _line(talk, "done", lines["consent_no"])
                 return text, False
             return _bye(talk)
@@ -144,7 +143,7 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
     talk.heard = True
     talk.consent = True
     if talk.step == "message":
-        if not said or _short_no(talk.lang, said):
+        if not said or transcript.is_short_no(talk.lang, said):
             return _line(talk, "call", lines["ask_call"])
         talk.message = said[:MESSAGE_MAX].rstrip(" .।")
         return _line(talk, "confirm", lines["read_back"].replace("{message}", talk.message))
@@ -163,7 +162,7 @@ async def answer(talk: Talk, heard: str, ctx: ai.Ctx) -> tuple[str, bool]:
         talk.wants_call = True
         return _line(talk, "time", lines["ask_time"])
     if talk.step == "time":
-        if said and not _short_no(talk.lang, said):
+        if said and not transcript.is_short_no(talk.lang, said):
             talk.call_time = said[:TIME_MAX]
         return _bye(talk, lines["sent"])
     raise ApiError(409)

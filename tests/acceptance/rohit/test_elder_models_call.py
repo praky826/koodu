@@ -58,12 +58,21 @@ def test_no_message_and_no_call():
     assert not held.outcome().wants_call
 
 
-@pytest.mark.parametrize("reply", ["no", "what?"])
-def test_a_first_call_that_is_not_agreed_to(reply):
-    answers = [reply] if reply == "no" else [reply, reply]
+@pytest.mark.parametrize(
+    ("answers", "refused"),
+    [
+        (["no"], True),
+        (["what?", "I do not want these news calls at all"], True),
+        (["what?", "what?"], False),
+        (["what?"], False),  # hung up after the question was repeated
+    ],
+)
+def test_only_a_real_no_on_the_first_call_is_a_refusal(answers, refused):
     held, said, listen = run("consent", *answers)
-    assert said[-1] == "consent_no" and not listen
-    assert held.outcome().connected and not held.outcome().consent_given
+    out = held.outcome()
+    assert out.connected and not out.consent_given and out.consent_refused == refused
+    assert ("consent_no" in said) == refused
+    assert listen == (len(answers) == 1 and not refused)
 
 
 def test_silence_is_not_a_refusal():

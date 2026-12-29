@@ -164,11 +164,28 @@ def test_the_first_call_asks(line):
 
 
 @pytest.mark.covers("R18")
-@pytest.mark.parametrize("said", ["no", "unclear", None])
-def test_anything_but_a_clear_yes_is_no(line, said):
+@pytest.mark.parametrize("said", ["unclear", None])
+def test_hanging_up_early_is_not_a_no(line, said):
     due(line, "pending")
     line.at("18:00")
     assert line.answer(consent_given=said, heard_news="no").status_code == 200
+    elder = line.elder()
+    assert elder["consent"] == "pending" and elder["phone_enc"] and elder["phone_hash"]
+    assert card(line.family.amma, line.family.group)["status"] == "asking"
+    assert line.at("18:46") == 1  # they are not rung again the same day
+    for n, day in enumerate((25, 27)):  # asked again, on three dates in all
+        assert line.at(f"2026-12-{day} 18:00") == n + 2
+        assert line.vars["call_kind"] == "consent"
+        assert line.answer(consent_given=said, heard_news="no").status_code == 200
+    assert card(line.family.amma, line.family.group)["status"] == "off"
+    assert line.at("2026-12-29 18:00") == 3
+
+
+@pytest.mark.covers("R18")
+def test_a_clear_no_ends_the_calls(line):
+    due(line, "pending")
+    line.at("18:00")
+    assert line.answer(consent_given="no", heard_news="no").status_code == 200
     elder = line.elder()
     assert elder["consent"] == "no" and not elder["phone_enc"] and not elder["phone_hash"]
     assert card(line.family.amma, line.family.group)["status"] == "off"

@@ -241,9 +241,9 @@ tulsi.forget_day(db) -> None                            # nightly, with the plan
 
 ## 7. Grandparent call
 ```ts
-Outcome = {connected, consent_given, heard_news, message, message_confirmed, wants_call, stop, duration_s, message_lang, call_time}
+Outcome = {connected, consent_given, consent_refused, heard_news, message, message_confirmed, wants_call, stop, duration_s, message_lang, call_time}
 ```
-Phone mode maps the webhook to this: `status=="connected"`, `final_agent_variables` (names in `content/elder-agent.md`, "yes" → true, anything else false), `duration`. All modes end in the same `apply_outcome(call_id, outcome)`.
+Phone mode maps the webhook to this: `status=="connected"`, `final_agent_variables` (names in `content/elder-agent.md`, "yes" → true, anything else false; `consent_given` "no" → `consent_refused`), `duration`. All modes end in the same `apply_outcome(call_id, outcome)`.
 
 **States:** `created → dialing → placed → done | no_answer | failed | unknown`. The last four are final and are never left, except `unknown → done`.
 
@@ -270,7 +270,8 @@ A `created` call older than 5 minutes (a crash before dialing) becomes `failed`;
 |---|---|
 | `stop` | consent `stopped`, phone number deleted, no more calls |
 | consent call, `consent_given` | consent `yes`; the news follows in the same call |
-| consent call, connected, no clear yes | consent `no`, number deleted |
+| consent call, `consent_refused` | consent `no`, number deleted |
+| consent call, connected, neither (hung up early, unclear) | nothing changes: asked again, on 3 due dates at most |
 | `heard_news` | `news_cursor = upto_event` |
 | `message` and `message_confirmed` | `elder_note`, event, push `elder_message` |
 | `wants_call` | card shows it, with `call_time` as said, until the next counted group call, push `elder_call_me` (no words in the push) |

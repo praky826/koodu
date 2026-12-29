@@ -13,7 +13,7 @@ import type { Play } from './types'
 import { start, type Session, type Turn } from './web'
 
 type Step = 'ring' | 'live' | 'consent' | 'news' | 'confirm' | 'done'
-type Said = { consent_given?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
+type Said = { refused?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
 
 export function Handset({ call, name, onClose }: { call: Play; name: string; onClose: () => void }) {
   const t = useT()
@@ -107,6 +107,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
       connected: true,
       // A news call goes only to someone who has said yes already.
       consent_given: call.kind === 'news' || heard.current,
+      consent_refused: said.refused ?? false,
       heard_news: heard.current,
       message: said.message ?? '',
       message_confirmed: !!said.message,
@@ -114,7 +115,6 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
       stop: said.stop ?? false,
       duration_s: Math.min(3600, Math.round((Date.now() - started.current) / 1000)),
       message_lang: call.sample_lang,
-      ...(said.consent_given === false && { consent_given: false }),
     }).then(
       () => {
         setLast(closing)
@@ -165,7 +165,7 @@ export function Handset({ call, name, onClose }: { call: Play; name: string; onC
             {step === 'consent' && (
               <>
                 {button('elder.consent-yes', 'elder.yes', () => show('news'))}
-                {button('elder.consent-no', 'elder.no', () => end({ consent_given: false }, lines.consent_no), 'ghost')}
+                {button('elder.consent-no', 'elder.no', () => end({ refused: true }, lines.consent_no), 'ghost')}
               </>
             )}
             {step === 'news' && (

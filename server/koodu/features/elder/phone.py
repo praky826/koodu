@@ -436,14 +436,18 @@ def _from_payload(body: dict) -> Outcome:
     said = body.get("final_agent_variables")
     said = said if isinstance(said, dict) else {}
 
+    def word(name: str) -> str:
+        return str(said.get(name)).strip().lower()
+
     def yes(name: str) -> bool:
-        return str(said.get(name)).strip().lower() == "yes"
+        return word(name) == "yes"
 
     message = said.get("message")
     when = said.get("call_time")
     return Outcome(
         connected=True,
         consent_given=yes("consent_given"),
+        consent_refused=word("consent_given") == "no",
         heard_news=yes("heard_news"),
         message=message if isinstance(message, str) else "",
         message_confirmed=yes("message_confirmed"),

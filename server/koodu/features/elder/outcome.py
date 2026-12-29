@@ -32,6 +32,7 @@ PER_HALF = RUPEE // 5  # and per 30 seconds (SPEC Budget)
 class Outcome:
     connected: bool = False
     consent_given: bool = False
+    consent_refused: bool = False  # a real no; neither is a call cut short, or unclear
     heard_news: bool = False
     message: str = ""
     message_confirmed: bool = False
@@ -160,7 +161,9 @@ def apply_outcome(
             stop_calls(conn, elder["id"], "stopped")
         elif call["kind"] == "consent" and consent_known and elder["consent"] != "yes":
             if not outcome.consent_given:
-                stop_calls(conn, elder["id"], "no")
+                # Only a real no ends the calls. Else they are asked again, on 3 dates at most.
+                if outcome.consent_refused:
+                    stop_calls(conn, elder["id"], "no")
                 return True
             said = "yes" if call["mode"] == "phone" else "app"
             conn.execute("UPDATE elder SET consent = ? WHERE id = ?", (said, elder["id"]))

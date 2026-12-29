@@ -97,3 +97,17 @@ def test_a_later_request_without_a_time_drops_the_old_one(family):
     finish(amma, group, first, call_time="after seven")
     card = finish(amma, group, second)
     assert card["wants_call"] and "call_time" not in card
+
+
+@pytest.mark.parametrize(
+    ("turns", "given", "refused"),
+    [
+        ([("user", "Hello?")], False, False),  # hung up early
+        ([("user", "Who is this?"), ("bot", "Koodu."), ("user", "No.")], False, True),
+        ([("user", "Not for me, dear, thanks"), ("bot", line("consent_no"))], False, True),
+        ([("user", "Yes")], True, False),
+    ],
+)
+def test_a_web_call_cut_short_is_not_a_no(turns, given, refused):
+    out = transcript.read(turns, "en", "consent")
+    assert (out.consent_given, out.consent_refused) == (given, refused)

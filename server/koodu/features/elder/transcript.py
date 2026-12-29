@@ -66,6 +66,7 @@ CALL_ME = (
     "నాకు ఫోన్",
 )
 CLEAR = 8  # words: a longer answer is not a plain yes
+SHORT_NO = 3  # words: "no", "no nothing". A longer answer with "not" in it is a message.
 SPLIT = re.compile(r"[\s,.!?;:।॥\"()\-–]+")
 
 
@@ -101,6 +102,10 @@ def is_yes(lang: str, text: str) -> bool:
 
 def is_no(lang: str, text: str) -> bool:
     return _is_no(lang, text)
+
+
+def is_short_no(lang: str, text: str) -> bool:
+    return len(_words(text)) <= SHORT_NO and _is_no(lang, text)
 
 
 def asks_to_stop(text: str) -> bool:
@@ -174,16 +179,19 @@ def read(turns: list[tuple[str, str]], lang: str, kind: str) -> Outcome:
     if not users:  # nobody said a word: a broken microphone is not a no
         return Outcome()
     ask = i18n.text(lang, "elder.ask_message")
-    refused = i18n.text(lang, "elder.consent_no")
+    no_more = i18n.text(lang, "elder.consent_no")
     got_past = any(_like(ask, said) for said in bots)
-    consent = kind != "consent"
-    if not consent and not any(_like(refused, said) for said in bots):
-        consent = got_past or _is_yes(lang, users[0])
+    consent, refused = kind != "consent", False
+    if not consent:
+        refused = any(_like(no_more, said) for said in bots)
+        consent = not refused and (got_past or _is_yes(lang, users[0]))
+        refused = refused or (not consent and is_short_no(lang, users[-1]))
     stop = any(_has(STOP, said) for said in users)
     wants_call, call_time = _call_back(turns, lang)
     return Outcome(
         connected=True,
         consent_given=consent,
+        consent_refused=refused,
         heard_news=got_past and consent,
         message=_message(turns, lang),
         message_confirmed=bool(_message(turns, lang)),

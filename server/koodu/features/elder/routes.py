@@ -286,6 +286,7 @@ async def ring_state(g: str, user: User = Depends(current_user)):
 class Finished(BaseModel):
     connected: StrictBool
     consent_given: StrictBool
+    consent_refused: StrictBool = False
     heard_news: StrictBool
     message: str = Field(max_length=MESSAGE_MAX)
     message_confirmed: StrictBool
