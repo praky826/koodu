@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from koodu import clock, media
 from koodu.ai import make
+from koodu.features.demo import own
 from koodu.features.demo.sample import ZONE, picture
 from koodu.ids import new_id
 
@@ -49,7 +50,9 @@ def seed(conn, demo) -> None:
     for spec in GAMES:
         group_id, owner = demo.groups[spec["group"]]["id"], demo.people[spec["by"]]
         at = demo.now - timedelta(hours=spec["age"])
-        file = media.keep(picture(spec["picture"]), "webp")
+        real = own.game(spec["picture"])
+        spec = spec | (real or {})
+        file = media.keep(real["bytes"] if real else picture(spec["picture"]), "webp")
         media.own(conn, file, owner, "image/webp")
         game_id = new_id()
         conn.execute(

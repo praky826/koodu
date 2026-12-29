@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from koodu import clock, media
+from koodu.features.demo import own
 from koodu.features.demo.sample import picture
 from koodu.ids import new_id
 
@@ -40,10 +41,32 @@ REPLIES = (
 )
 
 
+def _all(demo) -> list[tuple]:
+    """The drawings, and in the place of some of them the photos put on this server."""
+    real = own.scenes(demo.groups, demo.people)
+    gone = {(one["group"], one.get("replaces")) for one in real}
+    found = [(*one, picture(one[2])) for one in MOMENTS if (one[0], one[2]) not in gone]
+    for one in real:
+        found.append(
+            (
+                one["group"],
+                one["by"],
+                one.get("replaces"),  # replies to the drawing go to the photo in its place
+                one["hours"],
+                one.get("caption"),
+                bool(one.get("seen")),
+                one.get("loves", []),
+                one.get("laughs", []),
+                one["bytes"],
+            )
+        )
+    return found
+
+
 def seed(conn, demo) -> None:
-    for group, by, name, hours, caption, seen, loves, laughs in MOMENTS:
+    for group, by, name, hours, caption, seen, loves, laughs, data in _all(demo):
         moment_id, owner = new_id(), demo.people[by]
-        file = media.keep(picture(name), "webp")
+        file = media.keep(data, "webp")
         media.own(conn, file, owner, "image/webp")
         conn.execute(
             "INSERT INTO moment(id, owner_id, file, caption, lang, created_at)"

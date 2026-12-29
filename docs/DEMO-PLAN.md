@@ -1,6 +1,6 @@
 # Guided demo: master plan
 
-Status (29 December): steps 1 to 3 of section 8 are built, on samples only. Not built: your photos and voices, "Listen to a call". Not tried: live Sarvam, a real phone, a first-time visitor. Where the built words differ from this plan, the app's are shorter.
+Status (29 December): steps 1 to 3 of section 8 are built, on samples only. Photos of your own work from a private folder (section 7). Not built: voices, "Listen to a call". Not tried: live Sarvam, a real phone, a first-time visitor. Where the built words differ from this plan, the app's are shorter.
 
 **Decided:** the grandmother is Tamil, Kamala Paati ("Ajji" below). Demo visitors may spend ₹300 in all and ₹8 each. Every feature has a "Sarvam AI" button that names the models at work there; it says so when the site runs on samples.
 
@@ -114,6 +114,8 @@ Fixed lines are already kept and reused. Ask Koodu's notes on the sample stories
 - Real photos and voices must **not** be committed. They go in a private folder on the server (`/data/demo-media`). If a file is missing, today's drawing is used.
 - Any visitor can still see and hear them. Use only people who said yes to a public demo. No children, addresses, number plates or documents.
 - We remove location data and resize before use. No voice is cloned.
+
+**Photos: the way in is built.** Unzip the pack so that `demo-media/` is inside the data folder: `./data/demo-media` on a laptop, `/data/demo-media` in the container. `media.json` in it holds the captions, and who shares what; the format is at the top of `server/koodu/features/demo/own.py`. No restart: the next visitor who starts a demo sees them. Delete the folder and the drawings are back for new visitors; those already inside keep theirs for up to 48 hours.
 
 **Photos** (phone photos, any size; 1 to 5 first)
 
