@@ -14,12 +14,14 @@ import logging
 import math
 import secrets
 import sqlite3
+from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Request
 from starlette.concurrency import run_in_threadpool
 
-from koodu import ai, clock, config, db, i18n
+from koodu import ai, clock, config, db, i18n, limits
 from koodu.ai import spend
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -39,6 +41,9 @@ BETWEEN_LOOKS = timedelta(minutes=10)
 LOOKS = 3
 HEARD_S = 45
 KEEP = timedelta(days=7)
+BETWEEN_RINGS = timedelta(minutes=5)  # longer than a whole call, ringing included
+PEEK_EVERY = timedelta(seconds=10)  # asking Sarvam while someone waits for the outcome
+GIVE_UP = timedelta(minutes=7)  # ringing, the longest call and Sarvam's 60-second cache
 
 
 def _phones_on() -> bool:
@@ -53,6 +58,21 @@ def _allowed(elder) -> str | None:
     s = config.settings()
     listed = {store.number(n) for n in s.elder_dial_allowlist}
     return phone if s.elder_dial_public or phone in listed else None
+
+
+def rings(elder, group) -> bool:
+    """May the button on their page ring their real phone? Only a number that is listed:
+    ELDER_DIAL_PUBLIC lets the timetable dial, never a button. It stays when there is no
+    news and after three unanswered dates; only their own no or stop takes it away."""
+    if not _phones_on() or group["world_id"] or not elder["phone_enc"]:
+        return False
+    if elder["consent"] in ("no", "stopped"):
+        return False
+    listed = {store.number(n) for n in config.settings().elder_dial_allowlist}
+    try:
+        return store.decrypt(elder["phone_enc"]) in listed
+    except InvalidToken:  # a row this server's key did not write
+        return False
 
 
 def _wants_calls(elder) -> bool:
@@ -129,9 +149,11 @@ def _prepare(conn: Conn, elder_id: str, date: str, attempt: int):
             return None
         if attempt == 1 and not (_wants_calls(elder) and elder["next_due"] <= date):
             return None
-        kind = "news" if elder["consent"] == "yes" else "consent"
+        if attempt == 2 and _rung_on(conn, group, elder_id, date):
+            return None
+        kind = _kind(elder)
         found = news.collect(conn, group["id"], elder["news_cursor"])
-        later = (local.date() + timedelta(days=2)).isoformat()
+        later = _two_days_on(local)
         if kind == "news" and not found:
             if attempt == 1:
                 conn.execute("UPDATE elder SET next_due = ? WHERE id = ?", (later, elder_id))
@@ -150,15 +172,84 @@ def _prepare(conn: Conn, elder_id: str, date: str, attempt: int):
             )
         if not made:
             return None
-        adder = conn.execute(
-            "SELECT name, handle FROM app_user WHERE id = ?", (elder["added_by"],)
-        ).fetchone()
-    values = {
+        return call_id, kind, elder, found, _names(conn, elder, group)
+
+
+def _kind(elder) -> str:
+    """News only after a yes said on the phone; a yes in the app permits no phone call."""
+    return "news" if elder["consent"] == "yes" else "consent"
+
+
+def _two_days_on(local: datetime) -> str:
+    return (local.date() + timedelta(days=2)).isoformat()
+
+
+def _names(conn: Conn, elder, group) -> dict:
+    adder = conn.execute(
+        "SELECT name, handle FROM app_user WHERE id = ?", (elder["added_by"],)
+    ).fetchone()
+    return {
         "elder": elder["name"],
         "adder": (adder["name"] or adder["handle"]) if adder else group["name"],
         "group": group["name"],
     }
-    return call_id, kind, elder, found, values
+
+
+def _rung_on(conn: Conn, group, elder_id: str, date: str) -> bool:
+    """Did the button ring them after the first try of this date? Then the second is not
+    needed. An earlier ring had nothing new to tell, or there would be no first try."""
+    rung = conn.execute(
+        "SELECT placed_at FROM elder_call"
+        " WHERE elder_id = ? AND mode = 'phone' AND due_on IS NULL"
+        " AND NOT (state = 'failed' AND attempt_id IS NULL)"
+        " AND placed_at > (SELECT placed_at FROM elder_call"
+        " WHERE elder_id = ? AND due_on = ? AND try = 1)",
+        (elder_id, elder_id, date),
+    ).fetchall()
+    return any(
+        store.local(group, clock.parse(call["placed_at"])).date().isoformat() == date
+        for call in rung
+    )
+
+
+def _prepare_ring(conn: Conn, elder_id: str):
+    """As _prepare, for the button: at any hour, and with or without news."""
+    with conn.tx():
+        elder = conn.execute("SELECT * FROM elder WHERE id = ?", (elder_id,)).fetchone()
+        if elder is None:
+            raise ApiError(404)
+        group = conn.execute("SELECT * FROM grp WHERE id = ?", (elder["group_id"],)).fetchone()
+        if not rings(elder, group):
+            raise ApiError(409, "elder.off")
+        kind = _kind(elder)
+        now = clock.now()
+        # Whatever became of the last call, so that asking again never tells how it went.
+        # One that never left this server does not count.
+        recent = conn.execute(
+            "SELECT 1 FROM elder_call WHERE elder_id = ? AND mode = 'phone' AND placed_at > ?"
+            " AND NOT (state = 'failed' AND attempt_id IS NULL)",
+            (elder_id, clock.iso(now - BETWEEN_RINGS)),
+        ).fetchone()
+        if recent:
+            raise ApiError(409, "ui.ajji.just_called")
+        try:
+            limits.take(conn, "elder_ring", elder_id)
+        except ApiError:
+            raise ApiError(429, "ui.ajji.rung_enough") from None
+        found = news.collect(conn, group["id"], elder["news_cursor"])
+        call_id = new_id()
+        # No started_by: nobody's phone is used, and no row says who pressed it.
+        conn.execute(
+            "INSERT INTO elder_call(id, elder_id, kind, mode, upto_event, placed_at)"
+            " VALUES (?, ?, ?, 'phone', ?, ?)",
+            (call_id, elder_id, kind, found.upto, clock.iso(now)),
+        )
+        if found or kind == "consent":  # a hello does not put off the next news call
+            conn.execute(
+                "UPDATE elder SET next_due = max(next_due, ?) WHERE id = ?",
+                (_two_days_on(store.local(group, now)), elder_id),
+            )
+        return call_id, kind, elder, found, _names(conn, elder, group)
 
 
 def _start_dialling(conn: Conn, call_id: str, secret: str) -> str | None:
@@ -188,27 +279,47 @@ async def run_call(conn: Conn, payload: dict) -> None:
     if not _phones_on():
         return
     prepared = _prepare(conn, payload["elder_id"], payload["date"], payload["try"])
-    if prepared is None:
-        return
+    if prepared is not None:
+        await _place(conn, prepared)
+
+
+async def ring(elder_id: str) -> str:
+    """The button: ring them now. The call's id. Whether there was news is not told: it may
+    come from someone the person pressing has blocked."""
+    with db.read() as conn:  # not a transaction
+        prepared = _prepare_ring(conn, elder_id)
+        refused = await _place(conn, prepared)
+    if refused:
+        raise ApiError(503, refused)
+    return prepared[0]
+
+
+async def _place(conn: Conn, prepared) -> str | None:
+    """One POST. None, or the words to show when the call certainly never left."""
     call_id, kind, elder, found, values = prepared
     lang = elder["lang"]
-    told = await news.script(found, lang, ai.Ctx("elder"))
+    greeting = f"greet_{kind}"
+    if kind == "news" and not found:  # only the button calls with nothing new
+        greeting = "greet_hello"
+        told = i18n.text(lang, "elder.no_news", values)
+    else:
+        told = await news.script(found, lang, ai.Ctx("elder"))
     lines = {
         key: i18n.text(lang, f"elder.{key}", values)
-        for key in ("consent_no", "ask_message", "ask_call", "ask_time", "bye", f"greet_{kind}")
+        for key in ("consent_no", "ask_message", "ask_call", "ask_time", "bye", greeting)
     }
     hold = spend.hold("agent", cost(LONGEST_S), ai.Ctx("agent"))
     if hold is None:
         log.error("ALERT agent budget")
         apply_outcome(call_id, Outcome(), failed=True)
-        return
+        return "ui.ajji.no_budget"
     with conn.tx():
         keep_hold(conn, call_id, hold, None)
     secret = secrets.token_urlsafe(16)  # 128 bits, stored only as its hash
     phone = _start_dialling(conn, call_id, secret)
     if phone is None:
         apply_outcome(call_id, Outcome(), failed=True)
-        return
+        return "elder.off"
     variables = {
         "call_kind": kind,
         "elder_name": elder["name"],
@@ -219,16 +330,19 @@ async def run_call(conn: Conn, payload: dict) -> None:
         "line_ask_time": lines["ask_time"],
         "line_bye": lines["bye"],
     }
-    hook = f"{config.settings().origin}/api/hooks/elder/{call_id}/{secret}"
+    s = config.settings()
+    # Sarvam cannot reach a laptop (the pretended one in the tests can): then the lookup
+    # after 30 minutes says what became of the call.
+    hook = f"{s.origin}/api/hooks/elder/{call_id}/{secret}" if s.hosted or s.test else None
     try:
         attempt_id = await sarvam.dial(
-            phone, variables, lines[f"greet_{kind}"], LANGUAGES[lang].english_name, hook
+            phone, variables, lines[greeting], LANGUAGES[lang].english_name, hook
         )
     except sarvam.NotPlaced:
         apply_outcome(call_id, Outcome(), failed=True)
-        return
+        return "ui.ajji.not_placed"
     if attempt_id is None:  # it may be ringing: the webhook or the lookup will say
-        return
+        return None
     with conn.tx():
         # The webhook can have arrived while we waited: a final state stays.
         conn.execute(
@@ -236,6 +350,78 @@ async def run_call(conn: Conn, payload: dict) -> None:
             " state = CASE state WHEN 'dialing' THEN 'placed' ELSE state END WHERE id = ?",
             (attempt_id, call_id),
         )
+    return None
+
+
+# --- what the person who rang them sees -------------------------------------------------
+
+
+@dataclass
+class Rung:
+    call_id: str
+    at: datetime
+    state: str | None = None  # what became of it, once known
+    looked: datetime | None = None
+
+
+# (person, group) -> their latest ring. In memory only (one server process): no row says
+# who pressed the button, and a restart forgets it.
+_rung: dict[tuple[str, str], Rung] = {}
+
+# Sarvam's words for an attempt. It has none for "declined".
+SHOWN = {"connected": "received", "no_answer": "no_answer", "busy": "busy", "failed": "failed"}
+
+
+def remember_ring(user_id: str, group_id: str, call_id: str) -> None:
+    now = clock.now()
+    for key in [k for k, r in _rung.items() if now - r.at > timedelta(hours=1)]:
+        del _rung[key]
+    _rung[user_id, group_id] = Rung(call_id, now)
+
+
+def _told(call_id: str, status: str) -> None:
+    """The webhook came first. The call's row does not keep busy apart from no answer."""
+    for rung in list(_rung.values()):
+        if rung.call_id == call_id and rung.state is None:
+            rung.state = SHOWN[status]
+
+
+async def ring_state(user_id: str, group_id: str) -> str:
+    """calling | received | voicemail | no_answer | busy | failed | unknown, for the person
+    who rang. It only reads: settling the call stays with the webhook and the late look,
+    since an attempt may be listed as connected while they are still talking."""
+    rung = _rung.get((user_id, group_id))
+    if rung is None:
+        raise ApiError(404)
+    if rung.state:
+        return rung.state
+    with db.read() as conn:
+        call = conn.execute(
+            "SELECT c.*, e.phone_enc FROM elder_call c JOIN elder e ON e.id = c.elder_id"
+            " WHERE c.id = ?",
+            (rung.call_id,),
+        ).fetchone()
+    if call is None:
+        raise ApiError(404)
+    settled = {"done": "received", "no_answer": "no_answer", "failed": "failed"}
+    if call["state"] in settled:
+        rung.state = settled[call["state"]]
+        return rung.state
+    now = clock.now()
+    if rung.looked is None or now - rung.looked >= PEEK_EVERY:
+        rung.looked = now
+        placed = clock.parse(call["placed_at"])
+        phone = store.decrypt(call["phone_enc"]) if call["phone_enc"] else None
+        items = await sarvam.attempts(
+            clock.iso(placed - timedelta(minutes=10)), clock.iso(now + timedelta(minutes=10))
+        )
+        with db.read() as conn:
+            found = _match(conn, call, phone, items or []) or {}
+        shown = SHOWN.get(found.get("connectivity_status"))
+        if shown == "received" and found.get("ended_by") == "VOICEMAIL":
+            shown = "voicemail"
+        rung.state = rung.state or shown  # the webhook may have come while we asked
+    return rung.state or ("unknown" if now - rung.at > GIVE_UP else "calling")
 
 
 # --- the webhook ------------------------------------------------------------------------
@@ -295,6 +481,7 @@ def _receive(call_id: str, secret: str, raw: bytes) -> None:
             raise ApiError(404) from None
         outcome = _from_payload(body) if status == "connected" else Outcome()
         apply_outcome(call_id, outcome, failed=status == "failed")
+    _told(call_id, status)
 
 
 @router.post("/hooks/elder/{call_id}/{secret}")

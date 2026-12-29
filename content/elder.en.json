@@ -2,6 +2,8 @@
   "_note": "Fixed lines of the grandparent call. {elder}, {adder}, {group}. Translate once; a speaker must check each language before it is used on a phone.",
   "greet_consent": "Hello {elder}. This is Koodu, a computer voice. {adder} asked me to call you. This call is recorded by our phone service and removed after one day. Every two days I can phone you with the family's news. Is that all right?",
   "greet_news": "Hello {elder}. This is Koodu, the computer voice with the family's news. This call is recorded and removed after one day. Shall I tell you the news?",
+  "greet_hello": "Hello {elder}. This is Koodu, a computer voice, phoning for your family. This call is recorded and removed after one day. Can we talk for a minute?",
+  "no_news": "There is no new news today. Your family is thinking of you.",
   "greet_consent_here": "Hello {elder}. This is Koodu, a computer voice. {adder} asked me to call you. Every two days I can phone you with the family's news. Is that all right?",
   "greet_news_here": "Hello {elder}. This is Koodu, the computer voice with the family's news. Shall I tell you the news?",
   "consent_no": "That is fine. I will not call again. Take care.",

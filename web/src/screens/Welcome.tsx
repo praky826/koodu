@@ -8,7 +8,7 @@ import { api, ApiError } from '../api'
 import { Slot } from '../features'
 import { chosenLang, getLang, useT } from '../i18n'
 import { Button } from '../ui'
-import { Mark } from '../ui/icons'
+import { I, Mark } from '../ui/icons'
 import { GROWN } from '../ui/plant/species'
 import { PlantStage } from '../ui/plant/stage'
 import { Hd, Scr } from '../ui/screen'
@@ -115,6 +115,13 @@ export function Welcome() {
     )
   return (
     <>
+      <div className="hd" style={{ paddingInline: 10 }}>
+        {/* `from` asks /language for the list itself; without it /language shows this screen. */}
+        <button type="button" className="rd" style={{ width: 56, height: 56 }} data-testid="welcome.language" aria-label={t('ui.common.back')}
+          onClick={() => navigate('/language', { state: { from: '/' } })}>
+          <I.back />
+        </button>
+      </div>
       <PlantStage plant={{ species: 'tulsi', day: GROWN }} mood="dawn" height="50%" floor={0.86} clear={0.08} />
       <div className="abs entry-welcome">
         <div className="z">

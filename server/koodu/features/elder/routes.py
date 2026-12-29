@@ -1,6 +1,7 @@
 """HTTP routes (CONTRACTS 2, T11 rows).
 
-No answer says how a call went: not the state, the tries, busy or how long it took.
+No answer says how a call went: not the state, the tries, busy or how long it took. The one
+exception is GET /elder/ring, for the person who rang them from the app, about that call.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from koodu.ai import spend
 from koodu.auth import User, current_user
 from koodu.db import Conn
 from koodu.errors import ApiError
-from koodu.features.elder import news, sarvam, store, talk, transcript
+from koodu.features.elder import news, phone, sarvam, store, talk, transcript
 from koodu.features.elder.outcome import (
     MESSAGE_MAX,
     TIME_MAX,
@@ -29,7 +30,6 @@ from koodu.features.elder.outcome import (
     keep_hold,
     settle_hold,
 )
-from koodu.features.elder.phone import LONGEST_S
 from koodu.ids import new_id
 from koodu.languages import LANGUAGES
 
@@ -75,8 +75,10 @@ def _card(conn: Conn, user: User, group) -> dict:
         }
     state = store.status(conn, elder, group)
     hidden = policy.hidden(conn, user.id)
+    rings = phone.rings(elder, group)
     ready = state != "off" and (
         elder["consent"] == "pending"
+        or (rings and elder["consent"] != "yes")  # a phone call that asks needs no news
         or bool(news.collect(conn, group["id"], elder["news_cursor"], hidden))
     )
     card = {
@@ -88,9 +90,11 @@ def _card(conn: Conn, user: User, group) -> dict:
         "mode": mode,
         "hour": store.hour(conn, elder["id"]),
     }
-    phone = store.masked(elder["phone_enc"]) if elder["added_by"] == user.id else None
-    if phone:
-        card["phone_masked"] = phone
+    if rings:
+        card["rings"] = True
+    masked = store.masked(elder["phone_enc"]) if elder["added_by"] == user.id else None
+    if masked:
+        card["phone_masked"] = masked
     said = store.call_time(conn, elder["id"]) if card["wants_call"] else None
     if said:
         card["call_time"] = said
@@ -109,12 +113,13 @@ def add(g: str, body: NewElder, user: User = Depends(current_user)):
     with db.write() as conn:
         group = policy.require_group(conn, user.id, g)
         name = " ".join(body.name.split())
-        phone = store.number(body.phone)
+        number = store.number(body.phone)
         language = LANGUAGES.get(body.lang)
-        if not (name and phone and language and language.call and body.asked):
+        if not (name and number and language and language.call and body.asked):
             raise ApiError(400)
         taken = conn.execute(
-            "SELECT 1 FROM elder WHERE group_id = ? OR phone_hash = ?", (g, store.phone_hash(phone))
+            "SELECT 1 FROM elder WHERE group_id = ? OR phone_hash = ?",
+            (g, store.phone_hash(number)),
         ).fetchone()
         if taken:
             raise ApiError(409)
@@ -134,8 +139,8 @@ def add(g: str, body: NewElder, user: User = Depends(current_user)):
                 elder_id,
                 g,
                 name,
-                store.encrypt(phone),
-                store.phone_hash(phone),
+                store.encrypt(number),
+                store.phone_hash(number),
                 body.lang,
                 user.id,
                 due.isoformat(),
@@ -182,20 +187,27 @@ def _nothing_new() -> JSONResponse:
 
 @router.post("/groups/{g}/elder/play")
 async def play(g: str, user: User = Depends(current_user)):
-    """A call inside the app, on the member's own phone. It moves no due date."""
+    """A call inside the app, on the member's own phone. It moves no due date.
+
+    Where the button may ring their real phone, it does that instead (phone.ring), and
+    the answer is only {"mode": "phone"}."""
     with db.read() as conn:
         group = policy.require_group(conn, user.id, g)
         elder = _elder(conn, g)
         if elder is None:
             raise ApiError(404)
         if elder["consent"] in ("no", "stopped"):
-            raise ApiError(409)
+            raise ApiError(409, "elder.off")
         kind = "consent" if elder["consent"] == "pending" else "news"
         hidden = policy.hidden(conn, user.id)
+        rings = phone.rings(elder, group)
         found = news.collect(conn, g, elder["news_cursor"], hidden)
         adder = conn.execute(
             "SELECT name, handle FROM app_user WHERE id = ?", (elder["added_by"],)
         ).fetchone()
+    if rings:
+        phone.remember_ring(user.id, g, await phone.ring(elder["id"]))
+        return {"mode": "phone"}
     if kind == "news" and not found:
         return _nothing_new()
 
@@ -263,6 +275,14 @@ async def play(g: str, user: User = Depends(current_user)):
     return answer
 
 
+@router.get("/groups/{g}/elder/ring")
+async def ring_state(g: str, user: User = Depends(current_user)):
+    """What became of the call this person has just placed. 404 to everyone else."""
+    with db.read() as conn:
+        policy.require_group(conn, user.id, g)
+    return {"state": await phone.ring_state(user.id, g)}
+
+
 class Finished(BaseModel):
     connected: StrictBool
     consent_given: StrictBool
@@ -291,7 +311,7 @@ def finish(c: str, body: dict, user: User = Depends(current_user)):
     with db.write() as conn:
         call = conn.execute(
             "SELECT c.*, e.group_id, e.lang FROM elder_call c JOIN elder e ON e.id = c.elder_id"
-            " WHERE c.id = ? AND c.due_on IS NULL AND c.started_by = ?",
+            " WHERE c.id = ? AND c.due_on IS NULL AND c.started_by = ? AND c.mode != 'phone'",
             (c, user.id),
         ).fetchone()
         if call is None:
@@ -383,7 +403,7 @@ async def voice(user: User = Depends(current_user)):
     if config.settings().voice_mode != "web":
         raise ApiError(404)
     call_id = await run_in_threadpool(_claim, user)
-    hold = spend.hold("agent", cost(LONGEST_S), ai.Ctx("agent", user.id, user.world_id))
+    hold = spend.hold("agent", cost(phone.LONGEST_S), ai.Ctx("agent", user.id, user.world_id))
     if hold is None:
         log.error("ALERT agent budget")
         raise ApiError(503)

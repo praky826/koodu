@@ -8,6 +8,8 @@ export type ElderCard = {
   /** What they said about when to phone them, in their own words. */
   call_time?: { text: string; lang: string }
   mode: 'fake' | 'models' | 'web' | 'phone'
+  /** The button rings their real phone, news or not; otherwise it plays the call here. */
+  rings?: true
   /** When the call is made: 10 or 19 by choice, else 18. */
   hour: number
 }
@@ -25,3 +27,9 @@ export type Play = {
   news: string
   lines: Record<'consent_no' | 'ask_message' | 'ask_call' | 'ask_time' | 'read_back' | 'sent' | 'bye' | 'urgent' | 'sample_reply', string>
 }
+
+/** The other answer: their real phone is ringing, and nothing opens here. */
+export type Ringing = { mode: 'phone' }
+
+/** GET /groups/{g}/elder/ring: what became of the call this person has just placed. */
+export type RingState = 'calling' | 'received' | 'voicemail' | 'no_answer' | 'busy' | 'failed' | 'unknown'

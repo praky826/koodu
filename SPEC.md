@@ -56,8 +56,8 @@ Native apps, video snaps, public profiles, search, group chat, photo upload from
 
 **Grandparent call**
 - R18: A member adds one grandparent to a group: name, phone, one of 12 call languages, and a tick that they have asked. News starts only after the grandparent says yes on the first call. "Stop calling me" ends it at any time.
-- R19: Every 2 days at 18:00 group time, if there is something new, Koodu calls and tells the news in their language: who shared photos and what they show, tasks as a total, a new plant stage, "the family had a group call" (never who). Never private replies, reactions or Stories. Nothing new: no call.
-- R20: The call can take a message, read it back and, only after a yes, post it to the group as "Ajji, from the call". It can also post "Ajji would like a call". No answer: one retry after 45 minutes, then the news waits for the next date. The app never shows that a call was not answered.
+- R19: Every 2 days at 18:00 group time, if there is something new, Koodu calls and tells the news in their language: who shared photos and what they show, tasks as a total, a new plant stage, "the family had a group call" (never who). Never private replies, reactions or Stories. Nothing new: no call. The button that rings their real phone is always there until they say no or stop; with nothing new it says so and that the family is thinking of them.
+- R20: The call can take a message, read it back and, only after a yes, post it to the group as "Ajji, from the call". It can also post "Ajji would like a call". No answer: one retry after 45 minutes, then the news waits for the next date. The app never shows that a call was not answered, except to the person who rang them from the app, about that call.
 - R21: The same flow runs in a browser (`fake`, then `web`) and on a real phone (`phone`), switched by env. If phones are off, a member can play the call on their own phone for the grandparent beside them, and it says so.
 
 **Notifications**
@@ -150,6 +150,7 @@ Going over returns 429. Each is enforced in the feature that owns the action (CO
 | `invite` | 10 a day per person |
 | `call_start` | 5 an hour per group; joining an open call is free |
 | `sandbox` | 20 new ones an hour per address |
+| `elder_ring` | 10 a day per grandparent, their real phone rung by the button |
 
 ## Fallbacks
 | When this fails | The user sees | The system does |

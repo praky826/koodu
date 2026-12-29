@@ -6,7 +6,7 @@
 
 | Kept from praky | Changed here | New here |
 | --- | --- | --- |
-| Accounts, invites, 23 languages, calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, Throwback Detective, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
+| Accounts, invites, 23 languages (the language page offers English and ten), calls, grandparent call (simulated), snaps, voice notes, demo, budget guard | Dark forest look on every screen, from small phones to desktops; four tabs; the plant never shrinks or dies; wraps retold, inside Memories | Six plants, eight kinds of group, collective growth, one daily quest, moments with replies, family memories, topics to talk about, Throwback Detective, the journal "Around the courtyard", "See translation" and "Listen" everywhere |
 
 ## Two separate things
 

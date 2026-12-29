@@ -81,7 +81,8 @@ A contract changes only on `main`, with parallel work paused, and every worktree
 | GET `/groups/{g}/wrapped/image/{p}`, `/wrapped/audio/{n}?lang=` | bytes | T10 |
 | POST `/groups/{g}/wrapped/pin` | 204 | T10 |
 | GET, POST, DELETE `/groups/{g}/elder` | `ElderCard`; `{name,phone,lang,asked:true}` | T11 |
-| POST `/groups/{g}/elder/play` | start an in-app call → `{call_id,mode,first_message,news,lines}`; 409 `nothing_new` | T11 |
+| POST `/groups/{g}/elder/play` | start an in-app call → `{call_id,mode,first_message,news,lines}`; 409 `nothing_new` (in-app plays only). In `phone` mode, for a number on `ELDER_DIAL_ALLOWLIST` outside a sandbox, it rings the real phone and answers only `{mode:"phone"}`; 409 within 5 minutes of the last phone call, 429 over `elder_ring`, 503 when the call never left | T11 |
+| GET `/groups/{g}/elder/ring` | what became of the real call the caller has just placed → `{state}`: `calling`, `received`, `voicemail`, `no_answer`, `busy`, `failed` or `unknown`; 404 for everyone else, and after a restart | T11 |
 | POST `/elder-calls/{c}/finish` | `Outcome`, or `{transcript}` in `web` mode → 204; only the member who started it | T11 |
 | any `/voice/*` | proxy for the Sarvam web SDK, adds the key; allowed paths only | T11 |
 | POST `/hooks/elder/{call_id}/{secret}` | Sarvam payload → 200; wrong secret 404 | T11 |
@@ -112,7 +113,7 @@ SentCard  = {id,kind:"sent",sent_at,laughs,hearts}                            //
 ElderNote = {id,kind:"elder",elder_name,text,lang,via?:string,sent_at}        // via = member whose phone was used
 PlantState= {stage:0|1|2|3|4,drops,next_at:int|null,grew:boolean}             // grew: since this viewer last looked
 StoryCard = {id,from,locked,text?,lang?,loved?,is_new}                        // never a level, version or hint
-ElderCard = {name,lang,hour,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode,call_time?:{text,lang}}
+ElderCard = {name,lang,hour,phone_masked?,status:"none"|"asking"|"on"|"off",news_ready,wants_call,mode,rings?:true,call_time?:{text,lang}}
             // phone_masked only for the member who added them; "off" covers no, stopped and never reached
 TulsiState= {group_id,name,type,water:0..100,quiet:int,stage:0..4,seed:int,
              pots:[{g,stem,leaf,branch,wood}], today:{light,dew,wet}, mine:{photo,task}, count:int}
@@ -253,6 +254,10 @@ Phone mode maps the webhook to this: `status=="connected"`, `final_agent_variabl
 4. Hold the cost of the longest call. No budget: state `failed`, log `ALERT agent budget`.
 5. `phone` only, and only if the number is on `ELDER_DIAL_ALLOWLIST` or `ELDER_DIAL_PUBLIC=1`: save `dialing`, then POST. Save `attempt_id` as `placed`. On a timeout or a 5xx leave it `dialing`. **Never send the POST twice.**
 
+**The button** (`POST /elder/play` when `ElderCard.rings`) runs steps 3 to 5 at once and at any hour. `rings` holds with or without news and after three unanswered dates; only consent `no` or `stopped` ends it. With consent `yes` and nothing new it greets with `elder.greet_hello`, and `news` is the fixed line `elder.no_news` (`call_kind` stays `news`). The answer never says whether there was news. `ELDER_DIAL_PUBLIC` alone never lets it ring. The row has `mode` phone and neither `due_on` nor `started_by`, so no member can finish it. It moves `next_due` to 2 days on unless it had nothing new to tell, is not tried again, and cancels a second try still due that day. It does not add to `consent_tries`.
+
+The webhook address is sent only when hosted: Sarvam cannot reach localhost. The lookup below then settles the call, so consent and messages said on it are not kept.
+
 A `created` call older than 5 minutes (a crash before dialing) becomes `failed`; the news waits.
 
 **Webhook.** URL holds a random 128-bit secret made per call; only its hash is stored. Accept if the hash matches and `attempt_id` matches or is still empty (the webhook can arrive before our POST returns). Already final: return 200 and do nothing. Then discard the transcript.
@@ -274,7 +279,7 @@ A `created` call older than 5 minutes (a crash before dialing) becomes `failed`;
 
 Hung up early means connected without `heard_news`: no retry. In-app plays have `due_on` NULL, do not move `next_due`, and set `via` on a note. In `web` mode the outcome is taken from the transcript the browser sends, so it is trusted only as much as that member. Consent given in an in-app play does not permit phone calls. `news_cursor` starts at the newest event when the grandparent is added, minus the last 2 days, and a consent call goes out even with no news. `mode` never changes these rules.
 
-**Never shown to anyone in the app:** state, tries, no answer, busy, duration.
+**Never shown to anyone in the app:** state, tries, no answer, busy, duration. One exception: `GET /elder/ring` gives the person who pressed the button the outcome of that one call. Who pressed is kept in memory only. While they wait, it reads List attempts at most every 10 seconds and changes nothing; after 7 minutes with no answer it says `unknown`. Sarvam has no status for a declined call.
 
 ## 8. Scheduler
 `jobs = [Job(kind, plan(db, now) -> [(key, run_at, payload)], run(db, payload))]`. Each minute: plan (insert or ignore by key), then run what is due, once per world and once for the real world. `scheduler.tick(world_id)` runs one pass immediately; tests and `/demo/advance` use it.

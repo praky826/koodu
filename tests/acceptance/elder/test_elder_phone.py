@@ -3,6 +3,7 @@
 import asyncio
 import json
 import re
+from dataclasses import replace
 
 import pytest
 from conftest import settings_for
@@ -22,7 +23,7 @@ from helpers import (
     sent_photo,
     without_time,
 )
-from koodu import clock, db, events, scheduler
+from koodu import clock, config, db, events, i18n, scheduler
 
 DAY = "2026-12-23"
 HOOK = re.compile(r"/api/hooks/elder/[^/\"\\]+/[^/\"\\]+")
@@ -701,3 +702,338 @@ class TestNoBudget:
         assert "ALERT agent budget" in caplog.text
         assert "Dosa" not in caplog.text and "5550000001" not in caplog.text
         assert line.at("18:46") == 0
+
+
+# --- the button -------------------------------------------------------------------------
+
+
+def press(line, who=None):
+    who = who or line.family.ravi
+    return who.client.post(f"/api/groups/{line.family.group['id']}/elder/play")
+
+
+def held() -> int:
+    return sum(r["micro_inr"] for r in rows("SELECT * FROM ai_spend WHERE state != 'released'"))
+
+
+@pytest.mark.covers("R18", "R21")
+def test_the_button_rings_their_phone_once_at_any_hour(line):
+    due(line, "pending")  # it is 12:00, long before the 18:00 call
+    assert card(line.family.ravi, line.family.group)["rings"] is True
+    answer = press(line)
+    assert answer.status_code == 200 and answer.json() == {"mode": "phone"}
+    assert line.calls == 1 and line.vars["call_kind"] == "consent"
+    assert line.sarvam.dialled[0]["user_config"]["user_phone_number"] == "+915550000001"
+    (call,) = rows("SELECT * FROM elder_call")
+    assert (call["mode"], call["state"]) == ("phone", "placed")
+    assert call["due_on"] is None and call["started_by"] is None  # nor who pressed it
+    assert line.at("18:00") == 1 and line.elder()["next_due"] == "2026-12-25"
+    assert line.answer(message="Eat well", message_confirmed="yes").status_code == 200
+    assert line.state() == "done" and line.elder()["consent"] == "yes"
+    assert rows("SELECT via_user FROM elder_note") == [{"via_user": None}]
+
+
+@pytest.mark.covers("R18")
+def test_a_yes_in_the_app_lets_the_button_only_ask(line):
+    line.photo(line.family.appa, "Dosa")
+    due(line, "app")
+    assert press(line).status_code == 200
+    assert line.vars["call_kind"] == "consent"
+
+
+@pytest.mark.covers("R19")
+def test_the_button_with_nothing_new_says_hello(line):
+    due(line)
+    assert card(line.family.ravi, line.family.group)["rings"] is True
+    answer = press(line)
+    assert answer.status_code == 200 and answer.json() == {"mode": "phone"}
+    lang = line.elder()["lang"]
+    assert line.calls == 1 and line.vars["call_kind"] == "news"
+    assert line.news == i18n.text(lang, "elder.no_news")
+    greeting = line.sarvam.dialled[0]["app_config"]["app_overrides"]["initial_bot_message"]
+    assert greeting == i18n.text(lang, "elder.greet_hello", {"elder": "Ajji"})
+    assert line.answer().status_code == 200
+    line.clock.advance(minutes=6)
+    line.photo(line.family.appa, "Dosa")
+    assert press(line).status_code == 200
+    assert line.vars["call_kind"] == "news" and "Dosa" in line.news
+
+
+@pytest.mark.covers("R19", "R20")
+def test_a_hello_leaves_the_timetable_alone(line):
+    due(line)
+    assert press(line).status_code == 200
+    line.answer()
+    line.photo(line.family.appa, "Dosa")
+    assert line.at("18:00") == 2 and "Dosa" in line.news
+    line.answer(status="no_answer")
+    assert line.at("18:46") == 3 and "Dosa" in line.news  # the second try too
+
+
+@pytest.mark.covers("R19")
+def test_a_hello_does_not_make_the_timetable_call(line):
+    due(line)
+    assert press(line).status_code == 200
+    line.answer()
+    assert line.at("18:00") == 1  # still nothing new, so no call
+
+
+@pytest.mark.covers("R19", "R27")
+def test_a_ring_never_tells_there_was_news_of_someone_blocked(line):
+    family = line.family
+    due(line)
+    hello = press(line, family.amma)
+    line.answer()
+    line.clock.advance(minutes=6)
+    line.photo(family.ravi, "Secret rangoli")
+    assert family.amma.client.post("/api/blocks", json={"user_id": family.ravi.id}).is_success
+    seen = card(family.amma, family.group)
+    assert seen["rings"] is True and seen["news_ready"] is False
+    again = press(line, family.amma)
+    assert (again.status_code, again.json()) == (hello.status_code, hello.json())
+    assert "rangoli" in line.news  # their own news, as on any other day
+
+
+@pytest.mark.covers("R18", "R20")
+def test_the_button_stays_after_three_unanswered_dates(line):
+    due(line, "pending")
+    run("UPDATE elder SET consent_tries = 3")
+    seen = card(line.family.ravi, line.family.group)
+    assert seen["status"] == "off" and seen["rings"] is True
+    assert press(line).status_code == 200 and line.vars["call_kind"] == "consent"
+
+
+@pytest.mark.covers("R18", "R20")
+def test_pressing_twice_rings_once_and_tells_nothing(line):
+    due(line, "pending")
+    assert press(line).status_code == 200
+    first = press(line, line.family.appa)
+    assert first.status_code == 409
+    line.answer(status="no_answer")
+    after = press(line, line.family.appa)  # the same answer, whatever became of the call
+    assert (after.status_code, after.json()) == (first.status_code, first.json())
+    assert line.calls == 1
+    line.clock.advance(minutes=6)
+    assert press(line).status_code == 200 and line.calls == 2
+
+
+@pytest.mark.covers("R18")
+def test_the_button_has_a_daily_limit(line):
+    due(line, "pending")
+    for _ in range(10):
+        assert press(line).status_code == 200
+        line.answer(status="no_answer")
+        line.clock.advance(minutes=6)
+    assert press(line).status_code == 429 and line.calls == 10
+
+
+@pytest.mark.covers("R18", "R21")
+def test_nobody_can_finish_a_phone_call_from_the_app(line):
+    due(line, "pending")
+    assert press(line).status_code == 200
+    (call,) = rows("SELECT id FROM elder_call")
+    forged = {"connected": True, "consent_given": True, "heard_news": True, "message": "Hi"}
+    forged |= {"message_confirmed": True, "wants_call": False, "stop": False}
+    forged |= {"duration_s": 1, "message_lang": "en"}
+    path = f"/api/elder-calls/{call['id']}/finish"
+    assert line.family.ravi.client.post(path, json=forged).status_code == 404
+    run("UPDATE elder_call SET started_by = ?", line.family.ravi.id)  # not even then
+    assert line.family.ravi.client.post(path, json=forged).status_code == 404
+    assert line.elder()["consent"] == "pending" and line.state() == "placed"
+    assert rows("SELECT * FROM elder_note") == []
+
+
+@pytest.mark.covers("R18", "R21")
+def test_a_number_that_is_not_listed_is_played_in_the_app(line, settings):
+    # Public dialling is for the timetable: it never lets a button ring a number.
+    config.use(replace(settings, elder_dial_allowlist=("+915550000055",), elder_dial_public=True))
+    due(line, "pending")
+    assert "rings" not in card(line.family.ravi, line.family.group)
+    answer = press(line)
+    assert answer.status_code == 200 and answer.json()["mode"] == "fake"
+    assert answer.json()["call_id"] and line.calls == 0
+
+
+@pytest.mark.covers("R30", "R21")
+def test_the_button_never_rings_from_a_sandbox(line, make_world):
+    due(line, "pending")
+    world, group = make_world(), line.family.group["id"]
+    run("UPDATE grp SET world_id = ? WHERE id = ?", world, group)
+    run("UPDATE app_user SET world_id = ?", world)
+    assert "rings" not in card(line.family.ravi, line.family.group)
+    answer = press(line)
+    assert answer.status_code == 200 and answer.json()["mode"] == "fake"
+    assert line.calls == 0
+
+
+@pytest.mark.covers("R18")
+@pytest.mark.parametrize("consent", ["no", "stopped"])
+def test_the_button_respects_a_no(line, consent):
+    due(line, consent)
+    assert "rings" not in card(line.family.ravi, line.family.group)
+    assert press(line).status_code == 409 and line.calls == 0
+
+
+@pytest.mark.covers("R25")
+def test_a_ring_that_never_left_says_so_and_costs_nothing(line):
+    due(line, "pending")
+    line.sarvam.dial_result = 422
+    assert press(line).status_code == 503
+    assert line.calls == 1 and line.state() == "failed" and held() == 0
+    line.sarvam.dial_result = "timeout"  # this one may be ringing
+    assert press(line).status_code == 200
+    assert line.calls == 2 and held() > 0
+    assert press(line).status_code == 409 and line.calls == 2
+
+
+@pytest.mark.covers("R20")
+def test_a_ring_replaces_the_second_try(line):
+    due(line, "pending")
+    assert line.at("18:00") == 1
+    line.answer(status="no_answer")
+    line.clock.set(local(f"{DAY} 18:10"))
+    assert press(line).status_code == 200 and line.calls == 2
+    line.answer(status="no_answer")
+    assert line.at("18:46") == 2
+
+
+@pytest.mark.covers("R21")
+def test_a_laptop_sends_no_webhook_address(line, settings):
+    due(line, "pending")
+    config.use(replace(settings, test=False))
+    assert press(line).status_code == 200
+    assert "webhook_config" not in line.sarvam.dialled[0]
+    line.clock.advance(minutes=6)
+    config.use(replace(settings, test=False, origin="https://koodu.example"))
+    line.family.ravi.client.headers["Origin"] = "https://koodu.example"
+    assert press(line).status_code == 200
+    hook = line.sarvam.dialled[1]["webhook_config"]["url"]
+    assert hook.startswith("https://koodu.example/api/hooks/elder/")
+
+
+# --- what the person who rang sees ------------------------------------------------------
+
+
+def ring_state(line, who=None):
+    who = who or line.family.ravi
+    response = who.client.get(f"/api/groups/{line.family.group['id']}/elder/ring")
+    return response.json()["state"] if response.status_code == 200 else response.status_code
+
+
+def looks(line) -> int:
+    return len([r for r in line.sarvam.requests if r.url.path.endswith("/attempts")])
+
+
+@pytest.mark.covers("R20")
+@pytest.mark.parametrize(
+    ("status", "shown"),
+    [
+        ("connected", "received"),
+        ("no_answer", "no_answer"),
+        ("busy", "busy"),
+        ("failed", "failed"),
+    ],
+)
+def test_who_rang_sees_what_became_of_it(line, status, shown):
+    due(line, "pending")
+    assert ring_state(line) == 404  # nothing was rung yet
+    assert press(line).status_code == 200
+    assert ring_state(line) == "calling"
+    attempt(line, status, 5 if status == "connected" else None, at="12:00")
+    line.clock.advance(seconds=11)
+    assert ring_state(line) == shown
+    response = line.family.ravi.client.get(f"/api/groups/{line.family.group['id']}/elder/ring")
+    assert response.json() == {"state": shown}
+    # Looking settles nothing: a webhook with their words may still come.
+    assert line.state() == "placed" and line.elder()["consent"] == "pending"
+    assert line.answer(message="Eat well", message_confirmed="yes").status_code == 200
+    assert line.state() == "done" and len(rows("SELECT * FROM elder_note")) == 1
+
+
+@pytest.mark.covers("R18", "R20")
+def test_nobody_else_sees_how_a_ring_went(line, make_user):
+    due(line, "pending")
+    assert press(line).status_code == 200
+    line.answer(status="busy")
+    assert ring_state(line) == "busy"  # told by the webhook, without asking Sarvam
+    assert looks(line) == 0
+    for other in (line.family.amma, line.family.appa, make_user("Stranger")):
+        assert ring_state(line, other) == 404
+    assert press(line, line.family.appa).status_code == 409
+    assert ring_state(line, line.family.appa) == 404
+    assert rows("SELECT started_by FROM elder_call") == [{"started_by": None}]
+
+
+@pytest.mark.covers("R20")
+def test_a_timetable_call_is_shown_to_nobody(line):
+    due(line, "pending")
+    assert line.at("18:00") == 1
+    assert line.answer(status="no_answer").status_code == 200
+    assert ring_state(line) == ring_state(line, line.family.amma) == 404
+
+
+@pytest.mark.covers("R20")
+def test_voicemail_is_not_them(line):
+    due(line, "pending")
+    assert press(line).status_code == 200
+    attempt(line, "connected", 20, at="12:00")
+    line.sarvam.attempts[-1]["ended_by"] = "VOICEMAIL"
+    assert ring_state(line) == "voicemail"
+
+
+@pytest.mark.covers("R20")
+def test_no_word_from_sarvam_is_not_known(line):
+    due(line, "pending")
+    line.sarvam.dial_result = "timeout"  # it may be ringing, and we have no id
+    assert press(line).status_code == 200
+    attempt(line, "connected", 20, id="attempt-other", number="+915550000002", at="12:00")
+    assert [ring_state(line) for _ in range(3)] == ["calling"] * 3
+    assert looks(line) == 1  # at most every 10 seconds, however often the page asks
+    line.clock.advance(minutes=6)
+    assert ring_state(line) == "calling"
+    line.clock.advance(minutes=2)
+    assert ring_state(line) == "unknown"
+    assert line.state() == "dialing"
+
+
+@pytest.mark.covers("R18", "R21")
+def test_each_refusal_says_why(line, settings):
+    def why(answer):
+        return answer.status_code, answer.json()["error"]["message_key"]
+
+    due(line, "pending")
+    line.sarvam.dial_result = 422
+    assert why(press(line)) == (503, "ui.ajji.not_placed")
+    assert ring_state(line) == 404
+    line.sarvam.dial_result = None
+    assert press(line).status_code == 200
+    assert why(press(line)) == (409, "ui.ajji.just_called")
+    run("UPDATE rate SET n = 10 WHERE name = 'elder_ring'")
+    line.clock.advance(minutes=6)
+    assert why(press(line)) == (429, "ui.ajji.rung_enough")
+    run("UPDATE elder SET consent = 'stopped'")
+    assert why(press(line)) == (409, "elder.off")
+
+
+@pytest.mark.covers("R21")
+def test_a_sample_call_has_no_phone_outcome(line, settings):
+    config.use(replace(settings, elder_dial_allowlist=()))
+    due(line, "pending")
+    assert press(line).json()["mode"] == "fake"
+    assert ring_state(line) == 404 and looks(line) == 0
+
+
+class TestRingNoBudget:
+    @pytest.fixture
+    def settings(self, tmp_path, monkeypatch):
+        env = agent_env(monkeypatch, "phone")
+        return live_settings(monkeypatch, tmp_path / "data", SARVAM_STOP="1", **env)
+
+    @pytest.mark.covers("R25")
+    def test_a_ring_with_no_money_says_so(self, line):
+        needs_live(line.family.amma.client)
+        due(line, "pending")
+        answer = press(line)
+        assert answer.status_code == 503 and line.calls == 0
+        assert answer.json()["error"]["message_key"] == "ui.ajji.no_budget"
+        assert ring_state(line) == 404

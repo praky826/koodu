@@ -3,7 +3,8 @@
 States: created -> dialing -> placed -> done | no_answer | failed | unknown. The last
 four are final and are never left, except unknown -> done.
 
-Nothing about how a call went is ever shown to anyone.
+Nothing about how a call went is ever shown to anyone, except to the person who rang them from
+the app, about that call (phone.ring_state).
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-/** /language: every language, in its own script (R1). */
+/** /language: the languages the screens can be in, each in its own script (R1). */
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api'
@@ -25,7 +25,9 @@ function Languages() {
   const navigate = useNavigate()
   // Where the person came from: a step of the way in, or Settings.
   const from = (useLocation().state as { from?: string } | null)?.from
-  const languages = useLanguages()
+  // Set A only: English and the ten languages the screens are translated to. The rest stay on the
+  // server for memories, calls and anyone who chose one before.
+  const languages = useLanguages()?.filter((language) => language.set === 'A')
   const [busy, setBusy] = useState(false)
 
   const pick = async ({ code }: Choice) => {
