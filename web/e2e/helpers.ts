@@ -6,7 +6,7 @@
  * a Wednesday to come (India): no 4 pm camera, no Saturday, whatever the real time is.
  */
 import AxeBuilder from '@axe-core/playwright'
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { createECDH, randomBytes, randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -139,8 +139,30 @@ export async function sendPhoto(
 
 export const openPhoto = (page: Page, id: string) => send(page, 'post', `/photos/${id}/open`)
 
-/** Press the shutter for this long. 600 ms or more is a snap. */
-export async function press(page: Page, button: Locator, ms: number) {
+/** From the camera: take the photo, write a few words, choose how long it stays and who sees
+ *  it, and share it. `snap` is a Peek (opens once), `moment` a Scene (stays). */
+export async function share(page: Page, { kind = 'snap', caption, groups = [] }: { kind?: 'snap' | 'moment'; caption?: string; groups?: string[] } = {}) {
+  await page.getByTestId('photos.shutter').click()
+  await tellWho(page, { kind, caption, groups })
+  await page.getByTestId('moments.share').click()
+}
+
+/** From the photo just taken to the last button before it is shared. */
+export async function tellWho(page: Page, { kind = 'snap', caption, groups = [] }: { kind?: 'snap' | 'moment'; caption?: string; groups?: string[] } = {}) {
+  await expect(page.locator('.moments-preview')).toBeVisible()
+  if (caption) await page.locator('main input[type=text]').fill(caption)
+  await page.locator('.ft button').click()
+  await page.getByTestId(`moments.kind-${kind}`).click()
+  for (const name of groups) {
+    const group = page.getByTestId('photos.pick-group').filter({ hasText: name })
+    if ((await group.getAttribute('aria-pressed')) !== 'true') await group.click()
+  }
+}
+
+/** The old camera's press and hold. Only integration.spec.ts still uses these, until it is
+ * rewritten for the new camera with `share`. */
+async function press(page: Page, ms: number) {
+  const button = page.getByTestId('photos.shutter')
   await expect(button).toBeVisible()
   await expect(button).toBeEnabled()
   const box = (await button.boundingBox())!
@@ -149,8 +171,8 @@ export async function press(page: Page, button: Locator, ms: number) {
   await page.waitForTimeout(ms)
   await page.mouse.up()
 }
-export const tap = (page: Page) => press(page, page.getByTestId('photos.shutter'), 80)
-export const hold = (page: Page) => press(page, page.getByTestId('photos.shutter'), 900)
+export const tap = (page: Page) => press(page, 80)
+export const hold = (page: Page) => press(page, 900)
 
 // --- a push service on this machine -----------------------------------------------------
 
@@ -180,12 +202,21 @@ export async function pushTarget() {
 
 // --- R29 --------------------------------------------------------------------------------
 
-/** Everything to tap is 56 px or more, text 18 px or more, contrast passes, and nothing
- *  scrolls sideways at 200% text. */
-export async function accessible(page: Page) {
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => {
+const settle = (page: Page) =>
+  page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => {
     if (a.effect?.getComputedTiming().iterations !== Infinity) a.finish()
   })))
+
+/** All of R29: `sized` and `readable`. */
+export async function accessible(page: Page, screen = '') {
+  await sized(page, screen)
+  await readable(page)
+}
+
+/** Everything to tap is 56 px or more and text 18 px or more. It goes on after a failure, so
+ *  that one run lists every screen and the other rules are still checked. */
+export async function sized(page: Page, screen = '') {
+  await settle(page)
   const small = await page.evaluate(() => {
     const out: string[] = []
     const shown = (el: Element) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getClientRects().length > 0
@@ -204,7 +235,12 @@ export async function accessible(page: Page) {
     }
     return out
   })
-  expect(small).toEqual([])
+  expect.soft(small, screen).toEqual([])
+}
+
+/** Contrast and labels pass, and nothing scrolls sideways at 200% text. */
+export async function readable(page: Page) {
+  await settle(page)
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([])
   await noOverflow(page)

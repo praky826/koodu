@@ -1,6 +1,7 @@
 /** One open photo after another. Moving on or closing removes it for this person. */
 import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, type Person } from '../../api'
+import { Slot } from '../../features'
 import { getLang, useT } from '../../i18n'
 import { SeeTranslation } from '../../i18n/SeeTranslation'
 import { useSync } from '../../live'
@@ -153,6 +154,7 @@ function OpenPhoto({ open }: { open: Open }) {
             <p className="ct sm" style={{ color: '#fff' }}>
               {t('ui.viewer.only', { name: photo.from.name })}
             </p>
+            <Slot name="content_menu" kind="photo" id={id} />
           </div>
         )}
       </div>

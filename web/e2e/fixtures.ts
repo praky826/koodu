@@ -34,6 +34,7 @@ export async function newBrowser(browser: Browser): Promise<{ context: BrowserCo
   const context = await browser.newContext()
   await context.addInitScript(() => {
     if (!localStorage.getItem('koodu_lang')) localStorage.setItem('koodu_lang', 'en')
+    localStorage.setItem('koodu_tour_seen', '1') // foundation.spec.ts meets the first-visit cards
   })
   return { context, page: await context.newPage() }
 }

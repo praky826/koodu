@@ -2,12 +2,12 @@
  * T9 in the browser. data-testids:
  *   notify.ask           the question after the first photo, with notify.allow and notify.later
  *   notify.pref-<kind>   a checkbox or switch in Settings for each kind of GET /push/prefs
- * The 4 pm camera is T3's (photos.camera) with a button "Skip today".
+ * The 4 pm camera is the ordinary one (photos.camera); closing it skips the day.
  * Headless Chromium refuses notifications, so the browser's own question is played here.
  */
 import type { Page } from '@playwright/test'
 import { newBrowser, newHandle, PIN, send, type Person } from './fixtures'
-import { accessible, at, expect, get, groupOf, rows, setClock, tap, test } from './helpers'
+import { at, expect, get, groupOf, readable, rows, setClock, share, sized, test } from './helpers'
 
 const subscription = {
   endpoint: 'http://127.0.0.1:9/push/browser',
@@ -38,10 +38,9 @@ async function answering(page: Page, answer: 'granted' | 'denied') {
 }
 const asked = (page: Page) => page.evaluate(() => Number(localStorage.getItem('test_asked') ?? 0))
 
-async function takePhoto(page: Page) {
-  await page.goto('/camera')
-  await tap(page)
-  await expect(page.getByTestId('photos.undo')).toBeVisible()
+async function takePhoto(page: Page, kind: 'snap' | 'moment' = 'snap') {
+  await page.goto('/moments/new')
+  await share(page, { kind })
 }
 
 test('R22 permission is asked after the first photo, not before', async ({ people }) => {
@@ -54,12 +53,21 @@ test('R22 permission is asked after the first photo, not before', async ({ peopl
   await takePhoto(page)
   await expect(page.getByTestId('notify.ask')).toBeVisible()
   expect(await asked(page)).toBe(0) // the browser's question comes only after our own
-  await accessible(page)
+  await readable(page)
   await page.getByTestId('notify.allow').click()
   await expect
     .poll(() => rows('SELECT endpoint FROM push_sub WHERE user_id = ?', id))
     .toEqual([{ endpoint: subscription.endpoint }])
   await expect(page.getByTestId('notify.ask')).toHaveCount(0)
+})
+
+test('R22 a scene is a first photo too', async ({ people }) => {
+  const [{ page }] = people
+  await groupOf(people)
+  await answering(page, 'granted')
+  await takePhoto(page, 'moment')
+  await expect(page.getByTestId('moments.done')).toBeVisible()
+  await expect(page.getByTestId('notify.ask')).toBeVisible()
 })
 
 test('R22 refused once, never asked again', async ({ people }) => {
@@ -71,7 +79,7 @@ test('R22 refused once, never asked again', async ({ people }) => {
   await expect.poll(() => asked(page)).toBe(1)
   await expect(page.getByTestId('notify.ask')).toHaveCount(0)
   await takePhoto(page)
-  await page.waitForTimeout(1500)
+  await page.waitForTimeout(8000) // the question would come 5.5 seconds after the photo
   await expect(page.getByTestId('notify.ask')).toHaveCount(0)
   expect(await asked(page)).toBe(1)
 })
@@ -106,7 +114,16 @@ test('R22 each kind has its own switch', async ({ people }) => {
   expect((await get(page, '/push/prefs')).snap).toBe(true)
   await page.reload()
   await expect(page.getByTestId('notify.pref-chai')).not.toBeChecked()
-  await accessible(page)
+  await readable(page)
+})
+
+test('R29 sizes: the question', async ({ people }) => {
+  const [{ page }] = people
+  await groupOf(people)
+  await answering(page, 'granted')
+  await takePhoto(page)
+  await expect(page.getByTestId('notify.ask')).toBeVisible()
+  await sized(page)
 })
 
 test('R23 at four the open app shows the camera, once, and skipping records nothing', async ({ people }) => {
@@ -117,7 +134,7 @@ test('R23 at four the open app shows the camera, once, and skipping records noth
   await expect(page.getByTestId('photos.camera')).toHaveCount(0)
   await setClock(page, at(0, '16:00'))
   await expect(page.getByTestId('photos.camera')).toBeVisible({ timeout: 40000 })
-  await page.getByRole('button', { name: 'Skip today' }).click()
+  await page.getByRole('button', { name: 'Close the camera' }).click()
   await expect(page.getByTestId('photos.camera')).toHaveCount(0)
   expect(rows('SELECT id FROM photo WHERE owner_id = ?', id)).toEqual([])
   await page.goto('/')

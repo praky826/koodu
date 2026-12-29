@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type ApiError, type Group } from '../../api'
+import { emit } from '../../bus'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button } from '../../ui'
@@ -78,6 +79,7 @@ export function New() {
     }
     try {
       await api('POST', '/moments', form)
+      emit('photo_sent', {}) // after the first photo, notifications are offered
       setStep('done')
     } catch (error) {
       setProblem(t((error as ApiError).messageKey))

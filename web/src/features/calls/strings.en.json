@@ -45,5 +45,5 @@
   "calls.forget": "Delete all I said in this call",
   "calls.starter": "Something to ask",
   "calls.from": "from a call",
-  "calls.privacy": "A group call is recorded only when someone starts it, and only for those who say yes. Everyone sees that it is on, and anyone can stop it. Sarvam's AI turns the words into text; the sound is not kept. Those recorded see a summary, and each keeps or removes their own words. The rest goes after 7 days at the latest. Nothing is kept of who was in a call that was not recorded."
+  "calls.privacy": "A group call is recorded only when someone starts it, and only for those who say yes. Everyone sees that it is on, and anyone can stop it. Sarvam's AI turns the words into text; the sound is not kept. Those recorded see a summary, and each keeps or removes their own words. The rest goes after 7 days at the latest. Nothing is kept of who was in any other call."
 }
