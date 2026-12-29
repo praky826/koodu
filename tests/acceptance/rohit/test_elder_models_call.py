@@ -1,10 +1,13 @@
 """`VOICE_MODE=models`: the call follows its order, and sends only what was agreed."""
 
 import asyncio
+import base64
+import io
+import wave
 
 import pytest
 from koodu import ai
-from koodu.features.elder import talk
+from koodu.features.elder import news, talk
 
 LINES = {
     key: key
@@ -85,3 +88,40 @@ def test_stop_calling_and_feeling_unwell():
     assert said[-1] == "consent_no" and held.outcome().stop
     held, said, listen = run("news", "yes", "I am UNWELL")
     assert said[-1] == "urgent" and not listen and held.outcome().message == ""
+
+
+def _tone(frames: int) -> bytes:
+    out = io.BytesIO()
+    with wave.open(out, "wb") as clip:
+        clip.setparams((1, 2, 8000, 0, "NONE", ""))
+        clip.writeframes(b"\x01\x01" * frames)
+    return out.getvalue()
+
+
+def test_the_news_ends_and_pauses_before_the_question(monkeypatch):
+    spoken = []
+
+    async def speak(text, *_, **__):
+        spoken.append(text)
+        return ai.AiResult(_tone(8000), "sarvam")
+
+    monkeypatch.setattr(ai, "speak", speak)
+    held = talk.Talk("en", "news", "hello", "NEWS", LINES)
+    talk.line_to_start(held)
+    line, _ = asyncio.run(talk.answer(held, "yes", ai.Ctx("agent")))
+    sound = base64.b64decode(asyncio.run(talk.voice(held, line, ai.Ctx("agent"))))
+    assert spoken == ["NEWS", "ask_message"]
+    with wave.open(io.BytesIO(sound)) as clip:
+        frames = clip.readframes(clip.getnframes())
+    pause = int(8000 * talk.PAUSE_S) * 2
+    assert frames == b"\x01\x01" * 8000 + bytes(pause) + b"\x01\x01" * 8000
+
+
+def test_the_news_says_that_it_is_over():
+    found = news.Found(
+        upto=1,
+        photos=[{"id": "1", "name": "Amma", "caption": "Dosa", "description": "", "file": ""}],
+    )
+    told = asyncio.run(news.script(found, "en", ai.Ctx("elder")))
+    assert told.endswith("Dosa. That is all the family's news for now.")
+    assert asyncio.run(news.script(news.Found(upto=1, photos=[]), "en", ai.Ctx("elder"))) == ""

@@ -14,7 +14,7 @@ from dataclasses import dataclass
 
 from PIL import Image
 
-from koodu import ai, config, db, policy
+from koodu import ai, config, db, i18n, policy
 from koodu.db import Conn
 from koodu.languages import LANGUAGES
 
@@ -23,6 +23,7 @@ log = logging.getLogger("koodu.elder")
 MAX_PHOTOS = 150  # the newest this many are looked at; any older are only counted
 AT_ONCE = 4  # photos looked at together
 CAPTION_MAX = 120
+TRIES = 2  # the plain backup tells only the newest few photos, so a wrong script is written again
 TOPIC_WORDS = 10  # what a picture is of is a few words; more is a description of it
 _LINK = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
 _LEAD = re.compile(
@@ -135,9 +136,13 @@ async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
 
 
 async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
-    """Never call this inside a transaction."""
+    """The news, and a line that says it is over. Never call this inside a transaction."""
     if not found:
         return ""
+    return f"{await _write(found, lang, ctx)} {i18n.text(lang, 'elder.news_done')}"
+
+
+async def _write(found: Found, lang: str, ctx: ai.Ctx) -> str:
     turn = asyncio.Semaphore(AT_ONCE)
 
     async def look(photo: dict) -> dict:
@@ -147,9 +152,10 @@ async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:
     facts: list[dict] = await asyncio.gather(*map(look, found.photos[-MAX_PHOTOS:]))
     if len(found.photos) > MAX_PHOTOS:
         facts.append({"key": "more", "n": len(found.photos) - MAX_PHOTOS})
-    written = (await ai.news(facts, lang, ctx)).value
-    # A set B script was checked inside news(), before it was translated.
-    checked = LANGUAGES[lang].set == "B"
-    if written and (checked or (await ai.faithful(facts, written, ctx)).value):
-        return written
+    for _ in range(TRIES):
+        written = await ai.news(facts, lang, ctx)
+        # A set B script was checked inside news(), before it was translated.
+        checked = LANGUAGES[lang].set == "B" or written.source == "fallback"
+        if checked or (await ai.faithful(facts, written.value, ctx)).value:
+            return written.value
     return ai.plain_news(facts, lang)

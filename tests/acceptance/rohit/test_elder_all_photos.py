@@ -36,3 +36,15 @@ def test_the_plain_backup_stays_short(monkeypatch):
     _, said = told(photos, monkeypatch)
     assert "Number 99" in said and "Number 0." not in said
     assert "94 more" in said
+
+
+def test_a_script_that_fails_the_check_is_written_once_more(monkeypatch):
+    scripts = ["INVENTED", "Amma shared Dosa."]
+
+    async def write(*_):
+        return ai.AiResult(scripts.pop(0), "sarvam")
+
+    monkeypatch.setattr(ai, "news", write)
+    found = news.Found(upto=1, photos=[photo(1, "Amma", "Dosa")])
+    said = asyncio.run(news.script(found, "en", ai.Ctx("elder")))
+    assert said.startswith("Amma shared Dosa. ") and not scripts

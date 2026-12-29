@@ -11,6 +11,7 @@ with a person's words in it is cached.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -21,6 +22,7 @@ from koodu.features.elder import transcript
 from koodu.features.elder.outcome import MESSAGE_MAX, TIME_MAX, Outcome, apply_outcome
 
 FORGOTTEN_AFTER = timedelta(minutes=10)
+PAUSE_S = 1.5  # between the end of the news and the question after it
 
 
 @dataclass
@@ -175,8 +177,16 @@ def line_to_start(talk: Talk) -> tuple[str, bool]:
 async def voice(talk: Talk, text: str, ctx: ai.Ctx) -> str | None:
     """The line as audio, base64 WAV. None when there is no voice; the browser may speak."""
     # Only fixed lines are kept on disk. The others carry names or people's words.
-    fixed = text in (talk.lines["ask_message"], talk.lines["ask_call"], talk.lines["ask_time"])
-    found = (await ai.speak(text, talk.lang, "agent", ctx, keep=fixed)).value
-    if isinstance(found, str):
-        found = (config.settings().data / found).read_bytes()
-    return base64.b64encode(found).decode() if found else None
+    ask = talk.lines["ask_message"]
+    fixed = (ask, talk.lines["ask_call"], talk.lines["ask_time"])
+
+    async def speak(part: str) -> bytes | None:
+        found = (await ai.speak(part, talk.lang, "agent", ctx, keep=part in fixed)).value
+        return (config.settings().data / found).read_bytes() if isinstance(found, str) else found
+
+    # The news ends, then there is a pause, and only then the question.
+    after_news = talk.news and text == f"{talk.news} {ask}"
+    clips = await asyncio.gather(*map(speak, (talk.news, ask) if after_news else (text,)))
+    if not all(clips):
+        return None
+    return base64.b64encode(ai.join_wavs(clips, PAUSE_S)).decode()
