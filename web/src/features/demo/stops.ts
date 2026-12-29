@@ -89,6 +89,11 @@ export const STOPS: { id: string; steps: Step[] }[] = [
       { id: 'agree', path: (g) => `/ask?g=${g}`, target: () => id('agree.yes'), done: () => !!$(id('ask.try')) && !$(id('agree')) },
       { id: 'try', path: (g) => `/ask?g=${g}`, target: () => id('ask.try'), done: () => !!$(id('ask.answer')) },
       { id: 'source', path: (g) => `/ask?g=${g}`, target: () => id('ask.source') },
+      // The knowledge graph behind the answer: a person, a link, and the words it was read from.
+      { id: 'map', path: (g) => `/map?g=${g}`, done: () => at(/^\/map/) },
+      { id: 'person', path: (g) => `/map?g=${g}`, target: () => '.fam-node[data-most]', done: () => at(/^\/map\/[^/]+/) },
+      { id: 'fact', path: (g) => `/map?g=${g}`, target: () => `${id('ask.fact')} summary`, done: () => !!$('.ask-fact[open]'), needs: id('ask.name'), from: 'person' },
+      { id: 'quote', path: (g) => `/map?g=${g}`, target: () => `.ask-fact[open] ${id('ask.source')}`, needs: id('ask.name'), from: 'person' },
     ],
   },
   {

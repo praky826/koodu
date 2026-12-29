@@ -6,6 +6,8 @@ import pytest
 from helpers import agent_env, pretend_sarvam, run
 from koodu import ai, config, i18n
 from koodu.ai import spend
+from koodu.features.demo import sample
+from koodu.features.elder import visit
 
 
 @pytest.fixture
@@ -50,6 +52,7 @@ def test_the_canned_call_has_subtitles(family):
     under = call["subtitles"]
     assert under["lang"] == "en" and "Hello Kamala Paati" in under["first_message"]
     assert "shared a photo" in under["news"]
+    assert "sample photo" not in under["news"] + call["news"]
     assert under["lines"]["ask_message"] == i18n.text("en", "elder.ask_message")
 
 
@@ -128,6 +131,35 @@ def test_the_call_can_be_played_again(family, make_user):
     assert client.get(f"/api/groups/{g}/elder").json()["news_ready"] is True
     assert client.post(f"/api/groups/{g}/elder/play").json()["news"]
     assert make_user("Real").client.post("/api/demo/call-again").status_code == 404
+
+
+def test_without_sarvam_a_translation_is_real_or_missing(family):
+    client, g = family
+    echoes = client.get(f"/api/memories?g={g}").json()
+    others = [echo for echo in echoes if echo["lang"] != "en"]
+    assert {echo["lang"] for echo in others} == {"ta", "hi"}
+    for echo in others:
+        read = client.get(f"/api/words/memory/{echo['id']}?lang=en").json()
+        assert (read["source"], read["to"]) == ("fake", "en")
+        assert read["text"].isascii() and "[en]" not in read["text"]
+        read = client.get(f"/api/words/memory/{echo['id']}?lang=te").json()
+        assert (read["source"], read["text"]) == ("fallback", read["original"])
+
+
+def test_all_that_the_sample_grandmother_says_has_its_english():
+    english = ai.samples()["in_english"]
+    ready = visit.ANSWERS["ta"]
+    for step in ("message", "time"):  # what the family can read afterwards
+        assert {text: english[text] for text, _ in ready[step]} == dict(ready[step])
+    assert english[sample.data()["elder_note"]["text"]]
+
+
+def test_the_visitor_has_a_family_tree(family):
+    client, g = family
+    seen = client.get(f"/api/groups/{g}/map").json()
+    kin = {one["name"]: one["mine"]["kin"] for one in seen["all"] + seen["quiet"] if one["user_id"]}
+    assert kin["Appa Suresh"] == "father" and kin["Paati Lakshmi"] == "grandmother"
+    assert [name for name, one in kin.items() if not one] == ["Meera"]
 
 
 def test_a_visitor_is_told_whether_sarvam_is_on(family, make_user, monkeypatch):

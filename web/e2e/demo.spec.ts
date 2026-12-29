@@ -131,7 +131,7 @@ test('R30 the guide leads through all ten stops, without a camera or a microphon
   await arrive(page)
   await page.getByTestId('guide.full').click()
   const steps = await follow(page)
-  for (const step of ['plant', 'love', 'sent', 'speak', 'note', 'read', 'source', 'talk', 'guess', 'did', 'grown', 'wrap'])
+  for (const step of ['plant', 'love', 'sent', 'speak', 'note', 'read', 'source', 'map', 'person', 'fact', 'quote', 'talk', 'guess', 'did', 'grown', 'wrap'])
     expect(steps, step).toContain(step)
   await expect(page.getByTestId('guide.rest')).toHaveCount(0) // everything has been seen
   await page.getByTestId('guide.mine').click()

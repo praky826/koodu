@@ -219,6 +219,14 @@ def create() -> tuple[str, str]:
             "INSERT INTO circle(owner_id, person_id, level) VALUES (?, ?, ?)",
             [(guest, people[key], who["circle"]) for key, who in content["people"].items()],
         )
+        conn.executemany(  # so the visitor's family map is a tree from the start
+            "INSERT INTO kin VALUES (?, ?, ?)",
+            [
+                (guest, people[key], who["kin"])
+                for key, who in content["people"].items()
+                if "kin" in who
+            ],
+        )
 
         groups: dict[str, dict] = {}
         for spec in content["groups"]:

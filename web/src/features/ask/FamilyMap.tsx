@@ -55,6 +55,8 @@ function Whole({ g, family }: { g: string; family: boolean }) {
   const others = people.filter((one) => !one.user_id && one.echoes)
   const self = here.find((one) => one.user_id === me.id)
   const theirs = here.filter((one) => one !== self)
+  // Whom the stories speak of most, where the demo's guide sends a visitor.
+  const most = theirs.reduce<Entity | undefined>((a, b) => (b.echoes > (a?.echoes ?? 0) ? b : a), undefined)?.id
   const open = (one: Entity) => navigate(`/map/${one.id}`)
   const same = async (a: Entity, b: Entity, yes: boolean) => {
     try {
@@ -71,7 +73,7 @@ function Whole({ g, family }: { g: string; family: boolean }) {
       <p className="mu">{t(family ? 'ask.map_text' : 'ask.people_text')}</p>
       {waiting > 0 && <p className="ask-wait" role="status"><i /><i /><i />{t('ask.reading')}</p>}
       <Sample source={data.source}>{t('ask.map_sample')}</Sample>
-      {family ? <Tree self={self} theirs={theirs} onOpen={open} onAsk={setAsked} /> : (
+      {family ? <Tree self={self} theirs={theirs} most={most} onOpen={open} onAsk={setAsked} /> : (
         <div className="fam-faces">{[...(self ? [self] : []), ...theirs].map((one) => <Node key={one.id} one={one} me={one === self} onOpen={open} />)}</div>
       )}
 
@@ -100,7 +102,7 @@ function Whole({ g, family }: { g: string; family: boolean }) {
   )
 }
 
-function Tree({ self, theirs, onOpen, onAsk }: { self?: Entity; theirs: Entity[]; onOpen: (one: Entity) => void; onAsk: (one: Entity) => void }) {
+function Tree({ self, theirs, most, onOpen, onAsk }: { self?: Entity; theirs: Entity[]; most?: string; onOpen: (one: Entity) => void; onAsk: (one: Entity) => void }) {
   const t = useT()
   const rows = ROWS.map(({ gen, kins }) => ({
     gen,
@@ -119,7 +121,7 @@ function Tree({ self, theirs, onOpen, onAsk }: { self?: Entity; theirs: Entity[]
           <section key={gen} className="fam-row" data-testid={`ask.gen${gen}`} aria-label={t(`ask.gen.${gen + 2}`)}>
             <h2>{t(`ask.gen.${gen + 2}`)}</h2>
             {lines(who).map((line) => (
-              <div key={line[0].id} className="fam-line">{line.map((one) => <Node key={one.id} one={one} me={one === self} onOpen={onOpen} />)}</div>
+              <div key={line[0].id} className="fam-line">{line.map((one) => <Node key={one.id} one={one} me={one === self} most={one.id === most} onOpen={onOpen} />)}</div>
             ))}
           </section>
         ))}
@@ -127,7 +129,7 @@ function Tree({ self, theirs, onOpen, onAsk }: { self?: Entity; theirs: Entity[]
       {also.length > 0 && (
         <section>
           <div className="sec"><h2>{t('ask.gen.also')}</h2></div>
-          <div className="fam-faces">{also.map((one) => <Node key={one.id} one={one} onOpen={onOpen} />)}</div>
+          <div className="fam-faces">{also.map((one) => <Node key={one.id} one={one} most={one.id === most} onOpen={onOpen} />)}</div>
         </section>
       )}
       {unset.length > 0 && (
@@ -153,13 +155,13 @@ function lines(who: Entity[]) {
   return Array.from({ length: n }, (_, i) => who.slice(Math.round((i * who.length) / n), Math.round(((i + 1) * who.length) / n)))
 }
 
-function Node({ one, me = false, onOpen }: { one: Entity; me?: boolean; onOpen: (one: Entity) => void }) {
+function Node({ one, me = false, most = false, onOpen }: { one: Entity; me?: boolean; most?: boolean; onOpen: (one: Entity) => void }) {
   const t = useT()
   const label = useLabel()
   const kin = useKinLabel()
   const under = kin(one.mine.kin) || (one.mine.called ? one.name : '')
   return (
-    <button type="button" className={`fam-node ${me ? 'me' : ''}`} data-testid={one.user_id ? 'ask.member' : 'ask.entity'} onClick={() => onOpen(one)}>
+    <button type="button" className={`fam-node ${me ? 'me' : ''}`} data-testid={one.user_id ? 'ask.member' : 'ask.entity'} data-most={most || undefined} onClick={() => onOpen(one)}>
       <Face one={one} size={62} />
       <b dir="auto">{me ? t('ui.common.you') : label(one)}</b>
       {under && <span className="mu">{under}</span>}

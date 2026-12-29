@@ -358,5 +358,13 @@
       "minutes": 5,
       "action": "memory"
     }
-  ]
+  ],
+  "in_english": {
+    "காலையில் ஐந்து மணிக்கு என் அப்பா வானொலியைப் போடுவார். காபி வாசனையும் பாட்டும் ஒன்றாக வரும். இன்றும் அந்தப் பாட்டைக் கேட்டால் நான் அந்தச் சமையலறையில் இருப்பேன்.": "At five in the morning my father would switch on the radio. The smell of coffee and the songs came together. Even today, when I hear that song, I am back in that kitchen.",
+    "जब तुमने हॉस्टल से पहली चिट्ठी भेजी थी, मैंने उसे तीन बार पढ़ा। लिखा था कि खाना अच्छा नहीं है, लेकिन दोस्त अच्छे हैं। वह चिट्ठी आज भी मेरी अलमारी में है।": "When you sent your first letter from the hostel, I read it three times. It said the food was not good, but the friends were. That letter is still in my cupboard.",
+    "நேரத்துக்குச் சாப்பிடுங்கள்.": "Eat on time.",
+    "நேரத்துக்குச் சாப்பிடச் சொல்லு.": "Tell them to eat on time.",
+    "போட்டோ ரொம்ப நல்லா இருக்குன்னு சொல்லு.": "Tell them the photo is lovely.",
+    "சாயங்காலம் ஏழு மணிக்கு மேல.": "After seven in the evening."
+  }
 }

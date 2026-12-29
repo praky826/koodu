@@ -139,7 +139,10 @@ async def _look(photo: dict, ctx: ai.Ctx) -> str:
     if not jpeg:
         return ""
     for _ in range(LOOKS):
-        text = _named((await ai.describe(jpeg, ctx)).value)
+        seen = await ai.describe(jpeg, ctx)
+        if seen.source == "fake" and ctx.world_id:
+            return ""  # nobody looked, so a visitor of the demo hears only what was written
+        text = _named(seen.value)
         if text:
             break
     else:
