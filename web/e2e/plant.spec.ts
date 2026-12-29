@@ -38,6 +38,18 @@ test('R12 everyone has the same quest and only you see what you did', async ({ p
   await expect(ravi.page.locator('main')).not.toContainText('Asha did')
 })
 
+test('R12 a quest that asks for a story asks the same on the echo screen', async ({ people }) => {
+  const [{ page }] = people
+  const group = await groupOf(people)
+  await get(page, `/groups/${group.id}/quest`) // makes today's
+  const title = 'Tell the story of one family recipe & its cook'
+  run("UPDATE quest SET action = 'memory', title = ? WHERE group_id = ?", title, group.id)
+  await page.goto(`/quest/${group.id}`)
+  await page.getByRole('button', { name: 'Record an echo' }).click()
+  await expect(page).toHaveURL(/\/memories\/new\?/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
+})
+
 test('R11 the plant grows for everyone, live, once all did a task, and shows no names', async ({ people }) => {
   const [asha, ravi] = people
   const group = await groupOf(people)

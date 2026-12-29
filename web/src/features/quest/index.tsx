@@ -32,7 +32,7 @@ function QuestPage() {
   }
   const act = async () => {
     if (quest.state !== 'doing') await move('start')
-    go(quest.action)
+    go(quest.action, quest.title)
   }
   const finished = quest.state === 'done'
   const Icon = ICON[quest.action]

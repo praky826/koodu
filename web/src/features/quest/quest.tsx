@@ -29,9 +29,10 @@ export const ICON = { moment: I.cam, memory: I.mic, call: I.call, game: I.pic, d
 /** Opens the part of the app that an action needs. */
 export function useGo(groupId: string) {
   const navigate = useNavigate()
-  return (action: Action) => {
+  // `title` goes along to the echo, so that it asks what the quest asked.
+  return (action: Action, title: string) => {
     if (action === 'moment') navigate(`/moments/new?g=${groupId}`)
-    if (action === 'memory') navigate(`/memories/new?g=${groupId}`)
+    if (action === 'memory') navigate(`/memories/new?${new URLSearchParams({ g: groupId, q: title })}`)
     if (action === 'game') navigate(`/play?g=${groupId}`, { state: { from: `/quest/${groupId}` } })
     if (action === 'call') emit('open_call', { group_id: groupId })
   }
@@ -146,7 +147,7 @@ export function Ideas({ groupId, today: { quest } }: { groupId: string; today: T
         {quest.ideas.slice(0, 2).map((idea) => {
           const Icon = ICON[idea.action]
           return (
-            <button key={idea.title} type="button" className="li" style={{ minHeight: 68 }} onClick={() => go(idea.action)}>
+            <button key={idea.title} type="button" className="li" style={{ minHeight: 68 }} onClick={() => go(idea.action, idea.title)}>
               <span className="tl"><Icon /></span>
               <span className="g">
                 <b style={{ display: 'block', lineHeight: 1.25 }}>{idea.title}</b>
