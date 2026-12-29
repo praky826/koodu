@@ -13,7 +13,7 @@ export class ApiError extends Error {
   }
 }
 
-export type Person = { id: string; name: string; photo?: string | null; called?: string | null }
+export type Person = { id: string; name: string; photo?: string | null; called?: string | null; kin?: string | null }
 export type Me = {
   id: string
   handle: string

@@ -133,8 +133,8 @@ export function Requests() {
   return data?.filter((one) => !gone.includes(one.id)).map((one) => (
     <section key={one.id} className="cd ask-request" data-testid="request">
       <div className="rw">
-        <Av id={one.from.id} name={called(one.from)} size={40} />
-        <p className="g"><b>{t('ask.request_from', { name: called(one.from) })}</b><span className="mu sm">{one.group}</span></p>
+        <Av id={one.from.id} name={called(one.from, one.group_id)} size={40} />
+        <p className="g"><b>{t('ask.request_from', { name: called(one.from, one.group_id) })}</b><span className="mu sm">{one.group}</span></p>
       </div>
       <Words kind="request" id={one.id} text={one.text} lang={one.lang} style={{ fontSize: '1.1875rem', lineHeight: 1.5 }} />
       <Button data-testid="request.tell" onClick={() => navigate(`/memories/new?g=${one.group_id}`, { state: { request: one } })}><I.mic />{t('ask.request_tell')}</Button>

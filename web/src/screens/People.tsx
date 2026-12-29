@@ -1,43 +1,21 @@
 /** /g/:id/people: who is here, the invite link, and on a tap what can be done about a person. */
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers, type Person } from '../api'
 import { useMe } from '../auth'
 import { Slot } from '../features'
+import { KinForm, useKinLabel } from '../features/courtyard/Kin'
 import { elderTime, type Elder } from '../features/tasks/quests'
 import { getLang, useT } from '../i18n'
 import { useLoad } from '../live'
 import { Button, Sheet, toast } from '../ui'
 import { I } from '../ui/icons'
-import { useReloadPeople } from '../ui/people'
 import { Av, Hd, Li, Scr } from '../ui/screen'
 
 /** A language's name in the person's own language. */
 function languageName(code: string) {
   const tag = (c: string) => (c === 'od' ? 'or' : c)
   return new Intl.DisplayNames([tag(getLang()), 'en'], { type: 'language' }).of(tag(code)) ?? code
-}
-
-/** "Paati", "Nani", "Dada": your own word, shown to nobody else. */
-function Called({ person, onSaved }: { person: Person; onSaved: () => void }) {
-  const t = useT()
-  const reload = useReloadPeople()
-  const save = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const word = String(new FormData(event.currentTarget).get('word'))
-    api('PUT', `/people/${person.id}/called`, { word }).then(() => { void reload(); onSaved() }, (problem: ApiError) => toast(t(problem.messageKey)))
-  }
-  return (
-    <form onSubmit={save}>
-      <label>{t('courtyard.called')}
-        <span className="rw" style={{ gap: 10 }}>
-          <input type="text" name="word" maxLength={30} defaultValue={person.called ?? ''} autoComplete="off" placeholder={t('courtyard.called_eg')} data-testid="people.called" />
-          <button type="submit" className="chip" style={{ minHeight: 60 }}>{t('courtyard.save')}</button>
-        </span>
-      </label>
-      <p className="sm" style={{ marginTop: 6 }}>{t('courtyard.called_text')}</p>
-    </form>
-  )
 }
 
 export function People() {
@@ -47,6 +25,7 @@ export function People() {
   const { data: group, error, reload } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant'])
   const navigate = useNavigate()
   const { data: elder } = useLoad<Elder>(`/groups/${id}/elder`, ['elder'])
+  const kin = useKinLabel()
   const [picked, setPicked] = useState<Person | null>(null)
 
   if (error) return <Hd title={t(error.messageKey)} back="/" />
@@ -83,7 +62,7 @@ export function People() {
             <button type="button" key={person.id} className="cd rw" data-testid="core.member"
               onClick={() => setPicked(person)}>
               <Av id={person.id} name={person.name} />
-              <span className="g"><b>{person.called || person.name}</b>{person.called && <span className="mu sm">{person.name}</span>}</span>
+              <span className="g"><b>{person.called || person.name}</b>{(person.called || kin(person.kin)) && <span className="mu sm">{[person.called && person.name, kin(person.kin)].filter(Boolean).join(' · ')}</span>}</span>
               <I.go />
             </button>
           ),
@@ -115,7 +94,7 @@ export function People() {
       </Scr>
       {shown && (
         <Sheet title={shown.called || shown.name} onClose={() => setPicked(null)}>
-          <Called person={shown} onSaved={() => { void reload(); setPicked(null) }} />
+          {group.type === 'family' && <KinForm person={shown} onSaved={() => { void reload(); setPicked(null) }} />}
           <Slot name="member" group={group} person={shown} />
         </Sheet>
       )}

@@ -61,3 +61,10 @@ html:is([lang^=ta], [lang^=ml]) .court-do { grid-template-columns: repeat(2, min
   .ph .mem-record > span { width: 52px; height: 52px; }
   .ph .mem-record b { font-size: 1.3125rem; }
 }
+
+/* Who someone is to you */
+.kin-form { display: grid; gap: 12px; }
+.kin-form .rw .mu, [data-testid='kin.card'] .mu { display: block; }
+.kin-form .chips + .chips { padding-top: 12px; border-top: 1px solid var(--line); }
+.kin-form label + .chips { padding-top: 0; border: 0; }
+.ph .kin-all { display: block; min-height: 44px; margin: 6px auto 0; color: var(--sprout); font-weight: 500; }

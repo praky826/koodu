@@ -2,13 +2,15 @@
  *  put it right. */
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { api } from '../../api'
+import { api, type Group } from '../../api'
+import { useAuth } from '../../auth'
 import { getLang, useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Hd, Li, Sample, Scr } from '../../ui/screen'
-import { useLabel, type Entity, type Fact, type MapData, type OneData } from './data'
+import { KinSheet, useKinLabel } from '../courtyard/Kin'
+import { useLabel, type Echo, type Entity, type Fact, type MapData, type OneData } from './data'
 import { Face, Source } from './parts'
 
 export function One() {
@@ -29,7 +31,14 @@ function Open({ one, reload }: { one: OneData; reload: () => Promise<unknown> })
   const t = useT()
   const label = useLabel()
   const navigate = useNavigate()
-  const [sheet, setSheet] = useState<'name' | 'same'>()
+  const { me } = useAuth()
+  const kin = useKinLabel()
+  const { data: groups } = useLoad<Group[]>('/groups')
+  const family = groups?.find((g) => g.id === one.group_id)?.type === 'family'
+  const ask = family && one.user_id && one.user_id !== me?.id
+  const known = [one.mine.called && one.name, kin(one.mine.kin)].filter(Boolean).join(' · ')
+  const [sheet, setSheet] = useState<'name' | 'same' | 'kin'>()
+  const [all, setAll] = useState(false)
   const [taken, setTaken] = useState<string>()
   const back = `/map?g=${one.group_id}`
   // "Appa lived in Chennai", but "Appa Chennai lived in" in the languages whose verb comes last.
@@ -55,36 +64,36 @@ function Open({ one, reload }: { one: OneData; reload: () => Promise<unknown> })
           <Face one={one} size={64} />
           <span className="g">
             <h1 dir="auto" data-testid="ask.name">{label(one)}</h1>
-            {one.called.length > 0 && <span className="mu sm" dir="auto">{t('ask.called', { names: one.called.join(', ') })}</span>}
+            {known && <span className="mu" dir="auto" data-testid="ask.known">{known}</span>}
+            {!one.user_id && one.called.length > 0 && <span className="mu sm" dir="auto">{t('ask.called', { names: one.called.join(', ') })}</span>}
           </span>
+          {ask && <button type="button" className="chip" data-testid="ask.set" onClick={() => setSheet('kin')}>{t(one.mine.kin || one.mine.called ? 'memories.change' : 'courtyard.kin_choose')}</button>}
         </div>
         <Button style={{ marginTop: 16 }} data-testid="ask.about" onClick={() => navigate(`/ask?g=${one.group_id}&q=${encodeURIComponent(t('ask.try', { name: label(one) }))}`)}>{t('ask.about')}</Button>
 
-        <div className="sec"><h2>{t('ask.told')}</h2><Sample source={one.source}>{t('ask.map_sample')}</Sample></div>
+        <Stories title={t('ask.told_by', { name: label(one) })} echoes={one.told} />
+        {one.user_id && <Stories title={t('ask.told_of', { name: label(one) })} echoes={one.also} />}
+        {(one.facts.length > 0 || !one.user_id) && <div className="sec"><h2>{t('ask.told')}</h2><Sample source={one.source}>{t('ask.map_sample')}</Sample></div>}
         {taken && (
           <div className="cd rw" role="status">
             <p className="g">{t('ask.taken')}</p>
             <button type="button" className="chip" onClick={() => void change(api('PATCH', `/facts/${taken}`, { removed: false }), () => setTaken(undefined))}>{t('ask.undo')}</button>
           </div>
         )}
-        {!one.facts.length && !one.also.length && <p className="mu">{t('ask.told_none')}</p>}
+        {!one.facts.length && !one.also.length && !one.told.length && <p className="mu">{t('ask.told_none')}</p>}
         <div className="st">
-          {one.facts.map((fact) => (
-            <div key={fact.id} className="cd ask-fact" data-testid="ask.fact">
-              <p className="ask-line">
+          {one.facts.slice(0, all ? undefined : FEW).map((fact) => (
+            <details key={fact.id} className="cd ask-fact" data-testid="ask.fact">
+              <summary className="ask-line"><span>
                 <Name one={fact.a} here={one.id} /> {!last && relation(fact)} {fact.b && <Name one={fact.b} here={one.id} />} {last && relation(fact)}
-              </p>
+              </span><I.go /></summary>
               <Source echo={fact.echo} quote={fact.quote} />
               <button type="button" className="ask-wrong" data-testid="ask.wrong" onClick={() => void wrong(fact)}>{t('ask.wrong')}</button>
-            </div>
+            </details>
           ))}
         </div>
-        {one.also.length > 0 && (
-          <>
-            <div className="sec"><h2>{t('ask.also')}</h2></div>
-            <div className="cd">{one.also.map((echo) => <Source key={echo.id} echo={echo} />)}</div>
-          </>
-        )}
+        {!all && one.facts.length > FEW && <Button variant="quiet" onClick={() => setAll(true)}>{t('ask.show_all', { n: one.facts.length })}</Button>}
+        {!one.user_id && <Stories title={t('ask.also')} echoes={one.also} />}
 
         <div className="sec"><h2>{t('ask.fix')}</h2></div>
         {!one.user_id && <Li icon={<I.pen />} title={t('ask.rename')} testid="ask.rename" onClick={() => setSheet('name')} />}
@@ -93,12 +102,27 @@ function Open({ one, reload }: { one: OneData; reload: () => Promise<unknown> })
           <Li key={part.id} icon={<I.x />} title={t('ask.part', { name: part.name || '…' })} testid="ask.part" onClick={() => void change(api('POST', `/map/${part.id}/part`))} />
         ))}
       </Scr>
+      {sheet === 'kin' && <KinSheet person={{ id: one.user_id!, name: one.name, ...one.mine }} onClose={() => setSheet(undefined)} onSaved={() => void reload()} />}
       {sheet === 'name' && <Rename one={one} onClose={() => setSheet(undefined)} onSave={(name) => change(api('PATCH', `/map/${one.id}`, { name }), () => setSheet(undefined))} />}
       {sheet === 'same' && (
         <Join one={one} onClose={() => setSheet(undefined)}
           onPick={(other) => change(api<OneData>('POST', `/map/${one.id}/same`, { other: other.id }).then((now) => { setSheet(undefined); if (now.id !== one.id) navigate(`/map/${now.id}`, { replace: true }) }))} />
       )}
     </>
+  )
+}
+
+const FEW = 5
+function Stories({ title, echoes }: { title: string; echoes: Echo[] }) {
+  const t = useT()
+  const [all, setAll] = useState(false)
+  if (!echoes.length) return null
+  return (
+    <section data-testid="ask.stories">
+      <div className="sec"><h2>{title}</h2></div>
+      <div className="cd">{echoes.slice(0, all ? undefined : FEW).map((echo) => <Source key={echo.id} echo={echo} />)}</div>
+      {!all && echoes.length > FEW && <Button variant="quiet" onClick={() => setAll(true)}>{t('ask.show_all', { n: echoes.length })}</Button>}
+    </section>
   )
 }
 

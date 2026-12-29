@@ -45,7 +45,7 @@ def test_create_invite_and_join(make_user, make_group, new_client, settings):
     assert again.json() == joined.json()
     full = amma.client.get(f"/api/groups/{group['id']}").json()
     assert [m["name"] for m in full["members"]] == ["Amma", "Appa"]
-    assert all(set(m) == {"id", "name", "photo", "called"} for m in full["members"])
+    assert all(set(m) == {"id", "name", "photo", "called", "kin"} for m in full["members"])
     assert [g["id"] for g in appa.client.get("/api/groups").json()] == [group["id"]]
     with db.read() as conn:
         stored = conn.execute("SELECT token_hash FROM invite").fetchone()[0]

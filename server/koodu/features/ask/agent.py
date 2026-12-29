@@ -125,8 +125,9 @@ class Asker:
         return {"read": read, "steps": steps, "result": result}
 
     async def _quick(self, question: str) -> dict:
-        vector = (await self._vectors([question]))[0]
-        ranked = self.finder.rank(question, vector, least=0.12)
+        look = self._named(question)
+        vector = (await self._vectors([look]))[0]
+        ranked = self.finder.rank(look, vector, least=0.12)
         read = [id for id in self.before_echoes if id in self.graph.echoes]
         new = self._add(read, [id for _, id in ranked[:MOST_READ]])
         if not read:
@@ -293,9 +294,27 @@ class Asker:
         }
 
     def _now(self) -> dict:
-        """Whose "I" and "my" it is, and what day "last week" counts from."""
+        """Whose "I" and "my" it is, who their father is, and what day "last week" counts from."""
+        graph = self.graph
         today = self._day(clock.now(self.ctx.world_id))
-        return {"asked_by": self.graph.people.get(self.graph.user_id, ""), "today": today}
+        family = [
+            {"name": one.member}
+            | ({"called": mine["called"]} if mine["called"] else {})
+            | ({"is_their": mine["kin"].replace("_", " ")} if mine["kin"] else {})
+            for one in graph.entities.values()
+            if (mine := graph.mine.get(one.user_id or "")) and (mine["called"] or mine["kin"])
+        ]
+        out = {"asked_by": graph.people.get(graph.user_id, ""), "today": today}
+        return out | ({"family": family} if family else {})
+
+    def _named(self, question: str) -> str:
+        """The question, with the name of whoever the asker calls Appa: the echoes may only say
+        Suresh."""
+        asked, names = set(words.split(question)), []
+        for one in self.graph.entities.values():
+            if any(set(words.split(w)) <= asked for w in self.graph.my_words(one.user_id)):
+                names.append(one.member)
+        return " ".join((question, *names))
 
     def _day(self, moment: datetime) -> str:
         """Sunday 14 June 2026: an echo that says "yesterday" means nothing without it."""
@@ -318,10 +337,14 @@ class Asker:
             if one.kind != "person" or not (one.echoes & set(place) or one.user_id in tellers):
                 continue
             name = graph.called(id)
+            # What the asker calls them is said apart: in Appa's own echo "Appa" is Thatha, and
+            # the check refused true answers when it was among these names.
             also = dict.fromkeys((*one.names, one.member, *words.also_called(name)))
             also = [x for x in also if x and x != name][:MOST_NAMES]
             ins = [n for e, n in place.items() if e in one.echoes or graph.author(e) == name]
-            out.append({"name": name, "also": also, "in": ins})
+            mine = graph.my_words(one.user_id)[:MOST_NAMES]
+            asker = {"asker_says": mine} if mine else {}
+            out.append({"name": name, "also": also, "in": ins} | asker)
         return out
 
     def _more(self, question: str, read: list[str]) -> list[str]:
@@ -332,7 +355,8 @@ class Asker:
         for id, entity in self.graph.entities.items():
             if not entity.echoes - have:
                 continue
-            name = words.split(" ".join((*entity.names, entity.given, entity.member)))
+            mine = self.graph.my_words(entity.user_id)
+            name = words.split(" ".join((*entity.names, entity.given, entity.member, *mine)))
             if any(words.same(t, w) for t in wanted for w in name):
                 named.append(id)
             elif entity.echoes & have:

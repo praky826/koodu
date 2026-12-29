@@ -19,7 +19,7 @@ from helpers import KEY, live_settings, pretend_sarvam, rows, wav
 from koodu import ai, config, db, scheduler
 from koodu.ai import ask, client, spend, words
 from koodu.features.ask import agent, by_hand, index
-from koodu.features.ask.graph import Graph, take_away
+from koodu.features.ask.graph import Graph, member, take_away
 from koodu.features.memories import sample as stories
 from PIL import Image
 
@@ -279,6 +279,83 @@ def test_my_father_is_not_your_father_until_the_family_says_so(family, reads):
     assert arjun.client.post(f"/api/map/{his}/part").status_code == 204
     assert arjun.client.get(f"/api/map/{his}").json()["id"] == his
     assert see(paati, group)["same"] == []
+
+
+def test_the_father_i_chose_is_the_father_in_my_echoes_and_only_for_me(family, reads):
+    paati, appa, arjun, _, group = family
+    tell(arjun, group, "My father fixed the radio.")
+    tell(appa, group, "I like the rain.")
+    reads()
+    path = f"/api/people/{appa.id}/called"
+    assert arjun.client.put(path, json={"word": "Dada", "kin": "father"}).status_code == 204
+    seen = see(arjun, group)
+    assert not [one for one in seen["all"] if one.get("kin") == "father"] and seen["same"] == []
+    dad = find(arjun, group, "Appa")
+    assert dad["mine"] == {"called": "Dada", "kin": "father"}
+    page = arjun.client.get(f"/api/map/{dad['id']}").json()
+    assert "fixed the radio" in json.dumps(page["facts"]) and page["joined"] == []
+    assert [e["words"] for e in page["told"]] == ["I like the rain."]
+    assert [e["words"] for e in page["also"]] == ["My father fixed the radio."]
+    # Paati sees what she saw before, and nothing of what Arjun chose.
+    hers = paati.client.get(f"/api/groups/{group['id']}/map").text
+    assert '"of":"Arjun"' in hers and "Dada" not in hers
+    assert find(paati, group, "Appa")["mine"] == {"called": None, "kin": None}
+
+
+def test_my_fathers_father_is_known_from_what_i_chose(family, reads):
+    thatha, anand, nila, _, group = family
+    tell(anand, group, "My father fixed the radio.")
+    reads()
+    for person, kin in ((anand, "father"), (thatha, "fathers_father")):
+        path = f"/api/people/{person.id}/called"
+        assert nila.client.put(path, json={"word": "", "kin": kin}).status_code == 204
+    him = next(one for one in see(nila, group)["all"] if one["user_id"] == thatha.id)
+    assert "fixed the radio" in nila.client.get(f"/api/map/{him['id']}").text
+    assert '"kin":"father"' in anand.client.get(f"/api/groups/{group['id']}/map").text
+    assert not any(one["user_id"] == thatha.id for one in see(anand, group)["all"])
+
+
+def test_family_words_of_every_language_name_the_right_relation():
+    said = {
+        "mother": "அம்மா माँ आई ಅಮ್ಮ అమ్మ അമ്മ মা મમ્મી ਮੰਮੀ ମାଆ",
+        "father": "அப்பா पापा बाबा ಅಪ್ಪ నాన్న അച്ഛൻ বাবা પપ્પા ਪਾਪਾ ବାପା",
+        "grandmother": "பாட்டி दादी नानी आजी ಅಜ್ಜಿ అమ్మమ్మ അമ്മമ്മ ঠাকুমা દાદી ਨਾਨੀ ଜେଜେମା",
+        "uncle": "சித்தப்பா चाचा काका ಸೋದರಮಾವ మేనమామ അമ്മാവൻ মামা મામા ਤਾਇਆ ମାମୁଁ",
+        "aunt": "பெரியம்மா मौसी मावशी ಚಿಕ್ಕಮ್ಮ పెద్దమ్మ അമ്മായി পিসি ફોઈ ਭੂਆ ପିଉସୀ",
+    }
+    for kin, them in said.items():
+        assert {word: words.kin_of(word) for word in them.split()} == dict.fromkeys(
+            them.split(), kin
+        )
+    # With an ending: "to grandmother" is not "to mother".
+    assert words.kin_of("അമ്മമ്മയോട്") == words.kin_of("అమ్మమ్మకు") == "grandmother"
+
+
+def test_everyone_in_the_courtyard_is_on_the_map_before_any_echo(family):
+    _, _, arjun, other, group = family
+    seen = see(arjun, group)
+    assert seen["all"] == []
+    assert {one["name"] for one in seen["quiet"]} == {"Lakshmi", "Appa", "Arjun"}
+    assert other.client.get(f"/api/groups/{group['id']}/map").status_code == 404
+
+
+def test_a_question_about_appa_is_about_the_one_i_call_appa(live):
+    graph = small(("m", "I bought a scooter.", "group"))
+    with db.write() as conn:
+        conn.execute("UPDATE app_user SET name = 'Suresh' WHERE id = 'you'")
+        conn.execute("INSERT INTO kin VALUES ('me', 'you', 'father')")
+        conn.execute("INSERT INTO called VALUES ('me', 'you', 'Appa')")
+        member(conn, "g", "you")
+        graph = Graph(conn, "me", "g")
+    asker = agent.Asker(graph, ai.Ctx("ask", "me"))
+    assert asker._now()["family"] == [{"name": "Suresh", "called": "Appa", "is_their": "father"}]
+    for asked in ("When did Appa buy it?", "என் அப்பா எப்போது வாங்கினார்?", "What did my father buy?"):
+        assert asker._named(asked).endswith(" Suresh"), asked
+    assert asker._named("Who bought it?") == "Who bought it?"
+    with db.write() as conn:  # and nothing of it among friends
+        conn.execute("UPDATE grp SET type = 'friends' WHERE id = 'g'")
+        asker = agent.Asker(Graph(conn, "me", "g"), ai.Ctx("ask", "me"))
+    assert "family" not in asker._now() and asker._named("When did Appa buy it?").endswith("it?")
 
 
 def test_a_name_can_be_changed_but_not_a_members(family, reads):

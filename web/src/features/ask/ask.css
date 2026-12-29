@@ -60,13 +60,6 @@ html:not([lang^=en]) .ph .ask-doors button { padding: 12px; gap: 8px; font-size:
 .ask-face.thing { background: #e6b98a; }
 .ask-face.time { background: #d9c08a; }
 .ph .ask-face svg.i { width: 52%; height: 52%; color: var(--dk); }
-.ask-map { position: relative; height: clamp(380px, 104vw, 480px); margin: 12px 0; border-radius: 24px; background: radial-gradient(circle at 50% 50%, #21382c, var(--card) 70%); overflow: hidden; }
-.ask-map svg:not(.i) { position: absolute; inset: 0; width: 100%; height: 100%; }
-.ask-map line { stroke: #cfe8a659; }
-.ph .ask-node { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; color: var(--ink); font-size: .9375rem; line-height: 1.2; text-align: center; }
-.ask-node > :last-child { width: fit-content; max-width: 100%; padding: 1px 3px; text-shadow: 0 0 3px #17271f, 0 0 3px #17271f, 0 0 6px #17271f; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
-.ask-node.mid { width: 128px; }
-.ask-rest { margin: -4px 4px 12px; text-align: right; }
 .ask-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
 .ask-line { color: var(--ink) !important; line-height: 1.6; }
 .ask-line span { color: var(--mute); margin: 0 3px; }
@@ -82,3 +75,26 @@ html:not([lang^=en]) .ph .ask-doors button { padding: 12px; gap: 8px; font-size:
 .ph .ask-agree { margin: 16px 0; }
 .ask-agree p { margin-top: 8px; }
 .ph .ask-agree .bt { margin-top: 12px; }
+
+/* The family tree: a stem through the generations, and a branch behind each line of faces. */
+.fam { position: relative; margin: 14px 0 8px; padding: 18px 8px 22px; border-radius: 24px; background: radial-gradient(circle at 50% 50%, #21382c, var(--card) 75%); }
+.fam::before { content: ''; position: absolute; left: calc(50% - 2px); top: 34px; bottom: 70px; width: 4px; border-radius: 2px; background: #5d7f55; }
+.fam-row { position: relative; text-align: center; }
+.fam-row + .fam-row { margin-top: 22px; }
+.ph .fam-row h2 { position: relative; display: inline-block; margin-bottom: 12px; padding: 3px 12px; border-radius: 99px; background: #2b4636; color: var(--mute); font-size: .875rem; font-weight: 500; line-height: 1.4; }
+.fam-line { position: relative; display: flex; justify-content: center; width: fit-content; margin: 0 auto; }
+.fam-line + .fam-line { margin-top: 14px; }
+.fam-line::before { content: ''; position: absolute; left: 54px; right: 54px; top: 31px; height: 4px; margin-top: -2px; border-radius: 2px; background: #5d7f55; }
+.ph .fam-node { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 108px; padding: 0 3px; text-align: center; color: var(--ink); line-height: 1.25; }
+.fam-node b { margin-top: 4px; font-weight: 600; }
+.fam-node b, .fam-node .mu { max-width: 100%; border-radius: 6px; overflow-wrap: anywhere; }
+.fam .fam-node b, .fam .fam-node .mu { padding: 0 4px; background: #21362b; }
+.fam-node .mu { font-size: .875rem; }
+.fam-node.me > :first-child { box-shadow: 0 0 0 3px var(--sprout), 0 0 18px #cfe8a655; }
+.fam-faces { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 16px 4px; margin: 14px 0; justify-items: center; }
+.ph .cd.rw > .g.rw { min-height: 48px; text-align: left; color: var(--ink); }
+.ask-fact summary { display: flex; align-items: center; gap: 10px; min-height: 32px; cursor: pointer; list-style: none; }
+.ask-fact summary::-webkit-details-marker { display: none; }
+.ask-fact summary > span { flex: 1; margin: 0; color: var(--ink); }
+.ask-fact summary svg.i { flex: none; width: 20px; height: 20px; color: var(--mute); transition: transform .2s; }
+.ask-fact[open] summary svg.i { transform: rotate(90deg); }

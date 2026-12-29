@@ -51,8 +51,8 @@ export function useWhen() {
   }
 }
 
-function Head({ by, mine, what, children }: { by: Person; mine: boolean; what: string; children: ReactNode }) {
-  const called = useCalled()
+function Head({ by, group, mine, what, children }: { by: Person; group: string; mine: boolean; what: string; children: ReactNode }) {
+  const called = useCalled(group)
   const t = useT()
   return (
     <div className="jr-head">
@@ -75,7 +75,7 @@ export function MomentEntry({ moment, group, name, meta, changed }: { moment: Mo
   const from = location.pathname + location.search
   return (
     <article className="jr" data-testid="journal.moment">
-      <Head by={moment.from} mine={moment.mine} what="moment">{meta}</Head>
+      <Head by={moment.from} group={group} mine={moment.mine} what="moment">{meta}</Head>
       <button type="button" className="jr-photo" aria-label={t('journal.open_photo', { name: moment.from.name })}
         onClick={() => navigate(`/moments/g/${group}?at=${moment.id}`, { state: { from } })}>
         <img src={moment.image_url} alt="" loading="lazy" onError={(e) => (e.currentTarget.hidden = true)} />
@@ -101,7 +101,7 @@ export function MomentEntry({ moment, group, name, meta, changed }: { moment: Mo
   )
 }
 
-function MemoryEntry({ entry, player, clock }: { entry: Entry & { kind: 'memory' }; player: Player; clock: string }) {
+function MemoryEntry({ entry, group, player, clock }: { entry: Entry & { kind: 'memory' }; group: string; player: Player; clock: string }) {
   const t = useT()
   const navigate = useNavigate()
   const title = useTitle()
@@ -111,7 +111,7 @@ function MemoryEntry({ entry, player, clock }: { entry: Entry & { kind: 'memory'
   const language = languages?.find((one) => one.code === memory.lang)?.native_name
   return (
     <article className="jr" data-testid="journal.memory">
-      <Head by={entry.by!} mine={entry.mine} what={memory.kind === 'voice' ? 'voice' : 'memory'}>
+      <Head by={entry.by!} group={group} mine={entry.mine} what={memory.kind === 'voice' ? 'voice' : 'memory'}>
         {clock}{language && <> · <span lang={memory.lang}>{language}</span></>}
       </Head>
       <button type="button" className="jr-story" lang={memory.lang} dir="auto" onClick={open}>
@@ -137,7 +137,7 @@ const ICON: Record<Line, (typeof I)[keyof typeof I]> = {
 export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line }; group: string; clock: string }) {
   const t = useT()
   const navigate = useNavigate()
-  const called = useCalled()
+  const called = useCalled(group)
   const species = useTulsis().data?.find((plant) => plant.group_id === group)?.species ?? 'tulsi'
   const { kind, game, topic } = entry
   const Icon = ICON[kind]
@@ -202,7 +202,7 @@ export function Feed({ items, group, name, changed }: { items: Entry[]; group: s
         entry.kind === 'message' ? null : entry.kind === 'moment' ? (
           <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} />
         ) : entry.kind === 'memory' ? (
-          <MemoryEntry entry={entry} player={player} clock={clock} />
+          <MemoryEntry entry={entry} group={group} player={player} clock={clock} />
         ) : (
           <LineEntry entry={entry} group={group} clock={clock} />
         )}

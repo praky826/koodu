@@ -110,12 +110,13 @@ def get_group(g: str, user: User = Depends(current_user)):
             " ORDER BY m.joined_at, m.rowid",
             (g,),
         ).fetchall()
+        mine = people.in_group(conn, user.id, group)
         members = [
             {
                 "id": r["id"],
                 "name": r["name"] or r["handle"],
                 "photo": people.photo_url(conn, r["id"]),
-                "called": people.called(conn, user.id, r["id"]),
+                **mine.get(r["id"], people.NOBODY),
             }
             for r in rows
             if r["id"] not in hidden

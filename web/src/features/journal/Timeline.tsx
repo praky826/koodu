@@ -227,7 +227,7 @@ function Month({ group, kept, only, player, next }: { group: string; kept: Kept;
 function Day({ day, group, month, player }: { day: { key: string; items: Item[] }; group: string; month: string; player: Player }) {
   const t = useT()
   const navigate = useNavigate()
-  const called = useCalled()
+  const called = useCalled(group)
   const title = useTitle()
   const { tz } = useMe()
   const when = useWhen()

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, File, UploadFile
 from pydantic import BaseModel, Field
 
@@ -65,8 +67,10 @@ def everyone(user: User = Depends(current_user)):
     """The photos of people in my courtyards, mine, and my own words for them."""
     with db.read() as conn:
         near = policy.near(conn, user.id) | {user.id}
+        family, mine = people.in_family(conn, user.id), people.mine(conn, user.id)
         return {
-            id: {"photo": people.photo_url(conn, id), "called": people.called(conn, user.id, id)}
+            id: {"photo": people.photo_url(conn, id), "family": family.get(id, [])}
+            | (mine.get(id, people.NOBODY) if id in family else people.NOBODY)
             for id in near
         }
 
@@ -86,14 +90,19 @@ def photo(person: str, user: User = Depends(current_user)):
 
 class Called(BaseModel):
     word: str = Field("", max_length=30)
+    kin: Literal[("", *people.KIN)] | None = None  # None: as it was
 
 
 @router.put("/people/{person}/called", status_code=204)
 def call_them(person: str, body: Called, user: User = Depends(current_user)):
-    """ "Paati", "Nani", "Dada": seen by nobody but the one who wrote it."""
+    """ "Paati", and that she is my grandmother: seen by nobody but the one who wrote it. Only
+    for people in a family courtyard; an empty `kin` is "do not ask me"."""
     word = " ".join(body.word.split())
     with db.write() as conn:
-        _near(conn, user, person)
+        if person not in people.in_family(conn, user.id):
+            raise ApiError(404)
+        if body.kin is not None:
+            conn.execute("INSERT OR REPLACE INTO kin VALUES (?, ?, ?)", (user.id, person, body.kin))
         conn.execute("DELETE FROM called WHERE user_id = ? AND person_id = ?", (user.id, person))
         if word:
             conn.execute("INSERT INTO called VALUES (?, ?, ?)", (user.id, person, word))

@@ -5,6 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { GroupWithMembers } from '../api'
 import { useMe } from '../auth'
 import { emit, on } from '../bus'
+import { KinCard } from '../features/courtyard/Kin'
 import { Today } from '../features/courtyard/Today'
 import { Tour } from '../features/courtyard/Tour'
 import { Recent } from '../features/journal/Recent'
@@ -65,7 +66,7 @@ function Courtyard({ id }: { id: string }) {
   const location = useLocation()
   const me = useMe()
   const sync = useSync()
-  const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant', 'elder', 'wrapped'])
+  const { data: group, error, reload } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant', 'elder', 'wrapped'])
   const { data: elder } = useLoad<Elder>(`/groups/${id}/elder`, ['elder'])
   const quest = useQuest(id)
   const unread = useUnread([id])?.[id] ?? 0
@@ -197,6 +198,7 @@ function Courtyard({ id }: { id: string }) {
             </div>
             <div className="st in" style={{ marginTop: 14, '--d': 4 } as React.CSSProperties}>
               <Today group={id} name={group.name} quest={quest} />
+              <KinCard group={group} reload={reload} />
               {calling && (
                 <button type="button" className="cd rw" onClick={call}>
                   <span className="tl clay"><I.vid /></span>

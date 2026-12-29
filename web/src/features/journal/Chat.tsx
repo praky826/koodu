@@ -58,7 +58,7 @@ export function Chat() {
     onPointerLeave: letGo,
     onContextMenu: (e: React.MouseEvent) => { e.preventDefault(); setHeld(one) },
   })
-  const called = useCalled()
+  const called = useCalled(id)
   const when = useWhen()
   const [said, setSaid] = useState<Said[]>()
   const [more, setMore] = useState(false)

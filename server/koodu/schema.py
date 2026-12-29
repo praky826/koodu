@@ -556,6 +556,13 @@ CREATE TABLE IF NOT EXISTS called (
   word TEXT NOT NULL,
   PRIMARY KEY (user_id, person_id)
 );
+-- What someone is to a viewer: "father". Theirs alone, like the word. '': asked, and left open.
+CREATE TABLE IF NOT EXISTS kin (
+  user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  person_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kin TEXT NOT NULL,
+  PRIMARY KEY (user_id, person_id)
+);
 -- group_id: the courtyard the reply was written in, and the only one that sees it.
 CREATE TABLE IF NOT EXISTS moment_reply (
   id TEXT PRIMARY KEY,

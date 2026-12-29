@@ -65,18 +65,17 @@ def let_read(body: Agree, user: User = Depends(current_user)):
 
 @router.get("/groups/{g}/map")
 def family_map(g: str, user: User = Depends(current_user)):
+    with db.write() as conn:
+        # Everyone in the courtyard is on it, also before an echo has been read.
+        policy.require_group(conn, user.id, g)
+        for id in sorted(policy.active_members(conn, g)):
+            graph.member(conn, g, id)
     with db.read() as conn:
         seen = Graph(conn, user.id, g)
         entities = sorted(seen.entities.values(), key=lambda e: (-len(e.echoes), e.id))
-        links = {}
-        for fact in seen.facts:
-            if fact.b:
-                pair = tuple(sorted((fact.a, fact.b)))
-                links[pair] = links.get(pair, 0) + 1
         return {
             "all": [seen.brief(e.id) for e in entities if e.echoes],
             "quiet": [seen.brief(e.id) for e in entities if not e.echoes],
-            "links": [{"a": a, "b": b, "n": n} for (a, b), n in links.items()],
             "same": [{"a": seen.brief(a), "b": seen.brief(b)} for a, b in seen.maybe_same()],
             "waiting": index.waiting(conn, g, seen.echoes),
             "source": _source(conn, seen),
@@ -105,12 +104,21 @@ def _open(conn: Conn, user_id: str, id: str) -> Graph:
 def _shape(conn: Conn, seen: Graph, id: str) -> dict:
     entity = seen.need(id)
     facts = seen.about(entity.id)
-    told = {f.memory_id for f in facts}
+    rows = [
+        e
+        for e in seen.echoes.values()
+        if e["id"] in entity.echoes or e["author_id"] == entity.user_id
+    ]
+    rows = [e for e in rows if entity.user_id or e["id"] not in {f.memory_id for f in facts}]
+    rows.sort(key=lambda e: e["created_at"], reverse=True)
+    own = entity.user_id
     return seen.brief(entity.id) | {
         "group_id": seen.group_id,
         "called": list(entity.names),
         "facts": [seen.line(f) for f in facts],
-        "also": [seen.echo(e) for e in sorted(entity.echoes - told)],
+        # Someone in the courtyard has the stories they told, and those that others told of them.
+        "told": [seen.echo(e["id"]) for e in rows if own and e["author_id"] == own],
+        "also": [seen.echo(e["id"]) for e in rows if not own or e["author_id"] != own],
         "joined": [one | {"name": _own_name(conn, seen, one["id"])} for one in entity.parts],
         "source": _source(conn, seen),
     }

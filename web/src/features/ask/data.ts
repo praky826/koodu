@@ -4,11 +4,11 @@ import type { Group, Person } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 
-export const KINDS = ['person', 'place', 'event', 'thing', 'time'] as const
-export type Kind = (typeof KINDS)[number]
+export type Kind = 'person' | 'place' | 'event' | 'thing' | 'time'
 /** `kin` and `of`: "Arjun's father", when nobody has given him another name. */
 export type Label = { name: string; kin?: string; of?: string }
-export type Entity = Label & { id: string; kind: Kind; user_id: string | null; echoes: number }
+/** `mine`: what this person is to you, if you said so. Yours alone. */
+export type Entity = Label & { id: string; kind: Kind; user_id: string | null; echoes: number; mine: { called: string | null; kin: string | null } }
 export type Echo = {
   id: string
   /** Where to read it: a reply is shown under its story. */
@@ -26,7 +26,6 @@ export type MapData = {
   all: Entity[]
   /** People in the courtyard whom no echo speaks of yet. */
   quiet: Entity[]
-  links: { a: string; b: string; n: number }[]
   same: { a: Entity; b: Entity }[]
   waiting: number
   source: string
@@ -35,6 +34,8 @@ export type OneData = Entity & {
   group_id: string
   called: string[]
   facts: Fact[]
+  /** Stories they told themselves, for someone in the courtyard. */
+  told: Echo[]
   also: Echo[]
   joined: { id: string; name: string }[]
   source: string
@@ -72,7 +73,7 @@ export type Thread = { id: string; group_id: string; turns: Turn[] }
 
 export function useLabel() {
   const t = useT()
-  return (one: Label) => (one.kin && one.of ? t(`ask.kin.${one.kin}`, { name: one.of }) : one.name)
+  return (one: Label & Partial<Pick<Entity, 'mine'>>) => one.mine?.called || (one.kin && one.of ? t(`ask.kin.${one.kin}`, { name: one.of }) : one.name)
 }
 
 /** The courtyard in the address, else the first one. */

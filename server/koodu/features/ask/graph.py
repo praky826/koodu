@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 from itertools import combinations
 
-from koodu import policy
+from koodu import people, policy
 from koodu.ai import ask, words
 from koodu.db import Conn
 from koodu.errors import ApiError
@@ -27,6 +27,25 @@ from koodu.ids import new_id
 ALIKE = 0.82  # how close two names must be before the family is asked
 MOST_QUESTIONS = 5
 BOTH_WAYS = frozenset({"met", "married", "sibling_of", "friend_of", "was_with"})
+
+
+# (someone to the viewer, a word of theirs, who that is to the viewer)
+_ONCE_REMOVED = (
+    ("father", "father", "fathers_father"),
+    ("father", "mother", "fathers_mother"),
+    ("mother", "father", "mothers_father"),
+    ("mother", "mother", "mothers_mother"),
+    ("father", "wife", "mother"),
+    ("mother", "husband", "father"),
+    ("fathers_father", "wife", "fathers_mother"),
+    ("fathers_mother", "husband", "fathers_father"),
+    ("mothers_father", "wife", "mothers_mother"),
+    ("mothers_mother", "husband", "mothers_father"),
+)
+
+
+def _family_word(kin: str | None) -> str:
+    return words.chosen(people.GENERAL.get(kin or "", kin or ""))
 
 
 @dataclass
@@ -55,7 +74,8 @@ class Fact:
 
 class Graph:
     def __init__(self, conn: Conn, user_id: str, group_id: str):
-        policy.require_group(conn, user_id, group_id)
+        group = policy.require_group(conn, user_id, group_id)
+        self.mine = people.in_group(conn, user_id, group)  # who everyone is to the viewer
         self.group_id, self.user_id = group_id, user_id
         rows = store.visible(conn, user_id, group_id, False)
         rows += store.visible(conn, user_id, group_id, False, replies=True)
@@ -77,7 +97,16 @@ class Graph:
             row["id"]: row
             for row in conn.execute("SELECT * FROM ask_entity WHERE group_id = ?", (group_id,))
         }
+        apart = {
+            frozenset((row["a"], row["b"]))
+            for row in conn.execute(
+                "SELECT x.* FROM ask_apart x JOIN ask_entity e ON e.id = x.a WHERE e.group_id = ?",
+                (group_id,),
+            )
+        }
         self.root = {id: self._top(raw, id) for id in raw}
+        self.known = self._known(conn, raw, apart)
+        self.root |= {id: self.known.get(top, top) for id, top in self.root.items()}
         gone = {id for id, row in raw.items() if row["user_id"] in hidden}
         gone |= {id for id, top in self.root.items() if top in gone}
 
@@ -126,13 +155,49 @@ class Graph:
             )
             if row["memory_id"] in self.echoes
         }
-        self.apart = {
-            frozenset((self.root.get(row["a"]), self.root.get(row["b"])))
-            for row in conn.execute(
-                "SELECT x.* FROM ask_apart x JOIN ask_entity e ON e.id = x.a WHERE e.group_id = ?",
-                (group_id,),
+        self.apart = {frozenset(self.root.get(id) for id in pair) for pair in apart}
+
+    def _known(self, conn: Conn, raw: dict, apart: set) -> dict[str, str]:
+        """The viewer said that Suresh is their father, so the "my father" of their own echoes is
+        Suresh, and the "Paati" of them is the one they call Paati. Only in what this viewer
+        sees: the relation is theirs, and nothing is joined."""
+        members = {row["user_id"]: id for id, row in raw.items() if row["user_id"]}
+        out = {}
+        for kin in words.ONLY_ONE:
+            who = [p for p, one in self.mine.items() if one["kin"] == kin and p in members]
+            said = next(
+                (id for id, r in raw.items() if r["key"] == f"kin:{kin}:{self.user_id}"), None
             )
-        }
+            if len(who) != 1 or said is None or raw[said]["merged_into"]:
+                continue
+            into = members[who[0]]
+            if frozenset((said, into)) not in apart:
+                out[said] = into
+        # And once removed: my father's father, when his son only says "Appa".
+        for near, kin, theirs in _ONCE_REMOVED:
+            who = [p for p, one in self.mine.items() if one["kin"] == near and p in members]
+            them = [p for p, one in self.mine.items() if one["kin"] == theirs and p in members]
+            if len(who) != 1 or len(them) != 1:
+                continue
+            said = next((id for id, r in raw.items() if r["key"] == f"kin:{kin}:{who[0]}"), None)
+            into = members[them[0]]
+            if said and not raw[said]["merged_into"] and frozenset((said, into)) not in apart:
+                out[said] = into
+        mine = [(words.plain(one["called"] or ""), p) for p, one in self.mine.items()]
+        for row in conn.execute(
+            "SELECT DISTINCT e.id, e.key, m.name FROM ask_entity e JOIN ask_mention m"
+            " ON m.entity_id = e.id WHERE e.group_id = ? AND e.key LIKE 'kin:%'"
+            " AND e.merged_into IS NULL",
+            (self.group_id,),
+        ):
+            parts = row["key"].split(":")
+            if len(parts) < 5 or parts[2] != self.user_id:
+                continue
+            said = {parts[4], words.plain(row["name"])}
+            who = {p for word, p in mine if word in said and p in members}
+            if len(who) == 1 and frozenset((row["id"], members[min(who)])) not in apart:
+                out[row["id"]] = members[min(who)]
+        return out
 
     @staticmethod
     def _top(raw: dict, id: str) -> str:
@@ -148,12 +213,13 @@ class Graph:
         if entity is None:
             entity = self.entities[top] = Entity(top, raw[top]["kind"])
         own = raw[id]
-        if own["user_id"]:
-            entity.user_id = own["user_id"]
-            entity.member = self.people.get(own["user_id"], "")
+        # Also when only another name of theirs, joined into them, is in an echo.
+        if member := own["user_id"] or raw[top]["user_id"]:
+            entity.user_id = member
+            entity.member = self.people.get(member, "")
         if id == top:
             entity.given = own["name"]
-        elif not any(part["id"] == id for part in entity.parts):
+        elif id not in self.known and not any(part["id"] == id for part in entity.parts):
             entity.parts.append({"id": id})
         if own["key"].startswith("name:"):
             entity.latin.add(own["key"].split(":", 2)[2])
@@ -177,6 +243,19 @@ class Graph:
             return {"name": name, "kin": kin, "of": self.people.get(of, "")}
         return {"name": name}
 
+    def my_words(self, user_id: str | None) -> list[str]:
+        """What the viewer may call someone in a question: their own word, and Appa, father and
+        அப்பா for the one they chose as their father. Nothing for a relation that two people have."""
+        one = self.mine.get(user_id or "")
+        if not one:
+            return []
+        kin = _family_word(one["kin"])
+        alone = sum(_family_word(x["kin"]) == kin for x in self.mine.values()) == 1
+        return [
+            *filter(words.split, [one["called"] or ""]),
+            *(words.KIN[kin] if kin and alone else ()),
+        ]
+
     def called(self, id: str) -> str:
         """One line for a prompt."""
         label = self.label(id)
@@ -198,6 +277,7 @@ class Graph:
             "kind": entity.kind,
             "user_id": entity.user_id,
             "echoes": len(entity.echoes),
+            "mine": self.mine.get(entity.user_id or "", people.NOBODY),
         }
 
     def echo(self, memory_id: str) -> dict:
@@ -247,6 +327,8 @@ class Graph:
             # "Arjun's father", and someone in the courtyard called Appa.
             if one.kin and other.user_id and not self._names(one):
                 for kin, of in one.kin:
+                    if of == self.user_id and (self.mine.get(other.user_id) or {}).get("kin"):
+                        continue  # they have said who that is
                     if of != other.user_id and words.could_be(
                         kin, self.people.get(of, ""), other.member
                     ):

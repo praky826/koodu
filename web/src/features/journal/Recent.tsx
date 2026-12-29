@@ -32,7 +32,7 @@ export function NewMessages({ group }: { group: string }) {
 function Small({ entry, group, at }: { entry: Entry & { kind: 'moment' | 'memory' }; group: string; at: string }) {
   const t = useT()
   const navigate = useNavigate()
-  const called = useCalled()
+  const called = useCalled(group)
   const title = useTitle()
   const photo = entry.kind === 'moment'
   const what = photo ? 'moment' : entry.memory.kind === 'voice' ? 'voice' : 'memory'
