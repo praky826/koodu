@@ -1,15 +1,33 @@
 # Koodu
 
-> Water the plant. Keep your people close.
+> A shared courtyard that grows with your family.
 
-Koodu gives each family or friend group one shared tulsi plant that grows when its people
-share a moment, do a small task or call together. Built for the Sarvam Year-End Hackathon,
-"Call Family More". See [SPEC.md](SPEC.md) for what it does and [CONTRACTS.md](CONTRACTS.md)
-for how the parts fit.
+Koodu helps families and friends keep in touch. Each group gets a courtyard with one shared
+plant that grows when its people share a moment, do a small task or call each other. A
+grandparent without a smartphone is included through an ordinary phone call. Built for the
+Sarvam Year-End Hackathon, track "Call Family More".
 
-**Status:** the foundation is built (sign-up, groups, invite links, live updates). Photos, the
-plant, calls, stories and the grandparent call are being built on top of it; the Sarvam
-models below are planned uses and are faked until then. Nothing needs a key.
+## What it does
+
+- **Courtyards** for family and friends, joined by invite link, each with a plant that grows
+  day by day. Nobody is ever shown who did or did not take part.
+- **Scenes, Peeks and Echoes:** short moments, photos that open once, and stories kept for
+  later, with replies, a group chat and a timeline by month.
+- **Group calls** (sound) and one-to-one video calls, through LiveKit. A group call is
+  recorded only for those who say yes; the words are written down, the sound is not kept.
+- **The grandparent's news call:** the family's photos and moments are told to a grandparent
+  in their own language by phone or in the app. Their reply reaches the family only after
+  they agree to send it.
+- **Ask Koodu:** typed, spoken or photo questions, answered from what the family has told,
+  and a private family tree.
+- **Languages:** English and ten Indian languages on screen (machine translations, not yet
+  checked by native speakers). "See translation" and "Listen" on what people share.
+
+See [SPEC.md](SPEC.md), [CONTRACTS.md](CONTRACTS.md) and [ROHIT.md](ROHIT.md) for details.
+Where they differ from the code, the code is right.
+
+**Status:** a hackathon build. The main features have been tried by hand only in part, and
+some automated browser tests are still out of date or failing.
 
 ## See it without installing anything
 
@@ -26,6 +44,12 @@ uv sync && npm --prefix web ci && (cd web && npx playwright install chromium)
 ./dev.sh        # then open http://localhost:8000
 ```
 
+It runs without any key: AI answers are then samples, and the screen says so. For the real
+services, `cp .env.example .env`, then set `SARVAM_MODE=live` with `SARVAM_API_KEY`, and as
+needed `CALL_MODE=livekit` with `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`.
+`VOICE_MODE=phone` also needs the `SARVAM_AGENT_*` values and `ELDER_DIAL_ALLOWLIST` (the only
+numbers that are ever rung). Real services cost credits. Never commit `.env`.
+
 `dev.sh` opens one port. It rebuilds the web app when `web/` or `content/` changes (refresh
 the page) and restarts the server when `server/` changes.
 
@@ -40,15 +64,21 @@ HTTPS, so those need a hosted copy.
 
 ## Which Sarvam products are used
 
-| Product | Job |
-|---|---|
-| Sarvam 105B (`sarvam-105b-conversations`) | Screen text, weekly wrapped titles, the news script |
-| Saaras (`saaras:v4`) | Spoken answers and stories |
-| Bulbul (`bulbul:v4-flash`) | The puppet, story questions, wrapped narration |
-| Sarvam Translate | "See translation" and screen text for more languages |
-| Prism (`sarvam-prism`) | Safety checks on what is read to a grandparent |
-| Gemma 4 31B (Token Factory) | A sentence about an uncaptioned photo, for the news call |
-| Voice Agents | The grandparent's phone call |
+| Product | Model | Job |
+|---|---|---|
+| Sarvam 105B | `sarvam-105b-conversations` | Quests, story questions, titles, summaries, wrap captions, the grandparent's news script, call summaries |
+| Saaras | `saaras:v4` | Spoken answers, spoken questions, words in a recorded group call |
+| Dictate | | Longer voice recordings written down as text |
+| Bulbul | `bulbul:v4-flash` | Reading aloud: questions, stories, answers |
+| Sarvam Translate | | "See translation" and screen text in more languages |
+| Prism | `sarvam-prism` | Checks: nothing invented in summaries, news and answers; safe to read aloud |
+| Gemma on Token Factory | `gemma4` | What a photo is of; answering Ask Koodu |
+| EmbeddingGemma on Token Factory | `embeddinggemma-2` | Finding echoes by meaning |
+| Voice Agents | | The grandparent's real phone call |
+
+The AI code is in `server/koodu/ai/`; the voice agent setup is in
+[content/elder-agent.md](content/elder-agent.md). Keys stay on the server, never in the
+browser, and spending is capped in `server/koodu/ai/spend.py`.
 
 ## Settings
 
