@@ -1,6 +1,6 @@
 /**
  * /g/:id/ajji: the grandparent's latest message, what they hear, and what the group can do
- * about the calls. It never says how a call went.
+ * about the calls. How a call went is told only to the person who rang it, in RingPopup.
  */
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -18,6 +18,7 @@ import { useWordAudio, Words } from '../../ui/Words'
 import { AddForm } from './AddForm'
 import { Handset } from './Handset'
 import { ModelsCall } from './ModelsCall'
+import { RingPopup, useRing } from './Ring'
 import type { ElderCard, Play, Ringing } from './types'
 
 type Note = { id: string; kind: 'elder'; text: string; lang: string; sent_at: string }
@@ -46,7 +47,7 @@ export function Ajji() {
   const [removing, setRemoving] = useState(false)
   const [call, setCall] = useState<Play>()
   const [busy, setBusy] = useState(false)
-  const [calling, setCalling] = useState(false)
+  const ring = useRing(path)
   const voice = useWordAudio('elder_note', snaps?.items.find((item) => item.kind === 'elder')?.id ?? '')
   const back = `/g/${id}`
 
@@ -84,11 +85,23 @@ export function Ajji() {
     void reload()
   }
   const play = () => {
-    if (busy) return
+    if (busy) return ring.show()
+    if (ring.state === 'calling') return ring.show() // still ringing: say so, do not ask again
     setBusy(true)
-    setCalling(false)
+    if (card.rings) ring.begin()
     api<Play | Ringing>('POST', `${path}/play`)
-      .then((started) => (started.mode === 'phone' ? setCalling(true) : setCall(started)), report)
+      .then(
+        (started) => {
+          if (started.mode === 'phone') return ring.placed()
+          ring.clear()
+          setCall(started)
+        },
+        (problem: ApiError) => {
+          if (!card.rings) return report(problem)
+          ring.refused(problem)
+          void reload()
+        },
+      )
       .finally(() => setBusy(false))
   }
   const remove = () =>
@@ -171,18 +184,24 @@ export function Ajji() {
             <Av name={name} />
             <span className="g">
               <b>{name}</b>
-              <span className="mu sm">{t(`elder.${card.status}`)}</span>
+              <span className="mu sm">{t(card.rings && card.status === 'off' ? 'ui.ajji.ring_only' : `elder.${card.status}`)}</span>
             </span>
           </div>
           {card.mode !== 'phone' && card.status !== 'off' && <p className="sm" style={{ marginTop: 10 }}>{t('elder.no_phones')}</p>}
           {card.phone_masked && <p className="sm" style={{ marginTop: 6 }}>{card.phone_masked}</p>}
-          {card.status !== 'off' && (card.news_ready ? (
-            <Li icon={card.rings ? <I.call /> : <I.play />} title={card.rings ? t('ui.ajji.ring', { name }) : t('elder.play')}
+          {card.rings ? (
+            // Always here: they have not said no, and a call needs no news.
+            <Li icon={<I.call />} title={t('ui.ajji.ring', { name })} sub={t('ui.ajji.ring_hello')}
               testid="elder.play" onClick={play} />
+          ) : card.status !== 'off' && (card.news_ready ? (
+            <Li icon={<I.play />} title={t('elder.play')} testid="elder.play" onClick={play} />
           ) : (
             <p className="sm" data-testid="elder.nothing-new" style={{ marginTop: 10 }}>{t('elder.nothing_new')}</p>
           ))}
-          <p className="sm" role="status" data-testid="elder.calling">{calling && t('ui.ajji.calling', { name })}</p>
+          {card.mode === 'phone' && !card.rings && card.status !== 'off' && (
+            <p className="sm" data-testid="elder.not-listed" style={{ marginTop: 10 }}>{t('ui.ajji.not_listed')}</p>
+          )}
+          <p className="sm" role="status" data-testid="elder.calling">{!ring.open && ring.line(t, name)}</p>
           {card.wants_call && (
             <Li icon={<I.call />} title={t('elder.call_group')} sub={t('elder.wants_call', { name })}
               onClick={() => emit('open_call', { group_id: id })} />
@@ -197,6 +216,7 @@ export function Ajji() {
       <Foot>
         <Button onClick={effect}>{t('ui.ajji.effect')}</Button>
       </Foot>
+      {ring.open && <RingPopup ring={ring} name={name} />}
       {call?.mode === 'models' && <ModelsCall call={call} name={name} onClose={closed} />}
       {call && call.mode !== 'models' && <Handset call={call} name={name} onClose={closed} />}
     </>

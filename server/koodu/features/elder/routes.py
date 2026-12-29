@@ -1,6 +1,7 @@
 """HTTP routes (CONTRACTS 2, T11 rows).
 
-No answer says how a call went: not the state, the tries, busy or how long it took.
+No answer says how a call went: not the state, the tries, busy or how long it took. The one
+exception is GET /elder/ring, for the person who rang them from the app, about that call.
 """
 
 from __future__ import annotations
@@ -196,7 +197,7 @@ async def play(g: str, user: User = Depends(current_user)):
         if elder is None:
             raise ApiError(404)
         if elder["consent"] in ("no", "stopped"):
-            raise ApiError(409)
+            raise ApiError(409, "elder.off")
         kind = "consent" if elder["consent"] == "pending" else "news"
         hidden = policy.hidden(conn, user.id)
         rings = phone.rings(elder, group)
@@ -205,7 +206,8 @@ async def play(g: str, user: User = Depends(current_user)):
             "SELECT name, handle FROM app_user WHERE id = ?", (elder["added_by"],)
         ).fetchone()
     if rings:
-        return {"mode": "phone"} if await phone.ring(elder["id"], hidden) else _nothing_new()
+        phone.remember_ring(user.id, g, await phone.ring(elder["id"]))
+        return {"mode": "phone"}
     if kind == "news" and not found:
         return _nothing_new()
 
@@ -271,6 +273,14 @@ async def play(g: str, user: User = Depends(current_user)):
         answer["language_name"] = LANGUAGES[lang].english_name
         answer["elder_name"] = elder["name"]
     return answer
+
+
+@router.get("/groups/{g}/elder/ring")
+async def ring_state(g: str, user: User = Depends(current_user)):
+    """What became of the call this person has just placed. 404 to everyone else."""
+    with db.read() as conn:
+        policy.require_group(conn, user.id, g)
+    return {"state": await phone.ring_state(user.id, g)}
 
 
 class Finished(BaseModel):

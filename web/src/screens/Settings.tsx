@@ -66,6 +66,12 @@ export function Settings() {
   const size = useTextSize()
   const me = useMe()
   const navigate = useNavigate()
+
+  /** The next person to use this phone may read another language. `from` asks for the list itself. */
+  const signOut = async () => {
+    await api('POST', '/auth/signout')
+    navigate('/language', { replace: true, state: { from: '/' } })
+  }
   const plants = usePlants()
   const [editing, setEditing] = useState(false)
 
@@ -107,7 +113,7 @@ export function Settings() {
         <Slot name="settings" />
         <Chai />
         <CallTimes />
-        <Button variant="ghost" style={{ marginTop: 24 }} onClick={() => void api('POST', '/auth/signout')}>
+        <Button variant="ghost" style={{ marginTop: 24 }} onClick={() => void signOut()}>
           {t('core.signout')}
         </Button>
       </Scr>
