@@ -593,6 +593,29 @@ def test_a_refused_answer_is_written_once_more_and_checked_again(live):
     assert said["answer"] == "Paati lived in Madurai." and "draft" not in said
 
 
+@pytest.mark.parametrize("listed", [["a ride to the temple"], [], None, "a ride", [3, " "]])
+def test_a_wish_is_not_told_as_done(live, listed):
+    """The first check passes it when it hides in half a sentence; the list is checked too."""
+    told = "He asked for a ride to the temple."
+    evidence = {"echoes": [{"n": 1, "by": "Appa", "told": told}], "links": []}
+    says(live, {"not_done": listed, "known": True, "answer": "They rode there.", "from": [1]})
+    usual, asked = live._decide, []
+
+    def decide(body):
+        wishes = body["state"].get("not_done")
+        asked.append(wishes)
+        live.yes = 0.1 if wishes else 0.95
+        return usual(body)
+
+    live._decide = decide
+    said = asyncio.run(ask.answer("Where?", evidence, ai.Ctx("ask"))).value
+    if listed == ["a ride to the temple"]:
+        assert said == {"answer": "", "from": [1], "unsure": True}
+        assert asked == [None, listed] * 2  # written twice, and both checks each time
+    else:
+        assert said["answer"] == "They rode there." and asked == [None]
+
+
 def small(*echoes) -> Graph:
     """Me and you in one courtyard, and what you told: (id, words, visibility). As I see it."""
     now = "2026-12-01T00:00:00Z"
