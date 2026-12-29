@@ -1,17 +1,23 @@
-/** Take a moment: photo, a few words, who it is for. It is sent only by "Share". */
-import { useEffect, useRef, useState } from 'react'
+/** Share a photo: take it, then one page for words, your voice and who it is for. It is sent
+ *  only by "Share", and can be taken back at once. */
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type ApiError, type Group } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
-import { Button } from '../../ui'
+import { useTulsis } from '../../tulsi'
+import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
+import { Mini } from '../../ui/plant/stage'
 import { fileName } from '../../ui/recorder'
-import { Foot, Hd, Op, Scr } from '../../ui/screen'
+import { Foot, Hd, Scr, useBack, useNewHeading } from '../../ui/screen'
+import { useYardTime, YardBand } from '../../ui/Yard'
 import { Capture } from './Capture'
 import { Voice, type Said } from './Voice'
 
-type Step = 'photo' | 'words' | 'who' | 'done'
+type Step = 'photo' | 'words' | 'done'
+/** A print is never narrower than 4:5 nor wider than 4:3; a photo that is shows whole on a tap. */
+const shape = (own: number) => Math.min(4 / 3, Math.max(4 / 5, own))
 
 const newClientId = () =>
   crypto.randomUUID?.() ??
@@ -24,10 +30,16 @@ export function New() {
   const [query] = useSearchParams()
   const here = query.get('g') ?? undefined
   const { data: groups } = useLoad<Group[]>('/groups')
+  const { data: plants } = useTulsis()
+  const time = useYardTime()
+  const goBack = useBack()
 
   const [step, setStep] = useState<Step>('photo')
   const [photo, setPhoto] = useState<Blob>()
   const [url, setUrl] = useState<string>()
+  const [own, setOwn] = useState(4 / 5)
+  const [whole, setWhole] = useState(false)
+  const [sent, setSent] = useState<string>()
   const [said, setSaid] = useState<Said>()
   const [recording, setRecording] = useState(false)
   const [caption, setCaption] = useState('')
@@ -36,6 +48,8 @@ export function New() {
   const [problem, setProblem] = useState<string>()
   // The same number for every try, so that trying again never shares it twice.
   const clientId = useRef(newClientId())
+  const heading = useNewHeading(step)
+  const places = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!photo) return
@@ -49,7 +63,7 @@ export function New() {
   const picked = touched ?? (first ? [first] : [])
   const names = groups?.filter((g) => picked.includes(g.id)).map((g) => g.name) ?? []
 
-  const leave = () => navigate(from ?? (here ? `/g/${here}` : '/moments'))
+  const leave = () => goBack(from ?? (here ? `/g/${here}` : '/moments'))
   const tap = (id: string) => setTouched(picked.includes(id) ? picked.filter((one) => one !== id) : [...picked, id])
   const share = async () => {
     if (busy || !photo || !picked.length) return
@@ -66,10 +80,26 @@ export function New() {
       form.append('voice_len', said.seconds.toFixed(1))
     }
     try {
-      await api('POST', '/moments', form)
+      setSent((await api<{ id: string }>('POST', '/moments', form)).id)
       setStep('done')
     } catch (error) {
       setProblem(t((error as ApiError).messageKey))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Deleted for everyone; the photo, the words and the choice are still here to change. */
+  const takeBack = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await api('DELETE', `/moments/${sent}`)
+      clientId.current = newClientId()
+      setStep('words')
+      toast(t('moments.deleted'))
+    } catch (error) {
+      toast(t((error as ApiError).messageKey))
     } finally {
       setBusy(false)
     }
@@ -81,118 +111,101 @@ export function New() {
         onClose={leave}
         onTaken={(taken) => {
           setPhoto(taken)
+          setWhole(false)
           setStep('words')
         }}
       />
     )
 
-  if (step === 'done')
+  if (step === 'done') {
+    const yard = picked.includes(here ?? '') ? here! : picked[0]
+    const talk = from?.endsWith('/chat') ? 'chat' : from?.endsWith('/journal') ? 'journal' : undefined
+    const see = (
+      <Button variant={talk ? 'quiet' : 'primary'} data-testid="moments.see-yard" onClick={() => navigate(`/g/${yard}`, { replace: true, state: { contact: 'moment' } })}>
+        {t('moments.see_plant')}
+      </Button>
+    )
     return (
-      <div className="abs ct" style={{ left: 24, right: 24, top: '14%' }} data-testid="moments.done">
-        <img className="moments-print pop" src={url} alt="" />
-        <h1 className="in" style={{ marginTop: 30 }}>
-          {names.length === 1 ? t('moments.shared_one', { group: names[0] }) : t('moments.shared', { n: names.length })}
-        </h1>
-        <p style={{ margin: '10px 0 26px' }}>{t('moments.shared_help')}</p>
-        {/* Posted from Around the courtyard: the way back to see it there. */}
-        {from?.endsWith('/chat') && (
-          <Button data-testid="moments.back-to-chat" onClick={() => navigate(from, { replace: true })}>
-            {t('journal.back_to_chat')}
-          </Button>
-        )}
-        {from?.endsWith('/journal') && (
-          <Button data-testid="moments.back-to-journal" onClick={() => navigate(from, { replace: true })}>
-            <I.chat />
-            {t('journal.title')}
-          </Button>
-        )}
-        <Button variant={from?.endsWith('/journal') || from?.endsWith('/chat') ? 'quiet' : undefined} onClick={() => navigate(`/g/${picked.includes(here ?? '') ? here : picked[0]}`, { replace: true, state: { contact: 'moment' } })}>
-          <I.leaf />
-          {t('moments.see_plant')}
-        </Button>
-        <Button variant="quiet" onClick={() => navigate('/moments', { replace: true })}>
-          {t('moments.all')}
-        </Button>
+      <div className="sent" data-testid="moments.done">
+        <Scr top={0} pad="0">
+          <YardBand plant={plants?.find((one) => one.group_id === yard)} mood={time} height="var(--band)" tall={190} at="31%" low={26} fade>
+            <img className="print sent-print" style={{ aspectRatio: shape(own) }} src={url} alt={t('ui.review.alt')} />
+          </YardBand>
+          <div className="sent-words">
+            <h1 ref={heading} tabIndex={-1}>{names.length === 1 ? t('moments.shared_one', { group: names[0] }) : t('moments.shared', { n: names.length })}</h1>
+            <p>{t('moments.shared_help')}</p>
+          </div>
+        </Scr>
+        <Foot
+          more={
+            <>
+              {talk && see}
+              <div className="pair">
+                <Button variant="quiet" onClick={() => navigate('/moments', { replace: true })}>{t('moments.all')}</Button>
+                <Button variant="quiet" disabled={busy} data-testid="moments.take-back" onClick={() => void takeBack()}>{t('moments.reply_undo')}</Button>
+              </div>
+            </>
+          }
+        >
+          {/* Shared from the chat or from Around the courtyard: the way back to see it there. */}
+          {talk ? (
+            <Button data-testid={`moments.back-to-${talk}`} onClick={() => goBack(from!)}>
+              {t(talk === 'chat' ? 'journal.back_to_chat' : 'journal.title')}
+            </Button>
+          ) : see}
+        </Foot>
       </div>
     )
+  }
 
-  if (step === 'words')
-    return (
-      <>
-        <Hd title={t('moments.your_photo')} back={() => setStep('photo')} />
-        <Scr pad="0 20px 170px" className="st">
-          <img className="moments-preview" src={url} alt={t('ui.review.alt')} />
-          <button type="button" className="chip" style={{ margin: '10px 0 16px' }} onClick={() => setStep('photo')}>
-            <I.cam />
-            {t('moments.retake')}
-          </button>
-          <Voice said={said} onSaid={setSaid} onBusy={setRecording} />
-          <label style={{ marginTop: 16 }}>
-            {t('moments.caption')}
-            <input type="text" maxLength={120} value={caption} placeholder={t('moments.caption_hint')} onChange={(event) => setCaption(event.target.value)} />
-          </label>
-          <p className="sm" style={{ marginTop: 8 }}>
-            {t('moments.words_optional')}
-          </p>
-        </Scr>
-        <Foot>
-          {problem && <p className="error ct" role="alert" style={{ marginBottom: 8 }}>{problem}</p>}
-          {/* From a courtyard it goes there at once; who else may see it is a choice, not a step. */}
-          {here && !touched && names.length === 1 ? (
-            <>
-              <Button disabled={recording || busy} data-testid="moments.share" onClick={() => void share()}>
-                {busy ? t('moments.sharing') : t('moments.share_one', { group: names[0] })}
-              </Button>
-              {groups!.length > 1 && <Button variant="quiet" disabled={recording || busy} data-testid="moments.others" onClick={() => setStep('who')}>{t('moments.others')}</Button>}
-            </>
-          ) : (
-            <Button disabled={recording} data-testid="moments.next" onClick={() => setStep('who')}>{t('moments.next')}</Button>
-          )}
-        </Foot>
-      </>
-    )
-
+  const cut = shape(own) !== own
   return (
     <>
-      <Hd title={t('moments.who')} back={() => setStep('words')} />
-      <Scr pad="0 20px 170px">
-        <div className="rw" style={{ marginBottom: 18 }}>
-          <img className="moments-thumb" src={url} alt={t('ui.review.alt')} />
-          <p className="g">{caption.trim() || t(said ? 'moments.with_voice' : 'moments.just_photo')}</p>
+      <Hd title={t('moments.your_photo')} back={() => setStep('photo')} />
+      <Scr pad="12px 20px 12px">
+        <div className="send-print" style={{ '--shape': shape(own) } as CSSProperties}>
+          <button type="button" className="print" disabled={!cut} aria-pressed={cut ? whole : undefined} onClick={() => setWhole(!whole)}>
+            <img className={whole ? 'whole' : ''} src={url} alt={t('ui.review.alt')} onLoad={(e) => setOwn(e.currentTarget.naturalWidth / e.currentTarget.naturalHeight || 1)} />
+          </button>
+          <button type="button" className="send-again" onClick={() => setStep('photo')}><I.cam />{t('moments.retake')}</button>
         </div>
-        <h2>{t('moments.pick')}</h2>
-        <div className="st" style={{ marginTop: 12 }}>
-          {!groups && <div className="skel" />}
-          {groups?.map((g) => (
-            <Op key={g.id} on={picked.includes(g.id)} testid="photos.pick-group" onClick={() => tap(g.id)}>
-              {g.name}
-            </Op>
-          ))}
-          {groups?.length === 0 && (
-            <div className="cd empty">
-              <p>{t('moments.no_group')}</p>
-              <Button variant="ghost" style={{ marginTop: 14 }} onClick={() => navigate('/')}>
-                {t('moments.go_home')}
-              </Button>
+        <h2 ref={heading} tabIndex={-1} className="send-head">{t('moments.add_voice')}</h2>
+        <Voice said={said} onSaid={setSaid} onBusy={setRecording}>
+          <input type="text" maxLength={120} value={caption} aria-label={t('moments.caption_hint')} placeholder={t('moments.caption_hint')} data-testid="moments.caption" onChange={(event) => setCaption(event.target.value)} />
+        </Voice>
+        {groups?.length === 0 ? (
+          <div className="cd empty" style={{ marginTop: 24 }}>
+            <p>{t('moments.no_group')}</p>
+            <Button variant="ghost" style={{ marginTop: 14 }} onClick={() => navigate('/')}>{t('moments.go_home')}</Button>
+          </div>
+        ) : (
+          <>
+            <h2 className="send-head" id="send-who">{t('moments.pick')}</h2>
+            <div ref={places} className="chips" role="group" aria-labelledby="send-who">
+              {!groups && <div className="skel g" style={{ minHeight: 56 }} />}
+              {groups?.map((g) => {
+                const plant = plants?.find((one) => one.group_id === g.id)
+                return (
+                  <button key={g.id} type="button" className="chip send-yard" aria-pressed={picked.includes(g.id)} data-testid="photos.pick-group" onClick={() => tap(g.id)}>
+                    <span>{g.name}</span>
+                    {plant && <Mini plant={plant} w={34} h={42} bare />}
+                  </button>
+                )
+              })}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </Scr>
       <Foot>
-        {problem && (
-          <p className="error ct" role="alert" style={{ marginBottom: 8 }}>
-            {problem}
-          </p>
+        {problem && <p className="error ct" role="alert">{problem}</p>}
+        {names.length || !groups?.length ? (
+          <Button disabled={recording || busy || !names.length} data-testid="moments.share" onClick={() => void share()}>
+            {busy ? t('moments.sharing') : names.length > 1 ? t('moments.share', { n: names.length }) : names.length ? t('moments.share_one', { group: names[0] }) : t('moments.choose_first')}
+          </Button>
+        ) : (
+          // Nothing is chosen for them; this only leads to where they choose.
+          <Button variant="ghost" onClick={() => places.current?.querySelector('button')?.focus()}>{t('moments.choose_first')}</Button>
         )}
-        <Button disabled={busy || !picked.length} data-testid="moments.share" onClick={() => void share()}>
-          {busy
-            ? t('moments.sharing')
-            : !names.length
-              ? t('moments.choose_first')
-              : names.length === 1
-                ? t('moments.share_one', { group: names[0] })
-                : t('moments.share', { n: names.length })}
-        </Button>
       </Foot>
     </>
   )

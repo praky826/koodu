@@ -1,8 +1,8 @@
 /**
  * The kolam around the pot, seen at a slant: thirty loops around thirty dots, drawn in rice
  * flour. One day of growing is one loop, begun at the front and going round to the left; the
- * loops still to come are only just there. New loops are drawn as if by hand, once, and then
- * nothing moves. With reduced motion it is finished at once.
+ * loops still to come are only just there. A new day's loops are drawn as if by hand, bright, and
+ * then nothing moves. With reduced motion they are there at once.
  */
 import { useEffect, useRef } from 'react'
 import bounds from './bounds.json'
@@ -28,8 +28,9 @@ function wave(c: CanvasRenderingContext2D, { r }: Shape, side: 1 | -1, from: num
   c.stroke()
 }
 
-/** `drawn`: how many loops the hand has finished, with the part of the one it is on. */
-function draw(c: CanvasRenderingContext2D, shape: Shape, drawn: number) {
+/** `drawn`: how many loops the hand has finished, with the part of the one it is on. `fresh`: the
+ *  loop from which they are new, and `glow`, 1 to 0, how bright those still are. */
+function draw(c: CanvasRenderingContext2D, shape: Shape, drawn: number, fresh: number, glow: number) {
   const { x, y, r, line } = shape
   c.save()
   c.translate(x, y)
@@ -45,6 +46,11 @@ function draw(c: CanvasRenderingContext2D, shape: Shape, drawn: number) {
     c.shadowColor = 'rgba(255, 244, 214, .65)'
     c.shadowBlur = line * 3.2
     lines(0, drawn, line, 'rgba(255, 250, 238, .95)')
+    if (glow > 0 && drawn > fresh) {
+      c.shadowColor = `rgba(207, 232, 166, ${glow})`
+      c.shadowBlur = line * 9
+      lines(fresh, drawn, line * (1 + 0.7 * glow), `rgba(255, 255, 244, ${0.4 + 0.6 * glow})`)
+    }
     c.shadowBlur = 0
   }
   for (let n = 0; n < GROWN; n++) {
@@ -59,23 +65,25 @@ function draw(c: CanvasRenderingContext2D, shape: Shape, drawn: number) {
 
 export function Kolam({ species, day, label }: { species: Species; day: number; label: string }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  /** How far it was drawn when the screen last changed, so that a new day adds one loop. */
-  const done = useRef(0)
+  /** How far it was drawn when the screen last changed; what is added after that is drawn by hand. */
+  const done = useRef<number>(undefined)
 
   useEffect(() => {
     const el = canvas.current!
     const goal = Math.min(day, GROWN)
-    const from = Math.min(done.current, goal)
+    // A new pot begins its own circle.
+    const from = Math.min((done.current ?? goal) > goal ? 0 : (done.current ?? goal), goal)
     const moving = !matchMedia('(prefers-reduced-motion: reduce)').matches && from < goal
-    // A whole circle takes under three seconds, one loop most of one.
-    const length = 700 + (goal - from) * 70
+    const length = 900
+    const fade = 1100
     let began: number | undefined
     let frame = 0
     const paint = (now: number) => {
       frame = 0
       // Drawn only when it can be seen, not behind the rain or another sheet.
       if (began === undefined && !document.querySelector('dialog[open]')) began = now
-      const k = !moving ? 1 : began === undefined ? 0 : Math.max(0, Math.min(1, (now - began - 350) / length))
+      const k = !moving ? 1 : began === undefined ? 0 : Math.max(0, Math.min(1, (now - began - 120) / length))
+      const glow = !moving ? 0 : began === undefined ? 1 : Math.max(0, Math.min(1, 1 - (now - began - 120 - length) / fade))
       done.current = from + (goal - from) * k * k * (3 - 2 * k)
       const box = el.parentElement!.querySelector<HTMLElement>('.plant-box.main')
       const wide = el.clientWidth
@@ -91,9 +99,9 @@ export function Kolam({ species, day, label }: { species: Species; day: number; 
         const r = Math.min(WIDE[species] * 1.42 * per, wide * 0.4)
         // The pot stands where its first day's picture ends; leaves that hang lower come later.
         const y = box.offsetTop + (bounds[species].foot[0] * 900 - 26) * per
-        draw(c, { x: box.offsetLeft, y, r, line: Math.max(2, r * 0.022) }, done.current)
+        draw(c, { x: box.offsetLeft, y, r, line: Math.max(2, r * 0.022) }, done.current, from, glow)
       }
-      if (moving && k < 1) frame = requestAnimationFrame(paint)
+      if (moving && (k < 1 || glow > 0)) frame = requestAnimationFrame(paint)
     }
     const again = () => (frame ||= requestAnimationFrame(paint))
     again()

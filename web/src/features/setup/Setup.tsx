@@ -2,15 +2,16 @@
  * /setup: one question, after sign-up and nowhere else (R2): a name, typed or said, with a
  * photo if they like. It can be left out. What they enjoy is asked in the chat, when it helps.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { api, ApiError, type Group } from '../../api'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { useHealth } from '../../i18n/server'
 import { Button, toast } from '../../ui'
-import { PhotoButton } from '../../screens/Settings'
-import { Foot, Hd, Scr } from '../../ui/screen'
+import { I } from '../../ui/icons'
+import { usePhoto, useReloadPeople } from '../../ui/people'
+import { Av, Foot, Hd, Scr } from '../../ui/screen'
 import { TapToTalk } from '../../ui/TapToTalk'
 import { Learning, ListenIn } from './voice'
 
@@ -70,14 +71,15 @@ export function Setup() {
 
   return (
     <>
-      <Hd title={<span data-testid="setup.question">{t('ui.name.title')}</span>} back={() => navigate('/language', { state: { from: '/setup' } })} />
-      <Scr pad="0 20px 120px">
-        <div className="st">
-          <p>{t('ui.name.hint')}</p>
-          <input type="text" value={name} maxLength={40} autoComplete="off" data-testid="setup.answer"
-            aria-label={t('ui.name.label')} placeholder={t('ui.name.label')}
-            onChange={(event) => setName(event.target.value)} />
-          <div className="rw"><PhotoButton size={72} /><p className="g sm">{t('you.photo_optional')}</p></div>
+      <Hd title="" back={() => navigate('/language', { state: { from: '/setup' } })} />
+      <Scr pad="0 20px 24px" className="setup">
+        <div className="setup-name">
+          <Face name={name.trim()} />
+          <h1 data-testid="setup.question">{t('ui.name.title')}</h1>
+          <input type="text" value={name} maxLength={40} autoComplete="off" autoFocus enterKeyHint="done" data-testid="setup.answer"
+            aria-label={t('ui.name.label')} aria-describedby="setup-who" placeholder={t('ui.name.label')}
+            onChange={(event) => setName(event.target.value)} onKeyDown={(event) => event.key === 'Enter' && !event.nativeEvent.isComposing && void named()} />
+          <p id="setup-who" className="sm">{t('you.photo_optional')}</p>
           <TapToTalk label={t('ui.name.say')} onText={(text) => {
             // Speech is written down as a sentence: "Lakshmi."
             const heard = text.trim().replace(/[\s.,!?।॥۔…]+$/, '').slice(0, 40)
@@ -89,11 +91,37 @@ export function Setup() {
           <ListenIn me={me} />
         </div>
       </Scr>
-      <Foot plain>
+      <Foot>
         <Button data-testid="setup.send" disabled={busy} onClick={() => void named()}>
           {t('ui.common.continue')}
         </Button>
       </Foot>
     </>
+  )
+}
+
+/** Your photo, if you like: until there is one, the letters of the name as it is typed. */
+function Face({ name }: { name: string }) {
+  const t = useT()
+  const me = useMe()
+  const reload = useReloadPeople()
+  const photo = usePhoto(me.id)
+  const input = useRef<HTMLInputElement>(null)
+  const [busy, setBusy] = useState(false)
+  const put = async (file?: File) => {
+    if (!file) return
+    setBusy(true)
+    const form = new FormData()
+    form.append('image', file)
+    await api('PUT', '/me/photo', form).catch(() => toast(t('you.photo_bad')))
+    await reload()
+    setBusy(false)
+  }
+  return (
+    <button type="button" className="you-photo" aria-label={`${t('you.photo_change')}. ${t('you.photo_optional')}`} aria-busy={busy} data-testid="you.photo" onClick={() => input.current!.click()}>
+      {photo || name ? <Av name={name || me.handle} src={photo ?? undefined} size={128} /> : <span className="av nobody"><I.you /></span>}
+      <span><I.cam /></span>
+      <input ref={input} type="file" accept="image/*" hidden onClick={(event) => event.stopPropagation()} onChange={(event) => { void put(event.target.files?.[0]); event.target.value = '' }} />
+    </button>
   )
 }

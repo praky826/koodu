@@ -17,12 +17,13 @@ type Step = 'ring' | 'thinking' | 'speaking' | 'listening' | 'stuck' | 'done'
 /** `under`: the line in the language of whoever holds the phone, when only the server knows it. */
 type Line = { say: string; audio: string | null; listen: boolean; under?: string }
 
-export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: string; photo?: string; onClose: () => void }) {
+export function ModelsCall({ call, name, onClose }: { call: Play; name: string; onClose: () => void }) {
   const t = useT()
   const [step, setStep] = useState<Step>('ring')
   const [text, setText] = useState('')
   const [below, setBelow] = useState<string>()
   const [typing, setTyping] = useState('')
+  const [writing, setWriting] = useState(false)
   const typed = useRef('')
   const sound = useRef<HTMLAudioElement>(undefined)
   const ear = useRef<Listening>(undefined)
@@ -139,7 +140,6 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
   return (
     <Keypad
       name={name}
-      photo={photo}
       label={t('elder.here')}
       text={step === 'ring' ? t('elder.ringing') : text}
       lang={step === 'ring' ? undefined : call.lang}
@@ -160,9 +160,12 @@ export function ModelsCall({ call, name, photo, onClose }: { call: Play; name: s
       {step === 'stuck' && (
         <Button data-testid="elder.listen-again" onClick={() => void (text ? hear() : answer())}>{t('elder.listen_again')}</Button>
       )}
-      {(step === 'listening' || (step === 'stuck' && text)) && (
+      {(step === 'listening' || (step === 'stuck' && text)) && !writing && (
+        <Button variant="quiet" data-testid="elder.type-open" onClick={() => setWriting(true)}><I.pen />{t('elder.type')}</Button>
+      )}
+      {(step === 'listening' || (step === 'stuck' && text)) && writing && (
         <form className="elder-type" onSubmit={type}>
-          <input value={typing} maxLength={500} data-testid="elder.type" aria-label={t('elder.type')} placeholder={t('elder.type')} onChange={(event) => setTyping(event.target.value)} />
+          <input autoFocus value={typing} maxLength={500} data-testid="elder.type" aria-label={t('elder.type')} placeholder={t('elder.type')} onChange={(event) => setTyping(event.target.value)} />
           <button type="submit" className="rd" aria-label={t('elder.type_send')} disabled={!typing.trim()}><I.go /></button>
         </form>
       )}

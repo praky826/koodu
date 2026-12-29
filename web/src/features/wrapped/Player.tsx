@@ -100,6 +100,8 @@ function Show({ story }: { story: Story }) {
   const grew = page.type === 'grew'
   const bar = grew ? { back: '#0d1f1640', on: '#0d1f16' } : { back: '#ffffff47', on: '#fff' }
   const onPlant = page.type === 'end' || page.type === 'quiet' || (page.type === 'title' && !cover)
+  // A picture that was there before comes back as a print.
+  const before = pages.slice(0, n).some((one) => (one.type === 'title' ? cover : 'image' in one ? one.image : undefined) === image)
   const night = page.type === 'story' || page.type === 'quest'
   const sample = story.source === 'fake' && page.type !== 'end' && page.type !== 'quiet' && page.type !== 'missed' && !grew
 
@@ -111,7 +113,7 @@ function Show({ story }: { story: Story }) {
         {image && (
           <>
             <img className="full lk" src={image} alt="" />
-            <img className="wrap-photo kb" src={image} alt={('caption' in page && page.caption) || ''} />
+            <img className={`wrap-photo ${before ? 'wrap-print' : 'kb'}`} src={image} alt={('caption' in page && page.caption) || ''} />
           </>
         )}
         {(image || onPlant) && <div className="shade" style={{ background: 'linear-gradient(#0009,#0000 20%,#0000 50%,#000c 72%)' }} />}
@@ -127,16 +129,14 @@ function Show({ story }: { story: Story }) {
           </i>
         ))}
       </div>
+      <button type="button" className={`rd wrap-close ${grew ? 'on-light' : ''}`} aria-label={t('wrapped.close')} onClick={leave}><I.x /></button>
       <div className="wrap-foot rw">
         {page.line ? (
-          <button type="button" className="bt b4" aria-pressed={sound.playing} onClick={() => sound.play(page.line, 'en')}>
+          <button type="button" className="bt b2" aria-pressed={sound.playing} onClick={() => sound.play(page.line, 'en')}>
             {sound.playing ? <I.x /> : <I.snd />}
             {t(sound.playing ? 'wrapped.stop' : 'wrapped.hear')}
           </button>
         ) : null}
-        <button type="button" className="bt b4" onClick={leave}>
-          {t('wrapped.close')}
-        </button>
         {!last && (
           <button type="button" className={`bt wrap-next ${grew ? 'on-light' : ''}`} aria-label={t('wrapped.next_page')} onClick={() => turn(1)}>
             <I.go />
@@ -158,24 +158,24 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
     case 'title':
       return (
         <div className="wrap-low">
-          <p style={{ fontSize: 21, color: '#ffe9cb' }}>{span(story.from, story.to)}</p>
-          <h1 className="in" style={{ fontSize: 44, lineHeight: 1.04 }}>{t(story.so_far ? 'wrapped.intro_so_far' : 'wrapped.intro_week', { group: story.name })}</h1>
-          {!story.so_far && <p className="in" style={{ ...d(3), fontSize: 19, marginTop: 12 }}>{story.title}</p>}
+          <p className="wrap-kind" style={{ color: '#ffe9cb' }}>{span(story.from, story.to)}</p>
+          <h1 className="in wrap-name">{story.so_far ? t('wrapped.intro_so_far', { group: story.name }) : story.name}</h1>
+          {!story.so_far && <p className="in lead" style={{ ...d(3), marginTop: 10 }}>{story.title}</p>}
           {!story.so_far && label}
         </div>
       )
     case 'quiet':
       return (
         <div className="wrap-top ct">
-          <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.nothing')}</h1>
-          <p className="in" style={{ ...d(2), fontSize: 20, marginTop: 8 }}>{t('wrapped.nothing_text')}</p>
+          <h1 className="in" >{t('wrapped.nothing')}</h1>
+          <p className="in lead" style={{ ...d(2), marginTop: 8 }}>{t('wrapped.nothing_text')}</p>
         </div>
       )
     case 'end':
       return (
         <div className="wrap-top ct">
-          <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.end')}</h1>
-          <p className="in" style={{ ...d(2), fontSize: 20, marginTop: 8 }}>{t('wrapped.end_text')}</p>
+          <h1 className="in" >{t('wrapped.end')}</h1>
+          <p className="in lead" style={{ ...d(2), marginTop: 8 }}>{t('wrapped.end_text')}</p>
           <button type="button" className="bt b1 in" style={{ ...d(4), marginTop: 22 }} onClick={() => onOpen(`/g/${story.group_id}`)}>
             {t('wrapped.to_courtyard')}
           </button>
@@ -184,8 +184,8 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
     case 'grew':
       return (
         <div className="wrap-top">
-          <h1 className="in" style={{ fontSize: 34 }}>{t('wrapped.grew')}</h1>
-          <p className="in" style={{ ...d(1), fontSize: 20, margin: '8px 0 16px' }}>{page.line}</p>
+          <h1 className="in" >{t('wrapped.grew')}</h1>
+          <p className="in lead" style={{ ...d(1), margin: '8px 0 16px' }}>{page.line}</p>
           {(page.to_day ?? 0) > 0 && (
             <div className="wrap-span in" style={d(2)} data-testid="wrapped.span">
               {[page.from_day!, page.to_day!].map((day, n) => (
@@ -197,7 +197,7 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
             </div>
           )}
           {!!page.talked && (
-            <p className="in" style={{ ...d(3), fontSize: 22, margin: '4px 0 14px' }} data-testid="wrapped.talked">
+            <p className="in lead" style={{ ...d(3), margin: '4px 0 14px' }} data-testid="wrapped.talked">
               <b>{page.talked === 1 ? t('wrapped.talked_one') : t('wrapped.talked', { n: page.talked })}</b>
             </p>
           )}
@@ -214,7 +214,7 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
               </div>
             )
           })}
-          {!page.parts?.length && <p style={{ fontSize: 20 }}>{t('wrapped.grew_none')}</p>}
+          {!page.parts?.length && <p className="lead">{t('wrapped.grew_none')}</p>}
         </div>
       )
     case 'story':
@@ -223,9 +223,9 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
           <p className="wrap-kind" style={{ color: 'var(--bloom)' }}>{t('wrapped.kind.story')}</p>
           <div className="rw in" style={{ margin: '14px 0 18px' }}>
             <Av name={page.name ?? ''} size={64} />
-            <b className="g" style={{ fontSize: 18 }}>{t('wrapped.by', { name: page.name ?? '' })}</b>
+            <b className="g">{t('wrapped.by', { name: page.name ?? '' })}</b>
           </div>
-          <h1 className="in" style={{ ...d(2), fontSize: 36, lineHeight: 1.1 }}>{page.title}</h1>
+          <h1 className="in" style={d(2)}>{page.title}</h1>
           <p className="wrap-quote in" style={d(4)}>{page.line}</p>
           {label}
           {page.memory_id && (
@@ -239,9 +239,9 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
     case 'quest':
       return (
         <div className="wrap-top">
-          <p className="wrap-kind" style={{ color: 'var(--clay)' }}>{t('wrapped.kind.quest')}</p>
-          <span className="num in" style={{ fontSize: 150, display: 'block', margin: '26px 0 20px', color: 'var(--clay)' }}>{page.n}</span>
-          <h2 className="in" style={{ ...d(3), fontSize: 25 }}>{page.line}</h2>
+          <p className="wrap-kind" style={{ color: 'var(--sprout)' }}>{t('wrapped.kind.quest')}</p>
+          <span className="num in" style={{ fontSize: 150, display: 'block', margin: '26px 0 20px', color: 'var(--sprout)' }}>{page.n}</span>
+          <h2 className="in" style={d(3)}>{page.line}</h2>
           {label}
         </div>
       )
@@ -249,10 +249,10 @@ function PageWords({ page, story, plant, sample, onOpen }: { page: Page; story: 
       return (
         <div className="wrap-low">
           <p className="wrap-kind">{t(`wrapped.kind.${page.type}`)}</p>
-          <h1 className="in" style={{ fontSize: page.caption && page.caption.length > 40 ? 32 : 42 }}>
+          <h1 className={`in ${page.caption && page.caption.length > 40 ? '' : 'wrap-name'}`}>
             {page.caption ? `“${page.caption}”` : t('ui.wrap.photo_title', { name: page.name ?? '' })}
           </h1>
-          {page.line && <p className="in" style={{ ...d(3), marginTop: 10, fontSize: 20 }}>{page.line}</p>}
+          {page.line && <p className="in" style={{ ...d(3), marginTop: 10 }}>{page.line}</p>}
           {page.caption && <p className="in sm" style={{ ...d(4), marginTop: 6 }}>{t('wrapped.by', { name: page.name ?? '' })}</p>}
           {label}
         </div>

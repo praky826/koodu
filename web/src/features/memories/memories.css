@@ -1,25 +1,83 @@
-.mem-filter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
-.mem-filter::-webkit-scrollbar { display: none; }
-.mem-filter .chip { flex: none; white-space: nowrap; }
-.mem-peek { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 12px; color: var(--mute); }
-/* One question and one microphone. The rest is small, around them. */
-.mem-tell { display: flex; flex-direction: column; justify-content: center; gap: 26px; min-height: calc(100dvh - 250px); }
-.mem-tell.text { justify-content: flex-start; gap: 14px; }
-.mem-ask h1 { font-size: 1.9375rem; line-height: 1.18; margin: 10px 0 12px; text-wrap: balance; }
-.mem-tell.text .mem-ask h1 { font-size: 1.5625rem; }
-.mem-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 22px; margin-top: 6px; }
-.ph select.mem-pick { width: auto; field-sizing: content; max-width: 180px; min-height: 48px; padding: 0 6px; border: 0; background: none; font-size: inherit; font-weight: 500; color: var(--sprout); }
-.ph .mem-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 500; color: var(--sprout); }
+/* Telling a story: the question and the recorder. (Booth.tsx, Speak.tsx) */
+.scr.booth-page > .z { min-height: calc(100% - var(--foot, 0px)); display: flex; flex-direction: column; }
+.booth { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; }
+.booth > .sgs { flex: none; }
+.booth.yarded > .booth-card { flex: 1 1 auto; max-height: 30rem; }
+.booth-card { flex: none; display: flex; flex-direction: column; border-radius: var(--r3); overflow: hidden; background: var(--rest); box-shadow: var(--up2); }
+.booth-yard { flex: 1 1 0; min-height: 0; }
+.booth-yard .yard-band.fade::after { height: 34%; background: linear-gradient(#16271e00, var(--rest)); }
+.booth-ask { padding: 8px 16px 8px 20px; position: relative; }
+.booth-ask > .rw { min-height: 48px; }
+.ph .booth-ask h1 { font: var(--t-lead); padding-inline-end: 4px; text-wrap: balance; transition: opacity var(--t2); }
+.booth-ask > h1:last-child { padding-bottom: 12px; }
+.booth-ask > .sample { margin-top: 8px; }
+.booth-do { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 16px; min-height: 52px; margin-top: 4px; }
+/* The name of the choice stands in small letters over what is chosen. */
+.ph .booth-pick { display: grid; max-width: 100%; }
+.booth-pick > * { grid-area: 1 / 1; }
+.booth-pick > span { align-self: start; padding-inline-start: 4px; font: var(--t-cap); color: var(--mute); pointer-events: none; }
+.ph .booth-pick select { min-width: 8rem; min-height: 52px; padding: 22px 0 2px; border: 0; background: none; font: var(--t-chip); color: var(--sprout); text-overflow: ellipsis; }
+.ph .mem-link { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font: var(--t-chip); color: var(--sprout); }
 .ph .mem-link svg.i { width: 21px; height: 21px; }
-.mem-speak { padding: 6px 0 10px; }
-.ph .mem-mic { width: 116px; height: 116px; border-radius: 50%; background: var(--sprout); color: var(--dk); display: inline-grid; place-items: center; }
-.ph .mem-mic svg.i { width: 52px; height: 52px; }
-.ph .mem-mic.on { background: var(--clay); }
-.mem-square { width: 28px; height: 28px; border-radius: 7px; background: var(--on-clay); }
-.mem-live { max-width: 260px; margin: 14px auto 0; padding: 8px 18px; background: none; }
-/* The one big button of Echoes. */
-.ph .mem-record { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 112px; margin-top: 16px; padding: 18px 20px; border-radius: 26px; background: linear-gradient(120deg, #cfe8a6, #a9d38a); color: var(--dk); }
-.mem-record > span { display: grid; place-items: center; flex: none; width: 68px; height: 68px; border-radius: 50%; background: var(--dk); color: var(--sprout); }
-.ph .mem-record svg.i { width: 34px; height: 34px; }
-.ph .mem-record b { font: 400 1.625rem/1.15 var(--head-font); }
-html:not([lang^=en]) .ph .mem-record b { font-size: 1.3125rem; line-height: 1.3; }
+.booth textarea { flex: 1 0 auto; min-height: 12rem; resize: none; }
+
+.rec { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 14rem; }
+.rec:has(> .note) { min-height: 0; }
+.rec > .note { align-self: stretch; margin: 0; }
+.rec > .note + .rec-back { margin: 8px 0 4px; }
+.ph .rec-disc { position: relative; width: 112px; height: 112px; margin: 16px 0; border-radius: 50%; background: var(--sprout); color: var(--dk); display: grid; place-items: center; box-shadow: 0 0 0 10px #cfe8a61f, 0 14px 30px -10px #000b; }
+.ph .rec-disc svg.i { width: 48px; height: 48px; }
+.ph .rec-disc.on svg.i { width: 64px; height: 64px; }
+.rec-disc.on::before, .rec-disc.on::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 2px #cfe8a699; pointer-events: none; }
+.ph .rec-say { font: var(--t-row); color: var(--ink); }
+.ph .rec-time { font: 600 1.75rem/1.2 var(--font); font-variant-numeric: tabular-nums; color: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .rec-disc.on::before, .rec-disc.on::after { animation: hear 2.4s var(--ease) infinite; }
+  .rec-disc.on::after { animation-delay: 1.2s; }
+}
+@keyframes hear { from { transform: scale(1); opacity: .9; } to { transform: scale(1.42); opacity: 0; } }
+.mem-who { display: block; font: var(--t-row); }
+.op > svg.i { color: var(--mute); }
+.mem-yards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.ph .mem-yard { border-radius: var(--r3); padding: 8px 8px 16px; background: var(--lift); box-shadow: var(--up1); }
+.mem-yard b { display: block; padding: 12px 8px 0; font: var(--t-row); }
+
+/* A story to read, and a voice note. */
+.mem-name { display: block; font: var(--t-row); }
+.ph .mem-title { margin-top: 20px; }
+.ph .mem-title:lang(en) { text-wrap: balance; }
+.mem-said { margin-top: 20px; }
+.mem-said .words p { max-width: 34em; }
+.mem-said .words-do { margin-top: 12px; gap: 8px; }
+.ph .mem-said .words-do button { min-height: 48px; padding: 6px 16px 6px 12px; border-radius: var(--r1); background: var(--high); color: var(--ink); }
+.ph .mem-said .words-do svg.i { color: var(--sprout); }
+.mem-aside { margin-top: 24px; padding: 4px 0 4px 16px; border-inline-start: 3px solid var(--high); }
+.mem-edit { margin-top: 20px; }
+.mem-reply { padding: 16px 0; border-bottom: 1px solid var(--line); }
+.mem-reply:last-child { border-bottom: 0; }
+.mem-reply .note { margin-top: 12px; background: var(--high); }
+.li .mem-change { color: var(--sprout); font: var(--t-chip); }
+/* Side by side while both fit on one line; else the call comes first. */
+.mem-answer { flex-wrap: wrap-reverse; }
+.ph .mem-answer > .bt { flex: 1 1 auto; min-width: 0; }
+.mem-note { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+
+/* The shelf. */
+.mem-first { position: relative; margin: 8px 0 16px; border-radius: var(--r3); background: radial-gradient(120% 90% at 15% 0, #35614a, #0000 75%), var(--lift); box-shadow: var(--up2); }
+.mem-first.wait { min-height: 15rem; background: var(--rest); box-shadow: none; }
+.ph .mem-open { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 20px; border-radius: inherit; }
+.mem-top { display: block; width: 100%; padding-inline-end: 68px; margin-bottom: 12px; }
+.ph .mem-play { position: absolute; top: 20px; inset-inline-end: 20px; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--high); color: var(--sprout); box-shadow: var(--up1); }
+.mem-by { display: flex; align-items: center; gap: 10px; min-width: 0; font: var(--t-small); color: var(--mute); }
+.mem-len { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.mem-len svg.i { width: 18px; height: 18px; }
+.mem-first .mem-len { display: none; }
+.mem-top .mem-by { color: var(--ink); }
+.mem-notes .li > .tl.round { width: 48px; height: 48px; }
+.mem-card .mem-by { margin-top: 8px; }
+.mem-peek { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 10px; font: var(--t-body); color: var(--mute); }
+.mem-peek.three { -webkit-line-clamp: 3; }
+:is(.mem-card, .mem-open) > .chip { margin-top: 14px; }
+.mem-empty { padding: 32px 12px !important; }
+.mem-find legend { font: var(--t-row); margin-bottom: 8px; padding: 0; }
+.mem-find .av { margin: -2px 0; }

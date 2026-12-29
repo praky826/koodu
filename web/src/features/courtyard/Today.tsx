@@ -1,4 +1,4 @@
-/** The one card under the four boxes: photos waiting for this person, otherwise today's quest,
+/** The one card under the things to do: photos waiting for this person, otherwise today's quest,
  *  and a single line once that is done or left. Only this person's own state decides it. */
 import { useLayoutEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -28,12 +28,12 @@ export function Today({ group, name, quest }: { group: string; name: string; que
     if (!before || before.shows === shows || before.height === height || calmNow()) return
     box.current!.animate(
       [{ height: `${before.height}px`, overflow: 'clip' }, { height: `${height}px`, overflow: 'clip' }],
-      { duration: 420, easing: 'cubic-bezier(.2, .8, .2, 1)' },
+      { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' },
     )
   })
 
   const photos = (n: number, pictures: string[]) => (
-    <div className="today glow bloom">
+    <div className="today">
       <button type="button" className="today-open" data-testid="today.photos"
         aria-label={n === 1 ? t('moments.open_one', { group: name }) : t('moments.open', { n, group: name })}
         onClick={() => navigate(`/moments/g/${group}`)}>
@@ -42,14 +42,13 @@ export function Today({ group, name, quest }: { group: string; name: string; que
         </span>
         <span className="g">
           <span className="mu sm">{t('courtyard.today')}</span>
-          <b className="today-title">{n === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n })}</b>
-          <span className="mu sm">{t('ui.group.pile_tap')}</span>
+          <b className="today-title"><i className="new-dot" />{n === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n })}</b>
         </span>
         <I.go />
       </button>
       {(state === 'open' || state === 'doing') && (
         <button type="button" className="today-next" data-testid="today.quest" onClick={() => navigate(`/quest/${group}`)}>
-          <I.leaf />{t('quest.title')}
+          <I.leaf /><span className="g">{t('quest.title')}</span><I.go />
         </button>
       )}
     </div>

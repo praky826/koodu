@@ -1,21 +1,107 @@
-/* Home: who would like a call, and everyone's faces. */
-.ph .would-like { display: flex; align-items: center; gap: 13px; width: 100%; margin-top: 10px; padding: 14px; border-radius: 24px; background: linear-gradient(110deg, #57351f, #2c2a1c 75%); box-shadow: inset 0 0 0 1px #e8a26a55; }
-.would-like + .would-like { margin-top: 12px; }
-.would-like b { display: block; font: 400 1.25rem/1.24 var(--head-font); }
-.would-said { display: block; margin-top: 6px; color: #f0d9b8; font-size: 1rem; line-height: 1.4; }
-.would-ring { flex: none; width: 50px; height: 50px; border-radius: 50%; display: grid; place-items: center; background: var(--clay); color: var(--on-clay); }
-.ph .who { gap: 14px; padding-bottom: 8px; }
-.ph .who button { width: 76px; display: flex; flex-direction: column; align-items: center; gap: 7px; }
-.who button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .9375rem; line-height: 1.25; }
-.who .av { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px #cfe8a64d; }
-/* Ringing a grandparent. */
-.ring-who { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; margin-bottom: 6px; }
-.ring-said { width: 100%; text-align: start; background: var(--soft); border-radius: 18px; padding: 14px 16px; }
-.ph a.bt { text-decoration: none; }
-.ring-tell { padding: 5px 0; }
-.ring-tell img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex: none; }
-.ring-tell span span { display: block; }
-.would-also { display: block; color: #d9c7ac; font-size: .9375rem; line-height: 1.35; margin-top: 2px; }
-/* The largest text: their face and the call above, their words across the whole card. */
-.bigger .would-like { flex-wrap: wrap; justify-content: space-between; }
-.bigger .would-like .g { order: 3; flex: 0 0 100%; }
+/* Home's first card: who would like a call, or today's question with everyone's faces in it. */
+.call-hero { display: block; width: 100%; padding: 20px !important; border-radius: var(--r3); background: radial-gradient(120% 220px at 0 0, #ee946829, #ee946800), var(--lift); box-shadow: var(--up2); text-align: start; }
+.call-hero.calm { background: radial-gradient(120% 220px at 0 0, #cfe8a61c, #cfe8a600), var(--lift); overflow: hidden; }
+.call-hero > * + * { margin-top: 12px; }
+.call-hero > span { display: block; }
+.ph .call-hero > .hero-who { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.hero-who > .g { flex: 1 1 8rem; min-width: min-content; font: var(--t-sec); }
+.hero-who .av { box-shadow: 0 0 0 3px var(--lift), 0 0 0 6px var(--clay); margin: 6px; }
+.ph .call-hero > .bt { margin-top: 18px; }
+.call-hero:active > .bt { transform: translateY(var(--lip)); box-shadow: 0 0 0 var(--lip-c); }
+.ph .call-hero.calm h2 { margin-top: 20px; }
+.ph .call-hero .li:last-child { padding-bottom: 0 !important; }
+/* A second grandparent who asked. */
+.ph .call-also { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 72px; margin-top: 12px; padding: 10px 14px; border-radius: var(--r3); background: var(--lift); box-shadow: var(--up1); }
+.call-also .g > * { display: block; }
+.call-disc { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--clay); color: var(--on-clay); }
+/* Everyone's faces. */
+.ph .strip.who { gap: 4px; padding-inline: 12px; margin-top: 12px; padding-bottom: 4px; }
+.ph .strip.who button { width: 88px; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-radius: var(--r2); }
+.strip.who button > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: var(--t-cap); }
+.call-faces { margin-top: 24px; }
+
+/* The sheet before anybody rings: one left edge, and the foot never moves. */
+.ring-mid > * + * { margin-top: 24px; }
+.ring-mid section > * + * { margin-top: 8px; }
+.ring-go { min-height: calc(60px * (1 + (var(--k, 1) - 1) * .8)) !important; }
+/* The button's words, while it can ring and while it does. */
+.ring-words { display: grid; text-wrap: balance; }
+.ring-words > * { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ring-words > [aria-hidden=true] { visibility: hidden; }
+.ring-tell { min-height: 64px; }
+.ring-tell img { width: 56px; height: 56px; border-radius: var(--r1); object-fit: cover; flex: none; }
+.ring-tell .g > * { display: block; }
+.said::before { content: '“'; }
+.said::after { content: '”'; }
+/* Afterwards: one question, in the middle. */
+.ring-after { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.ring-after > .bt { margin-top: 0; }
+.ring-after h2 { margin: 12px 0 8px !important; text-wrap: balance; }
+.panel:has(.ring-after) { position: relative; }
+.panel:has(.ring-after) > .panel-head { position: absolute; inset: 0 0 auto auto; z-index: 1; }
+/* Its name is for a screen reader: the question is the heading. */
+.panel:has(.ring-after) > .panel-head h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.panel:has(.ring-after) > .panel-mid { padding-top: 32px; }
+@media (min-width: 600px) { .ring-mid { min-height: 320px; } }
+
+/* The rings round a face while it rings: two, slow, and they keep their pace. */
+.ring-face { position: relative; display: inline-grid; place-items: center; }
+.ring-face.on::before, .ring-face.on::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--clay); pointer-events: none; }
+.ring-face.on::after { inset: -16px; opacity: .4; }
+.ring-face.group.on::before, .ring-face.group.on::after { border-radius: 999px; }
+/* As much of each face as there is room for; the last one whole. */
+.ring-pile { display: flex; max-width: 100%; }
+.ring-pile > span { flex: 0 1 calc(var(--size) * .8); min-width: 0; }
+.ring-pile > span:last-child { flex: none; }
+.ring-pile .av { box-shadow: 0 0 0 3px var(--rest); }
+.ph .ring-pile .more { background: var(--high); color: var(--ink); font: var(--t-row); }
+.panel-head .ring-face.on::after { inset: -11px; }
+
+/* A call takes the whole window: the yard at night, blurred and dark. */
+.ph dialog.call-screen { background: #0a120e; }
+.ring-night { position: absolute; inset: 0; overflow: hidden; }
+.ring-night img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; filter: blur(7px); transform: scale(1.06); }
+.ring-night::after { content: ''; position: absolute; inset: 0; background: radial-gradient(70% 34% at 50% 30%, #ee94682e, #ee946800), linear-gradient(#0d1813cc, #0d1813a6 40%, #0d1813d9); }
+.call-page { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 16px; max-width: 760px; margin: 0 auto; padding: calc(var(--sb) + 20px) 20px max(20px, env(safe-area-inset-bottom)); overflow-y: auto; scrollbar-width: none; }
+.call-stage { flex: 1 0 auto; min-height: 240px; position: relative; display: flex; }
+.ring-scene { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 24px; }
+.ring-scene > * { min-width: 0; max-width: 100%; }
+.ring-scene .ring-who { width: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 24px; }
+.ph .ring-scene h1 { margin-top: 36px; }
+.ph .ring-scene .ring-line { font: var(--t-row); color: var(--ink); margin-top: 6px; }
+.ring-scene .ring-face.group { grid-template-columns: minmax(0, 1fr); max-width: calc(100% - 40px); }
+.ring-scene .ring-pile .av { box-shadow: 0 0 0 3px #101d16; }
+.ring-ask { width: 100%; max-width: 440px; padding: 16px 20px; border-radius: var(--r3); background: #16271ee6; box-shadow: var(--up1); text-align: center; }
+.ring-ask > .sm { color: var(--mute); }
+.ring-ask > .lead { margin-top: 4px; text-wrap: balance; }
+.call-top { display: flex; align-items: center; gap: 12px; font: var(--t-row); font-variant-numeric: tabular-nums; }
+.ph .call-top h1 { font: var(--t-head); }
+.ph .call-page .tile { position: relative; border-radius: var(--r3); background: #16271ef2; box-shadow: var(--up1); }
+.ph .call-page .tile.call-them { flex: 1; }
+.ph .call-page .tile.call-me { position: absolute; right: 12px; bottom: 12px; width: 104px; height: 136px; border-radius: var(--r2); background: var(--high); z-index: 2; }
+.call-tiles { flex: 1; display: grid; gap: 8px; }
+.tile-face { display: grid; place-items: center; place-content: center; gap: 10px; padding: 8px 8px 44px; }
+.tile-face .chip { text-align: center; }
+.call-title { position: absolute; inset: 12px 12px auto; padding: 12px 16px; border-radius: var(--r2); background: #0d1813e6; }
+.ph .call-page p.call-title { font: var(--t-body); color: var(--ink); }
+.ph .call-page .nm { font: var(--t-cap); border-radius: var(--r1); max-width: calc(100% - 16px); }
+.ph .call-note { text-align: center; color: var(--ink); }
+/* What the thumb holds. The red one is in the middle from first to last. */
+.call-do { display: grid; grid-template-columns: repeat(3, 1fr); align-items: end; }
+.call-do.two-of { grid-template-columns: 1fr 1fr; }
+.ring-round { display: flex; flex-direction: column; align-items: center; gap: 8px; font: var(--t-chip); text-align: center; }
+.ph .ring-round button { border-radius: 50%; display: grid; place-items: center; background: #2a4a39e6; color: #fff; box-shadow: var(--up1); }
+.ph .ring-round button.off { background: var(--ink); color: var(--dk); }
+.ph .ring-round button.end { background: #c93c2b; }
+.ph .ring-round button.end svg { width: 40px; height: 40px; }
+.ph .ring-round button.join { background: var(--sprout); color: var(--dk); }
+.ph .ring-round button.join svg { width: 32px; height: 32px; }
+@media (max-height: 700px) { .ring-after .ring-face { zoom: .72; } .ring-after h2 { margin-top: 0 !important; } .call-them .tile-face .av { zoom: .72; margin-bottom: 40px; } .ring-scene .ring-face.person { zoom: .8; } .ring-scene { gap: 16px; } .ph .ring-scene h1 { margin-top: 28px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .ring-face.on::before { animation: ring-out 2.8s ease-out infinite; }
+  .ring-face.on::after { animation: ring-out 2.8s ease-out 1.4s infinite backwards; }
+  .ring-face.group.on::before, .ring-face.group.on::after { animation-name: ring-wide; }
+  .ring-now svg.i { transform-origin: 50% 50%; animation: ring 1.4s ease-in-out infinite; }
+}
+@keyframes ring-wide { 0% { opacity: .9; transform: scale(.98); } 100% { opacity: 0; transform: scale(1.1, 1.36); } }
+@keyframes ring-out { 0% { opacity: .9; transform: scale(.94); } 100% { opacity: 0; transform: scale(1.3); } }

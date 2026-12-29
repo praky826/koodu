@@ -54,10 +54,8 @@ export function Ask() {
   const ios = needsHomeScreen()
   return (
     <dialog ref={dialog} className="layer under" aria-label={t('notify.ask_title')} onClose={done}>
-      <div className="panel ct" data-testid="notify.ask">
-        <span style={{ display: 'inline-grid', placeItems: 'center', width: 64, height: 64, borderRadius: '50%', background: 'var(--soft)', color: 'var(--go)' }}>
-          <I.cup />
-        </span>
+      <div className="panel simple ct" data-testid="notify.ask">
+        <span className="tl round big"><I.bell /></span>
         <h2>{t('notify.ask_title')}</h2>
         <p>{t('notify.ask')}</p>
         {ios ? (

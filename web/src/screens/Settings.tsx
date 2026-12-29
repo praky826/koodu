@@ -1,21 +1,20 @@
-/** You (/profile, and /settings for older links): who you are, your courtyards, then your
- *  choices, and the `settings` slot with the language, notifications and the account. */
-import { useRef, useState, type FormEvent } from 'react'
+/** You (/profile, and /settings for older links): who you are, your courtyards, your people and
+ *  interests, the size of the words, and the `settings` slot: language, notices, the account. */
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, type ApiError } from '../api'
 import { useMe } from '../auth'
 import { Slot } from '../features'
-import { CallTimes } from '../features/elder/CallTimes'
 import { usePlants } from '../features/plant/store'
 import { useT } from '../i18n'
 import { Button, Sheet, toast } from '../ui'
 import { I } from '../ui/icons'
-import { useReloadPeople } from '../ui/people'
+import { usePhoto, useReloadPeople } from '../ui/people'
 import { Mini } from '../ui/plant/stage'
-import { Av, Li, Op, Scr, Top, setTextSize, useTextSize } from '../ui/screen'
+import { Av, Li, Scr, SizeOfText, Strip, Top } from '../ui/screen'
 
-/** Your photo: chosen here, seen by the people in your courtyards. */
-export function PhotoButton({ size = 84 }: { size?: number }) {
+/** Your photo, with a camera on it. It is sent at once, or, with `onPick`, kept for the form it is in. */
+export function PhotoButton({ size = 84, src, onPick }: { size?: number; src?: string | null; onPick?: (file: File) => void }) {
   const t = useT()
   const me = useMe()
   const input = useRef<HTMLInputElement>(null)
@@ -23,38 +22,60 @@ export function PhotoButton({ size = 84 }: { size?: number }) {
   const [busy, setBusy] = useState(false)
   const put = async (file?: File) => {
     if (!file) return
+    if (onPick) return onPick(file)
     setBusy(true)
-    const form = new FormData()
-    form.append('image', file)
-    await api('PUT', '/me/photo', form).catch(() => toast(t('you.photo_bad')))
+    await sendPhoto(file).catch(() => toast(t('you.photo_bad')))
     await reload()
     setBusy(false)
   }
   return (
     <button type="button" className="you-photo" aria-label={t('you.photo_change')} aria-busy={busy} data-testid="you.photo" onClick={() => input.current!.click()}>
-      <Av id={me.id} name={me.name || me.handle} size={size} />
+      {src === undefined ? <Av id={me.id} name={me.name || me.handle} size={size} /> : <Av name={me.name || me.handle} src={src ?? undefined} size={size} />}
       <span><I.cam /></span>
       <input ref={input} type="file" accept="image/*" hidden onClick={(event) => event.stopPropagation()} onChange={(event) => { void put(event.target.files?.[0]); event.target.value = '' }} />
     </button>
   )
 }
+const sendPhoto = (file: File) => {
+  const form = new FormData()
+  form.append('image', file)
+  return api('PUT', '/me/photo', form)
+}
 
+/** Nothing changes before Save: a new photo is only shown here until then. */
 function Edit({ onClose }: { onClose: () => void }) {
   const t = useT()
   const me = useMe()
   const reload = useReloadPeople()
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const has = !!usePhoto(me.id)
+  /** undefined: as it is; null: taken away. */
+  const [photo, setPhoto] = useState<{ file: File; url: string } | null>()
+  const [busy, setBusy] = useState(false)
+  useEffect(() => () => { if (photo) URL.revokeObjectURL(photo.url) }, [photo])
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const name = String(new FormData(event.currentTarget).get('name')).trim()
-    api('PATCH', '/me', { name }).then(onClose, (problem: ApiError) => toast(t(problem.messageKey)))
+    setBusy(true)
+    try {
+      if (photo !== undefined) await (photo ? sendPhoto(photo.file) : api('DELETE', '/me/photo')).catch(() => { throw 'you.photo_bad' })
+      await api('PATCH', '/me', { name })
+      await reload()
+      onClose()
+    } catch (problem) {
+      toast(t(typeof problem === 'string' ? problem : (problem as ApiError).messageKey))
+      setBusy(false)
+    }
   }
-  const drop = () => api('DELETE', '/me/photo').then(reload, () => {})
   return (
-    <Sheet title={t('you.edit')} onClose={onClose}>
-      <form className="st" onSubmit={save}>
-        <div className="rw"><PhotoButton /><button type="button" className="quest-link" onClick={() => void drop()}>{t('you.photo_drop')}</button></div>
+    <Sheet title={t('you.edit')} onClose={onClose}
+      foot={<Button type="submit" form="you-edit" disabled={busy}>{t('courtyard.save')}</Button>}>
+      <form id="you-edit" className="stack" onSubmit={(event) => void save(event)}>
+        <div className="you-photo-edit">
+          <PhotoButton size={120} src={photo === undefined ? undefined : (photo?.url ?? null)} onPick={(file) => setPhoto({ file, url: URL.createObjectURL(file) })} />
+          {(photo || (has && photo !== null)) && <Button variant="quiet" onClick={() => setPhoto(has ? null : undefined)}>{t('you.photo_drop')}</Button>}
+          <p className="sm">{t('you.photo_optional')}</p>
+        </div>
         <label>{t('ui.name.label')}<input type="text" name="name" required maxLength={40} defaultValue={me.name} autoComplete="off" /></label>
-        <Button type="submit">{t('courtyard.save')}</Button>
       </form>
     </Sheet>
   )
@@ -62,7 +83,6 @@ function Edit({ onClose }: { onClose: () => void }) {
 
 export function Settings() {
   const t = useT()
-  const size = useTextSize()
   const me = useMe()
   const navigate = useNavigate()
   const plants = usePlants()
@@ -72,42 +92,32 @@ export function Settings() {
     <>
       <Scr top={0} pad="var(--sb) 20px 130px">
         <Top title={t('ui.dock.you')} />
-        <div className="cd rw">
-          <PhotoButton />
+        <button type="button" className="cd rw" data-testid="you.edit" aria-label={`${me.name || me.handle}. ${t('you.edit')}`} onClick={() => setEditing(true)}>
+          <Av id={me.id} name={me.name || me.handle} size={72} />
           <span className="g">
-            <h2 style={{ overflowWrap: 'anywhere' }}>{me.name || me.handle}</h2>
+            <b className="you-name">{me.name || me.handle}</b>
             <span className="mu sm">{t(me.is_demo ? 'ui.profile.demo' : 'ui.profile.who_sees')}</span>
           </span>
-          <button type="button" className="rd" aria-label={t('you.edit')} data-testid="you.edit" onClick={() => setEditing(true)}><I.pen /></button>
-        </div>
+          <span className="tl round"><I.pen /></span>
+        </button>
         <div className="sec"><h2>{t('courtyard.mine')}</h2></div>
-        <div className="strip">
+        <Strip className="you-yards">
           {plants?.map((group) => (
             <button key={group.group_id} type="button" className="you-yard" onClick={() => navigate(`/g/${group.group_id}`)}>
               <Mini plant={group} w="100%" h={104} />
               <b>{group.name}</b>
             </button>
           ))}
-          <button type="button" className="you-yard add" onClick={() => navigate('/new')}><I.plus /><b>{t('courtyard.create')}</b></button>
-        </div>
-        <div style={{ marginTop: 14 }}>
+          <button type="button" className="you-yard add" onClick={() => navigate('/new')}><span className="tl round"><I.plus /></span><b>{t('courtyard.create')}</b></button>
+        </Strip>
+        <div className="list" style={{ marginTop: 32 }}>
+          <Li icon={<I.users />} title={t('ui.settings.close_people')} to="/close" testid="you.close" />
           <Li icon={<I.heart />} title={t('connect.enjoy')} to="/interests" testid="you.interests" />
           <Li icon={<I.save />} title={t('connect.saved_title')} to="/topics" />
-          <Li icon={<I.info />} title={t('you.how')} to="/help" testid="you.help" />
         </div>
         <div className="sec"><h2>{t('ui.settings.text_size')}</h2></div>
-        <div className="three">
-          {([1, 2, 3] as const).map((one) => (
-            <Op key={one} on={size === one} testid={`you.size-${one}`} onClick={() => setTextSize(one)}>
-              {t(one === 1 ? 'ui.settings.normal' : one === 2 ? 'ui.settings.larger' : 'you.largest')}
-            </Op>
-          ))}
-        </div>
+        <SizeOfText />
         <Slot name="settings" />
-        <CallTimes />
-        <Button variant="ghost" style={{ marginTop: 24 }} onClick={() => void api('POST', '/auth/signout')}>
-          {t('core.signout')}
-        </Button>
       </Scr>
       {editing && <Edit onClose={() => setEditing(false)} />}
     </>

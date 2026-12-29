@@ -1,6 +1,28 @@
-.setup-learning { background: var(--soft); border-radius: 14px; padding: 14px 16px; }
-.ph .setup-listen { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
-.ph .setup-listen select { width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; }
+/* Every language in one list. The chosen one has the sprout edge and the tick; the tick's room is always there. */
+.list.langs { padding: 4px; }
+.langs:empty { display: none; }
+.ph .langs button { display: flex; align-items: center; flex-wrap: wrap; gap: 0 12px; width: 100%; min-height: 60px; padding: 8px 12px 8px 16px; border-radius: 20px; }
+.langs b { font: var(--t-row); flex: 1 1 auto; }
+.langs button > i { width: 24px; height: 24px; color: var(--sprout); }
+.ph .langs [aria-pressed=true] { background: var(--high); box-shadow: inset 0 0 0 2px var(--sprout); }
+.langs [aria-pressed=true] b { color: var(--sprout); }
+.langs button:not(:first-child, [aria-pressed=true]) { background: linear-gradient(var(--line), var(--line)) 16px 0 / calc(100% - 32px) 1px no-repeat; }
+
+/* One question: a face, a name, one line, in the middle of the page. */
+.setup > .z { min-height: calc(100% - var(--foot, 0px)); display: grid; align-content: safe center; }
+.setup-name { display: grid; justify-items: center; gap: 16px; text-align: center; }
+.setup-name > :not(.you-photo) { width: 100%; }
+.setup-name h1 { margin-top: 8px; }
+.ph .setup-name > input { font: var(--t-lead); text-align: center; min-height: 64px; }
+.setup-name > p { margin-top: -6px; }
+.ph .setup-name > .talk { margin-top: 8px; }
+.av.nobody { width: 128px; height: 128px; background: var(--high); color: var(--sprout); }
+.ph .av.nobody svg.i { width: 60px; height: 60px; }
+.ph .setup-name .you-photo > span:last-of-type { width: 44px; height: 44px; right: -2px; bottom: -2px; box-shadow: 0 0 0 4px var(--bg); }
+.ph .setup-name .you-photo > span:last-of-type svg.i { width: 23px; height: 23px; }
+
+/* A language to listen in, where the chosen one has no voice. */
+.ph .setup-listen { padding: 14px 0; text-align: start; }
 
 /* See translation, under text written in another language. */
 .see-translation { display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; }

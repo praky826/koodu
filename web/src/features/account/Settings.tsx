@@ -1,4 +1,4 @@
-/** Blocked people, the privacy page and deleting the account. */
+/** The end of You: how it works, privacy, blocked people, signing out, and deleting the account. */
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type Person } from '../../api'
@@ -39,26 +39,40 @@ export function Settings() {
   }
 
   return (
-    <div style={{ marginTop: 20 }}>
+    <>
+      <div className="list" style={{ marginTop: 32 }}>
+        <Li icon={<I.info />} title={t('you.how')} to="/help" testid="you.help" />
+        <Li icon={<I.shield />} title={t('account.privacy')} to="/privacy" testid="account.privacy" />
+      </div>
       {!!blocked?.length && (
-        <section className="st" style={{ marginBottom: 14 }}>
-          <b style={{ display: 'block' }}>{t('account.blocked')}</b>
-          {blocked.map((person) => (
-            <Button key={person.id} variant="ghost" data-testid="account.unblock" onClick={() => void unblock(person)}>
-              {t('account.unblock', { name: person.name })}
-            </Button>
-          ))}
+        <section>
+          <div className="sec"><h2>{t('account.blocked')}</h2></div>
+          <div className="list">
+            {blocked.map((person) => (
+              <div key={person.id} className="li">
+                <b className="g">{person.name}</b>
+                <button type="button" className="chip" data-testid="account.unblock" onClick={() => void unblock(person)}>{t('account.unblock', { name: person.name })}</button>
+              </div>
+            ))}
+          </div>
         </section>
       )}
-      <Li icon={<I.shield />} title={t('account.privacy')} to="/privacy" testid="account.privacy" />
-      <Button variant="danger" data-testid="account.delete" style={{ marginTop: 12 }} onClick={() => setDeleting(true)}>
+      <Button variant="ghost" style={{ marginTop: 32 }} data-testid="core.signout" onClick={() => void api('POST', '/auth/signout')}>
+        {t('core.signout')}
+      </Button>
+      <Button variant="quiet" className="leave" data-testid="account.delete" style={{ marginTop: 24 }} onClick={() => setDeleting(true)}>
         {t('account.delete')}
       </Button>
       {deleting && (
-        <Sheet title={t('account.delete')} onClose={close}>
-          <form className="st" onSubmit={remove} noValidate>
-            <p>{t('account.delete_ask')}</p>
-            <label className="account-field">
+        <Sheet title={t('account.delete')} onClose={close}
+          foot={
+            <Button type="submit" form="delete-account" variant="danger" data-testid="account.confirm" disabled={busy}>
+              {t('account.delete')}
+            </Button>
+          }>
+          <form id="delete-account" className="stack" onSubmit={remove} noValidate>
+            <p className="lead">{t('account.delete_ask')}</p>
+            <label>
               {t('core.pin')}
               <input
                 type="password"
@@ -67,16 +81,14 @@ export function Settings() {
                 maxLength={6}
                 value={pin}
                 data-testid="account.pin"
+                aria-describedby={error ? 'delete-error' : undefined}
                 onChange={(event) => setPin(event.target.value)}
               />
             </label>
-            {error && <p role="alert" className="account-error">{t(error)}</p>}
-            <Button type="submit" variant="danger" data-testid="account.confirm" disabled={busy}>
-              {t('account.delete')}
-            </Button>
+            {error && <p id="delete-error" role="alert" className="error">{t(error)}</p>}
           </form>
         </Sheet>
       )}
-    </div>
+    </>
   )
 }

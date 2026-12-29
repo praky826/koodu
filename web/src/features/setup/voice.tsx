@@ -28,5 +28,5 @@ export function Learning({ lang = getLang() }: { lang?: string }) {
   const t = useT()
   const language = useLanguages()?.find((l) => l.code === lang)
   if (language?.catalogue !== 'none') return null
-  return <p role="status" className="sm setup-learning">{t('setup.learning')}</p>
+  return <p role="status" className="cd sm">{t('setup.learning')}</p>
 }

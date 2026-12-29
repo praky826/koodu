@@ -10,9 +10,10 @@ import { chosenLang, useT } from '../i18n'
 import { Button } from '../ui'
 import { known, type Species } from '../ui/plant/species'
 import { PlantStage } from '../ui/plant/stage'
-import { Foot, Hd, Scr } from '../ui/screen'
-import { AccountForm, WelcomeSlot } from './Welcome'
-import './entry.css'
+import { Foot } from '../ui/screen'
+import { YardBand } from '../ui/Yard'
+import { Pictured } from './Pictured'
+import { Account, WelcomeSlot } from './Welcome'
 
 type Invite = { group_name: string; inviter_name: string; type?: Group['type']; species: Species; day: number; stage: number; count: number; initials: string[] }
 
@@ -68,19 +69,7 @@ export function Join() {
   if (accountStep) {
     if (!chosenLang())
       return <Navigate to="/language" state={{ from: `/join/${token}?account` }} replace />
-    return (
-      <>
-        <Hd title={t('ui.account.title')} back={`/join/${token}`} />
-        <Scr pad="0 20px 130px">
-          <div className="st">
-            <AccountForm token={token} />
-          </div>
-        </Scr>
-        <Foot>
-          <WelcomeSlot />
-        </Foot>
-      </>
-    )
+    return <Account token={token} back={`/join/${token}`} end={<div className="entry-end"><WelcomeSlot plain /></div>} />
   }
 
   const join = () => {
@@ -93,39 +82,34 @@ export function Join() {
 
   return (
     <>
-      {invite && <PlantStage plant={{ species: known(invite.species), day: invite.day }} mood="dawn" height="54%" floor={0.72} clear={0.16} yard />}
-      {me && <Hd title="" back="/" clear />}
-      <div className="abs entry-join">
-        <div className="z st">
-          {error ? (
-            <p role="alert" style={{ fontSize: 19 }}>{t(error)}</p>
-          ) : (
-            invite && (
-              <>
-                <h1>{t('ui.join.title', { name: invite.inviter_name, group })}</h1>
-                <div className="rw" style={{ gap: 10 }} data-testid="join.preview">
-                  <span className="faces" aria-hidden="true">{invite.initials.map((letter, i) => <span key={i} className="av" style={{ width: 40, height: 40 }}>{letter}</span>)}</span>
-                  <span className="mu">{invite.count === 1 ? t('courtyard.inside_one') : t('courtyard.inside', { n: invite.count })}</span>
-                </div>
-                <p>{t('courtyard.invited', { plant: t(`plant.${known(invite.species)}.name`) })}</p>
-              </>
-            )
-          )}
-        </div>
-        <div style={{ marginTop: 'auto', paddingTop: 12 }}>
-          {!error && invite && (
-            <>
-              <Button onClick={join}>{t('ui.join.button', { group })}</Button>
-              {!me && <p className="ct sm" style={{ marginTop: 10 }}>{t('ui.join.no_phone')}</p>}
-            </>
-          )}
-          {!me && (
-            <div style={{ marginTop: 14 }}>
-              <WelcomeSlot />
+      <Pictured sheet={false} lap={20} least={170} most={(page) => page * 0.6} back={me ? '/' : undefined}
+        picture={(height) => invite ? <PlantStage plant={{ species: known(invite.species), day: invite.day }} mood="dawn" height={`${height}px`} floor={0.76} clear={0.16} yard />
+          : <YardBand className="entry-band" height={height} mood="dawn" fade />}>
+        {error ? (
+          <p role="alert" className="lead">{t(error)}</p>
+        ) : invite ? (
+          <>
+            <h1>{t('ui.join.title', { name: invite.inviter_name, group })}</h1>
+            <div className="entry-inside" data-testid="join.preview">
+              <span className="faces" aria-hidden="true">{invite.initials.map((letter, i) => <span key={i} className="av">{letter}</span>)}</span>
+              <span>{invite.count === 1 ? t('courtyard.inside_one') : t('courtyard.inside', { n: invite.count })}</span>
             </div>
-          )}
-        </div>
-      </div>
+            <p>{t('courtyard.invited', { plant: t(`plant.${known(invite.species)}.name`) })}</p>
+          </>
+        ) : (
+          <div aria-busy="true" style={{ minHeight: 150 }} />
+        )}
+      </Pictured>
+      <Foot more={!me && <WelcomeSlot plain />}>
+        {!error && invite ? (
+          <>
+            <Button onClick={join}>{t('ui.join.button', { group })}</Button>
+            {!me && <p className="ct sm">{t('ui.join.no_phone')}</p>}
+          </>
+        ) : error && me ? (
+          <Button variant="ghost" onClick={() => navigate('/', { replace: true })}>{t('moments.go_home')}</Button>
+        ) : null}
+      </Foot>
     </>
   )
 }

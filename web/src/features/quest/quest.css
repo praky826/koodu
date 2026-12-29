@@ -1,0 +1,31 @@
+/* Today's quest: what it is, its steps as a path, and the end of it. */
+.quest-top { padding: 20px !important; }
+.quest-top > * + * { margin-top: 12px; }
+.quest-what { display: flex; align-items: center; gap: 16px; }
+.quest-top .tl { width: 72px; height: 72px; }
+.quest-top .tl svg.i { width: 34px; height: 34px; }
+.quest-top .chips { align-items: center; }
+.ph .quest-top h1 { font: var(--t-lead); }
+.quest-path { list-style: none; padding: 0; }
+.quest-path li { position: relative; display: flex; align-items: flex-start; gap: 14px; padding-bottom: 20px; }
+.quest-path li:last-child { padding-bottom: 0; }
+.quest-path li:not(:last-child)::before { content: ''; position: absolute; left: 17px; top: 36px; bottom: 0; width: 2px; background: var(--high); }
+.ph .quest-path .step-n { width: 36px; height: 36px; background: var(--high); box-shadow: none; }
+.quest-path li > .g { padding-top: calc((36px - 1em * 1.53) / 2); }
+
+.quest-end { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-top: 8px; }
+.quest-tick { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; background: var(--sprout); color: var(--dk); }
+.quest-tick svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.quest-tick path { stroke-dasharray: 24; }
+.quest-end .stand { left: 50%; bottom: 6px; width: 90%; height: 92%; }
+.quest-end .yard-band { width: 100%; border-radius: var(--r3); box-shadow: var(--up1); }
+@media (prefers-reduced-motion: no-preference) {
+  .quest-end .just { animation: pop .4s var(--ease); }
+  .quest-end .just path { animation: quest-tick .4s .25s var(--ease) both; }
+}
+@keyframes quest-tick { from { stroke-dashoffset: 24; } }
+/* Until ui/ has it: side by side only while each label fits on one line. */
+.pair > .bt { flex-basis: max-content; }
+@container page (max-width: 17rem) {
+  .quest-top .tl { width: 60px; height: 60px; }
+}

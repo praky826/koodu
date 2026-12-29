@@ -1,43 +1,24 @@
 /** The call, from the caller's ringing to the live screen. */
-import { useT } from '../../i18n'
-import { I } from '../../ui/icons'
 import { Live } from './Live'
-import { Ringing } from './Ringing'
+import { Night } from './Ringing'
 import type { Joined } from './types'
 import { reopen, useModal } from './useModal'
 
 type Props = { call: Joined; onCancel: () => void; onLeave: () => void; onFail: () => void }
 
-export function CallScreen({ call, onCancel, onLeave, onFail }: Props) {
-  const t = useT()
+export function CallScreen({ call, ...on }: Props) {
   const ref = useModal()
   return (
     <dialog
       ref={ref}
-      className="layer calls-full"
+      className="layer call-screen"
       aria-label={call.name}
       data-testid="calls.screen"
       onCancel={(event) => event.preventDefault()}
       onClose={reopen(ref)}
     >
-      {call.phase === 'ringing' ? (
-        <Ringing kind={call.kind} id={call.id} name={call.name} members={call.members} line={t('ui.call.ringing')}>
-          <div>
-            <button
-              type="button"
-              className="cb"
-              style={{ background: '#c93c2b', width: 72, height: 72 }}
-              aria-label={t('ui.call.cancel_call')}
-              onClick={onCancel}
-            >
-              <I.end />
-            </button>
-            <p className="cl">{t('ui.call.cancel')}</p>
-          </div>
-        </Ringing>
-      ) : (
-        <Live call={call} onLeave={onLeave} onFail={onFail} />
-      )}
+      <Night />
+      <Live call={call} {...on} />
     </dialog>
   )
 }

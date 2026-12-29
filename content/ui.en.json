@@ -216,7 +216,7 @@
   "ui.ask.no_mic": "No microphone here, so this is a sample recording.",
   "ui.ask.mic_unavailable": "The microphone is not available.",
   "ui.ask.day.title": "A day I still think about",
-  "ui.ask.day.q1": "What is a day from when you were small that you still think about?",
+  "ui.ask.day.q1": "Which day from your childhood do you still think about?",
   "ui.ask.day.q2": "Who was with you that day?",
   "ui.ask.day.q3": "What would you like them to know about it now?",
   "ui.ask.laugh.title": "Something that made me laugh",

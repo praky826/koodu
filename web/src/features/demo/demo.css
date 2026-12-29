@@ -1,20 +1,17 @@
-/* "Try the demo": Welcome places it itself; on other signed-out screens it sits at the foot. */
-.ph main > .demo-try { position: absolute; left: 20px; right: 20px; width: auto; bottom: max(20px, env(safe-area-inset-bottom)); z-index: 11; }
-.ph main:has(> .demo-try) > .scr { bottom: 100px; }
 .demo-wait { position: fixed; inset: 0; z-index: 70; background: #0d181399; cursor: progress; }
 
 /* "Sample data": small, in the status bar's room, so it covers no button. */
 html[data-demo] { --demo-top: env(safe-area-inset-top, 0px); --sb: calc(env(safe-area-inset-top, 0px) + 22px); }
-html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; transform: translateX(-50%); border: 0; border-radius: 9px; padding: 0 8px; overflow: visible; background: #eff3ede6; color: #52625a; font: 600 13px/18px var(--font); white-space: nowrap; pointer-events: none; z-index: 60; }
+html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; transform: translateX(-50%); border: 0; border-radius: 9px; padding: 0 10px; overflow: visible; background: var(--sand); color: #2b2008; font: 650 14px/20px var(--font); white-space: nowrap; pointer-events: none; z-index: 60; }
 
-.demo-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; border: 2px dashed #ffffff3d; border-radius: 14px; padding: 14px; }
-.demo-controls h2, .demo-controls p { margin: 0; }
+/* The sandbox's clock, at the end of Home. */
+.demo-controls { display: flex; flex-direction: column; gap: 12px; margin-top: 32px; border: 1.5px dashed var(--field-line); border-radius: var(--r3); padding: 16px; }
 .demo-controls > div { display: flex; flex-wrap: wrap; gap: 8px; }
-.demo-controls > div .bt { flex: 1 1 8rem; width: auto; border: 0; font-family: var(--font); cursor: pointer; }
+.demo-controls > div .bt { flex: 1 1 8rem; width: auto; min-height: 48px; font: var(--t-chip) !important; }
 
-.ph dialog.demo-lock { background: #101713; color: #fff; }
-.demo-lock > div { display: flex; flex-direction: column; gap: 24px; height: 100%; padding: calc(var(--sb) + 40px) 20px 30px; overflow-y: auto; }
-.ph .demo-clock { font-weight: 500; font-size: 6rem; line-height: 1.1; text-align: center; color: #fff; }
-.ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: 18px; background: var(--card); color: var(--ink); padding: 16px; }
+.ph dialog.demo-lock { background: var(--bg); }
+.demo-lock > div { display: flex; flex-direction: column; gap: 24px; height: 100%; padding: calc(var(--sb) + 40px) 20px max(22px, env(safe-area-inset-bottom)); overflow-y: auto; }
+.ph .demo-clock { font: 500 6rem/1.1 var(--font); text-align: center; color: var(--ink); }
+.ph .demo-nudge { display: flex; align-items: center; gap: 14px; width: 100%; border-radius: var(--r3); background: var(--lift); box-shadow: var(--up2); padding: 16px; }
 .demo-nudge .g > * { display: block; }
-.ph .demo-lock .bt.b3 { color: #fff !important; margin-top: auto; }
+.demo-lock .bt.b3 { margin-top: auto; }

@@ -4,10 +4,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, type ApiError } from '../../api'
 import { emit } from '../../bus'
 import { useT } from '../../i18n'
+import { usePlants } from '../plant/store'
 import { useLoad } from '../../live'
 import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
-import { Hd, Sample, Scr } from '../../ui/screen'
+import { Hd, Sample, Scr, Wait } from '../../ui/screen'
 import { Words } from '../../ui/Words'
 
 type Topic = {
@@ -190,18 +191,35 @@ export function One() {
 export function Kept() {
   const t = useT()
   const navigate = useNavigate()
-  const { data } = useLoad<Topic[]>('/topics/saved')
+  const load = useLoad<Topic[]>('/topics/saved')
+  const { data } = load
+  const plants = usePlants()
+  // Topics are kept from a courtyard's chat.
+  const chat = () => navigate(plants?.[0] ? `/g/${plants[0].group_id}/chat` : '/')
   return (
     <>
       <Hd title={t('connect.saved_title')} back="/profile" />
-      <Scr pad="0 18px 130px">
-        {data?.length === 0 && <div className="cd empty"><I.save /><p>{t('connect.saved_none')}</p></div>}
-        {data?.map((topic) => (
-          <button key={topic.id} type="button" className="li" onClick={() => navigate(`/topics/${topic.id}`)}>
-            <span className="tl bloom"><I.chat /></span>
-            <span className="g"><b>{topic.title}</b><span className="mu sm">{topic.starter}</span></span>
-          </button>
-        ))}
+      <Scr pad="8px 20px 130px">
+        {!data && <Wait load={load} />}
+        {data?.length === 0 && (
+          <div className="kept-none">
+            <span className="kept-cards" aria-hidden="true"><i><I.chat /></i><i><I.save /></i></span>
+            <p className="lead">{t('connect.saved_none')}</p>
+            <Button onClick={chat}><I.chat />{t('connect.title')}</Button>
+            <Button variant="quiet" onClick={() => navigate('/interests')}>{t('connect.enjoy')}</Button>
+          </div>
+        )}
+        {!!data?.length && (
+          <div className="list">
+            {data.map((topic) => (
+              <button key={topic.id} type="button" className="li" onClick={() => navigate(`/topics/${topic.id}`)}>
+                <span className="tl"><I.chat /></span>
+                <span className="g"><b>{topic.title}</b><span className="mu sm">{topic.starter}</span></span>
+                <span className="go"><I.go /></span>
+              </button>
+            ))}
+          </div>
+        )}
       </Scr>
     </>
   )

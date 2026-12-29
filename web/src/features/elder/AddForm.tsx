@@ -5,6 +5,8 @@ import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
 import { Button } from '../../ui'
+import { I } from '../../ui/icons'
+import { Foot, Scr } from '../../ui/screen'
 import { keepTel } from '../calls/kept'
 
 /** The languages a call can be in (SPEC Languages). */
@@ -37,8 +39,16 @@ export function AddForm({ group, phones, onSaved }: { group: Group; phones: bool
   }
 
   return (
-    <form className="st elder-form" onSubmit={save}>
-      <p>{t(phones ? 'elder.what' : 'elder.what_here')}</p>
+    <>
+    <Scr pad="4px 20px 24px">
+    <div className="elder-band" aria-hidden="true">
+      <span className="elder-disc"><I.you /></span>
+      <span className="elder-line"><i /><i /><i /></span>
+      <span className="elder-tiny"><i /><b>{[...'123456789'].map((key) => <i key={key} />)}</b></span>
+    </div>
+    {!phones && <p className="lead ct">{t('calls.elder_text')}</p>}
+    <p className={phones ? '' : 'sm ct'} style={{ margin: '6px 0 24px' }}>{t(phones ? 'elder.what' : 'elder.what_here')}</p>
+    <form id="elder-add" className="stack" onSubmit={save}>
       <label>
         {t('elder.name')}
         <input type="text" data-testid="elder.name" required maxLength={40} value={name}
@@ -67,16 +77,18 @@ export function AddForm({ group, phones, onSaved }: { group: Group; phones: bool
           </label>
         ))}
       </fieldset>}
-      <label className="elder-tick">
+      <label className="tick cd">
         <input data-testid="elder.asked" type="checkbox" required checked={asked}
           onInvalid={(e) => { e.preventDefault(); setError('elder.asked_first') }}
           onChange={(e) => { setAsked(e.target.checked); setError('') }} />
         <span>{t('elder.asked')}</span>
       </label>
-      {error && <p className="elder-error" role="alert">{t(error)}</p>}
-      <Button type="submit" data-testid="elder.save" disabled={busy}>
-        {t('elder.save')}
-      </Button>
+      {error && <p className="error" role="alert">{t(error)}</p>}
     </form>
+    </Scr>
+    <Foot>
+      <Button type="submit" form="elder-add" data-testid="elder.save" disabled={busy}>{t('elder.save')}</Button>
+    </Foot>
+    </>
   )
 }

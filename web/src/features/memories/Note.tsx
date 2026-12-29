@@ -1,35 +1,38 @@
 /** One voice note sent to you: hear it, answer in your own voice, or call. */
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { api } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
-import { Button, toast } from '../../ui'
+import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
-import { fileName, record, type Recording } from '../../ui/recorder'
-import { Av, Foot, Hd, NoteBar, Scr } from '../../ui/screen'
+import { useCalled } from '../../ui/people'
+import { fileName } from '../../ui/recorder'
+import { Av, Foot, Hd, NoteBar, Scr, Wait } from '../../ui/screen'
 import { useWordAudio } from '../../ui/Words'
-import { newId, playChain, takeUrls, TAKE_MAX_S, usePlayer, type Circle, type Notes, type Received } from './voice'
 import { ringPerson } from '../calls/ringPerson'
+import { useLeaving } from './leaving'
+import { Speak, type Take } from './Speak'
+import { newId, playChain, takeUrls, usePlayer, type Circle, type Notes, type Received } from './voice'
+import './memories.css'
 
 export function Note() {
   const { id = '' } = useParams()
-  const { data } = useLoad<Notes>('/voice', ['inbox'])
-  const note = data?.received.find((n) => n.id === id)
-  if (!note)
-    return (
-      <>
-        <Hd title="" back="/memories" />
-      </>
-    )
-  return <Open key={note.id} note={note} />
+  const t = useT()
+  const load = useLoad<Notes>('/voice', ['inbox'])
+  const note = load.data?.received.find((n) => n.id === id)
+  if (note) return <Open key={note.id} note={note} />
+  return (
+    <>
+      <Hd title={t('ui.memories.notes')} back="/memories" />
+      <Scr>{load.data ? <div className="missing"><I.mic /><p>{t('memories.gone')}</p></div> : <Wait load={load} heights={[84, 60, 80]} />}</Scr>
+    </>
+  )
 }
-
-type Reply = { form: FormData }
 
 function Open({ note }: { note: Received }) {
   const t = useT()
-  const navigate = useNavigate()
+  const called = useCalled()
   const { data: circles } = useLoad<Circle[]>('/stories/circles')
   const player = usePlayer()
   const words = useWordAudio('note', note.id)
@@ -39,20 +42,8 @@ function Open({ note }: { note: Received }) {
     player.stop()
     words.stop()
   }
-  const [state, setState] = useState<'idle' | 'starting' | 'recording' | 'sending' | 'failed'>('idle')
-  const recorder = useRef<Recording>(undefined)
-  const failed = useRef<Reply>(undefined)
-  const gone = useRef(false)
-  const name = note.from.name
-
-  useEffect(() => {
-    gone.current = false
-    return () => {
-      gone.current = true
-      recorder.current?.cancel()
-    }
-  }, [])
-
+  const [answering, setAnswering] = useState(false)
+  const name = called(note.from)
   const toggle = () => {
     if (playing) return stop()
     if (!note.takes && note.text) words.play(note.text, 'en')
@@ -66,95 +57,72 @@ function Open({ note }: { note: Received }) {
     void api('POST', `/voice/${note.id}/heard`).catch(() => {})
   }
 
-  const send = (reply: Reply) => {
-    setState('sending')
-    api('POST', '/voice', reply.form).then(
-      () => {
-        failed.current = undefined
-        setState('idle')
-        toast(t('ui.note.sent', { name }))
-      },
-      () => {
-        failed.current = reply
-        setState('failed')
-        toast(t('ui.share.failed'))
-      },
-    )
-  }
-
-  const finish = async () => {
-    const running = recorder.current
-    if (!running) return
-    recorder.current = undefined
-    setState('sending')
-    const { blob, seconds } = await running.stop()
-    if (gone.current) return
-    if (!blob.size) return setState('idle')
-    const form = new FormData()
-    form.append('client_id', newId())
-    form.append('lens', JSON.stringify([Math.min(TAKE_MAX_S, Math.max(0.1, seconds))]))
-    form.append('reply_to', note.id)
-    form.append('file', blob, fileName(blob, 'reply'))
-    send({ form })
-  }
-
-  const reply = async () => {
-    if (state === 'recording') return finish()
-    if (state === 'failed' && failed.current) return send(failed.current)
-    stop()
-    setState('starting')
-    try {
-      const started = await record({ maxS: TAKE_MAX_S, onTick: (s) => s >= TAKE_MAX_S && void finish() })
-      if (gone.current) return started.cancel()
-      recorder.current = started
-      setState('recording')
-    } catch {
-      setState('idle')
-      toast(t('ui.ask.mic_unavailable'))
-    }
-  }
-
   // A grandparent has no account, and someone who shares no group cannot be called.
   const callable = circles?.some((c) => c.person_id === note.from.id)
 
   return (
     <>
       <Hd title={t('ui.memories.notes')} back="/memories" />
-      <Scr pad="6px 20px 230px">
-        <Av name={name} size={84} />
-        <p style={{ marginTop: 18 }}>{t('ui.note.from', { name })}</p>
-        <h1 style={{ fontSize: 31, marginTop: 4 }}>{note.title}</h1>
+      <Scr pad="24px 20px 24px">
+        <div className="mem-note">
+          <Av id={note.from.id} name={note.from.name} size={112} />
+          <p>{t('ui.note.from', { name })}</p>
+          <h1 className="lead">{note.title}</h1>
+        </div>
         <NoteBar len={note.len} playing={!!playing} onToggle={toggle} label={t(playing ? 'ui.note.stop' : 'ui.note.play')} />
-        {note.text && <p style={{ fontSize: 20, marginTop: 18, color: 'var(--ink)' }}>“{note.text}”</p>}
+        {note.text && <p className="read" style={{ marginTop: 24 }}>“{note.text}”</p>}
       </Scr>
-      <Foot plain style={{ bottom: 20 }}>
-        <Button disabled={state === 'sending' || state === 'starting'} onClick={() => void reply()}>
-          <I.mic />
-          {t(
-            state === 'recording'
-              ? 'ui.note.listening'
-              : state === 'sending'
-                ? 'ui.share.sending'
-                : state === 'failed'
-                  ? 'ui.share.retry'
-                  : 'ui.note.reply',
-          )}
-        </Button>
-        {callable && (
-          <Button
-            variant="quiet"
-            onClick={() =>
-              ringPerson({ id: note.from.id, name, title: note.title })
-            }
-          >
-            <I.call />
-            {t('ui.note.call', { name })}
-          </Button>
-        )}
-        <Button variant="quiet" style={{ minHeight: 44 }} onClick={() => navigate('/')}>
-          {t('ui.common.done')}
-        </Button>
+      <Foot>
+        <div className="pair mem-answer">
+          <Button variant={callable ? 'ghost' : 'primary'} onClick={() => { stop(); setAnswering(true) }}><I.mic />{t('memories.reply')}</Button>
+          {callable && <Button variant="call" onClick={() => ringPerson({ id: note.from.id, name, title: note.title })}><I.call />{t('ui.note.call', { name })}</Button>}
+        </div>
       </Foot>
+      {answering && <Answer note={note} name={name} onClose={() => setAnswering(false)} />}
     </>
+  )
+}
+
+/** Your voice back to them, and to nobody else. */
+function Answer({ note, name, onClose }: { note: Received; name: string; onClose: () => void }) {
+  const t = useT()
+  const [take, setTake] = useState<Take>()
+  const [busy, setBusy] = useState(false)
+  const [state, setState] = useState<'idle' | 'sending' | 'failed'>('idle')
+  const client = useRef(newId())
+  const gone = useRef(false)
+  const { leave, asking } = useLeaving(busy || !!take, onClose)
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
+    }
+  }, [])
+  const send = async () => {
+    setState('sending')
+    const form = new FormData()
+    form.append('client_id', client.current)
+    form.append('lens', JSON.stringify([take!.seconds]))
+    form.append('reply_to', note.id)
+    form.append('file', take!.blob, fileName(take!.blob, 'reply'))
+    try {
+      await api('POST', '/voice', form)
+      toast(t('ui.note.sent', { name }))
+      if (!gone.current) onClose()
+    } catch {
+      if (!gone.current) setState('failed')
+    }
+  }
+  return (
+    <Sheet title={t('memories.reply_title', { name })} onClose={leave} face={<Av id={note.from.id} name={note.from.name} size={48} />}
+      foot={
+        <Button disabled={busy || !take || state === 'sending'} onClick={() => void send()}>
+          {t(state === 'sending' ? 'ui.share.sending' : state === 'failed' ? 'ui.share.retry' : 'memories.send_reply')}
+        </Button>
+      }>
+      <Speak write={false} take={take} onBusy={setBusy} onTake={(next) => { client.current = newId(); setState('idle'); setTake(next) }} />
+      {state === 'failed' && <p className="error" role="alert">{t('ui.share.failed')}</p>}
+      {asking}
+    </Sheet>
   )
 }

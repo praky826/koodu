@@ -3,21 +3,21 @@
  * did. Nothing here is a copy; each opens the thing it is about. The same pieces make the
  * short preview in a courtyard and the recent photos in Moments.
  */
-import { useState, type CSSProperties, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, type ApiError, type Person } from '../../api'
+import type { Person } from '../../api'
 import { useMe } from '../../auth'
 import { getLang, useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
 import { useSync } from '../../live'
 import { useTulsis } from '../../tulsi'
-import { toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { useCalled } from '../../ui/people'
 import { Av, NoteBar } from '../../ui/screen'
 import { Words } from '../../ui/Words'
 import { Replies } from '../moments/Replies'
-import type { Moment, Reaction } from '../moments/types'
+import { useReact } from '../moments/react'
+import type { Moment } from '../moments/types'
 import { useTitle, type Memory } from '../memories/memory'
 import { playChain, time, usePlayer } from '../memories/voice'
 import './journal.css'
@@ -57,7 +57,7 @@ function Head({ by, mine, what, children }: { by: Person; mine: boolean; what: s
   const t = useT()
   return (
     <div className="jr-head">
-      <Av id={by.id} name={by.name} size={38} />
+      <Av id={by.id} name={by.name} size={40} />
       <span className="g">
         <span className="jr-what">{t(mine ? `journal.${what}_mine` : `journal.${what}`, { name: called(by) })}</span>
         <span className="jr-meta">{children}</span>
@@ -66,13 +66,13 @@ function Head({ by, mine, what, children }: { by: Person; mine: boolean; what: s
   )
 }
 
-/** A photograph with its words, hearts and replies. `group`: the courtyard it is seen in. */
-export function MomentEntry({ moment, group, name, meta, changed }: { moment: Moment; group: string; name: string; meta: ReactNode; changed: () => unknown }) {
+/** A photograph with its words, hearts and replies. `group`: the courtyard it is seen in.
+ *  `fresh`: it carries the word "New"; without it, every photo that is new does. */
+export function MomentEntry({ moment, group, name, meta, changed, fresh = moment.new }: { moment: Moment; group: string; name: string; meta: ReactNode; changed: () => unknown; fresh?: boolean }) {
   const t = useT()
   const navigate = useNavigate()
   const [talking, setTalking] = useState(false)
-  const react = (kind: Reaction) =>
-    api(moment.my[kind] ? 'DELETE' : 'PUT', `/moments/${moment.id}/react/${kind}`).then(changed, (problem: ApiError) => toast(t(problem.messageKey)))
+  const { on, count, react } = useReact(moment, changed)
   const from = location.pathname + location.search
   return (
     <article className="jr" data-testid="journal.moment">
@@ -80,16 +80,16 @@ export function MomentEntry({ moment, group, name, meta, changed }: { moment: Mo
       <button type="button" className="jr-photo" aria-label={t('journal.open_photo', { name: moment.from.name })}
         onClick={() => navigate(`/moments/g/${group}?at=${moment.id}`, { state: { from } })}>
         <img src={moment.image_url} alt="" loading="lazy" onError={(e) => (e.currentTarget.hidden = true)} />
-        {moment.new && <span className="jr-new">{t('moments.new_mark')}</span>}
+        {fresh && <span className="jr-new">{t('moments.new_mark')}</span>}
         {moment.voice_url && <span className="jr-voice"><I.mic /></span>}
       </button>
-      {moment.caption && <Words kind="moment" id={moment.id} text={moment.caption} lang={moment.lang} listen={false} style={{ marginTop: 10, color: 'var(--ink)' }} />}
+      {moment.caption && <Words kind="moment" id={moment.id} text={moment.caption} lang={moment.lang} listen={false} className="jr-caption" />}
       <div className="jr-do">
         {(['love', 'laugh'] as const).map((kind) => {
           const Icon = kind === 'love' ? I.heart : I.laugh
           return (
-            <button key={kind} type="button" className={moment.my[kind] ? 'on' : ''} aria-pressed={moment.my[kind]} aria-label={t(`journal.${kind}`, { n: moment.counts[kind] })} onClick={() => void react(kind)}>
-              <Icon />{moment.counts[kind] > 0 && <span>{moment.counts[kind]}</span>}
+            <button key={kind} type="button" className={on(kind) ? 'on' : ''} aria-pressed={on(kind)} aria-label={t(`journal.${kind}`, { n: count(kind) })} onClick={() => react(kind)}>
+              <Icon />{count(kind) > 0 && <span>{count(kind)}</span>}
             </button>
           )
         })}
@@ -164,34 +164,33 @@ export function LineEntry({ entry, group, clock }: { entry: Entry & { kind: Line
   return to ? <button type="button" className="jr jr-line" onClick={() => navigate(to)}>{body}</button> : <div className="jr jr-line">{body}</div>
 }
 
+/** What a folded day holds, small: photos, and never whose they are. */
+const thumbs = (items: Entry[]) => items.flatMap((one) => (one.kind === 'moment' ? one.moment.image_url : [])).slice(0, 3)
+
 /** One line through time: each day named once, and what happened on it, newest first. After
- *  the first `open` days a day is only its name, until it is tapped. */
+ *  the first `open` days a day is one row, until it is tapped. */
 export function Days({ items, open = Infinity, children }: { items: Entry[]; open?: number; children: (entry: Entry, clock: string) => ReactNode }) {
   const when = useWhen()
-  const days: { key: string; first: number; items: Entry[] }[] = []
-  items.forEach((entry, i) => {
+  const days: { key: string; items: Entry[] }[] = []
+  for (const entry of items) {
     const key = when.key(entry.at)
     if (days.at(-1)?.key === key) days.at(-1)!.items.push(entry)
-    else days.push({ key, first: i, items: [entry] })
-  })
+    else days.push({ key, items: [entry] })
+  }
   return (
     <div className="jr-time">
       {days.map((day, n) => {
         const head = <h3 className="jr-day" id={`day-${day.key}`} data-testid="journal.day">{when.day(day.items[0].at)}</h3>
-        const list = (
-          <ol>
-            {day.items.map((entry, i) => (
-              <li key={entry.id} className="in" style={{ '--d': Math.min(day.first + i, 6) } as CSSProperties}>
-                {children(entry, when.clock(entry.at))}
-              </li>
-            ))}
-          </ol>
-        )
+        const list = <ol>{day.items.map((entry) => <li key={entry.id}>{children(entry, when.clock(entry.at))}</li>)}</ol>
         return (
           <section key={day.key} aria-labelledby={`day-${day.key}`}>
             {n < open ? <>{head}{list}</> : (
-              <details className="more jr-older" data-testid="journal.older">
-                <summary>{head}<span className="mu sm">{day.items.length}</span></summary>
+              <details className="jr-older" data-testid="journal.older">
+                <summary>
+                  {head}
+                  <span className="jr-thumbs" aria-hidden="true">{thumbs(day.items).map((src) => <img key={src} src={src} alt="" loading="lazy" />)}</span>
+                  <span className="cap">{day.items.length}</span>
+                </summary>
                 {list}
               </details>
             )}
@@ -205,11 +204,13 @@ export function Days({ items, open = Infinity, children }: { items: Entry[]; ope
 /** The entries in full, under their days. */
 export function Feed({ items, group, name, changed }: { items: Entry[]; group: string; name: string; changed: () => unknown }) {
   const player = usePlayer()
+  // One mark leads to what is new; more of them would be a list of things to do.
+  const newest = items.find((one) => one.kind === 'moment' && one.moment.new)?.id
   return (
     <Days items={items} open={OPEN_DAYS}>
       {(entry, clock) =>
         entry.kind === 'message' ? null : entry.kind === 'moment' ? (
-          <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} />
+          <MomentEntry moment={entry.moment} group={group} name={name} meta={clock} changed={changed} fresh={entry.id === newest} />
         ) : entry.kind === 'memory' ? (
           <MemoryEntry entry={entry} player={player} clock={clock} />
         ) : (

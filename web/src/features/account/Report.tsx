@@ -21,8 +21,8 @@ export function ReportForm({ kind, id, onSent }: { kind: Kind; id: string; onSen
   }
 
   return (
-    <form className="st" onSubmit={send}>
-      <label className="account-field">
+    <form className="stack" onSubmit={send}>
+      <label>
         {t('account.reason')}
         <textarea
           rows={3}
@@ -33,7 +33,7 @@ export function ReportForm({ kind, id, onSent }: { kind: Kind; id: string; onSen
           onChange={(event) => setReason(event.target.value)}
         />
       </label>
-      {error && <p role="alert" className="account-error">{t(error)}</p>}
+      {error && <p role="alert" className="error">{t(error)}</p>}
       <Button type="submit" data-testid="account.send-report">
         {t('account.send')}
       </Button>

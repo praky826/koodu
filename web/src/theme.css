@@ -1,73 +1,89 @@
-/* The dark forest courtyard's colours and measures. `.layer` is for dialogs (showModal). */
+/* The dark forest courtyard's colours, measures and type. `.layer` is for dialogs (showModal). */
 :root, ::backdrop {
+  /* Surfaces: the nearer, the lighter. */
   --bg: #0d1813;
-  --soft: #17271f;
+  --well: #08110c;  /* fields, the bed of a picture */
+  --rest: #16271e;  /* grouped lists, sheets */
+  --lift: #1e3529;  /* cards that can be tapped */
+  --high: #2a4a39;  /* quiet buttons, chips, the bed of an icon */
+  --card: var(--lift);
+  --soft: var(--rest);
+  --c2: var(--high);
+  --wall: var(--high);
+  /* Light from above in place of a line all round. */
+  --up1: inset 0 1px 0 #ffffff14, 0 1px 2px #0006;
+  --up2: inset 0 1px 0 #ffffff1f, 0 10px 24px -8px #000a;
+  --line: #ffffff17;
+  --field-line: #6b8676; /* 4.8:1 on the well */
+
   --ink: #f3f5ec;
   --mute: #b2c3b6;
-  --line: #ffffff17;
-  --go: #cfe8a6;
-  --c2: #21382c; /* tiles and quiet buttons */
-  --sprout: #cfe8a6;
-  --dk: #0d1f16; /* words on sprout */
+  --sprout: #cfe8a6; /* the next step, and growth */
+  --dk: #0d1f16;     /* words on sprout */
+  --clay: #ee9468;   /* ringing somebody, and nothing else */
   --on-clay: #2b0f05;
-  --bloom: #d3b0ec;
+  --bloom: #d3b0ec;  /* new */
+  --sand: #f0d9a8;   /* says that something is a sample */
+  --error: #ffb09c;
+  --go: var(--sprout);
   --night: #0c1712c9; /* round buttons over a picture */
-  --wall: #21382c;
+  --scrim: #000000a6;
+
   --indic: 'Anek Kannada Variable', 'Anek Devanagari Variable', 'Anek Tamil Variable',
     'Anek Telugu Variable', 'Anek Bangla Variable', 'Anek Malayalam Variable', 'Anek Gujarati Variable',
     'Anek Gurmukhi Variable', 'Anek Odia Variable', 'Noto Sans Ol Chiki', 'Noto Sans Meetei Mayek',
     'Noto Naskh Arabic';
   --font: 'Nunito Variable', var(--indic), system-ui, sans-serif;
-  /* Only page headings and the titles of stories. */
+  /* Page headings, a person's own words, a question. */
   --head-font: 'Fraunces Variable', 'Baloo 2 Variable', 'Baloo Tamma 2 Variable', 'Baloo Thambi 2 Variable', var(--indic), Georgia, serif;
-  /* The status bar's room. Prototype `top: Npx` becomes calc(var(--sb) + (N - 46)px). */
+  /* The status bar's room. */
   --sb: max(env(safe-area-inset-top), 12px);
 
-  /* Older names, for feature styles that are not replaced yet. */
-  --green: var(--go);
-  --green-soft: var(--soft);
-  --terracotta: var(--go);
-  --terracotta-deep: var(--go);
-  --paper: var(--bg);
-  --white: var(--card);
-  --card: #17271f;
-  --leaf: var(--soft);
-  --leaf-mid: #8fbf6c;
-  --clay: #ee9468;
-  --clay-deep: #ee9468;
-  --marigold: var(--soft);
-  --marigold-deep: #e8c26a;
-  --sand: #122a1f;
-  --soil: #4a2f22;
-  --skin: #b9774f;
-  --skin-deep: #8a5534;
-  --hair-grey: #cfc6bd;
-  --error: #ffb09c;
-  --field-line: #ffffff3d;
-  --scrim: #000000a6;
-  --r-card: 22px;
-  --r-small: 16px;
-  --r-pill: 999px;
-  --radius: 18px;
-  --s1: 8px;
-  --s2: 16px;
-  --s3: 24px;
-  --s4: 32px;
+  /* Corners: chips and thumbnails, fields and buttons, cards, sheets. */
+  --r1: 12px; --r2: 16px; --r3: 24px; --r4: 32px;
+  /* Space. Nothing between these steps. */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
   --edge: 20px;
-  --section: 28px;
   --gap: 12px;
   --tap: 3.5rem;
   --col: 680px;
-  --gutter: 0px;
-  --bar-h: 104px;
-  --float-h: 64px;
-  --shadow: none;
-  --shadow-bar: none;
-  --body-font: var(--font);
-  --fs-body: 18px;
-  --fs-card-title: 23px;
-  --fs-title: 34px;
-  --lh-head: 1.2;
-  --lh-body: 1.4;
+  /* Movement: a press or a chip, a sheet or a page, a tick or something landing. */
+  --t1: .12s; --t2: .22s; --t3: .4s;
+  --ease: cubic-bezier(.2, .8, .2, 1);
 }
 
+/* The type scale. Eleven roles and nothing else; use `font: var(--t-…)`.
+   First the sizes, per script: Indian scripts stand taller, and Tamil and Malayalam words run longest. */
+:root, [lang|=en] {
+  --z-display: 2.125rem; --h-display: 1.18; --z-page: 1.875rem; --h-page: 1.2; --z-head: 1.375rem; --h-head: 1.27;
+  --z-sec: 1.25rem; --h-sec: 1.4; --z-lead: 1.5rem; --h-lead: 1.33; --z-row: 1.125rem; --h-row: 1.33;
+  --z-body: 1.0625rem; --h-body: 1.53; --z-read: 1.25rem; --h-read: 1.5; --z-small: 1rem; --h-small: 1.38;
+  --z-btn: 1.125rem; --h-btn: 1.33; --z-chip: 1rem; --h-chip: 1.38; --z-cap: .9375rem; --h-cap: 1.33;
+}
+[lang|=hi], [lang|=mr], [lang|=bn], [lang|=gu], [lang|=pa], [lang|=kn], [lang|=te], [lang|=od], [lang|=or] {
+  --z-display: 1.875rem; --h-display: 1.4; --z-page: 1.6875rem; --h-page: 1.4; --z-head: 1.25rem; --h-head: 1.4;
+  --z-sec: 1.1875rem; --h-sec: 1.47; --z-lead: 1.375rem; --h-lead: 1.5; --z-row: 1.0625rem; --h-row: 1.53;
+  --z-body: 1.0625rem; --h-body: 1.65; --z-read: 1.1875rem; --h-read: 1.68; --z-small: 1rem; --h-small: 1.6;
+  --z-btn: 1.0625rem; --h-btn: 1.5; --z-chip: 1rem; --h-chip: 1.5; --z-cap: .875rem; --h-cap: 1.43;
+}
+[lang|=ta], [lang|=ml] {
+  --z-display: 1.6875rem; --h-display: 1.41; --z-page: 1.5rem; --h-page: 1.42; --z-head: 1.1875rem; --h-head: 1.37;
+  --z-sec: 1.125rem; --h-sec: 1.44; --z-lead: 1.25rem; --h-lead: 1.6; --z-row: 1.0625rem; --h-row: 1.5;
+  --z-body: 1.0625rem; --h-body: 1.65; --z-read: 1.125rem; --h-read: 1.67; --z-small: .9375rem; --h-small: 1.6;
+  --z-btn: 1.0625rem; --h-btn: 1.5; --z-chip: .9375rem; --h-chip: 1.6; --z-cap: .875rem; --h-cap: 1.43;
+}
+/* Then the roles. --k: the person's own text size where nothing is zoomed; --kt: big words grow less than small ones. */
+:root, [lang], .ph, .z {
+  --t-display: 500 calc(var(--z-display) * var(--k, 1) * var(--kt, 1))/var(--h-display) var(--head-font);
+  --t-page: 500 calc(var(--z-page) * var(--k, 1) * var(--kt, 1))/var(--h-page) var(--head-font);
+  --t-head: 500 calc(var(--z-head) * var(--k, 1) * var(--kt, 1))/var(--h-head) var(--head-font);
+  --t-sec: 500 calc(var(--z-sec) * var(--k, 1) * var(--kt, 1))/var(--h-sec) var(--head-font);
+  --t-lead: 500 calc(var(--z-lead) * var(--k, 1) * var(--kt, 1))/var(--h-lead) var(--head-font);
+  --t-row: 650 calc(var(--z-row) * var(--k, 1))/var(--h-row) var(--font);
+  --t-body: 450 calc(var(--z-body) * var(--k, 1))/var(--h-body) var(--font);
+  --t-read: 450 calc(var(--z-read) * var(--k, 1))/var(--h-read) var(--font);
+  --t-small: 450 calc(var(--z-small) * var(--k, 1))/var(--h-small) var(--font);
+  --t-btn: 650 calc(var(--z-btn) * var(--k, 1))/var(--h-btn) var(--font);
+  --t-chip: 600 calc(var(--z-chip) * var(--k, 1))/var(--h-chip) var(--font);
+  --t-cap: 500 calc(var(--z-cap) * var(--k, 1))/var(--h-cap) var(--font);
+}

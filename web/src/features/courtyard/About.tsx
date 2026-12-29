@@ -42,7 +42,7 @@ export function About() {
   return (
     <>
       <Hd title={t('courtyard.about')} back={`/g/${id}`} />
-      <Scr pad={`4px 20px ${fresh ? 210 : 140}px`}>
+      <Scr pad="4px 20px 24px">
         <h1>{t('courtyard.likes_title')}</h1>
         <p style={{ margin: '8px 0 18px' }}>{t('courtyard.likes_hint')}</p>
         {!likes || !data ? (

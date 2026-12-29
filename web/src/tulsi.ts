@@ -42,6 +42,8 @@ export type TulsiState = {
   /** How far to the next stage, 0 to 1 in tenths. */
   progress: number
 }
+/** The day to say: it counts on over the pots that are full, so it never falls. */
+export const dayOf = (plant: Pick<TulsiState, 'day' | 'pots'>) => 30 * Math.max(0, plant.pots.length - 1) + plant.day
 export type ContactKind = 'snap' | 'instant' | 'task' | 'call' | 'elder' | 'moment' | 'memory' | 'quest'
 
 export const useTulsis = () => useLoad<TulsiState[]>('/tulsi', ['plant', 'snaps', 'pile', 'call_end', 'elder'])

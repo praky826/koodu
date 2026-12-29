@@ -4,7 +4,7 @@
   "core.signup": "Create account",
   "core.signin": "Sign in",
   "core.signout": "Sign out",
-  "core.handle": "A name to sign in with",
+  "core.handle": "Your sign-in name",
   "core.handle_hint": "Small letters and numbers, such as meera27",
   "core.adult_first": "Tick the box above to go on.",
   "core.pin": "6-digit PIN",
@@ -34,7 +34,7 @@
   "core.get_link": "Get a link",
   "core.copy": "Copy link",
   "core.copied": "Link copied",
-  "core.revoke": "Turn off links",
+  "core.revoke": "Turn off invite links",
   "core.revoked": "Links turned off",
   "core.members": "People here",
   "core.plant": "Plant",
@@ -70,5 +70,9 @@
   "core.hobby": "Hobby group",
   "core.other": "Something else",
   "core.wide_view": "Full width",
-  "core.phone_view": "Phone view"
+  "core.phone_view": "Phone view",
+  "core.pin_keep": "Keep your PIN safe. Koodu cannot reset it.",
+  "core.pin_show": "Show PIN",
+  "core.pin_hide": "Hide PIN",
+  "core.revoke_text": "Old links stop working. People here stay."
 }

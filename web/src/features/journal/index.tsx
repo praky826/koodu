@@ -7,7 +7,7 @@ import { useT } from '../../i18n'
 import { useHint, useLoad } from '../../live'
 import { Button } from '../../ui'
 import { I } from '../../ui/icons'
-import { Hd, Scr } from '../../ui/screen'
+import { Hd, Scr, Tabs, Wait } from '../../ui/screen'
 import { Chat } from './Chat'
 import { NewMessages } from './Recent'
 import { Feed, type Entry, type Page } from './Feed'
@@ -66,22 +66,22 @@ function Journal() {
   const { data: group, error } = useLoad<Group>(`/groups/${id}`)
   const { page, problem, busy, load } = useJournal(id, kind)
   const failed = error ?? problem
+  // Not there for them, or only out of reach just now.
+  const gone = failed && [403, 404].includes(failed.status) ? failed : undefined
   return (
     <>
-      <Hd title={t('journal.title')} back={`/g/${id}`} />
-      <Scr pad="4px 20px 130px" data-testid="journal">
-        <p>{group?.name}</p>
+      <Hd title={t('journal.title')} small={group?.name} back={`/g/${id}`} />
+      <Scr pad="0 20px 130px" data-testid="journal">
+        <Tabs
+          className="jr-tabs"
+          value={kind}
+          label={t('journal.filter')}
+          options={KINDS.map((one) => ({ key: one, label: t(`journal.kind.${one}`), testid: `journal.kind-${one}` }))}
+          onPick={(one) => setSearch(one === 'all' ? {} : { kind: one }, { replace: true })}
+        />
         <NewMessages group={id} />
-        <div className="tabs" role="group" aria-label={t('journal.filter')}>
-          {KINDS.map((one) => (
-            <button key={one} type="button" aria-pressed={one === kind} data-testid={`journal.kind-${one}`} onClick={() => setSearch(one === 'all' ? {} : { kind: one }, { replace: true })}>
-              {t(`journal.kind.${one}`)}
-            </button>
-          ))}
-        </div>
-        {failed && <p role="alert">{t(failed.messageKey)}</p>}
-        {!page && !failed && <div className="skel" style={{ minHeight: 300 }} aria-busy="true" />}
-        {page?.items.length === 0 && <p style={{ padding: '24px 0' }}>{t('courtyard.empty_recent')}</p>}
+        {!page && <Wait key={kind} load={{ error: gone, failed: !!failed, reload: load }} heights={[300, 160]} />}
+        {page?.items.length === 0 && <div className="missing"><I.leaf /><p>{t('courtyard.empty_recent')}</p></div>}
         {page && group && <Feed items={page.items} group={id} name={group.name} changed={load} />}
         {page?.more && <Button variant="quiet" disabled={busy} onClick={() => void load(true)}>{t('journal.earlier')}</Button>}
       </Scr>

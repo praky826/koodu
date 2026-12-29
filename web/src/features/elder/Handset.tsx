@@ -15,7 +15,7 @@ type Step = 'ring' | 'live' | 'consent' | 'hello' | 'news' | 'confirm' | 'done'
 type Closing = 'consent_no' | 'later' | 'sent' | 'bye'
 type Said = { consent_given?: boolean; message?: string; wants_call?: boolean; stop?: boolean }
 
-export function Handset({ call, name, photo, onClose }: { call: Play; name: string; photo?: string; onClose: () => void }) {
+export function Handset({ call, name, onClose }: { call: Play; name: string; onClose: () => void }) {
   const t = useT()
   const [step, setStep] = useState<Step>('ring')
   /** The closing words: which of the fixed lines. */
@@ -178,7 +178,6 @@ export function Handset({ call, name, photo, onClose }: { call: Play; name: stri
   return (
     <Keypad
       name={name}
-      photo={photo}
       label={t(web ? 'elder.here' : 'elder.simulated')}
       text={screen}
       lang={step === 'ring' ? undefined : call.lang}

@@ -16,6 +16,8 @@ export type PlantHandle = {
   play(kind: ContactKind): void
   /** Somebody else did something here: the leaves move, and nothing says who or what. */
   stir(): void
+  /** It takes a breath as its new day comes. */
+  swell(): void
 }
 const calmNow = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
@@ -197,6 +199,10 @@ export function PlantStage({
       alive.current?.feel(kind)
     },
     stir: () => alive.current?.breath(1.2),
+    swell: () => {
+      const pot = box.current?.querySelector('.plant-box.main')
+      if (!calmNow()) pot?.animate([{ scale: '.97' }, { scale: '1.018', offset: 0.6 }, { scale: '1' }], { duration: 900, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+    },
   }), [])
   // A new day of growth has its own light.
   const seen = useRef(plant)
@@ -231,7 +237,7 @@ export function PlantStage({
       <div className="plant-box main" style={{ ...spot, left: earlier ? '60%' : '50%' }}>
         <Living plant={plant} alive={alive} />
       </div>
-      {fx && <span key={fx.n} className={`plant-fx ${fx.kind}`}><i /><i /><i /><i /><i /></span>}
+      {fx && <span key={fx.n} className={`plant-fx ${fx.kind}`} />}
     </div>
   )
 }

@@ -8,14 +8,13 @@ import { useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../../api'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
-import { Sheet, toast } from '../../ui'
+import { toast } from '../../ui'
 import { Av } from '../../ui/screen'
 import { Words } from '../../ui/Words'
 import type { ElderCard } from '../elder/types'
 import { heard } from './after'
-import { Dial, SampleDial } from './Dial'
 import { talked } from './kept'
-import { Talked } from './Talked'
+import { RingSheet } from './RingSheet'
 import { Tell } from './Tell'
 
 export function RingElder({ group, elder, onClose }: { group: string; elder: ElderCard; onClose: () => void }) {
@@ -23,7 +22,6 @@ export function RingElder({ group, elder, onClose }: { group: string; elder: Eld
   const navigate = useNavigate()
   const demo = useMe().is_demo
   const [busy, setBusy] = useState(false)
-  const [rang, setRang] = useState(false)
   const { name } = elder
 
   const done = async () => {
@@ -41,20 +39,20 @@ export function RingElder({ group, elder, onClose }: { group: string; elder: Eld
   }
 
   return (
-    <Sheet x title={t('calls.call_one', { name })} onClose={onClose}>
-      <div className="ring-who">
-        <Av name={name} src={elder.photo} size={84} />
-        {elder.asked_for_you && <p data-testid="elder.asked-you">{t('elder.asked_you')}</p>}
-        {elder.call_time && (
-          <div className="ring-said">
-            <span className="mu sm">{t('calls.they_said')}</span>
-            <Words kind="call_time" id={group} text={elder.call_time.text} lang={elder.call_time.lang} />
-          </div>
-        )}
-      </div>
+    <RingSheet name={name} face={(size) => <Av name={name} src={elder.photo} size={size} />} of={group} sample={demo}
+      busy={busy} onTalked={() => void done()} onClose={onClose}>
+      {(elder.asked_for_you || elder.call_time) && (
+        <section className="ring-said">
+          {elder.asked_for_you && <p data-testid="elder.asked-you"><b>{t('elder.asked_you')}</b></p>}
+          {elder.call_time && (
+            <>
+              <span className="mu sm">{t('calls.they_said')}</span>
+              <Words kind="call_time" id={group} text={elder.call_time.text} lang={elder.call_time.lang} className="lead said" />
+            </>
+          )}
+        </section>
+      )}
       <Tell group={group} elder={name} />
-      {!rang && (demo ? <SampleDial onRang={() => setRang(true)} /> : <Dial of={group} onRang={() => setRang(true)} />)}
-      <Talked rang={rang} name={name} busy={busy} onYes={() => void done()} onNo={() => { onClose(); toast(t('calls.no_answer_text')) }} />
-    </Sheet>
+    </RingSheet>
   )
 }

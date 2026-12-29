@@ -4,5 +4,5 @@
   "stories.wider": "Wider",
   "stories.circles": "My circles",
   "stories.circle_for": "Circle for {name}",
-  "stories.private": "Only you see your circles. People may see different versions."
+  "stories.private": "Only you see this. Your closest are picked first when you send a voice note."
 }

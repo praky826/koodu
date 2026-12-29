@@ -132,6 +132,8 @@ def _fits(english: str, made: object) -> bool:
         isinstance(made, str)
         and bool(made.strip())
         and sorted(slots(made)) == sorted(slots(english))
+        # A model sometimes answers with only the brace that opens its own answer.
+        and "{" not in i18n.PLACEHOLDER.sub("", made)
         and made.count("|") == english.count("|")
     )
 

@@ -10,11 +10,11 @@ import { spanOf } from './dates'
 import type { Wrap } from './types'
 import './wrapped.css'
 
-function Finished({ wrap, plant, d }: { wrap: Wrap; plant?: TulsiState; d: number }) {
+function Finished({ wrap, plant, first }: { wrap: Wrap; plant?: TulsiState; first: boolean }) {
   const t = useT()
   const navigate = useNavigate()
   return (
-    <button type="button" className="wrap-big in" style={{ '--d': d } as React.CSSProperties} data-testid="wraps.open" onClick={() => navigate(`/wrapped/${wrap.group_id}?week=${wrap.week_start}`)}>
+    <button type="button" className={`wrap-big ${first ? 'first' : ''}`} data-testid="wraps.open" onClick={() => navigate(`/wrapped/${wrap.group_id}?week=${wrap.week_start}`)}>
       {wrap.image ? <img className="full" src={wrap.image} alt="" /> : plant && <span className="wrap-plant"><Mini plant={plant} w={170} h={190} bare /></span>}
       <span className="wrap-dim" />
       <span className="wrap-words">
@@ -22,7 +22,7 @@ function Finished({ wrap, plant, d }: { wrap: Wrap; plant?: TulsiState; d: numbe
         <b>{wrap.name}</b>
         <span>{wrap.title}</span>
         <Sample source={wrap.source}>{t('wrapped.sample')}</Sample>
-        <span className="wrap-play">
+        <span className="bt b1 wrap-play">
           <I.play />
           {t('wrapped.tab.play')}
         </span>
@@ -64,38 +64,24 @@ export function WrapList({ g = '' }: { g?: string }) {
           )}
         </div>
       )}
+      {ready.length > 0 && (
+        <div className="wrap-list">
+          {ready.map((w, n) => (
+            <Finished key={w.group_id} wrap={w} plant={plant(w.group_id)} first={n === 0} />
+          ))}
+        </div>
+      )}
       {going.length > 0 && (
         <>
-          <div className="sec">
-            <h2>{t('wrapped.tab.going')}</h2>
-          </div>
+          <div className="sec"><h2>{t('wrapped.tab.going')}</h2></div>
           <p className="sm" style={{ marginBottom: 12 }}>{t('wrapped.tab.going_text')}</p>
-          <div className="cols">
-            {going.map((w, n) => (
-              <button key={w.group_id} type="button" className="gr in" style={{ '--d': n } as React.CSSProperties} data-testid="wraps.so_far" onClick={() => navigate(`/wrapped/${w.group_id}?week=${w.so_far!.week_start}`)}>
-                {w.so_far!.image ? (
-                  <img src={w.so_far!.image} alt="" style={{ width: 100, objectFit: 'cover', flex: 'none' }} />
-                ) : (
-                  plant(w.group_id) && <Mini plant={plant(w.group_id)!} w={100} h={116} />
-                )}
-                <span className="tx">
-                  <b>{w.name}</b>
-                  <span className="mu sm">{spanOf(w.so_far!.week_start, true)}</span>
-                  <span className="sm" style={{ color: 'var(--sprout)' }}>{t('wrapped.tab.peek')}</span>
-                </span>
+          <div className="list">
+            {going.map((w) => (
+              <button key={w.group_id} type="button" className="li" data-testid="wraps.so_far" onClick={() => navigate(`/wrapped/${w.group_id}?week=${w.so_far!.week_start}`)}>
+                {w.so_far!.image ? <img className="wrap-thumb" src={w.so_far!.image} alt="" /> : plant(w.group_id) && <Mini plant={plant(w.group_id)!} w={56} h={56} />}
+                <span className="g"><b>{w.name}</b><span className="mu sm">{spanOf(w.so_far!.week_start, true)}</span></span>
+                <span className="go"><I.go /></span>
               </button>
-            ))}
-          </div>
-        </>
-      )}
-      {ready.length > 0 && (
-        <>
-          <div className="sec">
-            <h2>{t('wrapped.tab.finished')}</h2>
-          </div>
-          <div className="cols">
-            {ready.map((w, n) => (
-              <Finished key={w.group_id} wrap={w} plant={plant(w.group_id)} d={n} />
             ))}
           </div>
         </>

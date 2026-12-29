@@ -1,7 +1,6 @@
-/* Report sits on white and on the dark photo, so it takes the colour around it. */
+/* Report stands on a card and on a dark photo, so it takes the colour around it. */
 .ph .account-report { text-align: center; }
 .ph .account-report p { color: inherit; }
-.ph :is(.account-quiet) { display: inline-flex; align-items: center; justify-content: center; min-width: 56px; min-height: 56px; border-radius: 14px; text-decoration: underline; padding: 0 12px; }
-.ph .account-field { display: flex; flex-direction: column; gap: 4px; font-weight: 500; text-align: start; }
-.ph .account-field :is(input, textarea) { width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 14px; padding: 12px 16px; min-height: 60px; user-select: text; }
-.ph .account-error { color: var(--error); font-weight: 500; }
+.ph .account-quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 12px; font: var(--t-chip); text-decoration: underline; text-underline-offset: 3px; }
+/* What ends something for good: words only, apart from everything else. */
+.ph .bt.leave { color: var(--error) !important; }

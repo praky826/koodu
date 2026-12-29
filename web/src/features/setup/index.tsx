@@ -5,6 +5,7 @@ import type { RouteDef, SlotDef, SlotName } from '../../features'
 import { useT } from '../../i18n'
 import { useLanguages } from '../../i18n/server'
 import { I } from '../../ui/icons'
+import { Li } from '../../ui/screen'
 import { Language } from './Language'
 import { Setup } from './Setup'
 import { Learning, ListenIn } from './voice'
@@ -16,21 +17,14 @@ function LanguageSettings() {
   const navigate = useNavigate()
   const current = useLanguages()?.find((l) => l.code === me.lang)
   return (
-    <div>
-      <button type="button" className="li" style={{ marginTop: 20 }} data-testid="setup.language"
-        onClick={() => navigate('/language', { state: { from: '/settings' } })}>
-        <I.globe />
-        <span className="g">
-          <b>{t('ui.settings.language')}</b>
-          <span className="mu sm">{current?.native_name ?? me.lang}</span>
-        </span>
-        <span className="go">
-          <I.go />
-        </span>
-      </button>
-      <ListenIn me={me} />
+    <>
+      <div className="list" style={{ marginTop: 32 }}>
+        <Li icon={<I.globe />} title={t('ui.settings.language')} sub={current?.native_name ?? me.lang} testid="setup.language"
+          onClick={() => navigate('/language', { state: { from: '/settings' } })} />
+        <ListenIn me={me} />
+      </div>
       <Learning lang={me.lang} />
-    </div>
+    </>
   )
 }
 

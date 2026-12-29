@@ -1,14 +1,16 @@
-/** Up to five seconds of your voice with the photo: tap to start, tap to stop. */
-import { useEffect, useRef, useState } from 'react'
+/** Up to five seconds of your voice with the photo, from the microphone in the field where the
+ *  words go: tap to start, and tap the same place to stop. */
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useT } from '../../i18n'
 import { toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { record, type Recording } from '../../ui/recorder'
+import { NoteBar } from '../../ui/screen'
 
 export const VOICE_S = 5
 export type Said = { blob: Blob; seconds: number }
 
-export function Voice({ said, onSaid, onBusy }: { said?: Said; onSaid: (said?: Said) => void; onBusy: (busy: boolean) => void }) {
+export function Voice({ said, onSaid, onBusy, children }: { said?: Said; onSaid: (said?: Said) => void; onBusy: (busy: boolean) => void; children: ReactNode }) {
   const t = useT()
   const [seconds, setSeconds] = useState<number>()
   const [playing, setPlaying] = useState(false)
@@ -75,47 +77,28 @@ export function Voice({ said, onSaid, onBusy }: { said?: Said; onSaid: (said?: S
     sound.play().catch(over)
   }
 
-  if (said)
-    return (
-      <div className="cd rw">
-        <button type="button" className="tl moments-round" aria-label={t(playing ? 'ui.words.stop' : 'moments.play_own')} onClick={play}>
-          {playing ? <I.x /> : <I.play />}
-        </button>
-        <span className="g">
-          <b>{t('moments.voice_ready')}</b>
-          <br />
-          <span className="mu sm">{t('moments.seconds', { n: Math.max(1, Math.round(said.seconds)) })}</span>
-        </span>
-        <button type="button" className="chip" onClick={() => (audio.current?.pause(), onSaid(undefined))}>
-          {t('moments.remove')}
-        </button>
-      </div>
-    )
-
   const on = seconds !== undefined
   return (
-    <div className="cd">
-      <div className="rw">
-        <button
-          type="button"
-          className={`tl moments-round ${on ? 'rec' : ''}`}
-          data-testid="moments.record"
-          aria-label={t(on ? 'moments.stop' : 'moments.record')}
-          onClick={() => void (on ? finish() : start())}
-        >
-          {on ? <span className="moments-stop" /> : <I.mic />}
-        </button>
-        <span className="g" aria-live="polite">
-          <b>{t(on ? 'moments.listening' : 'moments.add_voice')}</b>
-          <br />
-          <span className="mu sm">{t(on ? 'moments.tap_stop' : 'moments.voice_help')}</span>
-        </span>
+    <>
+      <div className={`say-field ${on ? 'rec' : ''}`}>
+        {on ? (
+          <span className="say-now" role="status">
+            <b>{t('moments.listening')}</b>
+            <span className="br"><i style={{ width: `${(seconds / VOICE_S) * 100}%` }} /></span>
+          </span>
+        ) : children}
+        {!said && (
+          <button type="button" className="say-mic" data-testid="moments.record" aria-label={t(on ? 'moments.stop' : 'moments.record')} title={t(on ? 'moments.stop' : 'moments.voice_help')} onClick={() => void (on ? finish() : start())}>
+            {on ? <I.square /> : <I.mic />}
+          </button>
+        )}
       </div>
-      {on && (
-        <div className="br" style={{ marginTop: 14 }}>
-          <i style={{ width: `${(seconds / VOICE_S) * 100}%`, background: 'var(--clay)', transition: 'width .2s linear' }} />
+      {said && (
+        <div className="say-own">
+          <NoteBar len={Math.max(1, Math.round(said.seconds))} playing={playing} onToggle={play} label={t(playing ? 'ui.words.stop' : 'moments.play_own')} />
+          <button type="button" className="quest-link" onClick={() => (audio.current?.pause(), onSaid(undefined))}>{t('moments.remove')}</button>
         </div>
       )}
-    </div>
+    </>
   )
 }

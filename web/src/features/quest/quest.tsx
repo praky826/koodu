@@ -1,10 +1,10 @@
 /** Today's quest: its data, the card on the courtyard, and what its buttons open. */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, ApiError } from '../../api'
-import { emit } from '../../bus'
+import { api, ApiError, type GroupWithMembers } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
+import { useGroupCall } from '../../screens/useGroupCall'
 import { Button, toast } from '../../ui'
 import { I } from '../../ui/icons'
 import { Sample } from '../../ui/screen'
@@ -26,19 +26,22 @@ export type Quest = {
 }
 export const ICON = { moment: I.cam, memory: I.mic, call: I.vid, game: I.pic, done: I.heart }
 
-/** Opens the part of the app that an action needs. */
+/** Opens the part of the app that an action needs. `sheet`: what asks before everybody rings. */
 export function useGo(groupId: string) {
   const navigate = useNavigate()
-  return (action: Action) => {
+  const { data: group } = useLoad<GroupWithMembers>(`/groups/${groupId}`)
+  const { call, sheet } = useGroupCall(group)
+  const go = (action: Action) => {
     if (action === 'moment' || action === 'game') navigate(`/moments/new?g=${groupId}`) // 'game': kept from older days
     if (action === 'memory') navigate(`/memories/new?g=${groupId}`)
-    if (action === 'call') emit('open_call', { group_id: groupId })
+    if (action === 'call') call()
   }
+  return { go, sheet }
 }
 
 export function useQuest(groupId: string) {
   const t = useT()
-  const { data, error, reload } = useLoad<Quest>(`/groups/${groupId}/quest`, ['plant'])
+  const { data, error, failed, reload } = useLoad<Quest>(`/groups/${groupId}/quest`, ['plant'])
   const [busy, setBusy] = useState(false)
   const move = async (step: 'start' | 'done' | 'skip' | 'undo-skip') => {
     setBusy(true)
@@ -53,7 +56,7 @@ export function useQuest(groupId: string) {
       setBusy(false)
     }
   }
-  return { quest: data, error, reload, move, busy }
+  return { quest: data, error, failed, reload, move, busy }
 }
 
 export const Minutes = ({ n }: { n: number }) => {
@@ -66,16 +69,16 @@ export type Today = ReturnType<typeof useQuest>
 export function QuestCard({ groupId, today }: { groupId: string; today: Today }) {
   const t = useT()
   const navigate = useNavigate()
-  const { quest, error, reload, move, busy } = today
+  const { quest, error, failed, reload, move, busy } = today
   const [more, setMore] = useState(false)
-  if (error)
+  if (!quest && (error || failed))
     return (
       <div className="cd rw">
         <p className="g">{t('quest.failed')}</p>
         <button type="button" className="chip" onClick={() => void reload()}>{t('quest.again')}</button>
       </div>
     )
-  if (!quest) return <div className="skel" style={{ minHeight: 230 }} aria-busy="true" />
+  if (!quest) return <div className="skel" style={{ minHeight: 180 }} aria-busy="true" />
   const { state } = quest
   if (state === 'skipped')
     return (
@@ -91,22 +94,22 @@ export function QuestCard({ groupId, today }: { groupId: string; today: Today })
     return (
       <button type="button" className="today-line" data-testid="quest.card" data-state={state} onClick={() => navigate(`/quest/${groupId}`)}>
         <I.chk />
-        <span className="g"><b>{t('quest.title')}</b> · {t('quest.done')}</span>
+        <span className="g"><b>{t('quest.title')}</b> · <span className="mu">{t('quest.done')}</span></span>
         <I.go />
       </button>
     )
   return (
-    <div className="cd glow" data-testid="quest.card" data-state={state} style={{ padding: 20 }}>
+    <div className="cd" data-testid="quest.card" data-state={state}>
       <div className="rw" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
-        <span className="g mu sm" style={{ fontWeight: 500 }}>
+        <span className="g mu sm">
           {t('quest.title')} · <Minutes n={quest.minutes} />
         </span>
         <Sample source={quest.source}>{t('quest.sample')}</Sample>
       </div>
       <h2 className="quest-title" lang={quest.lang} dir="auto">{quest.title}</h2>
       {quest.group_did && <p className="sm" style={{ marginTop: 6 }}>{t('quest.group_did')}</p>}
-      <Button style={{ marginTop: 14 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
-      <div className="rw" style={{ justifyContent: 'center', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+      <Button variant="ghost" style={{ marginTop: 16 }} onClick={() => navigate(`/quest/${groupId}`)}>{t(state === 'doing' ? 'quest.see' : 'quest.start')}</Button>
+      <div className="rw" style={{ justifyContent: 'center', gap: 4, flexWrap: 'wrap', marginTop: 8 }}>
         {quest.ideas.length > 0 && (
           <button type="button" className="quest-link" aria-expanded={more} data-testid="quest.more" onClick={() => setMore(!more)}>{t('quest.ideas')}</button>
         )}
@@ -122,7 +125,7 @@ const TOLD = 'koodu_told_quest'
 export function Tell({ groupId, quest }: { groupId: string; quest: string }) {
   const t = useT()
   const [told, setTold] = useState(() => localStorage.getItem(TOLD) === quest)
-  if (told) return <p className="sm" style={{ marginTop: 6 }}>{t('quest.told')}</p>
+  if (told) return <p className="ct sm" role="status" style={{ padding: '12px 0' }}>{t('quest.told')}</p>
   const tell = () =>
     api('POST', `/groups/${groupId}/quest-told`).then(
       () => {
@@ -131,31 +134,30 @@ export function Tell({ groupId, quest }: { groupId: string; quest: string }) {
       },
       (problem: ApiError) => toast(t(problem.messageKey)),
     )
-  return <button type="button" className="quest-link" style={{ padding: 0 }} data-testid="quest.tell" onClick={() => void tell()}>{t('quest.tell')}</button>
+  return <Button variant="ghost" data-testid="quest.tell" onClick={() => void tell()}>{t('quest.tell')}</Button>
 }
 
 /** Two smaller things, for when the quest is not for you. */
 export function Ideas({ groupId, today: { quest } }: { groupId: string; today: Today }) {
   const t = useT()
-  const go = useGo(groupId)
+  const { go, sheet } = useGo(groupId)
   if (!quest?.ideas.length) return null
   return (
     <>
-      <div>
-        {quest.ideas.slice(0, 2).map((idea) => {
-          const Icon = ICON[idea.action]
-          return (
-            <button key={idea.title} type="button" className="li" style={{ minHeight: 68 }} onClick={() => go(idea.action)}>
-              <span className="tl"><Icon /></span>
-              <span className="g">
-                <b style={{ display: 'block', lineHeight: 1.25 }}>{idea.title}</b>
-                <span className="mu sm"><Minutes n={idea.minutes} /></span>
-              </span>
-              <I.go />
-            </button>
-          )
-        })}
-      </div>
+      {quest.ideas.slice(0, 2).map((idea) => {
+        const Icon = ICON[idea.action]
+        return (
+          <button key={idea.title} type="button" className="li" onClick={() => go(idea.action)}>
+            <span className="tl"><Icon /></span>
+            <span className="g">
+              <b>{idea.title}</b>
+              <span className="mu sm"><Minutes n={idea.minutes} /></span>
+            </span>
+            <span className="go"><I.go /></span>
+          </button>
+        )
+      })}
+      {sheet}
     </>
   )
 }

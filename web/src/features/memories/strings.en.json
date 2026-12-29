@@ -12,7 +12,7 @@
   "memories.notes_text": "Private recordings, sent to the people you choose.",
   "memories.send_note": "Send a voice note",
   "memories.for": "Which courtyard is it for?",
-  "memories.for_text": "You choose who can see it at the end.",
+  "memories.for_text": "At the end, you choose who can see it.",
   "memories.no_group": "First, a courtyard",
   "memories.no_group_text": "Stories live in a courtyard. Create or join one from Home.",
   "memories.step": "Step {n} of 2",
@@ -75,7 +75,7 @@
   "memories.change": "Change",
   "memories.no_growth": "Only stories for the whole courtyard feed the plant.",
   "memories.replies": "Replies",
-  "memories.no_replies": "No answers yet",
+  "memories.no_replies": "No replies yet",
   "memories.reply": "Reply",
   "memories.reply_title": "Reply to {name}",
   "memories.reply_text": "Everyone who can see this story can see your reply.",
@@ -121,5 +121,7 @@
   "memories.no_replies_text": "When someone answers a story, both are kept together.",
   "memories.reply_to": "About: {title}",
   "memories.tab.stories": "Stories",
-  "memories.tab.wraps": "Wraps"
+  "memories.tab.wraps": "Wraps",
+  "memories.leave_title": "Leave without saving?",
+  "memories.leave_keep": "Keep my recording"
 }

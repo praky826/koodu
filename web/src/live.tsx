@@ -73,30 +73,39 @@ export function useHint(listener: Listener) {
   }, [listeners])
 }
 
-/** GET a path, and again on the poll and on any of these hints. */
+/** GET a path, and again on the poll and on any of these hints. `error`: it is not there for this
+ *  person. `failed`: it could not be fetched, twice, and there is nothing to show yet. */
 export function useLoad<T>(path: string, on: HintType[] = []) {
-  const [state, setState] = useState<{ path: string; data?: T; error?: ApiError }>({ path })
+  const [state, setState] = useState<{ path: string; data?: T; error?: ApiError; failed?: boolean }>({ path })
   const current = useRef(path)
   current.current = path
+  const tries = useRef(0)
+  const again = useRef<ReturnType<typeof setTimeout>>(undefined)
   const reload = useCallback(
-    () =>
+    (): Promise<void> =>
       api<T>('GET', path).then(
         (data) => {
+          tries.current = 0
           if (current.current === path) setState({ path, data })
         },
         (error: ApiError) => {
-          if (current.current === path && (error.status === 404 || error.status === 403))
-            setState({ path, error })
+          if (current.current !== path) return
+          if (error.status === 404 || error.status === 403) return setState({ path, error })
+          // Once more soon, then say so. What is on the screen already stays there.
+          if (++tries.current < 2) again.current = setTimeout(() => void reload(), 1000)
+          else setState((was) => (was.path === path && was.data !== undefined ? was : { path, failed: true }))
         },
       ),
     [path],
   )
   useEffect(() => {
+    tries.current = 0
     void reload()
+    return () => clearTimeout(again.current)
   }, [reload])
   useHint((hint) => {
     if (hint.type === 'poll' || on.includes(hint.type)) void reload()
   })
   const fresh = state.path === path
-  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, reload }
+  return { data: fresh ? state.data : undefined, error: fresh ? state.error : undefined, failed: fresh && !!state.failed, reload }
 }

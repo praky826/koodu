@@ -1,7 +1,7 @@
 /**
  * A finished task, over the whole screen: a cloud comes, its water falls on the courtyard's own
- * plant, and the plant drinks it in. It plays at once for your own task, and for anyone else's
- * when you next open that courtyard. It names nobody. A tap ends it; with reduced motion there
+ * plant, and the plant drinks it in. It waits until you open that courtyard, for your own task
+ * and for anyone else's. It names nobody. A tap ends it; with reduced motion there
  * is only a line of words.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -22,8 +22,9 @@ function due(plants: TulsiState[], pathname: string) {
     const key = `koodu_mark_rain_${p.group_id}` // the date, how many tasks, whether yours was one
     const [date, count, mine] = localStorage.getItem(key)?.split(' ') ?? []
     const today = date === p.date
+    if (pathname !== `/g/${p.group_id}`) continue
     const yours = p.mine.task && !(today && mine === '1')
-    const theirs = pathname === `/g/${p.group_id}` && p.done > (today ? Number(count) : 0)
+    const theirs = p.done > (today ? Number(count) : 0)
     if (!yours && !theirs) continue
     localStorage.setItem(key, `${p.date} ${p.done} ${p.mine.task ? 1 : 0}`)
     return p

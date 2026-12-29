@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { toast } from '../../ui'
 import { I } from '../../ui/icons'
+import { Hd } from '../../ui/screen'
 
 const MAX_SIDE = 1280
 
@@ -19,8 +20,8 @@ function draw(source: CanvasImageSource, width: number, height: number): Promise
 function Choose({ onFile, wide }: { onFile: (file: File) => void; wide?: boolean }) {
   const t = useT()
   return (
-    <label className={`moments-choose ${wide ? 'bt b1' : 'moments-pick'}`} style={wide ? { flexDirection: 'row' } : undefined}>
-      <I.pic />
+    <label className={`moments-choose ${wide ? 'bt b1' : 'cam-side'}`} style={wide ? { flexDirection: 'row' } : undefined}>
+      {wide ? <I.pic /> : <span className="rd"><I.pic /></span>}
       {t(wide ? 'moments.choose' : 'moments.gallery')}
       <input
         type="file"
@@ -86,48 +87,26 @@ export function Capture({ onTaken, onClose }: { onTaken: (photo: Blob) => void; 
     <>
       <div className="full dark" data-testid="photos.camera">
         <video ref={video} className="full" muted playsInline autoPlay hidden={camera === 'none'} onLoadedData={() => setCamera('ready')} />
-        <div className="shade" />
       </div>
-      <div className="hd">
-        <button type="button" className="rd" aria-label={t('ui.camera.close')} onClick={onClose}>
-          <I.x />
-        </button>
-        <h2 className="g ct">{t('moments.take')}</h2>
-        {camera === 'ready' ? (
-          <button type="button" className="rd" aria-label={t('ui.camera.switch')} onClick={() => setFacing(facing === 'user' ? 'environment' : 'user')}>
-            <I.flip />
-          </button>
-        ) : (
-          <span style={{ width: 52 }} />
-        )}
-      </div>
+      <Hd over title={t('moments.take')} right={<button type="button" className="rd" aria-label={t('ui.camera.close')} onClick={onClose}><I.x /></button>} />
       {camera === 'none' ? (
-        <div className="abs ct st" style={{ left: 24, right: 24, top: '28%' }}>
-          <span className="tl" style={{ margin: '0 auto' }}>
-            <I.cam />
-          </span>
+        <div className="missing cam-none">
+          <I.cam />
           <h2>{t('moments.no_camera')}</h2>
           <p role="status">{t('moments.no_camera_help')}</p>
           <Choose wide onFile={pick} />
-          <button type="button" className="bt b3" onClick={() => setTurn(turn + 1)}>
-            {t('moments.try_camera')}
-          </button>
+          <button type="button" className="bt b3" onClick={() => setTurn(turn + 1)}>{t('moments.try_camera')}</button>
         </div>
       ) : (
-        <div className="abs moments-shoot">
-          <Choose onFile={pick} />
-          <div className="ct">
-            <button
-              type="button"
-              className="shut"
-              data-testid="photos.shutter"
-              aria-label={t('moments.shutter')}
-              disabled={camera !== 'ready'}
-              onClick={() => void shoot()}
-            />
+        <div className="cam-foot">
+          <div>
+            <Choose onFile={pick} />
+            <button type="button" className="shut" data-testid="photos.shutter" aria-label={t('moments.shutter')} disabled={camera !== 'ready'} onClick={() => void shoot()} />
+            <button type="button" className="cam-side" aria-label={t('ui.camera.switch')} disabled={camera !== 'ready'} onClick={() => setFacing(facing === 'user' ? 'environment' : 'user')}>
+              <span className="rd"><I.flip /></span>
+            </button>
           </div>
-          <span />
-          <p className="ct sm">{t('moments.not_sent_yet')}</p>
+          <p>{t('moments.not_sent_yet')}</p>
         </div>
       )}
     </>

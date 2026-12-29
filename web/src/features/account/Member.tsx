@@ -1,10 +1,12 @@
-/** In the People list: leave on your own row; block, report or remove in another's sheet. */
+/** On People: leaving, at the end of the page; blocking, reporting or removing, in a person's sheet. */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers, type Person } from '../../api'
 import { useMe } from '../../auth'
 import { useT } from '../../i18n'
 import { Button, Sheet, toast } from '../../ui'
+import { I } from '../../ui/icons'
+import { Li } from '../../ui/screen'
 import { ReportForm } from './Report'
 
 type Step = 'leave' | 'block' | 'remove' | 'report'
@@ -37,57 +39,37 @@ export function Member({ group, person }: { group: GroupWithMembers; person: Per
     if (step === 'remove') act(`/groups/${group.id}/remove`, { user_id: person.id }, () => {})
   }
 
-  const question = {
-    leave: t('account.leave_ask', { group: group.name }),
-    block: t('account.block_ask'),
-    remove: t('account.remove_ask', { name: person.name }),
-  }
-
-  const confirmation = (step === 'leave' || step === 'block' || step === 'remove') && (
-    <>
-      <p>{question[step]}</p>
-      <Button variant="danger" data-testid="account.confirm" disabled={busy} onClick={confirm}>
-        {t('account.yes')}
-      </Button>
-    </>
+  const verb = step && step !== 'report' ? t(`account.${step}`) : ''
+  const sheet = step && (
+    step === 'report' ? (
+      <Sheet title={t('account.report')} onClose={close}>
+        <ReportForm kind="person" id={person.id} onSent={() => { close(); toast(t('account.sent')) }} />
+      </Sheet>
+    ) : (
+      // The button says again what it does, never only "yes".
+      <Sheet title={verb} onClose={close}
+        foot={<Button variant="danger" data-testid="account.confirm" disabled={busy} onClick={confirm}>{verb}</Button>}>
+        <p className="lead">
+          {step === 'leave' ? t('account.leave_ask', { group: group.name }) : t(`account.${step}_ask`, { name: person.name })}
+        </p>
+      </Sheet>
+    )
   )
 
-  // Your own row on People has a button; another person's sheet there holds the choices.
   if (self)
     return (
       <>
-        <button type="button" className="account-quiet" data-testid="account.leave" onClick={() => setStep('leave')}>
-          {t('account.leave')}
-        </button>
-        {step && (
-          <Sheet title={t('account.leave')} onClose={close}>
-            {confirmation}
-          </Sheet>
-        )}
+        <Button variant="quiet" className="leave" data-testid="account.leave" onClick={() => setStep('leave')}>{t('account.leave')}</Button>
+        {sheet}
       </>
     )
 
   return (
-    <div className="st">
-      {step === null && (
-        <>
-          <Button variant="ghost" data-testid="account.block" onClick={() => setStep('block')}>
-            {t('account.block')}
-          </Button>
-          <Button variant="ghost" data-testid="account.report" onClick={() => setStep('report')}>
-            {t('account.report')}
-          </Button>
-          {group.is_creator && (
-            <Button variant="ghost" data-testid="account.remove" onClick={() => setStep('remove')}>
-              {t('account.remove')}
-            </Button>
-          )}
-        </>
-      )}
-      {step === 'report' && (
-        <ReportForm kind="person" id={person.id} onSent={() => { close(); toast(t('account.sent')) }} />
-      )}
-      {confirmation}
+    <div className="list on-sheet">
+      <Li icon={<I.shield />} title={t('account.block')} testid="account.block" onClick={() => setStep('block')} />
+      <Li icon={<I.info />} title={t('account.report')} testid="account.report" onClick={() => setStep('report')} />
+      {group.is_creator && <Li icon={<I.x />} title={t('account.remove')} testid="account.remove" onClick={() => setStep('remove')} />}
+      {sheet}
     </div>
   )
 }

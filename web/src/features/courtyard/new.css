@@ -1,0 +1,29 @@
+/* Making a courtyard: its four steps, the kinds, and the invitation. */
+.steps { display: flex; gap: 6px; max-width: 240px; padding: 6px 0 2px; }
+.steps i { flex: 1; height: 6px; border-radius: 3px; background: var(--field-line); }
+.steps .on { background: var(--sprout); }
+
+/* The kinds: its own sign, and the plant that suits it, pale behind. */
+.new-kinds { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.ph .new-kinds > button { position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 24px; min-height: 124px; padding: 14px; border-radius: var(--r3); background: var(--lift); box-shadow: var(--up1); }
+.new-kinds b { position: relative; max-width: 100%; font: var(--t-row); }
+.new-plant { position: absolute; top: 6px; inset-inline-end: 8px; opacity: .62; }
+
+/* One below the other when the words are large: then each is a row. */
+@container page (max-width: 17rem) {
+  .ph .new-kinds > button { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; min-height: 76px; padding: 12px 80px 12px 14px; }
+  .new-plant { top: calc(50% - 37px); }
+}
+
+/* The message that will be sent, as it will look, hung over the picture's lower edge. */
+.ph .invite-words { position: relative; width: fit-content; max-width: 100%; margin: 0 0 20px; padding: 14px 16px; border-radius: 6px var(--r3) var(--r3) var(--r3); background: var(--lift); box-shadow: var(--up2); color: var(--ink); font: var(--t-small); }
+.ph .with-picture .invite-words { margin-top: -24px; }
+.ph.big .with-picture .invite-words { margin-top: -20px; }
+.ph.bigger .with-picture .invite-words { margin-top: -17px; }
+
+/* The first visit: faces, each with a handset. */
+.ph .tour-faces { gap: 6px; padding-block: 4px; }
+.ph .tour-faces button { width: 100px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 2px; border-radius: var(--r2); font: var(--t-chip); text-align: center; white-space: normal; }
+.tour-face { position: relative; }
+.tour-face i { position: absolute; inset-inline-end: -6px; bottom: -4px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--high); color: var(--clay); box-shadow: 0 0 0 3px var(--rest); }
+.ph .tour-face i svg.i { width: 18px; height: 18px; }

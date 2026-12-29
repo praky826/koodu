@@ -8,12 +8,12 @@
   "courtyard.join": "Join a courtyard",
   "courtyard.join_hint": "Paste the link someone sent you.",
   "courtyard.empty_title": "Your first courtyard",
-  "courtyard.empty": "First make a courtyard, a private place for your people. Then ring somebody.",
+  "courtyard.empty": "A courtyard is a private place for your people. Make one to begin.",
   "courtyard.line_new": "Waiting for its first hello",
   "courtyard.people_one": "Just you so far",
   "courtyard.people": "{n} people",
   "courtyard.welcome": "Call home more often.",
-  "courtyard.welcome_sub": "For your people, and for the one who is not in the group chat.",
+  "courtyard.welcome_sub": "Talk, and your shared plant grows. Grandparents need only a phone.",
   "courtyard.have": "I already have an account",
   "courtyard.account_new": "First, a name to sign in with",
   "courtyard.account_old": "Welcome back",
@@ -86,7 +86,7 @@
   "courtyard.note_quest": "A small thing for {group} today",
   "courtyard.start": "Get started",
   "courtyard.have_link": "I have an invite link",
-  "courtyard.step": "Step {n} of 2",
+  "courtyard.step": "Step {n} of 4",
   "courtyard.kind": "What kind of group?",
   "courtyard.name_ideas": "Or begin with one of these",
   "courtyard.names_family": "Namma Veedu|Paati's Kitchen|The Iyer Family|The Sharma Parivaar|Our Little Chaos",
@@ -123,5 +123,6 @@
   "courtyard.suggest": "Something small for today",
   "courtyard.stage_line": "{plant} {stage}",
   "courtyard.demo_link": "This link opens only inside this demo. Your own family starts with a new courtyard.",
-  "courtyard.demo_own": "Start your own"
+  "courtyard.demo_own": "Start your own",
+  "courtyard.chat": "Chat"
 }

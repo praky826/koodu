@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import type { Person } from '../../api'
 import { useT } from '../../i18n'
 import { I } from '../../ui/icons'
-import { Ringing } from './Ringing'
+import { Night, Ringing, Round, SampleCall } from './Ringing'
 import { startRinging } from './sound'
 import type { Target } from './types'
 import { reopen, useModal } from './useModal'
@@ -31,7 +31,7 @@ export function Ring({ target, members, onJoin, onDismiss }: Props) {
   return (
     <dialog
       ref={ref}
-      className="layer calls-full"
+      className="layer call-screen"
       aria-label={line}
       data-testid="calls.ring"
       onCancel={(event) => {
@@ -40,24 +40,15 @@ export function Ring({ target, members, onJoin, onDismiss }: Props) {
       }}
       onClose={reopen(ref)}
     >
-      <Ringing kind={target.kind} id={target.id} name={target.name} members={members} line={line}>
-        <div style={{ flex: 1 }}>
-          <button type="button" className="cb" data-testid="calls.dismiss" aria-label={t('calls.dismiss')} style={{ background: '#c93c2b', width: 72, height: 72 }} onClick={onDismiss}>
-            <I.end />
-          </button>
-          <p className="cl" aria-hidden="true">
-            {t('calls.dismiss')}
-          </p>
+      <Night />
+      <div className="call-page">
+        <Ringing kind={target.kind} id={target.id} name={target.name} members={members} line={line} />
+        <SampleCall fake={false} />
+        <div className="call-do two-of">
+          <Round colour="end" size={76} testid="calls.dismiss" label={t('calls.dismiss')} word={t('calls.dismiss')} icon={<I.end />} onClick={onDismiss} />
+          <Round colour="join" size={76} testid="calls.join" label={t('calls.join')} word={t('calls.join')} icon={<I.call />} onClick={onJoin} />
         </div>
-        <div style={{ flex: 1 }}>
-          <button type="button" className="cb" data-testid="calls.join" aria-label={t('calls.join')} style={{ background: '#2f7d42', width: 72, height: 72 }} onClick={onJoin}>
-            <I.call />
-          </button>
-          <p className="cl" aria-hidden="true">
-            {t('calls.join')}
-          </p>
-        </div>
-      </Ringing>
+      </div>
     </dialog>
   )
 }

@@ -55,7 +55,7 @@
   "moments.sharing": "Sharing…",
   "moments.shared_one": "Shared with {group}",
   "moments.shared": "Shared with {n} courtyards",
-  "moments.shared_help": "Every small moment is kept for your courtyard.",
+  "moments.shared_help": "Now you have something to talk about.",
   "moments.see_plant": "See your courtyard",
   "moments.all": "All photos",
   "moments.position": "Photo {n} of {all}",
@@ -78,5 +78,7 @@
   "moments.reply_send": "Send",
   "moments.reply_undo": "Take back",
   "moments.for_you": "New to you",
-  "moments.recent": "Recent photos"
+  "moments.recent": "Recent photos",
+  "moments.laugh": "Laugh",
+  "moments.question": "Question"
 }

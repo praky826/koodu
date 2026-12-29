@@ -1,22 +1,24 @@
-/** Home: your people's courtyards, what you missed, and one thing worth doing now. */
+/** Home: whom to call, one small thing for today, and your people's courtyards. */
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Group } from '../api'
 import { useMe } from '../auth'
 import { WhoToRing } from '../features/calls/Who'
 import { useUnread } from '../features/journal/unread'
+import { KindDay } from '../features/plant/KindDay'
 import { usePlants } from '../features/plant/store'
 import type { VoiceList } from '../features/tasks/quests'
 import { useT } from '../i18n'
 import { useHint, useLoad, useSync } from '../live'
 import type { TulsiState } from '../tulsi'
-import { wordOf } from '../tulsi'
 import { Button, Sheet } from '../ui'
 import { I } from '../ui/icons'
 import { useSlide } from '../ui/motion'
 import { Mini } from '../ui/plant/stage'
-import { Top } from '../ui/screen'
-import './entry.css'
+import { Li, Top } from '../ui/screen'
+import { useYardTime, YardBand } from '../ui/Yard'
+import { FirstHome } from './FirstHome'
+import './home.css'
 
 type Wrap = { group_id: string; name: string; week_start: string | null; ready: boolean }
 type Message = { id: string; group_id: string; elder_name: string; sent_at: string }
@@ -47,8 +49,11 @@ function useMessages() {
   return messages
 }
 
-/** One thing that might be nice now, under the courtyards. Never more than one. */
-function Suggestion({ quests, plants }: { quests?: { group_id: string; title: string; state: string; action: string }[]; plants: TulsiState[] }) {
+type Quest = { group_id: string; title: string; lang: string; state: string; action: string }
+
+/** One thing that might be nice now, as one row. Never more than one. Your own finished quest
+ *  keeps its row for the day: that was all for today. */
+function Suggestion({ quests, plants }: { quests?: Quest[]; plants: TulsiState[] }) {
   const t = useT()
   const navigate = useNavigate()
   const me = useMe()
@@ -58,21 +63,24 @@ function Suggestion({ quests, plants }: { quests?: { group_id: string; title: st
   const hour = Number(new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: me.tz }).format(new Date(now)))
   // One that ends in talking to somebody comes first; then the quieter courtyard.
   const calls = (q: { action: string }) => Number(q.action === 'call')
-  const quest = quests?.filter((q) => q.state === 'open').sort((a, b) => calls(b) - calls(a) || quietOf(b.group_id) - quietOf(a.group_id))[0]
+  const quest = quests?.filter((q) => q.state === 'open' || q.state === 'doing').sort((a, b) => calls(b) - calls(a) || quietOf(b.group_id) - quietOf(a.group_id))[0]
+  const done = quests?.find((q) => q.state === 'done')
+  const groupOf = (q: Quest) => plants.find((p) => p.group_id === q.group_id)?.name ?? ''
   const one =
     hour === 16
-      ? { icon: <I.cup />, title: t('courtyard.note_chai'), text: t('courtyard.note_chai_text'), to: '/moments/new' }
+      ? { icon: <I.cup />, title: t('courtyard.note_chai'), lang: undefined, text: t('courtyard.note_chai_text'), to: '/moments/new' }
       : quest
-        ? { icon: <I.leaf />, title: quest.title, text: t('courtyard.note_quest', { group: plants.find((p) => p.group_id === quest.group_id)?.name ?? '' }), to: `/quest/${quest.group_id}` }
-        : null
+        ? { icon: <I.leaf />, title: quest.title, lang: quest.lang, text: groupOf(quest), to: `/quest/${quest.group_id}` }
+        : done
+          ? { icon: <I.chk />, title: done.title, lang: done.lang, text: t('quest.done'), to: `/quest/${done.group_id}`, done: true }
+          : null
   if (!one) return null
   return (
-    <section>
-      <div className="sec"><h2>{t('courtyard.suggest')}</h2></div>
-      <button type="button" className="li" data-testid="home.waiting" onClick={() => navigate(one.to)}>
-        <span className="tl">{one.icon}</span>
-        <span className="g"><b>{one.title}</b><span className="mu sm">{one.text}</span></span>
-        <span className="go"><I.go /></span>
+    <section aria-label={t('courtyard.suggest')}>
+      <button type="button" className={`cd rw home-small ${'done' in one ? 'done' : ''}`} data-testid="home.waiting" onClick={() => navigate(one.to)}>
+        <span className="tl round">{one.icon}</span>
+        <span className="g"><b lang={one.lang} dir="auto">{one.title}</b><span className="mu sm">{one.text}</span></span>
+        {!('done' in one) && <I.go />}
       </button>
     </section>
   )
@@ -108,34 +116,29 @@ export function JoinSheet({ onClose }: { onClose: () => void }) {
 type News = { fresh: number; calling: boolean; messages: number; notice?: string }
 const isNew = (news: News) => news.calling || news.fresh > 0 || news.messages > 0 || !!news.notice
 
-/** Something new or changed in this courtyard, or nothing at all. */
-function line(t: ReturnType<typeof useT>, plant: TulsiState, { fresh, calling, messages, notice }: News) {
+/** What is new in this courtyard, or nothing at all. */
+function line(t: ReturnType<typeof useT>, { fresh, calling, messages, notice }: News) {
   if (calling) return t('courtyard.call_open')
   if (fresh) return fresh === 1 ? t('courtyard.line_moment') : t('courtyard.line_moments', { n: fresh })
   if (messages) return messages === 1 ? t('journal.new_messages_one') : t('journal.new_messages', { n: messages })
-  if (notice) return notice
-  if (plant.vitality !== 'active') return t(`plant.v_${plant.recovering ? 'back' : wordOf(plant.vitality)}`)
-  if (plant.pots.length <= 1 && !plant.pots[0]?.g) return t('courtyard.line_new')
-  return ''
+  return notice ?? ''
 }
 
-function Card({ plant, d, news }: { plant: TulsiState; d: number; news: News }) {
+/** One courtyard, with its plant on the ground of its yard. The first has the whole width. */
+function Card({ plant, news, first, mood }: { plant: TulsiState; news: News; first: boolean; mood: 'dawn' | 'night' }) {
   const t = useT()
   const navigate = useNavigate()
-  const fresh = isNew(news)
-  const said = line(t, plant, news)
+  const said = line(t, news)
   return (
-    <button type="button" className={`yard in ${fresh ? 'glow' : ''}`} data-id={plant.group_id} style={{ '--d': d } as React.CSSProperties} data-testid="core.group" data-species={plant.species}
+    <button type="button" className={`court-card ${first ? 'first' : ''}`} data-id={plant.group_id} data-testid="core.group" data-species={plant.species}
       onClick={() => navigate(`/g/${plant.group_id}`)}>
-      <Mini plant={plant} w="42%" h="100%" bare testid="plant.mini" />
-      <span className="yard-words">
+      <YardBand mood={mood} height="var(--yard)">
+        <span className="stand"><Mini plant={plant} w="100%" h="100%" bare testid="plant.mini" /></span>
+      </YardBand>
+      <span className="card-words">
         <b>{plant.name}</b>
-        <span className="yard-plant">{plant.count === 1 ? t('courtyard.people_one') : t('courtyard.people', { n: plant.count })} · {t('courtyard.stage_line', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${plant.stage}`).toLocaleLowerCase() })}</span>
-        {said && (
-          <span className={`home-line ${fresh ? 'on' : ''}`}>
-            {fresh && <i className="new-dot" />} {said}
-          </span>
-        )}
+        <span className="mu sm"><KindDay plant={plant} /></span>
+        {said && <span className="card-new"><i className="new-dot" />{said}</span>}
       </span>
     </button>
   )
@@ -185,16 +188,18 @@ function useNotices(plants: TulsiState[]) {
       ? [{ key: ready.map((w) => `wrap ${w.group_id} ${w.week_start}`).join('|'), icon: <I.gift />, title: t('courtyard.note_wraps', { n: ready.length }), text: '', to: '/wraps' }]
       : ready.map((w) => ({ key: `wrap ${w.group_id} ${w.week_start}`, group: w.group_id, icon: <I.gift />, title: t('courtyard.note_wrap', { group: w.name }), text: '', to: `/g/${w.group_id}/wrapped` }))),
     ...(data?.items ?? []).map((m) => ({
-      key: '', group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
+      // With the time it counts from, so that the same number of new photos later is news again.
+      key: `away ${m.kind} ${m.group_id} ${m.ref ?? ''} ${m.n ?? ''} ${since ?? ''}`, group: m.group_id, icon: ICON[m.kind], title: say(m), text: '',
       to: m.kind === 'joined' ? `/g/${m.group_id}/people` : m.kind === 'memory' ? `/memories/${m.ref}` : m.kind === 'moments' ? `/moments/g/${m.group_id}` : `/g/${m.group_id}/plant`,
     })),
   ].filter((line) => !gone.includes(line.key))
-  const seen = () => {
-    if (data) {
+  /** `one`: only this line, because it was opened. Without it, all of them. */
+  const seen = (one?: Line) => {
+    if (data && !one) {
       localStorage.setItem(key, data.now)
       setSince(data.now)
     }
-    const all = [...gone, ...lines.map((line) => line.key).filter(Boolean)].slice(-60)
+    const all = [...gone, ...(one ? [one] : lines).map((line) => line.key)].slice(-60)
     localStorage.setItem(`${key}_lines`, JSON.stringify(all))
     setGone(all)
   }
@@ -202,7 +207,7 @@ function useNotices(plants: TulsiState[]) {
 }
 
 /** The bell: the notices courtyard by courtyard, in the order of the courtyards below. */
-function Bell({ plants, lines, seen }: { plants: TulsiState[]; lines: Line[]; seen: () => void }) {
+function Bell({ plants, lines, seen }: { plants: TulsiState[]; lines: Line[]; seen: (one?: Line) => void }) {
   const t = useT()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -218,22 +223,24 @@ function Bell({ plants, lines, seen }: { plants: TulsiState[]; lines: Line[]; se
         {lines.length > 0 && <b aria-hidden="true">{lines.length > 9 ? '9+' : lines.length}</b>}
       </button>
       {open && (
-        <Sheet x title={t('courtyard.bell')} onClose={() => setOpen(false)}>
+        <Sheet title={t('courtyard.bell')} onClose={() => setOpen(false)}
+          foot={lines.length > 0 && <Button variant="ghost" data-testid="home.away-dismiss" onClick={() => seen()}><I.chk />{t('courtyard.away_done')}</Button>}>
           <div className="away" data-testid="home.away">
             {!sections.length && <p>{t('courtyard.bell_none')}</p>}
             {sections.map((section) => (
               <section key={section.id} data-testid="home.away-group" aria-label={section.name}>
                 <h3>{section.name}</h3>
-                {section.lines.map((line, i) => (
-                  <button key={i} type="button" className="away-line" onClick={() => navigate(line.to)}>
-                    {line.icon}
-                    <span className="g">{line.title}{line.text && <span className="mu sm"> · {line.text}</span>}</span>
-                    <I.go />
-                  </button>
-                ))}
+                <div className="list on-sheet">
+                  {section.lines.map((line) => (
+                    <button key={line.key} type="button" className="li away-line" onClick={() => { seen(line); navigate(line.to) }}>
+                      <span className="tl">{line.icon}</span>
+                      <span className="g">{line.title}{line.text && <span className="mu sm"> · {line.text}</span>}</span>
+                      <span className="go"><I.go /></span>
+                    </button>
+                  ))}
+                </div>
               </section>
             ))}
-            {lines.length > 0 && <Button variant="ghost" style={{ marginTop: 12 }} data-testid="home.away-dismiss" onClick={seen}><I.chk />{t('courtyard.away_done')}</Button>}
           </div>
         </Sheet>
       )}
@@ -247,8 +254,9 @@ export function Home() {
   const me = useMe()
   const plants = usePlants()
   const calls = useSync()?.calls
+  const mood = useYardTime()
   const { data: moments } = useLoad<{ id: string; new: number }[]>('/moments', ['plant'])
-  const { data: quests } = useLoad<{ group_id: string; title: string; lang: string; state: string; action: string }[]>('/quests/today', ['plant'])
+  const { data: quests } = useLoad<Quest[]>('/quests/today', ['plant'])
   const ids = useMemo(() => plants?.map((p) => p.group_id), [plants])
   const unread = useUnread(ids)
   const { lines, seen, ready } = useNotices(plants ?? [])
@@ -265,7 +273,7 @@ export function Home() {
     const timer = setTimeout(() => setWaited(true), 1500)
     return () => clearTimeout(timer)
   }, [])
-  const known = waited || (!!moments && !!unread && ready)
+  const known = waited || (!!moments && !!unread && !!quests && ready)
   const sorted = known && plants ? [...plants].sort((a, b) => Number(isNew(newsOf(b.group_id))) - Number(isNew(newsOf(a.group_id)))) : undefined
   const slide = useSlide(sorted?.map((p) => p.group_id).join() ?? '')
   // Someone who tapped "Create" or "Join" before signing up lands here to do it.
@@ -275,53 +283,54 @@ export function Home() {
     if (params.has('account')) setParams({}, { replace: true })
   }, [params, setParams])
 
-  const choices = (
-    <div className="two">
-      <button type="button" className="big-choice" data-testid="home.create" onClick={() => navigate('/new')}>
-        <span className="tl"><I.plus /></span>
-        <b>{t('courtyard.create')}</b>
-      </button>
-      <button type="button" className="big-choice" data-testid="home.join" onClick={() => setOpen('join')}>
-        <span className="tl"><I.link /></span>
-        <b>{t('courtyard.join')}</b>
-      </button>
-    </div>
+  const sheets = (
+    <>
+      {open === 'add' && (
+        <Sheet title={t('courtyard.add')} onClose={() => setOpen(null)}>
+          <div className="list on-sheet">
+            <Li testid="home.create" icon={<span className="tl"><I.plus /></span>} title={t('courtyard.create')} onClick={() => navigate('/new')} />
+            <Li testid="home.join" icon={<span className="tl"><I.link /></span>} title={t('courtyard.join')} onClick={() => setOpen('join')} />
+          </div>
+        </Sheet>
+      )}
+      {open === 'join' && <JoinSheet onClose={() => setOpen(null)} />}
+    </>
   )
+  if (plants?.length === 0)
+    return <><FirstHome name={me.name} onCreate={() => navigate('/new')} onJoin={() => setOpen('join')} />{sheets}</>
+  // A long word needs the whole width.
+  const wide = plants?.some((p) => p.name.split(/\s+/).some((word) => word.length > 13))
   return (
     <>
-      <div className="scr" style={{ padding: 'var(--sb) 20px 120px', '--col': '1080px' } as React.CSSProperties}>
+      <div className="scr home" style={{ '--col': '1080px' } as React.CSSProperties}>
         <div className="z">
           <Top className="greet" title={me.name ? t('courtyard.hello', { name: me.name }) : t('courtyard.hello_plain')}>
-            {!!plants?.length && <Bell plants={sorted ?? plants} lines={lines} seen={seen} />}
-            {!!plants?.length && (
+            {plants && <Bell plants={sorted ?? plants} lines={lines} seen={seen} />}
+            {plants && (
               <button type="button" className="home-add" aria-label={t('courtyard.add')} data-testid="home.add" onClick={() => setOpen('add')}>
                 <I.plus />
               </button>
             )}
           </Top>
-          {plants?.length === 0 && <p style={{ margin: '4px 0 18px' }}>{t('courtyard.empty')}</p>}
-          {!plants || (plants.length > 0 && !sorted) ? (
-            <div className="cols yards" aria-busy="true">
-              <div className="skel" style={{ minHeight: 190 }} />
-              <div className="skel" style={{ minHeight: 190 }} />
-            </div>
-          ) : plants.length ? (
+          <WhoToRing />
+          {sorted ? (
             <>
-              <WhoToRing />
-              <h2 style={{ margin: '26px 0 14px' }}>{t('courtyard.mine')}</h2>
-              <div className="cols yards" ref={slide}>
-                {sorted!.map((plant, d) => <Card key={plant.group_id} plant={plant} d={d} news={newsOf(plant.group_id)} />)}
+              <Suggestion quests={quests} plants={plants!} />
+              <div className="sec"><h2>{t('courtyard.mine')}</h2></div>
+              <div className={`yards ${wide ? 'wide' : ''}`} ref={slide}>
+                {sorted.map((plant, n) => <Card key={plant.group_id} plant={plant} news={newsOf(plant.group_id)} first={n === 0} mood={mood} />)}
               </div>
-              <Suggestion quests={quests} plants={plants} />
             </>
           ) : (
-            choices
+            <div aria-busy="true" style={{ marginTop: 16 }}>
+              <div className="skel" style={{ minHeight: 76 }} />
+              <div className="skel" style={{ minHeight: 180, marginTop: 72 }} />
+            </div>
           )}
           <div data-home-end />
         </div>
       </div>
-      {open === 'add' && <Sheet title={t('courtyard.add')} onClose={() => setOpen(null)}>{choices}</Sheet>}
-      {open === 'join' && <JoinSheet onClose={() => setOpen(null)} />}
+      {sheets}
     </>
   )
 }

@@ -1,10 +1,9 @@
-/** One courtyard: its plant, four things to do, one card for today, what happened lately.
- *  Its people, the grandparent and its settings are behind the button at the top right. */
-import { useEffect, useRef, useState } from 'react'
+/** One courtyard: its plant, calling and three things to share, one card for today, what
+ *  happened lately. Its people, the grandparent and its settings are behind the button at the top right. */
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import type { GroupWithMembers } from '../api'
-import { useMe } from '../auth'
-import { emit, on } from '../bus'
+import { on } from '../bus'
 import type { ElderCard } from '../features/elder/types'
 import { RingElder } from '../features/calls/RingElder'
 import { WouldLike } from '../features/calls/Who'
@@ -12,15 +11,20 @@ import { Today } from '../features/courtyard/Today'
 import { Tour } from '../features/courtyard/Tour'
 import { Recent } from '../features/journal/Recent'
 import { useUnread } from '../features/journal/unread'
-import { expectContact, playContact, usePlants } from '../features/plant/store'
+import { KindDay } from '../features/plant/KindDay'
+import { expectContact, growNow, playContact, usePlants } from '../features/plant/store'
 import { useQuest } from '../features/quest/quest'
 import { useT } from '../i18n'
-import { useHint, useLoad, useSync } from '../live'
+import { useHint, useLoad } from '../live'
 import { type ContactKind, type TulsiState } from '../tulsi'
-import { Button, Sheet, toast } from '../ui'
+import { Button, Sheet } from '../ui'
 import { I } from '../ui/icons'
 import { Mini, PlantStage, type PlantHandle } from '../ui/plant/stage'
-import { Hd } from '../ui/screen'
+import { calmNow } from '../ui/motion'
+import { Hd, Li, Missing, Scr, Wait } from '../ui/screen'
+import { useYardTime } from '../ui/Yard'
+import { useGroupCall } from './useGroupCall'
+import { useYardScroll } from './useYardScroll'
 
 /** The name, which opens the list of the person's other courtyards. */
 function Switcher({ name, id, plants }: { name: string; id: string; plants: TulsiState[] }) {
@@ -37,14 +41,14 @@ function Switcher({ name, id, plants }: { name: string; id: string; plants: Tuls
       </button>
       {open && (
         <Sheet title={t('courtyard.switch_to')} onClose={() => setOpen(false)}>
-          <div>
+          <div className="list on-sheet">
             {plants.map((p) => (
-              <button key={p.group_id} type="button" className="li" aria-current={p.group_id === id}
+              <button key={p.group_id} type="button" className={`li court-one ${p.group_id === id ? 'here' : ''}`} aria-current={p.group_id === id}
                 onClick={() => { setOpen(false); if (p.group_id !== id) navigate(`/g/${p.group_id}`) }}>
-                <Mini plant={p} w={62} h={70} />
+                <Mini plant={p} w={60} h={64} />
                 <span className="g">
                   <b>{p.name}</b>
-                  <span className="mu sm">{t(p.blooming ? 'plant.is_bloom' : `plant.is_${p.stage}`, { plant: t(`plant.${p.species}.name`) })}</span>
+                  <span className="mu sm"><KindDay plant={p} /></span>
                 </span>
                 {p.group_id === id && <I.chk />}
               </button>
@@ -65,9 +69,10 @@ function Courtyard({ id }: { id: string }) {
   const t = useT()
   const navigate = useNavigate()
   const location = useLocation()
-  const me = useMe()
-  const sync = useSync()
-  const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant', 'elder', 'wrapped'])
+  const mood = useYardTime()
+  const load = useLoad<GroupWithMembers>(`/groups/${id}`, ['plant', 'elder', 'wrapped'])
+  const { data: group } = load
+  const { call, calling, alone, sheet } = useGroupCall(group)
   const { data: elder } = useLoad<ElderCard>(`/groups/${id}/elder`, ['elder'])
   const quest = useQuest(id)
   const [ringElder, setRingElder] = useState(false)
@@ -88,27 +93,13 @@ function Courtyard({ id }: { id: string }) {
   useHint((hint) => {
     if (hint.type === 'plant' && hint.group_id === id && Date.now() - own.current > 5000) stage.current?.stir()
   })
-  const scroll = useRef<HTMLDivElement>(null)
+  const { scroll, onScroll, covered } = useYardScroll()
+  /** After a contact made here: the sheet makes room under the plant, for these words. */
+  const [said, setSaid] = useState<string>()
+  const [aside, setAside] = useState(0)
+  const saying = useRef<HTMLDivElement>(null)
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const [unasked, setUnasked] = useState(() => localStorage.getItem(`koodu_plant_asked_${id}`) !== null)
-  const [scrolled, setScrolled] = useState(false)
-  const how = useRef<HTMLDivElement>(null)
-  /** The plant and "How it grows" fade as the page goes up: the button is gone before it
-   *  would reach the round button in the corner. */
-  const scrolling = () => {
-    const page = scroll.current!
-    const button = how.current!.querySelector('button')
-    const plantBox = page.parentElement!.querySelector<HTMLElement>(':scope > .plant-scene')
-    if (button) {
-      const room = Math.max(40, button.offsetTop - 96)
-      const left = Math.max(0, 1 - page.scrollTop / room)
-      how.current!.style.opacity = String(left)
-      how.current!.style.pointerEvents = left < 0.3 ? 'none' : ''
-    }
-    if (plantBox) plantBox.style.opacity = String(Math.max(0, 1 - page.scrollTop / (page.clientHeight * 0.36)))
-    setScrolled(page.scrollTop > page.clientHeight * 0.32)
-  }
-
   useEffect(() => {
     if ((location.state as { contact?: ContactKind } | null)?.contact)
       navigate(location.pathname + location.search, { replace: true, state: null })
@@ -131,21 +122,59 @@ function Courtyard({ id }: { id: string }) {
     own.current = Date.now()
     const { kind, delay } = pending
     const newborn = !plant!.pots[0]?.g && plant!.pots.length < 2
-    const played = playContact(id, kind, delay)
+    const what = kind === 'snap' || kind === 'instant' ? 'photo' : kind === 'task' ? 'quest' : kind
+    const words = t(newborn ? 'courtyard.said_first' : `courtyard.said_${what}`, { group: group.name, name: elder?.name ?? '' })
     const later = (run: () => void, ms: number) => timers.current.push(setTimeout(run, ms))
-    const said = kind === 'snap' || kind === 'instant' ? 'photo' : kind === 'task' ? 'quest' : kind
-    later(() => stage.current?.play(kind), delay)
-    later(() => toast(t(newborn ? 'courtyard.said_first' : `courtyard.said_${said}`, { group: group.name, name: elder?.name ?? '' })), played?.apply ?? delay)
+    scroll.current?.scrollTo({ top: 0 })
+    later(() => setAside(130), Math.min(delay, 250))
+    if (kind === 'call')
+      void growNow(id, calmNow() ? 0 : 1000).then((grew) => {
+        if (grew) stage.current?.swell()
+        setSaid(grew ? words : t('ui.call.good'))
+      })
+    else {
+      playContact(id, kind, delay)
+      // After a quest the plant has its rain (Rain.tsx); these are only its words.
+      later(() => stage.current?.play(kind), delay)
+      later(() => setSaid(words), delay)
+    }
   }, [pending, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // The server says when a stage is reached; the new stage then gets its own screen.
+  // More room for longer words. They stay until the next tap, scroll or key, which also does what
+  // it would have done.
+  useLayoutEffect(() => {
+    if (said) setAside(Math.max(130, saying.current!.firstElementChild!.clientHeight + 48))
+  }, [said])
+  useEffect(() => {
+    if (!said) return
+    const end = () => {
+      if (document.querySelector('dialog[open]')) return
+      setSaid(undefined)
+      setAside(0)
+    }
+    const signs = ['click', 'wheel', 'touchmove', 'keydown'] as const
+    signs.forEach((sign) => window.addEventListener(sign, end, { passive: true }))
+    return () => signs.forEach((sign) => window.removeEventListener(sign, end))
+  }, [said])
+
+  // The server says when a stage is reached; the new stage then gets its own screen, once what
+  // is on this one has ended.
   const reached = useRef<number>(undefined)
   const now = plant?.stage
   useEffect(() => {
     if (now === undefined) return
     const before = reached.current
     reached.current = now
-    if (before !== undefined && now > before) timers.current.push(setTimeout(() => navigate(`/g/${id}/grow`), 1600))
+    if (before === undefined || now <= before) return
+    // Under the rain or a sheet it waits, and then leaves time to read what is said here.
+    let waited = false
+    const go = () => {
+      const under = !!document.querySelector('dialog[open]')
+      if (under || waited) timers.current.push(setTimeout(go, under ? 500 : 3000))
+      else navigate(`/g/${id}/grow`)
+      waited = under
+    }
+    timers.current.push(setTimeout(go, calmNow() ? 1600 : 3200))
   }, [now, id, navigate])
 
   useEffect(() => {
@@ -153,82 +182,66 @@ function Courtyard({ id }: { id: string }) {
     return () => list.forEach(clearTimeout)
   }, [])
 
-  if (error)
-    return (
-      <>
-        <Hd title="" back="/" />
-        <p role="alert" className="abs ct" style={{ top: 'calc(var(--sb) + 80px)', left: 20, right: 20 }}>
-          {t(error.messageKey)}
-        </p>
-      </>
-    )
-  if (!group) return <Hd title="" back="/" clear />
+  if (!group) return <><Hd title="" back="/" /><Scr><Wait load={load} heights={[230, 60, 96, 120]} /></Scr></>
 
   const first = plant && !plant.chosen && group.is_creator && !unasked
-  const calling = sync?.calls.includes(id) ?? false
-  const alone = !group.members.some((p) => p.id !== me.id)
-  // With nobody else in the app, a call to the group would ring for ever.
-  const call = () => {
-    if (!alone || calling) emit('open_call', { group_id: id })
-    else if (elder?.name) setRingElder(true)
-    else navigate(`/g/${id}/invite`)
-  }
+  // At most one thing here is in the colour of calling: a grandparent who asked comes first.
+  const asked = group.has_elder && !!elder?.wants_call
   const share = [
-    { key: 'call', icon: <I.vid />, go: call },
-    { key: 'moment', icon: <I.cam />, go: () => navigate(`/moments/new?g=${id}`) },
-    { key: 'memory', icon: <I.mic />, go: () => navigate(`/memories/new?g=${id}`) },
-    { key: 'chat', icon: <I.chat />, go: () => navigate(`/g/${id}/chat`) },
+    { key: 'moment', icon: <I.cam />, word: t('journal.chip_photo'), to: `/moments/new?g=${id}` },
+    { key: 'memory', icon: <I.mic />, word: t('memories.one'), to: `/memories/new?g=${id}` },
+    { key: 'chat', icon: <I.chat />, word: t('courtyard.chat'), to: `/g/${id}/chat` },
   ]
 
   return (
     <>
-      {plant && <PlantStage plant={plant} height="42%" floor={0.7} clear={0.19} scroll={scroll} handle={stage} yard />}
-      <div className="scr" ref={scroll} onScroll={scrolling}>
-        <div className="plant-how" ref={how} onFocus={() => scroll.current!.scrollTo({ top: 0 })}>
+      {plant && <PlantStage plant={plant} mood={mood} height="42%" floor={0.7} clear={0.24} scroll={scroll} handle={stage} yard />}
+      <div className="scr" ref={scroll} onScroll={onScroll}>
+        <div className="yard-free" />
+        <div className="court-said" ref={saying} role="status" style={{ height: aside ? aside - 20 : undefined }}>{said && <p>{said}</p>}</div>
+        <div className="sheet on-yard" style={{ transform: aside ? `translateY(${aside}px)` : undefined }}>
           {plant && (
-            <button type="button" className="chip" data-testid="plant.tile" onClick={() => navigate(`/g/${id}/plant`)}>
-              {t('courtyard.how')}
+            <button key={aside ? plant.day : 0} type="button" className={`yard-pill ${aside ? 'news' : ''}`} data-testid="plant.tile" aria-description={t('courtyard.how')} onClick={() => navigate(`/g/${id}/plant`)}>
+              <I.leaf /><KindDay plant={plant} />
             </button>
           )}
-        </div>
-        <div className="sheet" style={{ paddingBottom: 120 }}>
           <div className="z">
-            {/* The four things to do, then what has been going on; the rest follows. */}
+            {alone && (
+              <section className="court-begin">
+                <h2>{t('calls.who_more')}</h2>
+                <div className="list">
+                  {elder?.name
+                    ? !asked && <button type="button" className="li" data-testid="calls.elder" onClick={() => setRingElder(true)}><span className="tl round clay"><I.call /></span><span className="g"><b>{t('calls.call_one', { name: elder.name })}</b></span><span className="go"><I.go /></span></button>
+                    : <Li icon={<span className="tl round"><I.call /></span>} title={t('calls.elder')} sub={t('calls.elder_text')} to={`/g/${id}/ajji`} />}
+                  <Li icon={<span className="tl round"><I.link /></span>} title={t('calls.app')} sub={t('calls.app_text')} to={`/g/${id}/invite`} />
+                </div>
+              </section>
+            )}
             <div className="court-do" role="group" aria-label={t('courtyard.do')}>
-              {share.map(({ key, icon, go }) => (
-                <button key={key} type="button" data-testid={key === 'call' ? 'calls.tile' : `courtyard.${key}`} className={key === 'call' ? `do-call ${calling ? 'live-now' : ''}` : undefined}
-                  onClick={go}>
-                  <span className="tl">{icon}{key === 'chat' && unread > 0 && <b className="dot-new pop" aria-hidden="true">{unread > 9 ? '9+' : unread}</b>}</span>
-                  <span>{t(`courtyard.do_${key}`)}</span>
-                </button>
-              ))}
+              {alone && !calling ? (
+                <Button variant="ghost" data-testid="calls.tile" onClick={call}><I.link />{t('courtyard.invite')}</Button>
+              ) : (
+                <Button variant={asked && !calling ? 'ghost' : 'call'} className={asked && !calling ? 'to-ring' : ''} data-testid="calls.tile" aria-description={calling ? t('courtyard.call_open') : undefined} onClick={call}>
+                  <I.vid />{t(calling ? 'calls.join' : 'courtyard.do_call')}
+                </Button>
+              )}
+              <div className="court-three">
+                {share.map(({ key, icon, word, to }) => (
+                  <button key={key} type="button" data-testid={`courtyard.${key}`} aria-description={t(`courtyard.do_${key}`)} onClick={() => navigate(to)}>
+                    <span className="tl round">{icon}{key === 'chat' && unread > 0 && <b className="dot-new" aria-label={t(unread === 1 ? 'journal.new_messages_one' : 'journal.new_messages', { n: unread })}>{unread > 9 ? '9+' : unread}</b>}</span>
+                    <span>{word}</span>
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="st in" style={{ marginTop: 14, '--d': 4 } as React.CSSProperties}>
+            <div className="st" style={{ marginTop: 16 }}>
               {group.has_elder && <WouldLike group={id} />}
               <Today group={id} name={group.name} quest={quest} />
-              {calling && (
-                <button type="button" className="cd rw" onClick={call}>
-                  <span className="tl clay"><I.vid /></span>
-                  <span className="g">
-                    <b>{t('courtyard.call_open')}</b>
-                  </span>
-                  <I.go />
-                </button>
-              )}
-              {alone && (
-                <button type="button" className="cd rw" onClick={() => navigate(`/g/${id}/invite`)}>
-                  <span className="tl clay"><I.link /></span>
-                  <span className="g">
-                    <b>{t('courtyard.invite')}</b>
-                  </span>
-                  <I.go />
-                </button>
-              )}
               {first && (
                 <div className="cd" data-testid="plant.ask">
                   <h3>{t('plant.ask')}</h3>
                   <p style={{ marginTop: 4 }}>{t('plant.ask_text')}</p>
-                  <div className="two" style={{ marginTop: 12 }}>
+                  <div className="pair" style={{ marginTop: 12 }}>
                     <Button variant="ghost" onClick={() => navigate(`/g/${id}/choose`)}>{t('plant.ask_yes')}</Button>
                     <Button variant="quiet" onClick={() => { localStorage.setItem(`koodu_plant_asked_${id}`, '1'); setUnasked(true) }}>{t('plant.ask_no')}</Button>
                   </div>
@@ -239,9 +252,10 @@ function Courtyard({ id }: { id: string }) {
           </div>
         </div>
       </div>
-      <Hd title={<Switcher name={group.name} id={id} plants={plants ?? []} />} back="/" clear={!scrolled} right={
-        <button type="button" className="rd" aria-label={t('courtyard.settings')} data-testid="courtyard.settings" onClick={() => navigate(`/g/${id}/people`)}><I.gear /></button>
+      <Hd title={<Switcher name={group.name} id={id} plants={plants ?? []} />} back="/" over className={covered ? 'solid' : 'scene'} right={
+        <button type="button" className="rd" aria-label={t('courtyard.settings')} data-testid="courtyard.settings" onClick={() => navigate(`/g/${id}/people`)}><I.users /></button>
       } />
+      {sheet}
       {ringElder && elder && <RingElder group={id} elder={elder} onClose={() => setRingElder(false)} />}
       {calm && plant && <Tour group={group} alone={alone} />}
     </>

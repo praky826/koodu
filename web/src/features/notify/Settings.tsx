@@ -4,18 +4,23 @@ import type { Group } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, toast } from '../../ui'
+import { I } from '../../ui/icons'
 import { KINDS, usePrefs } from './prefs'
 import { needsHomeScreen, subscribe, supported } from './push'
 
-/** The prototype's choice row, as a tick: on and off differ by the mark, not only colour. */
-function Tick({ on, onClick, testid, children }: { on: boolean; onClick: () => void; testid?: string; children: ReactNode }) {
+function Tick({ on, onChange, testid, hidden, children }: { on: boolean; onChange: () => void; testid?: string; hidden?: boolean; children: ReactNode }) {
   return (
-    <button type="button" role="checkbox" aria-checked={on} className={`op ${on ? 'on' : ''}`} data-testid={testid} onClick={onClick}>
-      <i />
+    <label className="tick li" hidden={hidden}>
       <span className="g">{children}</span>
-    </button>
+      <input type="checkbox" checked={on} data-testid={testid} onChange={onChange} />
+    </label>
   )
 }
+
+/** Peeks are gone from the app. Their switch is kept, out of sight, with what was chosen. */
+const GONE = ['snap']
+/** A switch for what has another name now. */
+const NAMES: Record<string, string> = { spark: 'quest.title' }
 
 export function Settings() {
   const t = useT()
@@ -35,39 +40,28 @@ export function Settings() {
 
   if (!prefs) return null
   return (
-    <section className="st" style={{ marginTop: 14 }}>
-      <b style={{ display: 'block' }}>{t('notify.title')}</b>
-      {needsHomeScreen() && <p className="sm">{t('notify.ios')}</p>}
-      {permission === 'denied' && <p className="sm">{t('notify.blocked')}</p>}
-      {permission === 'default' && <Button onClick={() => void turnOn()}>{t('notify.allow')}</Button>}
-      <details className="more">
-      <summary>{t('notify.which')}</summary>
-      <div className="st">
-      {KINDS.map((kind) => (
-        <Tick key={kind} on={prefs[kind]} testid={`notify.pref-${kind}`} onClick={() => change({ [kind]: !prefs[kind] })}>
-          {t(`notify.${kind}`)}
-        </Tick>
-      ))}
-      {prefs.call &&
-        groups?.map((group) => {
-          const on = !prefs.muted_groups.includes(group.id)
-          return (
-            <Tick
-              key={group.id}
-              on={on}
-              onClick={() =>
-                change({
-                  muted_groups: on
-                    ? [...prefs.muted_groups, group.id]
-                    : prefs.muted_groups.filter((id) => id !== group.id),
-                })
-              }
-            >
-              {t('notify.calls_from', { group: group.name })}
-            </Tick>
-          )
-        })}
-      </div>
+    <section>
+      <div className="sec"><h2>{t('notify.title')}</h2></div>
+      {needsHomeScreen() && <p className="sm" style={{ marginBottom: 12 }}>{t('notify.ios')}</p>}
+      {permission === 'denied' && <p className="sm" style={{ marginBottom: 12 }}>{t('notify.blocked')}</p>}
+      {permission === 'default' && <Button variant="ghost" style={{ marginBottom: 12 }} onClick={() => void turnOn()}><I.bell />{t('notify.allow')}</Button>}
+      <details className="list drawer">
+        <summary className="li"><b className="g">{t('notify.which')}</b></summary>
+        {KINDS.map((kind) => (
+          <Tick key={kind} on={prefs[kind]} hidden={GONE.includes(kind)} testid={`notify.pref-${kind}`} onChange={() => change({ [kind]: !prefs[kind] })}>
+            {t(NAMES[kind] ?? `notify.${kind}`)}
+          </Tick>
+        ))}
+        {prefs.call &&
+          groups?.map((group) => {
+            const on = !prefs.muted_groups.includes(group.id)
+            return (
+              <Tick key={group.id} on={on}
+                onChange={() => change({ muted_groups: on ? [...prefs.muted_groups, group.id] : prefs.muted_groups.filter((id) => id !== group.id) })}>
+                {t('notify.calls_from', { group: group.name })}
+              </Tick>
+            )
+          })}
       </details>
     </section>
   )

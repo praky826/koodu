@@ -1,10 +1,11 @@
-/** Words under a moment. They stay in the courtyard they were written in. */
-import { useState, type FormEvent } from 'react'
+/** Words under a photo. They stay in the courtyard they were written in. */
+import { useRef, useState, type FormEvent } from 'react'
 import { api, type ApiError } from '../../api'
 import { useT } from '../../i18n'
 import { useLoad, useSync } from '../../live'
-import { Button, Sheet, toast } from '../../ui'
+import { Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
+import { Wait } from '../../ui/screen'
 import { Words } from '../../ui/Words'
 import { ago } from './types'
 
@@ -13,38 +14,60 @@ type Reply = { id: string; name: string; mine: boolean; text: string; lang: stri
 export function Replies({ moment, g, group, onClose }: { moment: string; g: string; group: string; onClose: () => void }) {
   const t = useT()
   const now = useSync()?.world.now
-  const { data, reload } = useLoad<Reply[]>(`/moments/${moment}/replies?g=${g}`, ['plant'])
+  const load = useLoad<Reply[]>(`/moments/${moment}/replies?g=${g}`, ['plant'])
+  const { data, reload } = load
   const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const failed = (problem: ApiError) => toast(t(problem.messageKey))
+  /** On its way: it already stands in the list, a little fainter. */
+  const [sending, setSending] = useState<string>()
+  const [gone, setGone] = useState<string[]>([])
+  const end = useRef<HTMLLIElement>(null)
   const send = async (event: FormEvent) => {
     event.preventDefault()
-    if (!text.trim() || busy) return
-    setBusy(true)
-    await api('POST', `/moments/${moment}/replies`, { g, text }).then(() => setText(''), failed)
-    await reload()
-    setBusy(false)
+    const said = text.trim()
+    if (!said || sending) return
+    setSending(said)
+    setText('')
+    requestAnimationFrame(() => end.current?.scrollIntoView({ block: 'nearest' }))
+    await api('POST', `/moments/${moment}/replies`, { g, text: said }).then(reload, (problem: ApiError) => {
+      setText((typed) => typed || said)
+      toast(t(problem.messageKey))
+    })
+    setSending(undefined)
   }
-  const undo = (id: string) => api('DELETE', `/moments/${moment}/replies/${id}`).then(reload, failed)
+  const undo = async (id: string) => {
+    setGone((was) => [...was, id])
+    await api('DELETE', `/moments/${moment}/replies/${id}`).then(reload, (problem: ApiError) => {
+      setGone((was) => was.filter((one) => one !== id))
+      toast(t(problem.messageKey))
+    })
+  }
+  const shown = data?.filter((reply) => !gone.includes(reply.id))
   return (
-    <Sheet title={t('moments.reply_title')} onClose={onClose}>
+    <Sheet
+      title={t('moments.reply_title')}
+      onClose={onClose}
+      foot={
+        <form className="write" onSubmit={(event) => void send(event)}>
+          <input type="text" value={text} maxLength={300} enterKeyHint="send" aria-label={t('moments.reply')} placeholder={t('moments.reply_hint')} data-testid="moments.reply-text" onChange={(event) => setText(event.target.value)} />
+          <button type="submit" className="write-send" aria-label={t('moments.reply_send')} disabled={!!sending || !text.trim()} data-testid="moments.reply-send"><I.send /></button>
+        </form>
+      }
+    >
       <p className="sm">{t('moments.reply_who', { group })}</p>
-      <ul className="st" style={{ listStyle: 'none', padding: 0 }}>
-        {data?.map((reply) => (
-          <li key={reply.id} className="cd" style={{ background: 'var(--c2)' }}>
+      {!data && <Wait load={load} heights={[72, 72]} />}
+      <ul className="mv-replies">
+        {shown?.map((reply) => (
+          <li key={reply.id} className={reply.mine ? 'mine' : undefined}>
             <div className="rw">
-              <span className="g"><b>{reply.mine ? t('ui.common.you') : reply.name}</b> <span className="mu sm">{ago(reply.at, now)}</span></span>
+              <span className="g"><b>{reply.mine ? t('ui.common.you') : reply.name}</b> <span className="mu cap">{ago(reply.at, now)}</span></span>
               {reply.mine && <button type="button" className="quest-link" onClick={() => void undo(reply.id)}>{t('moments.reply_undo')}</button>}
             </div>
             <Words kind="moment_reply" id={reply.id} text={reply.text} lang={reply.lang} listen={false} />
           </li>
         ))}
-        {data?.length === 0 && <li><p>{t('moments.reply_none')}</p></li>}
+        {sending && <li ref={end} className="mine faint"><b>{t('ui.common.you')}</b><p>{sending}</p><span className="sr" role="status">{t('moments.sharing')}</span></li>}
+        {shown?.length === 0 && !sending && <li className="none"><p>{t('moments.reply_none')}</p></li>}
       </ul>
-      <form className="st" onSubmit={(event) => void send(event)}>
-        <input type="text" value={text} maxLength={300} aria-label={t('moments.reply')} placeholder={t('moments.reply_hint')} data-testid="moments.reply-text" onChange={(event) => setText(event.target.value)} />
-        <Button type="submit" disabled={busy || !text.trim()} data-testid="moments.reply-send"><I.send />{t('moments.reply_send')}</Button>
-      </form>
     </Sheet>
   )
 }

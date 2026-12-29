@@ -1,25 +1,44 @@
-/* The signed-out screens, Join, Settings and the notification question. */
+/* The first screens: Welcome, the account form, Join and the first Home (Pictured.tsx). */
 
-/* The join screen's words and button, under the plant. Scrolls only if they do not fit. */
-.entry-join { left: 20px; right: 20px; top: 50%; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none; }
-.entry-join > * { flex-shrink: 0; }
+/* The page lies over the lower edge of its picture. */
+.scr.lap { background: var(--bg); border-radius: var(--r4) var(--r4) 0 0; box-shadow: inset 0 1px 0 #ffffff1f, 0 -14px 30px #0007; }
+.ph .ui .plant-scene { border-radius: 0; }
+.ph .entry-band { position: absolute; inset: 0 0 auto; }
 
-/* The first screen: the words and the ways in, over the foot of the courtyard. */
-.entry-welcome { left: 0; right: 0; bottom: 0; padding: 60px 20px max(18px, env(safe-area-inset-bottom)); background: linear-gradient(#0d181300, #0d1813e6 26%, #0d1813 40%); }
-.entry-welcome h1 { margin: 10px 0 6px; }
-.entry-welcome .bt { min-height: 56px; }
+/* Under the header: a name board hangs clear of it, and only its own words are darkened. */
+.entry-band .board { top: 80px; left: 0; right: 0; width: fit-content; max-width: min(78%, 420px); margin-inline: auto; transform: none; }
+.entry-band .board-cords { height: 80px; }
+.entry-band ~ .hd.over::before { bottom: -20px; }
+
+/* Welcome. */
+.entry-name { display: flex; align-items: center; gap: 10px; }
+.entry-name b { font: var(--t-head); font-family: var(--font); font-weight: 650; }
+.ph .entry-say { font: var(--t-display); margin: 10px 0 6px; }
+.entry-ways { margin-top: 20px; }
+.entry-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; }
+.ph .entry-more .bt { width: auto; padding-inline: 12px !important; font: var(--t-chip) !important; }
+.ph .entry-lang { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px 6px 13px; margin-inline-end: 6px; border-radius: 999px; background: var(--night); box-shadow: inset 0 0 0 1px var(--line); font: var(--t-chip); }
+.entry-lang svg.i { width: 22px; height: 22px; color: var(--sprout); }
 
 /* The account form. */
-.ph .entry-account label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; }
-.ph .entry-account input[type=password] { width: 100%; font: inherit; font-size: 1.25rem; color: var(--ink); background: #ffffff14; border: 1.5px solid var(--field-line); border-radius: 18px; padding: 12px 16px; min-height: 60px; user-select: text; }
-.ph .entry-account .entry-tick { flex-direction: row; align-items: center; gap: 12px; min-height: 56px; }
-.ph .entry-account input[type=checkbox] { width: 24px; height: 24px; flex: none; accent-color: var(--go); }
-.ph .entry-error { color: var(--error); font-weight: 500; }
+.entry-fields { display: flex; flex-direction: column; gap: 16px; }
+h1 + .entry-fields { margin-top: 16px; }
+.entry-fields > div > * + * { margin-top: 8px; }
+.ph .entry-fields p { padding-inline: 2px; }
+.ph .entry-fields [aria-invalid] { border-color: var(--error); }
+.entry-pin { position: relative; }
+.ph .entry-pin input { padding-inline-end: 64px; font: 650 calc(1.5rem * var(--k, 1))/1.2 var(--font); letter-spacing: .22em; }
+.entry-pin > button { position: absolute; inset-block: 0; inset-inline-end: 5px; width: 50px; display: grid; place-items: center; color: var(--mute); border-radius: var(--r1); }
+.entry-end { margin-top: 20px; }
 
-/* The welcome slot: Try the demo is a white button on every signed-out screen. */
+/* Join: who is already there. */
+.entry-inside { display: flex; align-items: center; gap: 12px; margin: 14px 0 10px; }
+.entry-inside .av { width: 40px; height: 40px; font: var(--t-chip); color: #14110c; }
+
+/* The welcome slot: Try the demo. */
 .entry-slot > * + *:not(.demo-wait) { margin-top: 12px; }
-.ph .entry-slot .bt.demo-try { background: #ffffff1f !important; color: var(--ink) !important; }
+/* It gives way where something else is asked first. */
+.ph .entry-slot.plain .bt { --lip: 0px; min-height: 48px; background: none !important; box-shadow: none; color: var(--sprout) !important; }
 /* A public screen that does not place the slot itself gets it at the bottom. */
-.ui > .entry-slot { position: absolute; left: 20px; right: 20px; bottom: max(30px, env(safe-area-inset-bottom)); }
+.ui > .entry-slot { position: absolute; left: 20px; right: 20px; bottom: max(22px, env(safe-area-inset-bottom)); max-width: var(--col); margin-inline: auto; }
 .ui:has(> .entry-slot) > .scr { bottom: 100px !important; }
-.ph .ui:has(> .entry-slot) { padding-bottom: 130px; }

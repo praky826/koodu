@@ -4,8 +4,7 @@
  */
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useT } from '../../i18n'
-import { I } from '../../ui/icons'
-import { Av } from '../../ui/screen'
+import { I, Mark } from '../../ui/icons'
 
 /** A number key: the digit, its test id, its words and what it does. */
 export type Option = [digit: string, id: string, label: string, act: () => void]
@@ -18,8 +17,8 @@ const KEYS = [
 ] as const
 
 type Props = {
+  /** Whose phone this is. Who calls it is Koodu. */
   name: string
-  photo?: string
   /** Says plainly that no phone is ringing. */
   label: string
   text: string
@@ -38,12 +37,15 @@ type Props = {
   onClose: () => void
 }
 
-export function Keypad({ name, photo, label, text, lang, subtitle, ringing, busy, options = [], children, onAnswer, onHangUp, onClose }: Props) {
+export function Keypad({ name, label, text, lang, subtitle, ringing, busy, options = [], children, onAnswer, onHangUp, onClose }: Props) {
   const t = useT()
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (dialog.current && !dialog.current.open) dialog.current.showModal()
   }, [])
+  // Each new line is read from its first word.
+  const said = useRef<HTMLDivElement>(null)
+  useEffect(() => { said.current?.scrollTo(0, 0) }, [text])
   /** A computer's own number keys work too. */
   const press = (key: string) => {
     if (!busy) options.find(([digit]) => digit === key)?.[3]()
@@ -59,15 +61,18 @@ export function Keypad({ name, photo, label, text, lang, subtitle, ringing, busy
       onKeyDown={(event) => { if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) press(event.key) }}
       onCancel={(event) => { event.preventDefault(); onClose() }}>
       <div className="elder-scroll">
-        <p className="elder-label"><span className="sample" data-testid="elder.simulated">{label}</span></p>
+        <div className="elder-label">
+          <h2>{t('ui.ajji.title', { name })}</h2>
+          <span className="sample" data-testid="elder.simulated">{label}</span>
+        </div>
         <div className="elder-phone">
           <span className="elder-earpiece" aria-hidden="true" />
           <div className="elder-display">
             <div className="elder-who">
-              <Av name={name} src={photo} size={ringing ? 88 : 40} />
-              <b>{name}</b>
+              <span className="elder-mark"><Mark size={ringing ? 60 : 26} a="#cfe8a6" /></span>
+              <b>{t('ui.common.koodu')}</b>
             </div>
-            <div className="elder-said" tabIndex={0}>
+            <div ref={said} className="elder-said" tabIndex={0}>
               <p className={`elder-screen ${ringing ? 'dot' : ''}`} data-testid="elder.screen" lang={lang} aria-live="polite">{text}</p>
               {subtitle && <p className="elder-sub" data-testid="elder.subtitle">{subtitle}</p>}
             </div>
@@ -86,7 +91,8 @@ export function Keypad({ name, photo, label, text, lang, subtitle, ringing, busy
               {onHangUp && round(onHangUp.id, onHangUp.label, onHangUp.act, 'red', <I.end />)}
             </div>
           )}
-          <div className="elder-keys" dir="ltr" aria-hidden={!options.length}>
+          {/* Drawn while it rings and whenever a key does something. */}
+          <div className="elder-keys" dir="ltr" aria-hidden={!options.length} hidden={!ringing && !options.length}>
             {KEYS.map(([key, letters]) => {
               const option = options.find(([digit]) => digit === key)
               return (

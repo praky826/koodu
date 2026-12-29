@@ -1,0 +1,58 @@
+/* Home: the bell and the plus, one small thing for today, and the courtyards. */
+.scr.home { padding: var(--sb) 20px 120px; }
+.ph .greet h1 { font: var(--t-lead); }
+.home > .z > section { margin-top: 16px; }
+.ph .home-bell.ring { box-shadow: none; }
+.home-small.cd { min-height: 72px; padding: 12px 14px !important; gap: 12px; }
+.home-small b { display: block; font: var(--t-small); font-weight: 650; }
+.home-small > svg.i { width: 20px; height: 20px; color: var(--mute); }
+.home-small.done { background: none; box-shadow: inset 0 0 0 1px var(--line); }
+.home-small.done b { font-weight: 500; color: var(--mute); }
+.home-small.done .tl { background: var(--sprout); color: var(--dk); }
+.home-small.done .mu { color: var(--sprout); }
+
+/* The first courtyard is a place to look into; the others stand two and two under it. */
+.yards { --yard: 104px; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr)); }
+.ph .court-card { display: flex; flex-direction: column; width: 100%; min-width: 0; border-radius: var(--r3); overflow: hidden; background: var(--lift); box-shadow: var(--up1); }
+.court-card .yard-band { width: 100%; }
+.court-card .stand { left: 50%; bottom: 0; width: 100%; height: 96%; }
+.court-card .stand > .mini { display: block; }
+.card-words { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 14px; }
+.card-words > b { font: var(--t-row); }
+.card-new { display: flex; align-items: baseline; gap: 8px; margin-top: 4px; font: var(--t-small); font-weight: 600; color: var(--bloom); }
+.card-new .new-dot { width: 8px; height: 8px; transform: translateY(-1px); }
+
+.ph .court-card.first { --yard: 100%; position: relative; grid-column: 1 / -1; display: grid; min-height: 196px; box-shadow: var(--up2); }
+.first > * { grid-area: 1 / 1; }
+.first .yard-band { position: absolute; inset: 0; }
+.first .yard-band::after { content: ''; position: absolute; inset: 0; background: linear-gradient(80deg, #0d1813e0 34%, #0d1813a6 50%, #0d181300 68%); }
+.first .stand { left: 76%; width: 52%; height: 94%; z-index: 1; }
+.first .card-words { position: relative; width: 60%; align-self: end; padding: 18px 0 18px 18px; gap: 4px; }
+.first .card-words > b { font: var(--t-lead); }
+.first .mu { color: #cfdcd1; }
+
+/* One that would stand alone in its row takes all of it. */
+@container page (max-width: 40rem) {
+  .court-card:nth-child(even):last-child:not(.first) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+  .court-card:nth-child(even):last-child:not(.first) .yard-band { width: 42%; }
+  .yards.wide { grid-template-columns: 1fr; }
+  .wide .court-card:not(.first) { flex-direction: row; align-items: center; }
+  .wide .court-card:not(.first) .yard-band { width: 40%; }
+}
+/* Large text: one under the other. */
+@container page (max-width: 19rem) {
+  .ph .court-card:not(.first) { flex-direction: row; align-items: center; }
+  .ph .court-card:not(.first) .yard-band { width: 38%; align-self: stretch; height: auto !important; min-height: 104px; }
+  .court-card:not(.first) .card-words { flex: 1; min-width: 0; }
+}
+@container page (min-width: 40rem) {
+  .yards { --yard: 150px; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 16px; }
+  .ph .court-card.first { min-height: 280px; }
+  .first .card-words { padding: 28px 0 28px 28px; }
+}
+
+/* The bell, courtyard by courtyard. */
+.away section + section { margin-top: 20px; }
+.ph .away h3 { margin: 0 0 8px; font: var(--t-small); color: var(--mute); }
+.home-bell { position: relative; }
+.home-bell b { position: absolute; top: -4px; right: -4px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--bloom); color: var(--dk); font: 700 .875rem/24px var(--font); text-align: center; }

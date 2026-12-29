@@ -11,7 +11,8 @@ import { Words } from '../../ui/Words'
 import type { Starter } from './types'
 import './elder.css'
 
-export function AskAbout({ group, moment, name, open = false }: { group: string; moment: string; name: string; open?: boolean }) {
+/** `bare`: under a heading that already says what it is. */
+export function AskAbout({ group, moment, name, open = false, bare = false }: { group: string; moment: string; name: string; open?: boolean; bare?: boolean }) {
   const t = useT()
   const [shown, setShown] = useState(open)
   const [starter, setStarter] = useState<Starter | null>()
@@ -37,8 +38,8 @@ export function AskAbout({ group, moment, name, open = false }: { group: string;
       </button>
     )
   return (
-    <div className="elder-ask" data-testid="elder.starter" aria-live="polite">
-      <span className="mu sm">{t('elder.ask_about', { name })}</span>
+    <div className={bare ? 'elder-asked' : 'elder-ask'} data-testid="elder.starter" aria-live="polite">
+      {!bare && <span className="mu sm">{t('elder.ask_about', { name })}</span>}
       {!starter && <p className="sm">{t('elder.thinking')}</p>}
       {starter?.id && <Words kind="starter" id={starter.id} text={starter.text} lang={starter.lang} />}
       {starter && !starter.id && <p lang={starter.lang} dir="auto" style={{ color: 'var(--ink)' }}>{starter.text}</p>}

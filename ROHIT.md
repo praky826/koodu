@@ -125,6 +125,16 @@ A real telephone line for the grandparent's call, LiveKit keys, live news and ma
 - `node tools/journeys/run.cjs` does the acceptance tasks by itself, on the new screens. It is not a test with people.
 - A story longer than 30 seconds is written down by a Dictate job (up to 3 minutes).
 
+## The look (29 December)
+Every screen was scored by five reviewers against Shneiderman's eight golden rules and Nielsen's heuristics, then rebuilt to rules they all voted for.
+
+- One main button on a screen, in green. Orange is for calling somebody and nothing else. Lilac marks what is new.
+- Type comes only from the names in `web/src/theme.css` (`--t-display` to `--t-cap`): no sizes in components. "Text size" on the You page scales all of them.
+- Shared parts are in `web/src/ui/screen.tsx` and `styles.css`. Use `Wait` while loading or when it failed, `Sheet` for a panel, `Foot` for the main button, `YardBand` for the plant.
+- Nothing to press is smaller than 48px, and no words are cut.
+- Every reason to come back is a person, never a count: no streaks, no "you missed", no guilt.
+- `node tools/journeys/frames.cjs OUT [address] [language] [width]` photographs all 56 screens and lists what is too small, cut or too wide. `SIZE=2` is the largest text. Run it after changing a screen.
+
 ## Words on screen
 - Less explaining, more showing: a heading of 2 to 5 words, one short line only if it is needed, buttons of 2 to 4 words.
 - Explanations go behind a tap (`.more` in `web/src/styles.css`). Privacy, consent and quest steps stay in view.

@@ -108,7 +108,7 @@ export function App() {
             <>
               <open.Component />
               {/* Language places the welcome slot itself, as Join and Welcome do. */}
-              {open.path !== '/language' && <WelcomeSlot />}
+              {open.path !== '/language' && open.path !== '/privacy' && <WelcomeSlot />}
             </>
           ) : (
             <Welcome />

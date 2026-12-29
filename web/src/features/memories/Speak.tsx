@@ -1,4 +1,4 @@
-/** Record, listen back, record again. Nothing leaves the phone until it is saved. */
+/** The one recorder: record, listen back, record again. Nothing leaves the phone until it is saved. */
 import { useEffect, useRef, useState } from 'react'
 import { useT } from '../../i18n'
 import { Button } from '../../ui'
@@ -6,15 +6,17 @@ import { I } from '../../ui/icons'
 import { record, type Recording } from '../../ui/recorder'
 import { NoteBar } from '../../ui/screen'
 import { playChain, TAKE_MAX_S, time, usePlayer } from './voice'
+import './memories.css'
 
 export type Take = { blob: Blob; seconds: number; url: string }
 
-export function Speak({ take, onTake, onBusy }: { take?: Take; onTake: (take?: Take) => void; onBusy?: (busy: boolean) => void }) {
+/** `write`: these words can also be typed, and it says so without a microphone. */
+export function Speak({ take, onTake, onBusy, write = true }: { take?: Take; onTake: (take?: Take) => void; onBusy?: (busy: boolean) => void; write?: boolean }) {
   const t = useT()
   const [mic, setMic] = useState<'off' | 'starting' | 'on' | 'stopping' | 'refused'>('off')
   const [elapsed, setElapsed] = useState(0)
   const recorder = useRef<Recording>(undefined)
-  const urls = useRef<string[]>([])
+  const box = useRef<HTMLDivElement>(null)
   const gone = useRef(false)
   const { playing, play, stop } = usePlayer()
 
@@ -26,6 +28,12 @@ export function Speak({ take, onTake, onBusy }: { take?: Take; onTake: (take?: T
     }
   }, [])
   useEffect(() => onBusy?.(mic === 'starting' || mic === 'on' || mic === 'stopping'), [mic]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The disc makes way for the recording and comes back: the focus goes to what took its place.
+  const had = useRef(!!take)
+  useEffect(() => {
+    if (had.current !== !!take) box.current?.querySelector('button')?.focus({ preventScroll: true })
+    had.current = !!take
+  }, [take])
 
   const finish = async () => {
     const running = recorder.current
@@ -35,13 +43,9 @@ export function Speak({ take, onTake, onBusy }: { take?: Take; onTake: (take?: T
     const { blob, seconds } = await running.stop()
     if (gone.current) return
     setMic('off')
-    if (!blob.size) return
-    const url = URL.createObjectURL(blob)
-    urls.current.push(url)
-    onTake({ blob, seconds, url })
+    if (blob.size) onTake({ blob, seconds: Math.min(TAKE_MAX_S, Math.max(0.1, seconds)), url: URL.createObjectURL(blob) })
   }
   const start = async () => {
-    stop()
     setElapsed(0)
     setMic('starting')
     try {
@@ -61,54 +65,35 @@ export function Speak({ take, onTake, onBusy }: { take?: Take; onTake: (take?: T
   }
   const again = () => {
     stop()
-    urls.current.splice(0).forEach((url) => URL.revokeObjectURL(url))
+    URL.revokeObjectURL(take!.url)
     onTake(undefined)
   }
 
-  if (take)
-    return (
-      <div>
-        <NoteBar
-          len={time(Math.max(1, Math.round(take.seconds)))}
-          playing={!!playing}
-          onToggle={() => (playing ? stop() : play('take', (done) => playChain([take.url], done)))}
-          label={t(playing ? 'memories.stop' : 'memories.listen_back')}
-        />
-        <Button variant="quiet" onClick={again}>
-          <I.mic />
-          {t('memories.again')}
-        </Button>
-      </div>
-    )
-
-  const on = mic === 'on'
+  const on = mic === 'on' || mic === 'stopping'
   return (
-    <div className="ct mem-speak">
-      <button
-        type="button"
-        className={`mem-mic ${on ? 'on' : ''}`}
-        aria-label={t(on ? 'memories.finish' : 'memories.record')}
-        disabled={mic === 'starting' || mic === 'stopping'}
-        onClick={() => void (on ? finish() : start())}
-      >
-        {on ? <span className="mem-square" /> : <I.mic />}
-      </button>
-      <div className={`note mem-live ${on ? 'playing' : ''}`} hidden={!on} aria-hidden="true">
-        <span className="wv">
-          {Array.from({ length: 26 }, (_, i) => (
-            <i key={i} style={{ height: 10 + ((i * 37) % 29), animationDelay: `${(i % 7) * 0.08}s` }} />
-          ))}
-        </span>
-      </div>
-      <p style={{ marginTop: 12, color: 'var(--ink)', fontVariantNumeric: 'tabular-nums' }}>
-        {on ? t('memories.listening', { time: time(elapsed) }) : t('memories.tap')}
-      </p>
-      {mic === 'refused' ? (
-        <p className="error" role="alert" style={{ marginTop: 8 }}>
-          {t('memories.no_mic')}
-        </p>
+    <div ref={box} className="rec">
+      {take ? (
+        <>
+          <NoteBar
+            len={time(Math.max(1, Math.round(take.seconds)))}
+            playing={!!playing}
+            onToggle={() => (playing ? stop() : play('take', (done) => playChain([take.url], done)))}
+            label={t(playing ? 'memories.stop' : 'memories.listen_back')}
+          />
+          <p className="rec-back">{t('memories.listen_back')}</p>
+          <Button variant="quiet" onClick={again}><I.flip />{t('memories.again')}</Button>
+        </>
       ) : (
-        <p className="sm" style={{ marginTop: 4 }}>{t('memories.limit')}</p>
+        <>
+          <button type="button" className={`rec-disc ${on ? 'on' : ''}`} aria-label={t(on ? 'memories.finish' : 'memories.record')}
+            disabled={mic === 'starting' || mic === 'stopping'} onClick={() => void (on ? finish() : start())}>
+            {on ? <I.square /> : <I.mic />}
+          </button>
+          {on ? <p className="rec-time" role="timer">{time(elapsed)}</p> : <p className="rec-say">{t('memories.tap')}</p>}
+          {mic === 'refused'
+            ? <p className="error" role="alert">{t(write ? 'memories.no_mic' : 'ui.ask.mic_unavailable')}</p>
+            : <p className="sm">{t(on ? 'memories.finish' : 'memories.limit')}</p>}
+        </>
       )}
     </div>
   )

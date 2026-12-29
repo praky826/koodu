@@ -1,11 +1,12 @@
-/** The Photos tab: take one, open the new ones, then the recent ones, the older ones by month. */
+/** The Photos tab: the new ones as prints, then the ones you have seen, the older ones by month.
+ *  No photo stands here twice. */
 import { useNavigate } from 'react-router-dom'
 import { useMe } from '../../auth'
 import { getLang, useT } from '../../i18n'
 import { useLoad, useSync } from '../../live'
 import { Button } from '../../ui'
 import { I } from '../../ui/icons'
-import { Scr, Top } from '../../ui/screen'
+import { Scr, Strip, Top, Wait } from '../../ui/screen'
 import { MomentEntry } from '../journal/Feed'
 import { ago, type Courtyard } from './types'
 
@@ -17,7 +18,8 @@ export function Moments() {
   const navigate = useNavigate()
   const now = useSync()?.world.now
   const { tz } = useMe()
-  const { data, reload } = useLoad<Courtyard[]>('/moments', ['plant'])
+  const load = useLoad<Courtyard[]>('/moments', ['plant'])
+  const { data, reload } = load
   const open = (group: string, at?: string) =>
     navigate(`/moments/g/${group}${at ? `?at=${at}` : ''}`, { state: { from: '/moments' } })
   const fresh = data?.filter((yard) => yard.new) ?? []
@@ -26,6 +28,7 @@ export function Moments() {
   const listed = new Set<string>()
   const recent = full
     .flatMap((yard) => yard.items.map((moment) => ({ moment, yard })))
+    .filter(({ moment }) => !moment.new)
     .sort((a, b) => b.moment.at.localeCompare(a.moment.at))
     .filter(({ moment }) => !listed.has(moment.id) && listed.add(moment.id))
 
@@ -39,45 +42,41 @@ export function Moments() {
   return (
     <Scr top={0} pad="var(--sb) 20px 130px">
       <Top title={t('moments.title')} />
-      <p className="mu">{t('moments.tagline')}</p>
-      <button type="button" className="bt bc glow warm" style={{ marginTop: 16 }} data-testid="moments.take" onClick={() => navigate('/moments/new', { state: { from: '/moments' } })}>
-        <I.cam />
-        {t('moments.take')}
-      </button>
+      <div className="wall">
+        {fresh.length > 0 && (
+          <section>
+            <h2>{t('moments.for_you')}</h2>
+            <Strip className="wall-new">
+              {fresh.map((yard) => (
+                <button
+                  key={yard.id}
+                  type="button"
+                  className="wall-pile"
+                  data-testid="moments.pile"
+                  aria-label={yard.new === 1 ? t('moments.open_one', { group: yard.name }) : t('moments.open', { n: yard.new, group: yard.name })}
+                  onClick={() => open(yard.id)}
+                >
+                  <span className="wall-prints">
+                    {yard.items
+                      .filter((moment) => moment.new)
+                      .slice(0, 3)
+                      .reverse()
+                      .map((moment) => <img key={moment.id} className="print" src={moment.image_url} alt="" />)}
+                  </span>
+                  <b>{yard.name}</b>
+                  <span className="cap">{yard.new === 1 ? t('moments.new_one') : t('moments.new', { n: yard.new })}</span>
+                </button>
+              ))}
+            </Strip>
+          </section>
+        )}
+        <Button data-testid="moments.take" onClick={() => navigate('/moments/new', { state: { from: '/moments' } })}>
+          <I.cam />
+          {t('moments.take')}
+        </Button>
+      </div>
 
-      {!data && <div className="skel" style={{ marginTop: 24, height: 260 }} />}
-
-      {fresh.length > 0 && <div className="sec"><h2>{t('moments.for_you')}</h2></div>}
-      {fresh.length > 0 && (
-        <div className="moments-piles">
-          {fresh.map((yard) => (
-            <div key={yard.id}>
-              <button
-                type="button"
-                className="pile"
-                data-testid="moments.pile"
-                aria-label={yard.new === 1 ? t('moments.open_one', { group: yard.name }) : t('moments.open', { n: yard.new, group: yard.name })}
-                onClick={() => open(yard.id)}
-              >
-                {yard.items
-                  .filter((moment) => moment.new)
-                  .slice(0, 3)
-                  .reverse()
-                  .map((moment) => (
-                    <span key={moment.id}>
-                      <img className="full" src={moment.image_url} alt="" />
-                      <span className="shade" />
-                    </span>
-                  ))}
-                <em className="moments-count">{yard.new === 1 ? t('moments.new_one') : t('moments.new', { n: yard.new })}</em>
-              </button>
-              <p className="ct">
-                <b style={{ color: 'var(--ink)' }}>{yard.name}</b>
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
+      {!data && <div style={{ marginTop: 24 }}><Wait load={load} heights={[260, 260]} /></div>}
 
       {data && !full.length && (
         <div className="cd empty" style={{ marginTop: 24 }}>
@@ -106,7 +105,7 @@ export function Moments() {
               <div className="moments-month">
                 {list.map(({ moment, yard }) => (
                   <button key={moment.id} type="button" aria-label={t('moments.photo_from', { name: moment.from.name, when: ago(moment.at, now) })} onClick={() => open(yard.id, moment.id)}>
-                    <img src={moment.image_url} alt="" loading="lazy" onError={(e) => (e.currentTarget.hidden = true)} />
+                    <img className="print" src={moment.image_url} alt="" loading="lazy" onError={(e) => (e.currentTarget.hidden = true)} />
                   </button>
                 ))}
               </div>

@@ -1,7 +1,7 @@
 {
   "connect.title": "Something to talk about",
   "connect.enjoy": "What do you enjoy?",
-  "connect.enjoy_hint": "We'll find what you have in common.",
+  "connect.enjoy_hint": "Pick what you like. Tap twice for what you love.",
   "connect.twice": "Tap twice for something you love.",
   "connect.loved": "loved",
   "connect.cricket": "Cricket and sports",
@@ -51,6 +51,6 @@
   "connect.kept": "Kept",
   "connect.saved": "Kept under You.",
   "connect.saved_title": "Things to talk about",
-  "connect.saved_none": "Topics you keep will wait here.",
+  "connect.saved_none": "Keep a topic from the chat, and it shows here.",
   "connect.about": "Why this topic?"
 }

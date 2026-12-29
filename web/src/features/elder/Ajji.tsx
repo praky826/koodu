@@ -7,13 +7,13 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { api, ApiError, type GroupWithMembers } from '../../api'
 import { useMe } from '../../auth'
 import { getLang, useT } from '../../i18n'
-import { SeeTranslation } from '../../i18n/SeeTranslation'
+import { languageName } from '../../i18n/server'
 import { useLoad, useSync } from '../../live'
 import { mark } from '../../tulsi'
-import { Button, toast } from '../../ui'
+import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
-import { Av, Foot, Hd, Li, Scr } from '../../ui/screen'
-import { useWordAudio, Words } from '../../ui/Words'
+import { Av, Hd, Scr, Wait } from '../../ui/screen'
+import { Words } from '../../ui/Words'
 import { dropTel } from '../calls/kept'
 import { RingElder } from '../calls/RingElder'
 import { playChain, usePlayer } from '../memories/voice'
@@ -42,35 +42,26 @@ export function Ajji() {
   const now = useSync()?.world.now
   const { id = '' } = useParams()
   const path = `/groups/${id}/elder`
-  const { data: group, error } = useLoad<GroupWithMembers>(`/groups/${id}`)
-  const { data: card, reload } = useLoad<ElderCard>(path, ['elder', 'snaps', 'plant'])
+  const groups = useLoad<GroupWithMembers>(`/groups/${id}`)
+  const { data: group } = groups
+  const cards = useLoad<ElderCard>(path, ['elder', 'snaps', 'plant'])
+  const { data: card, reload } = cards
   const { data: snaps } = useLoad<{ items: ({ kind: string } & Omit<Note, 'kind'>)[] }>(`/groups/${id}/snaps`, ['elder', 'snaps'])
   const [removing, setRemoving] = useState(false)
   const [call, setCall] = useState<Play>()
   const [busy, setBusy] = useState(false)
   const [ringing, setRinging] = useState(false)
-  const voice = useWordAudio('elder_note', snaps?.items.find((item) => item.kind === 'elder')?.id ?? '')
   const own = usePlayer()
   const back = `/g/${id}`
 
-  if (error)
-    return (
-      <>
-        <Hd title="" back="/" />
-        <Scr pad="6px 20px 30px">
-          <p role="alert">{t(error.messageKey)}</p>
-        </Scr>
-      </>
-    )
-  if (!group || !card) return <Hd title="" back={back} />
+  if (!group || !card)
+    return <><Hd title={t('calls.elder')} back={back} /><Scr><Wait load={group ? cards : groups} heights={[120, 220, 60]} /></Scr></>
 
   if (card.status === 'none')
     return (
       <>
         <Hd title={t('ui.ajji.add')} back={back} />
-        <Scr pad="6px 20px 40px">
-          <AddForm group={group} phones={card.mode === 'phone'} onSaved={() => void reload()} />
-        </Scr>
+        <AddForm group={group} phones={card.mode === 'phone'} onSaved={() => void reload()} />
       </>
     )
 
@@ -101,108 +92,93 @@ export function Ajji() {
     }, report)
 
   /** A message of today that was not yet heard here goes to the plant. */
+  const day = (when: string | number) => new Date(when).toLocaleDateString('en-CA', { timeZone: me.tz })
+  const key = `koodu_elder_heard_${note?.id}`
+  const fresh = !!note && day(note.sent_at) === day(now ?? Date.now()) && !localStorage.getItem(key)
   const effect = () => {
-    const day = (when: string | number) => new Date(when).toLocaleDateString('en-CA', { timeZone: me.tz })
-    const key = `koodu_elder_heard_${note?.id}`
-    const fresh = !!note && day(note.sent_at) === day(now ?? Date.now()) && !localStorage.getItem(key)
-    if (note) localStorage.setItem(key, '1')
-    if (!fresh) return navigate(back)
+    localStorage.setItem(key, '1')
     mark(id, 'elder', now)
     navigate(back, { state: { contact: 'elder' } })
   }
 
   return (
     <>
-      <Hd title={t('ui.ajji.title', { name })} back={back} />
-      <Scr pad="6px 20px 120px">
+      <Hd title="" back={back} />
+      <Scr top={46} pad="8px 20px 32px">
         <div className="elder-top">
-          <Av name={name} src={card.photo} size={84} />
-          <div className="g">
-            <h1>{name}</h1>
-            {(card.mode === 'phone' || card.status === 'off') && <span className="mu sm">{t(`elder.${card.status}`)}</span>}
-          </div>
+          <Av name={name} src={card.photo} size={104} />
+          <h1>{name}</h1>
+          <span className="mu sm">{t('ui.people.elder', { time, lang: languageName(card.lang) })}</span>
+          {(card.mode === 'phone' || card.status === 'off') && <span className="mu sm">{t(`elder.${card.status}`)}</span>}
         </div>
-        {note ? (
-          <>
-            <p>{t('ui.ajji.message', { name, group: group.name })}</p>
-            <p lang={note.lang} dir="auto" style={{ fontSize: 23, lineHeight: 1.5, color: 'var(--ink)', marginTop: 4 }}>
-              “{note.text}”
-            </p>
-            {note.voice_url && (
-              <Button data-testid="elder.voice" style={{ marginTop: 12 }}
-                onClick={() => (own.playing ? own.stop() : own.play(note.id, (done) => playChain([note.voice_url!], done)))}>
-                {own.playing ? <I.x /> : <I.play />}
-                {own.playing ? t('ui.words.stop') : t('ui.ajji.own_voice', { name })}
-              </Button>
-            )}
-            <div className="rw" style={{ marginTop: 10 }}>
-              <div className="g">
-                <SeeTranslation kind="elder" id={note.id} lang={note.lang} />
-              </div>
-              <button type="button" className="rd" aria-label={t('ui.common.read_aloud')} style={{ color: 'var(--go)' }}
-                onClick={() => voice.play(note.text, note.lang)}>
-                <I.snd />
-              </button>
+        {/* Their words, as a letter. */}
+        <section className="cd elder-letter">
+          {note ? (
+            <>
+              <p className="sm">{t('ui.ajji.message', { name, group: group.name })}</p>
+              <Words kind="elder_note" id={note.id} text={`“${note.text}”`} lang={note.lang} className="lead" />
+              {note.voice_url && (
+                <Button variant="ghost" data-testid="elder.voice"
+                  onClick={() => (own.playing ? own.stop() : own.play(note.id, (done) => playChain([note.voice_url!], done)))}>
+                  {own.playing ? <I.x /> : <I.play />}
+                  {own.playing ? t('ui.words.stop') : t('ui.ajji.own_voice', { name })}
+                </Button>
+              )}
+            </>
+          ) : (
+            snaps && <p>{t('ui.ajji.none', { name })}</p>
+          )}
+          {card.wants_call && (
+            <div className="elder-wants">
+              <h2>{t('elder.wants_call', { name })}</h2>
+              {card.asked_for_you && <p>{t('elder.asked_you')}</p>}
+              {card.call_time && <Words kind="call_time" id={id} text={`“${card.call_time.text}”`} lang={card.call_time.lang} className="lead" />}
             </div>
-          </>
-        ) : (
-          snaps && <p>{t('ui.ajji.none', { name })}</p>
-        )}
-        {card.wants_call && (
-          <div style={{ background: 'var(--soft)', borderRadius: 18, padding: '14px 16px', marginTop: 14 }}>
-            <p style={{ color: 'var(--ink)' }}>{t('ui.ajji.call_back', { names: group.name })}</p>
-            {card.asked_for_you && <p style={{ color: 'var(--ink)' }}>{t('elder.asked_you')}</p>}
-            {card.call_time && <Words kind="call_time" id={id} text={card.call_time.text} lang={card.call_time.lang} />}
-          </div>
-        )}
-        <div className="st" style={{ marginTop: 18 }}>
-          <Button data-testid="elder.ring" onClick={() => setRinging(true)}><I.call />{t('calls.call_one', { name })}</Button>
+          )}
+          <Button variant="call" data-testid="elder.ring" onClick={() => setRinging(true)}><I.call />{t('calls.call_one', { name })}</Button>
+        </section>
+        {fresh && <Button variant="quiet" style={{ marginTop: 8 }} onClick={effect}><I.leaf />{t('ui.ajji.effect')}</Button>}
+
+        <div style={{ marginTop: 24 }}>
           {card.status !== 'off' && (card.news_ready ? (
             <Button variant="ghost" data-testid="elder.play" disabled={busy} onClick={play}><I.play />{t('elder.play')}</Button>
           ) : (
             <p className="sm ct" data-testid="elder.nothing-new">{t('elder.nothing_new')}</p>
           ))}
+          {card.status !== 'off' && <p className="sm ct" style={{ marginTop: 12 }}>{card.mode === 'phone' ? t('ui.ajji.how', { time }) : t('elder.no_phones')}</p>}
         </div>
 
-        <p className="sm" style={{ marginTop: 22 }}>{card.status === 'off' ? '' : card.mode === 'phone' ? t('ui.ajji.how', { time }) : t('elder.no_phones')}</p>
-        <details className="more" style={{ marginBottom: 14 }}>
-          <summary>{t('ui.ajji.hears', { name })}</summary>
-        {SAMPLE.map((line) => {
-          const english = t(line.key, { name: line.key === 'ui.ajji.sample_photo' ? 'Amma' : name })
-          return (
-            <div key={line.key} style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}>
-              <b className="sm" style={{ color: 'var(--go)' }}>{line.elder ? name : t('ui.common.koodu')}</b>
-              {line.said[card.lang] ? (
-                <>
-                  <p lang={card.lang} style={{ color: 'var(--ink)', fontSize: 20 }}>{line.said[card.lang]}</p>
-                  {card.lang !== getLang() && <p className="sm">{english}</p>}
-                </>
-              ) : (
-                <p style={{ color: 'var(--ink)', fontSize: 20 }}>{english}</p>
-              )}
-            </div>
-          )
-        })}
+        <details className="list drawer" style={{ marginTop: 28 }}>
+          <summary className="li"><I.snd /><b className="g">{t('ui.ajji.hears', { name })}</b></summary>
+          {SAMPLE.map((line) => {
+            const english = t(line.key, { name: line.key === 'ui.ajji.sample_photo' ? 'Amma' : name })
+            const theirs = line.said[card.lang]
+            return (
+              <div key={line.key} className="li">
+                <span className="g">
+                  <b className="mu">{line.elder ? name : t('ui.common.koodu')}</b>
+                  <span className="read" lang={theirs ? card.lang : undefined}>{theirs ?? english}</span>
+                  {theirs && card.lang !== getLang() && <span className="mu sm" style={{ display: 'block' }}>{english}</span>}
+                </span>
+              </div>
+            )
+          })}
         </details>
-        <p className="sm" style={{ marginTop: 14 }}>{t('ui.ajji.private')}</p>
-
-        <section data-testid="elder.card" style={{ marginTop: 28 }}>
-          {card.phone_masked && <p className="sm" style={{ marginTop: 6 }}>{card.phone_masked}</p>}
-          {removing ? (
-            <Button variant="danger" style={{ marginTop: 12 }} onClick={() => void remove()}>{t('elder.remove_yes')}</Button>
-          ) : (
-            <Li icon={<I.x />} title={t('elder.remove', { name })} onClick={() => setRemoving(true)} />
-          )}
+        <p className="sm" style={{ marginTop: 16 }}>{t('ui.ajji.private')}</p>
+        <section data-testid="elder.card" style={{ marginTop: 24, textAlign: 'center' }}>
+          {card.phone_masked && <p className="sm">{card.phone_masked}</p>}
+          <Button variant="quiet" className="leave" onClick={() => setRemoving(true)}>{t('elder.remove', { name })}</Button>
         </section>
       </Scr>
-      {ringing && <RingElder group={id} elder={card} onClose={() => setRinging(false)} />}
-      {note && (
-        <Foot>
-          <Button variant="ghost" onClick={effect}>{t('ui.ajji.effect')}</Button>
-        </Foot>
+      {removing && (
+        <Sheet title={t('elder.remove', { name })} onClose={() => setRemoving(false)}
+          foot={<Button variant="danger" onClick={() => void remove()}>{t('elder.remove_yes')}</Button>}>
+          <Av name={name} src={card.photo} size={72} />
+        </Sheet>
       )}
-      {call?.mode === 'models' && <ModelsCall call={call} name={name} photo={card.photo} onClose={closed} />}
-      {call && call.mode !== 'models' && <Handset call={call} name={name} photo={card.photo} onClose={closed} />}
+      {ringing && <RingElder group={id} elder={card} onClose={() => setRinging(false)} />}
+      {call?.mode === 'models' && <ModelsCall call={call} name={name} onClose={closed} />}
+      {call && call.mode !== 'models' && <Handset call={call} name={name} onClose={closed} />}
     </>
   )
 }
