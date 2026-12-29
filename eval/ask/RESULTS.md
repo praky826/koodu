@@ -1,4 +1,53 @@
-# Ask Koodu: measured on new questions, 29 December 2026
+# Ask Koodu on a whole year of echoes, 29 December 2026
+
+Commit `13cec78`, real Sarvam calls, on the invented family in `family3.py`: 274 echoes told by
+eight people between 1 January and 28 December 2026, in English, Tamil and Hindi, and 92 new
+questions. Family, questions and right answers were committed (`0475f24`) before anything was
+asked, and nothing was changed after. ₹40.18, of it ₹12.24 for reading the echoes once.
+
+| The question | Ask Koodu | Plain search, 12 |
+| --- | --- | --- |
+| needs 1 echo | 14 of 16 | 12 of 16 |
+| needs 2 echoes | 7 of 12 | 4 of 12 |
+| needs 3 or 4 echoes | 5 of 8 | 5 of 8 |
+| when did it happen | 13 of 14 | 13 of 14 |
+| something changed, or two people differ | 7 of 10 | 7 of 10 |
+| a plan: did it happen? | 8 of 10 | 7 of 10 |
+| what happened in a month or week | 2 of 6 | 2 of 6 |
+| nothing: it was never told | 16 of 16 | 16 of 16 |
+| all | **72 of 92** | **66 of 92** |
+| median time | 2.5 s (9 s when never told) | 1.6 s |
+
+Every answer of Ask Koodu was also read by hand. None made something up and none told a plan as
+done. Its misses are "I did not find this", "I am not sure" or an answer with a part left out.
+One that counts as right (30) leaves out a part too.
+
+Related echoes, offered when there is no answer: a fitting one for 11 of the 11 never-told
+questions that have one, and none for the 5 that have none. One was about something Thatha had
+told only to himself; what was offered did not give that away.
+
+## What a year does
+
+The 70 questions that have an answer and are not about a whole month were asked again in families
+of 49 and 47 echoes: only those that half of the questions need. ₹14.27.
+
+| | About 50 echoes | 274 echoes |
+| --- | --- | --- |
+| Ask Koodu, right | **64 of 70** | **54 of 70** |
+
+- Of the 16 misses with 274 echoes, 15 had not read an echo that was needed. It reads 12 at most,
+  and with a year of echoes the right one is more often the 13th. Finding is what to work on;
+  writing the answer is not.
+- "What happened in March?" does badly at any size: the search goes by words and meaning, never by
+  the day an echo was told, and an answer names one or two echoes out of twenty.
+- Three dates that were right among 274 echoes were refused among 50. Some of the difference
+  between two runs is chance.
+- Invented, and by the same author as the feature. Real families will tell things differently.
+- These questions have now been seen. A change made because of them needs a fourth family.
+
+# Before that: 64 echoes
+
+New questions, the same day.
 
 Commit `4bbcb53`, real Sarvam calls, on the invented family in `family2.py`: 64 echoes and 48
 questions in Tamil and English, written before the feature was last changed and not used while
@@ -63,4 +112,4 @@ told who is who, and it must be surer (0.8, not 0.7). Those changes were made wh
 44 questions above, so the two tables are of different questions and do not show how much better
 it became.
 
-To run it again: `uv run python tools/ask_eval.py` (`--family family2` for the other), which says what it would cost.
+To run it again: `uv run python tools/ask_eval.py` (`--family family2` or `family3` for the others), which says what it would cost.
