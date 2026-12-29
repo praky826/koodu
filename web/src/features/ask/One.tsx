@@ -46,7 +46,7 @@ function Open({ one, reload }: { one: OneData; reload: () => Promise<unknown> })
   return (
     <>
       <Hd title={t(`ask.kind_one.${one.kind}`)} back={back} />
-      <Scr pad="6px 16px 60px" style={{ '--col': '760px' } as React.CSSProperties}>
+      <Scr pad="6px 20px 60px" style={{ '--col': '760px' } as React.CSSProperties}>
         <div className="rw">
           <Face one={one} size={64} />
           <span className="g">

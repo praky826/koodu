@@ -118,9 +118,9 @@ function Open({ memory, reload }: { memory: OneMemory; reload: () => Promise<unk
   return (
     <>
       <Hd title={t(fresh ? 'memories.saved' : 'memories.one')} back={came?.from ?? '/memories'} />
-      <Scr pad="6px 16px 40px">
+      <Scr pad="6px 20px 40px">
         <div className="rw">
-          <Av name={memory.author.name} size={54} />
+          <Av id={memory.author.id} name={memory.author.name} size={54} />
           <span className="g">
             <b>{memory.mine ? t('ui.common.you') : memory.author.name}</b>
             <br />
@@ -298,7 +298,7 @@ function Reply({ reply, reload }: { reply: Memory; reload: () => Promise<unknown
   return (
     <div className="cd">
       <div className="rw" style={{ marginBottom: 8 }}>
-        <Av name={reply.author.name} size={40} />
+        <Av id={reply.author.id} name={reply.author.name} size={40} />
         <span className="g">
           <b>{reply.mine ? t('ui.common.you') : reply.author.name}</b> <span className="mu sm">{day(reply.at)}</span>
         </span>

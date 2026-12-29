@@ -21,8 +21,8 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).parent))
 import grow  # noqa: E402
 
-POT = ("pot", "soil", "wood")
-VERSION = 5
+POT = ("pot", "soil")
+VERSION = 7
 STAGE_DAYS = (1, 2, 7, 15, 30)  # the same as in server/koodu/tulsi.py
 SIZE = (720, 900)
 MINI = (240, 300)
@@ -128,6 +128,20 @@ def material(name):
     bump.inputs["Distance"].default_value = 0.01
     links.new(noise.outputs[0], bump.inputs["Height"])
     links.new(bump.outputs[0], skin.inputs["Normal"])
+    if name == "pot":  # bare clay is rough and grainy, glaze is smooth and shines
+        for socket, clay, glaze in (
+            (skin.inputs["Roughness"], 0.92, 0.34),
+            (skin.inputs["Coat Weight"], 0.0, 0.6),
+            (bump.inputs["Strength"], 0.55, 0.05),
+        ):
+            between = nodes.new("ShaderNodeMapRange")
+            between.inputs["To Min"].default_value = clay
+            between.inputs["To Max"].default_value = glaze
+            links.new(colour.outputs["Alpha"], between.inputs["Value"])
+            links.new(between.outputs[0], socket)
+        skin.inputs["Coat Roughness"].default_value = 0.16
+        noise.inputs["Scale"].default_value = 110
+        noise.inputs["Detail"].default_value = 6
     if name in ("leaf", "gloss", "petal"):  # light comes through a leaf
         through = nodes.new("ShaderNodeBsdfTranslucent")
         bright = nodes.new("ShaderNodeMix")
@@ -221,7 +235,7 @@ def place(scene, materials, parts):
         layer = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
         layer.data.foreach_set(
             "color",
-            np.concatenate([np.clip(colours, 0, 1), np.ones((len(points), 1))], 1)
+            np.concatenate([np.clip(colours, 0, 1), np.ones((len(points), 1))], 1)[:, :4]
             .astype(np.float32)
             .ravel(),
         )
@@ -249,71 +263,122 @@ def aim(scene):
     to.border_min_y, to.border_max_y = 1 - min(high, y1 + 8) / high, 1 - max(0, y0 - 8) / high
 
 
+def shoot(scene) -> Image.Image:
+    """Draws only the part of the picture where there is something."""
+    scene.render.use_border = False
+    aim(scene)
+    bpy.ops.render.render(write_still=True)
+    with Image.open(scene.render.filepath) as image:
+        return image.convert("RGBA")
+
+
+def tidy(leaves, vessel):
+    """Takes away the tips of leaves that went through the wall of the pot and came out on its
+    front: small pieces on the pot that hang on to nothing above its rim."""
+    pixels = np.array(leaves)
+    there = pixels[..., 3] > 12
+    high, wide = there.shape
+    y, x = np.mgrid[:high, :wide]
+    # The front edge of the rim, in a picture of 720 by 900.
+    rim = 545 + 21 * np.sqrt(np.clip(1 - ((x * 720 / wide - 360) / 137) ** 2, 0, 1))
+    held = there & (y * 900 / high < rim)
+    count = -1
+    while count != (count := int(held.sum())):
+        for _ in range(8):
+            near = np.pad(held, 1)
+            near = near[:-2] | near[1:-1] | near[2:]
+            held = (near[:, :-2] | near[:, 1:-1] | near[:, 2:]) & there
+    loose, pot = there & ~held, np.asarray(vessel)[..., 3] > 128
+    left = set(zip(*(axis.tolist() for axis in np.nonzero(loose)), strict=True))
+    if not left:
+        return leaves
+    gone = np.zeros_like(there)
+    while left:
+        piece = [left.pop()]
+        for i, j in piece:
+            for spot in ((i + p, j + q) for p in (-1, 0, 1) for q in (-1, 0, 1)):
+                if spot in left:
+                    left.remove(spot)
+                    piece.append(spot)
+        at = tuple(np.array(piece).T)
+        if len(piece) < 1500 * wide / 720 * high / 900 and pot[at].any():
+            gone[at] = True
+    if not gone.any():
+        return leaves
+    soft = np.pad(gone, 2)  # with the faint edge around them
+    for axis in (0, 1):
+        soft = soft | np.roll(soft, 1, axis) | np.roll(soft, -1, axis)
+    pixels[soft[2:-2, 2:-2] & (gone | ~there)] = 0
+    return Image.fromarray(pixels, "RGBA")
+
+
+def in_layers(shot):
+    """The pictures the app moves: every day but the seed, and the milestone."""
+    return shot != "day-01" and ("day-" in shot or shot.startswith("milestone"))
+
+
+def save(image, file, quality=86):
+    file.parent.mkdir(parents=True, exist_ok=True)
+    image.save(file, "WEBP", quality=quality, method=4)
+
+
 def main():
     ask = argparse.ArgumentParser()
     ask.add_argument("species", nargs="*", default=[])
     ask.add_argument("--only", nargs="*")
     ask.add_argument("--again", action="store_true", help="also those already made")
     ask.add_argument("--threads", type=int, help="to run a few plants side by side")
-    ask.add_argument("--masks", action="store_true", help="where the plant is, without its pot")
     ask.add_argument("--samples", type=int, help="fewer is faster and a little softer")
     ask.add_argument("--draft", action="store_true")
     ask.add_argument("--out", type=Path, default=OUT)
     want = ask.parse_args()
     scene, materials = studio(want.draft)
-    if want.masks:
-        scene.cycles.samples = 16
-        scene.cycles.use_denoising = False
-        scene.cycles.max_bounces = 0
     if want.samples:
         scene.cycles.samples = want.samples
     if want.threads:
         scene.render.threads_mode, scene.render.threads = "FIXED", want.threads
+    # One pot for every plant: it stays where it is while the plants come and go.
+    shared = [thing for thing, _ in place(scene, materials, grow.shared_pot())]
     with tempfile.TemporaryDirectory() as tmp:
+        scene.render.filepath = f"{tmp}/shot.png"
         for name in want.species or grow.SPECIES:
-            shots = frames(name)
-            for shot, (_, _, _, g, sig, wind, dry) in shots.items():
-                if want.masks and (g < 0.05 or dry or not ("day-" in shot or "milestone" in shot)):
-                    continue
-                file = want.out / name / ("mask" if want.masks else "") / f"{shot}.webp"
+            home = want.out / name
+            for shot, (_, _, _, g, sig, wind, dry) in frames(name).items():
+                file = home / f"{shot}.webp"
                 if (want.only and shot not in want.only) or (
                     file.exists() and not want.draft and not want.again
                 ):
                     continue
-                made = place(scene, materials, grow.make(name, g, sig, wind, dry))
-                # The pot hides what is behind it, and is not seen itself. It still gives light.
-                leaves = shot.startswith(("quiet-", "long-"))
-                for thing, _ in made:
-                    thing.is_holdout = (want.masks or leaves) and thing.name in POT
-                scene.render.filepath = f"{tmp}/{name}.png"
-                scene.render.use_border = False
-                if leaves:
-                    aim(scene)
-                bpy.ops.render.render(write_still=True)
+                parts = grow.make(name, g, sig, wind, dry)
+                made = place(scene, materials, {k: v for k, v in parts.items() if k not in POT})
+                if in_layers(shot):
+                    # The pot hides what is behind it, and is not seen itself. It still gives light.
+                    for thing in shared:
+                        thing.is_holdout = True
+                    leaves = shoot(scene)
+                    for thing in shared:
+                        thing.is_holdout = False
+                    if dry:  # the pot of the same day, which does not change when the plant dries
+                        with Image.open(home / "pot" / f"{shot.split('-', 1)[1]}.webp") as image:
+                            vessel = image.convert("RGBA")
+                    else:  # the pot with the shadow of the leaves on it, and no leaves
+                        for thing, _ in made:
+                            thing.visible_camera = False
+                        vessel = shoot(scene)
+                        save(vessel, home / "pot" / f"{shot}.webp")
+                    leaves = tidy(leaves, vessel)
+                    save(leaves, home / "plant" / f"{shot}.webp")
+                    image = Image.alpha_composite(vessel, leaves)
+                else:
+                    image = shoot(scene)
                 for thing, mesh in made:
                     bpy.data.objects.remove(thing)
                     bpy.data.meshes.remove(mesh)
-                file.parent.mkdir(parents=True, exist_ok=True)
-                with Image.open(scene.render.filepath) as image:
-                    if want.masks:
-                        image.getchannel("A").convert("RGB").save(
-                            file, "WEBP", quality=80, method=6
-                        )
-                        continue
-                    if leaves:  # over the pot of the same day, which does not change when it dries
-                        image = image.convert("RGBA")
-                        layer = want.out / name / "plant" / f"{shot}.webp"
-                        layer.parent.mkdir(parents=True, exist_ok=True)
-                        image.save(layer, "WEBP", quality=86, method=4)
-                        pot = Image.open(OUT / name / "pot" / f"{shot.split('-', 1)[1]}.webp")
-                        image = Image.alpha_composite(pot.convert("RGBA"), image)
-                    image.save(file, "WEBP", quality=86, method=4)
-                    if "/" not in shot or shot.startswith("dry"):
-                        small = want.out / name / "mini" / f"{shot}.webp"
-                        small.parent.mkdir(parents=True, exist_ok=True)
-                        image.resize(MINI, Image.LANCZOS).save(small, "WEBP", quality=84, method=4)
+                if "/" not in shot or shot.startswith("dry"):
+                    save(image.resize(MINI, Image.LANCZOS), home / "mini" / f"{shot}.webp", 84)
+                save(image, file)
                 print(name, shot, flush=True)
-    if not want.draft and not want.masks:
+    if not want.draft:
         manifest(want.out)
 
 

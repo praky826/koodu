@@ -18,7 +18,7 @@ SPECIES = {  # id: (name, botanical name)
     "hibiscus": ("Hibiscus", "Hibiscus rosa-sinensis"),
 }
 DEFAULT = "tulsi"
-ASSET_VERSION = 5
+ASSET_VERSION = 7
 
 GROUP_TYPES = ("family", "cousins", "friends", "college", "club", "fitness", "hobby", "other")
 RECOMMENDED = {

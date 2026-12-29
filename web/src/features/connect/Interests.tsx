@@ -53,7 +53,7 @@ export function Interests({ first, onBack, onDone }: { first?: boolean; onBack?:
   return (
     <>
       <Hd title={<span data-testid="connect.interests">{t('connect.enjoy')}</span>} back={onBack ?? from} />
-      <Scr pad={`0 18px ${first ? 220 : 140}px`}>
+      <Scr pad={`6px 20px ${first ? 220 : 140}px`}>
         <p style={{ margin: '4px 0 18px' }}>{t('connect.enjoy_hint')}</p>
         {!form ? (
           <div className="skel" style={{ minHeight: 260 }} aria-busy="true" />

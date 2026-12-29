@@ -8,6 +8,7 @@ import { useT } from '../../i18n'
 import type { ContactKind } from '../../tulsi'
 import { I } from '../icons'
 import { Alive, type Layers } from './alive'
+import { Garden, useDaylight } from './garden'
 import { GROWN, picture, place, shotOf, stageOf, tallness, type Plant, type Species } from './species'
 import './plant.css'
 import { Ring } from './ring'
@@ -173,6 +174,7 @@ export function PlantStage({
   handle,
   scroll,
   ring = false,
+  daylight = false,
 }: {
   plant: Plant
   mood?: 'night' | 'dawn'
@@ -184,6 +186,8 @@ export function PlantStage({
   scroll?: RefObject<HTMLElement | null>
   /** The circle of light under the pot that shows how far it has grown. */
   ring?: boolean
+  /** The garden behind it is in the light of the hour, instead of its `mood`. */
+  daylight?: boolean
 }) {
   const t = useT()
   const box = useRef<HTMLDivElement>(null)
@@ -191,6 +195,7 @@ export function PlantStage({
   const alive = useRef<Alive>(null)
   const [fx, setFx] = useState<{ kind: string; n: number }>()
   useTouch(box, alive)
+  const light = useDaylight(daylight)
   useImperativeHandle(handle, () => ({
     play: (kind) => {
       setFx((was) => ({ kind, n: (was?.n ?? 0) + 1 }))
@@ -217,9 +222,9 @@ export function PlantStage({
   const earlier = (plant.pots?.length ?? 1) > 1
   const spot = place(plant.species, plant.day, floor, clear, wide * (earlier ? 0.8 : 1))
   return (
-    <div ref={box} className={`stage plant-scene ${mood}`} style={{ height }} role={ring ? 'group' : 'img'} data-testid="plant.stage"
+    <div ref={box} className={`stage plant-scene ${daylight ? 'daylight' : mood}`} style={{ height, ...light }} role={ring ? 'group' : 'img'} data-testid="plant.stage"
       aria-label={t('plant.alt', { plant: t(`plant.${plant.species}.name`), stage: t(`core.stage.${stageOf(plant.day)}`) })}>
-      <div className="plant-back" />
+      {daylight ? <Garden /> : <div className="plant-back" />}
       <div className="plant-ledge" style={{ top: `${floor * 100 - 5}%` }} />
       {earlier && (
         <div className="plant-box earlier" style={{ height: '62%', top: `${(floor - 0.03 - 0.62 * 0.9) * 100}%` }}>

@@ -8,8 +8,8 @@ import { useEffect, useRef } from 'react'
 import bounds from './bounds.json'
 import { GROWN, type Species } from './species'
 
-/** How wide each pot is, in the 720 by 900 of its pictures. */
-const WIDE: Record<Species, number> = { tulsi: 320, pothos: 266, spider: 266, prayer: 312, peperomia: 278, hibiscus: 312 }
+/** How wide the pot is, in the 720 by 900 of its pictures. Every plant has the same one. */
+const WIDE = 276
 /** How flat the circle looks from where the pictures were taken. */
 const SLANT = 0.3
 /** The canvases reach past the picture, so the light is not cut off: a fifth each side, a tenth above and below. */
@@ -213,7 +213,7 @@ export function Ring({ species, day, label }: { species: Species; day: number; l
     const layers = [back.current!, front.current!]
     const draws = [behind, before]
     const shape: Shape = {
-      r: WIDE[species] * 0.95,
+      r: WIDE * 0.95,
       // The pot stands where its first day's picture ends; leaves that hang lower come later.
       y: bounds[species].foot[0] * 900 - 20,
       grown: Math.min(1, day / GROWN),

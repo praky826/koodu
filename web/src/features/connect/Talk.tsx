@@ -67,7 +67,7 @@ function Full({ topic, change }: { topic: Topic; change: () => unknown }) {
     )
   return (
     <>
-      <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ font: '400 1.5rem/1.3 var(--head-font)', color: 'var(--ink)' }} />
+      <Words kind="topic" id={topic.id} text={topic.starter} lang={topic.lang} style={{ font: '600 1.5rem/1.3 var(--head-font)', color: 'var(--ink)' }} />
       <Button onClick={() => begin(topic)}>{t(`connect.do_${topic.action}`)}</Button>
       <details className="more">
         <summary>{t('connect.then')}</summary>
@@ -187,7 +187,7 @@ export function Kept() {
   return (
     <>
       <Hd title={t('connect.saved_title')} back="/profile" />
-      <Scr pad="0 18px 130px">
+      <Scr pad="6px 20px 130px">
         {data?.length === 0 && <div className="cd empty"><I.save /><p>{t('connect.saved_none')}</p></div>}
         {data?.map((topic) => (
           <button key={topic.id} type="button" className="li" onClick={() => navigate(`/topics/${topic.id}`)}>

@@ -72,7 +72,7 @@ export function Setup() {
     return (
       <>
         <Hd title={<span data-testid="setup.question">{t('ui.name.title')}</span>} back={() => navigate('/language', { state: { from: '/setup' } })} />
-        <Scr pad="0 20px 120px">
+        <Scr pad="6px 20px 120px">
           <div className="st">
             <p>{t('ui.name.hint')}</p>
             <input type="text" value={name} maxLength={40} autoComplete="off" data-testid="setup.answer"

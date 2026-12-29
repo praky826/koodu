@@ -41,7 +41,7 @@ function QuestPage() {
   return (
     <>
       {head}
-      <Scr pad="4px 20px 210px">
+      <Scr pad="6px 20px 210px">
         <div className="chips" style={{ marginBottom: 14 }}>
           <span className="chip"><Minutes n={quest.minutes} /></span>
           <Sample source={quest.source}>{t('quest.sample')}</Sample>

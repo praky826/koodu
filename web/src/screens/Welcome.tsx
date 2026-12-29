@@ -108,7 +108,7 @@ export function Welcome() {
     return (
       <>
         <Hd title={t(account === 'signin' ? 'courtyard.account_old' : 'courtyard.account_new')} back={() => navigate('/', { replace: true })} />
-        <Scr pad="0 20px 40px">
+        <Scr pad="6px 20px 40px">
           <AccountForm start={account === 'signin' ? 'signin' : 'signup'} />
         </Scr>
       </>

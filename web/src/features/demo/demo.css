@@ -5,7 +5,7 @@
 
 /* "Sample data": small, in the status bar's room, so it covers no button. */
 html[data-demo] { --demo-top: env(safe-area-inset-top, 0px); --sb: calc(env(safe-area-inset-top, 0px) + 22px); }
-html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; transform: translateX(-50%); border: 0; border-radius: 9px; padding: 0 8px; overflow: visible; background: #eff3ede6; color: #52625a; font: 600 13px/18px var(--font); white-space: nowrap; pointer-events: none; z-index: 60; }
+html p.demo-label { position: fixed; inset: auto; max-width: none; margin: 0; transform: translateX(-50%); border: 0; border-radius: 10px; padding: 0 8px; overflow: visible; background: #eff3ede6; color: #52625a; font: 600 13px/18px var(--font); white-space: nowrap; pointer-events: none; z-index: 60; }
 
 .demo-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 28px; border: 2px dashed #ffffff3d; border-radius: 14px; padding: 14px; }
 .demo-controls h2, .demo-controls p { margin: 0; }

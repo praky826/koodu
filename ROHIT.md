@@ -25,7 +25,7 @@ Four tabs: Home, Scenes, Echoes, You. On screen, moments are called Scenes, memo
 
 Tulsi, Golden Pothos, Spider Plant, Prayer Plant, Peperomia, Hibiscus. `server/koodu/species.py` lists them and which kind of group each is suggested for. The person who made a courtyard may change its plant at any time; growth, milestones and privacy do not change.
 
-The pictures are our own 3D renders in `web/public/plants`. `manifest.json` lists exactly what exists. To make them again: `tools/plants/render.py` in Blender's Python, then again with `--masks --out MASKS`, then `tools/plants/finish.py --layers MASKS`. That last step takes each picture apart into leaves (`plant/`) and pot (`pot/`), so that the leaves move under a finger and the pot stays still.
+The pictures are our own 3D renders in `web/public/plants`. `manifest.json` lists exactly what exists. All six stand in the same pot, with the koodu logo on it (`tools/plants/logo.png`, from the logo animation). To make them again: `tools/plants/render.py` in Blender's Python, then `tools/plants/finish.py`. Each picture is taken as leaves (`plant/`) and pot (`pot/`), so that the leaves move under a finger and the pot stays still. On a courtyard's own screen the garden behind the plant is in the light of the hour on the device (`web/src/ui/plant/garden.tsx`, pictures from `finish.py --backdrops`); `?time=18:00` in the address shows any hour. No other screen changes.
 
 ## How a plant grows
 

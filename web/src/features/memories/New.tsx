@@ -40,7 +40,7 @@ export function New() {
     return (
       <>
         <Hd title={t('memories.new')} back="/memories" />
-        <Scr pad="6px 16px 30px">
+        <Scr pad="6px 20px 30px">
           <h1>{t(groups.length ? 'memories.for' : 'memories.no_group')}</h1>
           <p style={{ margin: '8px 0 18px' }}>{t(groups.length ? 'memories.for_text' : 'memories.no_group_text')}</p>
           <div className="st">
@@ -149,7 +149,7 @@ function Story({ group, given, request }: { group: Group; given: string; request
     return (
       <>
         <Hd title={t('memories.step', { n: 2 })} back={() => setStep('tell')} />
-        <Scr pad="6px 16px 140px">
+        <Scr pad="6px 20px 140px">
           <h1>{t('memories.who.title')}</h1>
           <p style={{ margin: '8px 0 18px' }}>{t('memories.who.text')}</p>
           <Who

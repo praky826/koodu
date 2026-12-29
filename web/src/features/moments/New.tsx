@@ -131,7 +131,7 @@ export function New() {
     return (
       <>
         <Hd title={t('moments.your_photo')} back={() => setStep('photo')} />
-        <Scr pad="0 20px 170px" className="st">
+        <Scr pad="6px 20px 170px" className="st">
           <img className="moments-preview" src={url} alt={t('ui.review.alt')} />
           <button type="button" className="chip" style={{ margin: '10px 0 16px' }} onClick={() => setStep('photo')}>
             <I.cam />
@@ -157,7 +157,7 @@ export function New() {
   return (
     <>
       <Hd title={t('moments.who')} back={() => setStep('words')} />
-      <Scr pad="0 20px 170px">
+      <Scr pad="6px 20px 170px">
         <div className="rw" style={{ marginBottom: 18 }}>
           <img className="moments-thumb" src={url} alt={t('ui.review.alt')} />
           <p className="g">{caption.trim() || t(said ? 'moments.with_voice' : 'moments.just_photo')}</p>

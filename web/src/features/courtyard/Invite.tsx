@@ -34,7 +34,7 @@ export function Invite() {
   return (
     <>
       <Hd title={t('courtyard.invite')} back={fresh ? undefined : `/g/${id}/people`} />
-      <Scr pad="0 18px 140px">
+      <Scr pad="6px 20px 140px">
         {group && (
           <>
             <Mini plant={plant ?? { species: group.species, day: 1 }} w="100%" h={210} />

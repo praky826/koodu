@@ -69,7 +69,7 @@ function Journal() {
   return (
     <>
       <Hd title={t('journal.title')} back={`/g/${id}`} />
-      <Scr pad="4px 20px 130px" data-testid="journal">
+      <Scr pad="6px 20px 130px" data-testid="journal">
         <p>{group?.name}</p>
         <NewMessages group={id} />
         <div className="tabs" role="group" aria-label={t('journal.filter')}>

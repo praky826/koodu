@@ -65,7 +65,7 @@ export function People() {
   return (
     <>
       {head}
-      <Scr pad="6px 18px 40px">
+      <Scr pad="6px 20px 40px">
         <Button data-testid="people.invite" onClick={() => navigate(`/g/${id}/invite`)}>
           <I.link />
           {t('ui.people.invite')}

@@ -111,7 +111,7 @@ export function Moments() {
       )}
 
       {!!data?.length && (
-        <button type="button" className="cd rw" style={{ marginTop: 22, width: '100%' }} data-testid="moments.throwback"
+        <button type="button" className="cd rw keep" style={{ marginTop: 22, width: '100%' }} data-testid="moments.throwback"
           onClick={() => (data.length === 1 ? navigate(`/play?g=${data[0].id}`) : setChoosing(true))}>
           <span className="tl bloom"><I.dice /></span>
           <span className="g">

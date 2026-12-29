@@ -11,4 +11,4 @@
 /* "Opens once", on every photo that does. */
 .ph .once { display: inline-flex; align-items: center; gap: 5px; width: fit-content; margin: 4px 0; padding: 3px 9px 3px 7px; border-radius: 10px; background: var(--bloom); color: #2a1238; font-size: .875rem; font-weight: 600; line-height: 1.2; text-shadow: none; white-space: nowrap; }
 .ph .once svg.i { width: 15px; height: 15px; color: inherit; stroke-width: 2.2; }
-.pile em .once { margin: 4px -8px 0; justify-self: center; }
+.pile em .once { margin: 4px -8px 0; justify-self: center; max-width: calc(100% + 16px); white-space: normal; text-align: start; }

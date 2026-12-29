@@ -193,7 +193,7 @@ export function Tell() {
   return (
     <>
       <Hd title={t('ui.share.title')} back={back} />
-      <Scr pad="0 20px 120px">
+      <Scr pad="6px 20px 120px">
         <h1>{t(`${key}.title`)}</h1>
         <NoteBar
           len={time(Math.round(length))}
