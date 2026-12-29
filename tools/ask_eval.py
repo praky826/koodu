@@ -20,9 +20,11 @@ import importlib
 import json
 import logging
 import os
+import re
 import sys
 import time
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,9 +37,9 @@ from koodu.ai import words
 from koodu.features.ask import agent, index
 from koodu.features.ask.graph import Graph
 
-# Measured on small runs on 28 Dec 2026, in rupees.
-PER_ECHO = 0.07
-WAYS = {"map": 0.13, "plain": 0.05, "plain12": 0.08}  # plain12 reads as many as the map may
+# Measured on small runs on 28 and 29 Dec 2026, in rupees.
+PER_ECHO = 0.06
+WAYS = {"map": 0.23, "plain": 0.06, "plain12": 0.1}  # plain12 reads as many as the map may
 AT_ONCE = 2
 TRIES, PAUSE_S = 6, 15  # after a refused call (429), for the per-minute limit to refill
 
@@ -54,7 +56,8 @@ def build(echoes: list) -> None:
         for id in family.MEMBERS:
             _row(conn, "member", group_id="family", user_id=id, joined_at=now)
             _row(conn, "ask_agree", user_id=id, yes=1, at=now)
-        for n, by, lang, told, *seen in echoes:
+        for n, by, lang, told, *more in echoes:
+            seen, at = [*more, *("group", clock.iso(clock.now()))[len(more) :]]
             _row(
                 conn,
                 "memory",
@@ -67,8 +70,8 @@ def build(echoes: list) -> None:
                 text=told,
                 state="ready",
                 source="own",
-                visibility=seen[0] if seen else "group",
-                created_at=now,
+                visibility=seen,
+                created_at=at,
             )
 
 
@@ -95,8 +98,19 @@ def spent() -> float:
 
 
 def right(answer: str, accept: list) -> bool:
+    """One spelling from every group is in the answer. #9 is the number 9, not that of 19."""
     said = words.plain(answer)
-    return all(any(words.plain(one) in said for one in group) for group in accept)
+    numbers = set(re.findall(r"[0-9]+", said))
+    return all(
+        any(one[1:] in numbers if one[0] == "#" else words.plain(one) in said for one in group)
+        for group in accept
+    )
+
+
+def in_time(cited: list[str], accept: tuple) -> bool:
+    """For "what happened in March": at least two echoes, all of them told then."""
+    days = {f"e{e[0]}": e[5][5:7] + e[5][8:10] for e in family.ECHOES}
+    return len(cited) >= 2 and all(accept[0] <= days[id] <= accept[1] for id in cited)
 
 
 class Lost(logging.Filter):
@@ -112,7 +126,8 @@ class Lost(logging.Filter):
 
 
 async def ask_one(question, way: str) -> dict:
-    id, hops, asked, needs, accept = question
+    id, hops, asked, needs, accept, *more = question
+    kind = more[0] if more else ""
     with db.read() as conn:
         graph = Graph(conn, family.ASKER, "family")
     start = time.monotonic()
@@ -124,14 +139,17 @@ async def ask_one(question, way: str) -> dict:
     )
     needed = {f"e{n}" for n in needs}
     # "failed" is a lost call. It is never right, not even where nothing was told.
-    ok = (
-        out.state in ("none", "unsure")
-        if hops == 0
-        else out.state == "found" and right(out.answer, accept)
-    )
+    if hops == 0:
+        ok = out.state in ("none", "unsure")
+    elif kind == "month":
+        ok = out.state == "found" and in_time(out.cited, accept)
+    else:
+        ok = out.state == "found" and right(out.answer, accept)
+    near = next((step for step in out.steps if step["do"] == "related"), {})
     return {
         "id": id,
         "hops": hops,
+        "kind": kind,
         "way": way,
         "question": asked,
         "state": out.state,
@@ -140,6 +158,8 @@ async def ask_one(question, way: str) -> dict:
         "found_all": needed <= set(out.read),
         "read": out.read,
         "cited": out.cited,
+        "related": dict(zip(near.get("found", ()), near.get("lines", ()), strict=True)),
+        "should_relate": [f"e{n}" for n in more[1]] if len(more) > 1 else [],
         "steps": len(out.steps),
         "seconds": round(time.monotonic() - start, 1),
     }
@@ -148,17 +168,29 @@ async def ask_one(question, way: str) -> dict:
 def table(results: list[dict]) -> None:
     rows = defaultdict(list)
     for one in results:
-        rows[(one["hops"], one["way"])].append(one)
-    print(f"\n{'':22}{'right':>12}{'read every':>14}{'seconds':>10}")
-    print(f"{'':22}{'answers':>12}{'echo needed':>14}{'(median)':>10}")
-    for (hops, way), found in sorted(rows.items(), key=lambda r: (r[0][0] or 9, r[0][1])):
+        rows[(one["hops"], one.get("kind", ""), one["way"])].append(one)
+    print(f"\n{'':30}{'right':>12}{'read every':>14}{'seconds':>10}")
+    print(f"{'':30}{'answers':>12}{'echo needed':>14}{'(median)':>10}")
+    for (hops, kind, way), found in sorted(rows.items(), key=lambda r: (r[0][0] or 9, r[0][1:])):
         n = len(found)
-        name = f"{hops} echo{'es' * (hops > 1)}" if hops else "never told"
+        name = f"{hops} echo{'es' * (hops > 1)} {kind}" if hops else "never told"
         reads = f"{sum(o['found_all'] for o in found)}/{n}" if hops else "-"
         middle = sorted(o["seconds"] for o in found)[n // 2]
         print(
-            f"{name:<12}{way:<10}{sum(o['right'] for o in found):>8}/{n:<3}{reads:>14}{middle:>10}"
+            f"{name:<20}{way:<10}{sum(o['right'] for o in found):>8}/{n:<3}{reads:>14}{middle:>10}"
         )
+
+
+def related(results: list[dict]) -> None:
+    """What was offered where nothing was told: about the same thing, or nothing at all."""
+    asked = [o for o in results if o["way"] == "map" and o["hops"] == 0 and o.get("kind")]
+    some = [o for o in asked if o["should_relate"]]
+    if not asked:
+        return
+    hit = sum(bool(set(o["should_relate"]) & set(o["related"])) for o in some)
+    bare = [o for o in asked if not o["should_relate"]]
+    print(f"\nRelated echoes: offered a fitting one {hit}/{len(some)},", end=" ")
+    print(f"offered none where none fits {sum(not o['related'] for o in bare)}/{len(bare)}")
 
 
 async def reach(questions: list) -> None:
@@ -185,11 +217,13 @@ async def main() -> None:
     parser.add_argument("--simulated", action="store_true", help="plain rules, no key")
     parser.add_argument("--only", default="", help="question numbers, such as 1,15,29")
     parser.add_argument("--small", action="store_true", help="only the echoes these need")
-    parser.add_argument("--way", choices=("all", *WAYS), default="all")
+    parser.add_argument(
+        "--way", choices=("all", "both", *WAYS), default="all", help="both: map, plain12"
+    )
     parser.add_argument("--most", type=float, help="rupees after which no question is asked")
     parser.add_argument("--data", type=Path, help="where the echoes are kept once read")
     parser.add_argument("--out", type=Path, help="every answer, as JSON (in --data)")
-    parser.add_argument("--family", default="family", help="family (to try on) or family2 (kept)")
+    parser.add_argument("--family", default="family", help="family, family2, or family3: a year")
     args = parser.parse_args()
     global family
     family = importlib.import_module(args.family)
@@ -198,7 +232,7 @@ async def main() -> None:
     questions = [q for q in family.QUESTIONS if not only or q[0] in only]
     needed = {n for q in questions for n in q[3]}
     echoes = [e for e in family.ECHOES if not args.small or e[0] in needed]
-    ways = tuple(WAYS) if args.way == "all" else (args.way,)
+    ways = {"all": tuple(WAYS), "both": ("map", "plain12")}.get(args.way, (args.way,))
     each = sum(WAYS[way] for way in ways)
     most = len(echoes) * PER_ECHO + len(questions) * each
     print(f"{len(echoes)} echoes and {len(questions)} questions: about ₹{most:.0f}")
@@ -213,6 +247,8 @@ async def main() -> None:
     os.environ["SARVAM_MODE"] = mode
     db.init()
     build(echoes)
+    if hasattr(family, "TODAY"):  # its year has just ended
+        clock.set_test_time(datetime.fromisoformat(family.TODAY))
     before = spent()
     if missed := await read_all():
         print(f"{missed} echoes could not be read; the scores below are without them")
@@ -247,6 +283,7 @@ async def main() -> None:
     if len(results) < len(keys):
         print(f"NOT COMPLETE: {len(keys) - len(results)} answers are missing. Run it again.")
     table(results)
+    related(results)
     if args.way != "map":
         await reach(questions)
     print(f"\nSpent in this run: ₹{spent() - before:.2f}")

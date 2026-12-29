@@ -1,0 +1,276 @@
+# A made-up family's year, 2026. Nobody here is real.
+# day | who | language | name used by the questions, or - | what they told [| private]
+0101|gopal|ta|-|புத்தாண்டு காலையில் நான்கு மணிக்கே எழுந்து பால்காரருக்கு வாழ்த்துச் சொன்னேன். அவர் பயந்துவிட்டார்.
+0101|pooja|en|resolution|My plan for this year is to turn my cakes into a real business. I have one oven, one notebook and no idea how to price anything.
+0102|nila|en|newspaper|I started at the newspaper today, on the city desk. My first story was four lines about a broken traffic light.
+0103|anand|en|signals|Eleven years at the metro and I still tell people I make trains stop. Signals are the only job where doing nothing for a whole day means you did it well.
+0104|saroja|ta|sisters|நாங்கள் ஐந்து அக்கா தங்கைகள். பாளையங்கோட்டையில் ஒரே ஒரு கண்ணாடிக்காக தினமும் சண்டை போடுவோம்.
+0105|dev|en|-|Dev's rule of the year: no maths after nine at night. Appa has already broken it for me twice.
+0106|latha|en|land|The land in Salem is finally in my name. It is a small corner plot with a neem tree, and I am not letting anybody cut that tree.
+0107|sushila|hi|kites|जयपुर में छतें अभी से पतंगों से भर गई हैं। मेरे भाई मोहन की पतंग पूरे मोहल्ले में कोई नहीं काट पाता था।
+0108|gopal|ta|postoffice|நான் 1968-ல் திருநெல்வேலி தலைமைத் தபால் நிலையத்தில் வேலைக்குச் சேர்ந்தேன். முதல் வாரம் முழுவதும் முத்திரை குத்தியே என் கை வீங்கிவிட்டது.
+0109|pooja|en|cake_thatha|Baked a coconut cake for Mama's seventy-eighth birthday today. He ate the first slice before we could light the candle.
+0111|anand|en|car_jan|The car died on the flyover this morning. It was only the battery, and a mechanic called Riyaz changed it in ten minutes.
+0112|saroja|ta|cat_found|நேற்று மாலை மழையில் ஒரு பூனைக்குட்டி நம் வாசலில் வந்து உட்கார்ந்தது. நிலா அதற்கு பிஸ்கட் என்று பெயர் வைத்தாள்.
+0113|nila|en|cat_colour|Biscuit is ginger with one white sock. She slept in my office bag and I nearly took her to work.
+0114|saroja|ta|pongal|இன்று பொங்கல் பானை வடக்குப் பக்கம் பொங்கி வழிந்தது. என் அம்மா சொல்வார், வடக்கு என்றால் வீட்டுக்கு விருந்தாளி வருவார்கள் என்று.
+0115|latha|ta|-|மாட்டுப் பொங்கலுக்கு சேலத்தில் ஒரு காளைக்குக் கண்ணாடி மாட்டி விட்டிருந்தார்கள். அது என்னைவிட அழகாக இருந்தது.
+0116|dev|ta|cricket_jan|Innaiku match-la naan duck out. Aana last ball catch pudichen, adhanaala team jeichadhu.
+0118|gopal|ta|knee_pain|என் வலது முழங்கால் வலி அதிகமாகிவிட்டது. படி ஏறும்போது கதவு கீல் மாதிரி சத்தம் வருகிறது.
+0119|sushila|hi|radio_nani|मेरे पति रमेश जी ने शादी के बाद पहली कमाई से एक मर्फी रेडियो खरीदा था। हम दोनों रात को चोरी-चोरी गाने सुनते थे।
+0120|pooja|en|-|A customer asked for an eggless, sugarless, butterless cake. I sent her a photograph of a plate.
+0121|anand|ta|mango_tree|திருநெல்வேலி வீட்டின் பின்னால் இருந்த மாமரத்தில் ஏறி விழுந்து என் இடது கை உடைந்தது. அப்போது எனக்கு ஒன்பது வயது.
+0123|nila|en|editor|My editor, Mr. Thomas, circles every adjective in red. Today my page looked like it had measles.
+0124|latha|en|nurse|Night duty at the Salem hospital. A baby was born at 3:33 and the father wanted to name him Triple.
+0125|saroja|ta|telegram|நம் கல்யாணத்துக்கு முன்னால் உங்கள் தாத்தா எனக்கு ஒரு தந்தி அனுப்பினார். அதில் 'மழை வருகிறது' என்று மட்டும் இருந்தது.
+0126|dev|en|flag|I had to carry the flag at school for Republic Day. The wind wrapped it round my face and I saluted the wrong way.
+0127|gopal|ta|telegram2|அந்தத் தந்தியின் உண்மையான அர்த்தம் யாருக்கும் தெரியாது. ஒரு சொல்லுக்கு ஐம்பது காசு, என்னிடம் ஒரு ரூபாய்தான் இருந்தது.
+0128|sushila|hi|-|आज धूप में बैठकर मटर छीले। आधे मटर बंदर ले गया और आधे मैंने कच्चे खा लिए।
+0130|anand|en|knee_doctor|Took Appa to Dr. Shanthi for his knee. She says it has to be replaced, and she has fixed the operation for the 12th of March.
+0131|pooja|en|-|January accounts: eleven cakes sold, three cakes eaten by the family, profit eaten by the family too.
+0201|gopal|ta|plane_wish|எழுபத்தெட்டு வயதாகிறது, இன்னும் ஒரு முறைகூட விமானத்தில் ஏறியதில்லை. சாவதற்குள் ஒரு முறை ஜன்னல் ஓரமாக உட்கார்ந்து போக வேண்டும்.
+0202|nila|en|drive_fail|I failed my driving test this morning. I stopped so politely for a dog that the inspector fell asleep, and then I hit a cone.
+0203|latha|en|foundation|We laid the foundation of the Salem house yesterday. The priest dropped the coconut into the pit and I took it as a good sign.
+0204|saroja|ta|ring_lost|என் கல்யாண மோதிரத்தைக் காணவில்லை. நேற்று மாவு பிசையும்போது கழற்றி வைத்தேன், பிறகு எங்கும் இல்லை.
+0205|dev|en|camera_wish|All I want for my birthday is a drone. I have shown Appa the same video nine times and he has fallen asleep in seven.
+0206|anand|en|ring_search|Took apart the kitchen drain looking for Amma's ring. Found a spoon, a marble and somebody's tooth. No ring.
+0207|sushila|hi|letters|मेरी बेटी पूजा जब पहली बार बेंगलुरु गई तो मैंने उसे हर हफ्ते चिट्ठी लिखी। उसने जवाब में सिर्फ रेसिपी पूछी।
+0208|pooja|en|met_anand|People ask how a Jaipur girl married a Tirunelveli boy. We were both stuck in a lift in Pune for two hours in 1998, and he shared his curd rice.
+0210|gopal|ta|postman_dog|தபால்காரர் சுப்பையாவை ஒரு நாய் தினமும் துரத்தும். ஒருநாள் அந்த நாய்க்கே ஒரு கடிதம் எழுதிக் கொடுத்தேன், மறுநாளிலிருந்து துரத்தவில்லை.
+0211|nila|en|-|Wrote about a man who repairs umbrellas under the Shivajinagar bridge. He said rain is his only boss.
+0212|latha|ta|contractor|வீடு கட்டுகிற ஒப்பந்தக்காரர் பெயர் முத்துவேல். எதைக் கேட்டாலும் 'நாளைக்கு' என்பார்.
+0213|dev|en|-|Our physics lab caught fire for about four seconds. It was the most interesting four seconds of the year.
+0214|anand|en|-|Twenty-six years of marriage and I still bought the wrong flowers. She likes marigolds because they do not pretend.
+0215|saroja|ta|rasam|என் பூண்டு ரசத்தின் ரகசியம் ஒரு துண்டு பச்சை மாங்காய். புளி இல்லாத நாளில் என் அக்கா ருக்மணி கண்டுபிடித்தது.
+0216|pooja|en|oven_broke|My oven gave up in the middle of a wedding order. Forty cupcakes, half raw. Iqbal Bhai next door let me use his sister's oven until midnight.
+0218|sushila|hi|holi_old|मेरे बचपन की होली में हम टेसू के फूलों से रंग बनाते थे। वह रंग तीन दिन तक नहीं उतरता था।
+0219|gopal|ta|stamp|என்னிடம் 1947-ல் வெளிவந்த முதல் சுதந்திர இந்திய அஞ்சல் தலை இருக்கிறது. அதை ஒரு பழைய பஞ்சாங்கத்துக்குள் வைத்திருக்கிறேன்.
+0220|anand|en|car_feb|Car trouble again. This time the clutch, and Riyaz kept it for two days.
+0221|nila|en|iqbal|Iqbal Uncle next door is a tailor, and he measures people with his eyes while they talk. He told me my left shoulder has been sad since January.
+0222|latha|en|-|The neem tree is safe. I made the contractor write it down and sign it.
+0224|dev|ta|cricket_feb|School final-la naan 41 run adichen. Aana namma team thothuduchu, two runs-la.
+0225|saroja|ta|cat_name|பிஸ்கட் என்று கூப்பிட்டால் பூனை வருவதில்லை. லட்டு என்றால் ஓடி வருகிறது. இனி அவள் பெயர் லட்டுதான்.
+0226|pooja|en|-|I burnt sugar on purpose for the first time and called it caramel. Confidence is the whole recipe.
+0227|sushila|hi|glasses_old|मेरा चश्मा फ्रिज में मिला। कल मैंने उसे ढूंढते हुए पूरा घर उलट दिया था।
+0228|gopal|ta|-|பிப்ரவரி மாதம் மட்டும் ஏன் இவ்வளவு அவசரமாக ஓடுகிறது என்று தெரியவில்லை. ஓய்வூதியம் மட்டும் மெதுவாக வருகிறது.
+0301|nila|en|-|Sunday. Paati and I watched ants carry a whole murukku across the kitchen. We gave them the right of way.
+0302|dev|en|exam_start|My board exams started today with English. I wrote eleven pages about a train journey I have never taken.
+0304|pooja|en|holi|We played Holi on the terrace this morning. Mama sat in the middle with his bad knee and a bucket, and nobody could get past him.
+0305|sushila|hi|holi_call|कल होली पर नीला ने मुझे फोन पर रंग लगाया, स्क्रीन पर उंगली घुमाकर। मैंने भी अपना गाल आगे कर दिया।
+0306|anand|en|postpone|Appa has a fever and a cough, so Dr. Shanthi has put off the knee operation. The new date is the 9th of April.
+0307|gopal|ta|scared|காய்ச்சல் ஒரு சாக்குத்தான். உண்மையில் எனக்கு அந்த ஆபரேஷனை நினைத்தாலே பயமாக இருக்கிறது.|private
+0308|latha|en|women|On Women's Day the hospital gave every nurse a rose and a double shift.
+0310|saroja|ta|school|நான் எட்டாம் வகுப்போடு பள்ளியை நிறுத்திவிட்டேன். ஆனால் என் தங்கை பங்கஜத்துக்குக் கணக்கு சொல்லிக் கொடுத்து அவளை ஆசிரியை ஆக்கினேன்.
+0311|nila|en|tank|My story on the dying lake at Bellandur came on the front page. Mr. Thomas left one adjective in.
+0312|dev|en|-|Chemistry paper was hard. I answered a question about salts with pure hope.
+0313|pooja|en|price|Raised the price of the chocolate cake to nine hundred rupees. I practised saying it in the mirror first.
+0314|anand|ta|-|இன்று சிக்னல் கோளாறு காரணமாக மூன்று ரயில்கள் நின்றன. என் போனில் நாற்பது அழைப்புகள்.
+0316|latha|ta|walls|சேலம் வீட்டுச் சுவர்கள் என் தோள் உயரம் வந்துவிட்டன. ஜன்னல் ஓட்டை வழியாக என் வேப்பமரம் தெரிகிறது.
+0317|sushila|hi|haveli|हमारी पुरानी हवेली में बाईस दरवाज़े थे। रात को दादाजी सब बंद करते थे और हर बार इक्कीस ही गिनते थे।
+0318|gopal|ta|bicycle|என் முதல் சைக்கிள் ஒரு ராலே. 1970-ல் நூற்று எண்பது ரூபாய். அதை ஓட்டிக்கொண்டுதான் சரோஜாவின் ஊருக்குப் போவேன்.
+0319|pooja|en|ugadi|For Ugadi I made neem and jaggery for everyone. Dev ate only the jaggery and said he accepts only half of life.
+0320|dev|en|exam_end|Last board exam today. I have thrown my maths book on top of the cupboard, where it can think about what it did.
+0321|nila|en|eid|Iqbal Uncle's family sent sheer khurma for Eid today. Laddu put one paw in it before anybody else.
+0323|saroja|ta|nila_birth|நிலா பிறந்த அன்று இரவு மின்சாரம் இல்லை, ஆனால் முழு நிலவு இருந்தது. அதனால்தான் அந்தப் பெயர்.
+0324|anand|en|nila_birth2|Nila was born in Tirunelveli in 2002, during a power cut. I held a torch for the doctor and my hand shook the whole time.
+0325|latha|en|shanthi_friend|My friend Shanthi is choosing the tiles for the house. She teaches geography, so the bathroom will probably look like Africa.
+0327|sushila|hi|visit_plan|पूजा ने मेरी टिकट करवा दी है। मई में मैं पहली बार अकेले ट्रेन से बेंगलुरु जाऊंगी।
+0328|gopal|ta|-|பேரன் எனக்கு இணையத்தில் சதுரங்கம் கற்றுக்கொடுத்தான். ஒரு நார்வேக்காரரிடம் பன்னிரண்டு நகர்வில் தோற்றேன்.
+0329|pooja|en|bake_stall|Had a stall at the apartment fair today. Sold out of banana bread by noon, and a child cried because the last piece was gone.
+0330|nila|en|hampi_plan|Three of us from office are planning a trip to Hampi in April. I have already bought the hat.
+0331|dev|en|-|Holidays. I slept till noon and Paati came twice to check whether I was breathing.
+0402|pooja|en|cake_nila|Coffee cake with walnuts for Nila's twenty-fourth birthday today. She ate it for breakfast, lunch and in secret.
+0403|nila|en|birthday|Paati gave me her old brass coffee filter for my birthday. It drips slower than government work and it is perfect.
+0404|saroja|ta|filter|அந்தப் பித்தளை ஃபில்டர் என் மாமியார் மீனாட்சி எனக்குக் கொடுத்தது. 1971 முதல் ஒரு நாள்கூட ஓய்வு எடுக்கவில்லை.
+0405|anand|en|-|Fixed the ceiling fan myself. It now has only one speed, which is helicopter.
+0407|gopal|ta|hospital_bag|நாளை மறுநாள் ஆபரேஷன். மருத்துவமனைக்கு ஒரு டிரான்சிஸ்டர், ஒரு புத்தகம், மூன்று எலுமிச்சை மிட்டாய் எடுத்து வைத்திருக்கிறேன்.
+0409|anand|en|knee_done|Appa's knee was done this morning. It took two hours, and the first thing he asked for was the cricket score.
+0410|saroja|ta|hospital_night|நேற்று இரவு மருத்துவமனையில் அவர் பக்கத்தில் உட்கார்ந்திருந்தேன். தூக்கத்தில் பழைய பின்கோடுகளைச் சொல்லிக்கொண்டிருந்தார்.
+0411|latha|en|leave|I took a week off to look after Appa. He is the worst patient I have had in nineteen years, and I have had a man who bit me.
+0412|dev|en|stitches|Thatha has twenty-two stitches. He shows them to visitors like a cricket score.
+0413|nila|en|hampi_off|No Hampi after all. Two of us got election duty and the third got chickenpox. The hat is on the cat.
+0414|saroja|ta|puthandu|இன்று தமிழ்ப் புத்தாண்டு. மருத்துவமனையிலிருந்து அவர் வீட்டுக்கு வந்ததே பெரிய மாங்காய்ப் பச்சடி.
+0416|pooja|en|physio|A physiotherapist called Kiran comes every morning to bend Mama's knee. We hear two people counting and one of them is lying.
+0417|sushila|hi|mango_pickle_nani|मेरे अचार में सरसों का तेल पड़ता है, तिल का नहीं। समधिन जी से इस पर पाँच साल से बहस चल रही है।
+0418|saroja|ta|pickle|இந்த வருஷம் ஐம்பது மாங்காய் ஊறுகாய் போட்டேன். நல்லெண்ணெய்தான் சரி, கடுகு எண்ணெய் வண்டிக்கு ஊற்றுவது.
+0420|anand|en|metro_first|The first train I ever cleared as a trainee was at Baiyappanahalli in 2015. I waved at it like a relative.
+0421|gopal|ta|steps|இன்று ஊன்றுகோலுடன் பால்கனி வரை நடந்தேன். பதினேழு அடி. கிரண் தம்பி பதினெட்டு என்கிறார்.
+0423|latha|en|roof_plan|The contractor promises that the roof of the Salem house will be up by the end of May.
+0424|nila|en|heat|It was thirty-nine degrees today and the office AC died. Mr. Thomas edited with his feet in a bucket.
+0425|dev|en|film_wish|I told Appa and Amma that I want to study film, not engineering. There was a silence you could have parked a bus in.
+0426|anand|ta|film_worry|தேவ் சினிமா படிக்க வேண்டும் என்கிறான். எனக்குக் கோபம் இல்லை, பயம்தான். நானும் ஒரு காலத்தில் நாடகக் கலைஞனாக ஆசைப்பட்டேன்.
+0427|pooja|en|-|Tried a jackfruit cake. The house smelled wonderful and the cake tasted like an argument.
+0429|sushila|hi|suitcase|सूटकेस में साड़ियाँ कम, पापड़ ज़्यादा हैं। बेंगलुरु जाने में अब बस छह दिन हैं।
+0430|gopal|ta|play|ஆனந்த் பள்ளி நாடகத்தில் கட்டபொம்மனாக நடித்தான். மீசை கீழே விழுந்தபோதும் வசனத்தை விடவில்லை.
+0501|latha|en|-|A holiday, and I spent it choosing door handles. There are more kinds of door handle than kinds of people.
+0503|pooja|en|-|Cleaned the whole house for Ma's visit. Then cleaned it again in her voice.
+0505|sushila|hi|train|आज सुबह बेंगलुरु पहुँच गई। ट्रेन में एक फौजी लड़के ने अपनी नीचे वाली सीट मुझे दे दी और रास्ते भर मुझे नानी कहा।
+0506|saroja|ta|sambandhi|பூஜாவின் அம்மா வந்திருக்கிறார். எனக்கு இந்தி தெரியாது, அவருக்குத் தமிழ் தெரியாது. இருவரும் ஒரு மணி நேரம் சிரித்தோம்.
+0507|sushila|hi|tamil_word|मैंने अपना पहला तमिल शब्द सीखा: 'போதும்'। समधिन जी तब तक खिलाती रहती हैं जब तक यह न बोलो।
+0508|dev|en|kittens|Laddu had kittens last night, in the drawer with Appa's office shirts. Three of them, and one is completely black.
+0509|anand|en|-|I have been told that I may not open my own shirt drawer until further notice.
+0510|nila|en|kitten_names|We named the kittens Idli, Vada and Sambar. Sambar is the black one, which makes no sense and nobody will discuss it.
+0512|gopal|ta|walk_alone|இன்று ஊன்றுகோல் இல்லாமல் முதல் முறையாகத் தெரு முனை வரை நடந்தேன். இக்பால் பாய் கை தட்டினார்.
+0513|dev|en|results|Results are out. 88 percent, and 91 in maths, which I find insulting.
+0514|pooja|en|cake_result|I made a cake shaped like an 88 yesterday for Dev's marks. The second 8 collapsed, so he got an 80 with ambition.
+0515|saroja|ta|film_paati|என் பேரன் சினிமா படிக்கட்டும். என் அப்பா என்னைப் படிக்க விடவில்லை, அந்தத் தப்பு இந்த வீட்டில் இன்னொரு முறை வேண்டாம்.
+0516|sushila|hi|idli|मेरी इडली पत्थर जैसी बनी। देव ने उस पर कैमरा रखकर फोटो खींची और कहा, बहुत मज़बूत स्टैंड है।
+0518|latha|ta|-|மருத்துவமனையில் இன்று ஒரு பாட்டி தன் மருந்துச் சீட்டைப் பாட்டாகப் பாடினார். எல்லோரும் தாளம் போட்டோம்.
+0519|anand|en|design|A compromise at last. Dev will apply to the design institute in Ahmedabad, which teaches film as one of its courses.
+0520|nila|en|-|Interviewed a woman who has driven bus 335 for twelve years. She says the horn is a language and most people only know the swear words.
+0522|pooja|en|kk_arrive|All of us are in Kanyakumari, eight people and nine bags. We reached last night after fourteen hours in the train.
+0523|sushila|hi|sea|आज सुबह कन्याकुमारी में मैंने ज़िंदगी में पहली बार समुद्र देखा। बहत्तर साल की उम्र में! मैंने उसे नमस्ते किया।
+0523|gopal|ta|kk_thatha|கன்னியாகுமரியில் படகில் விவேகானந்தர் பாறைக்குப் போனோம். என் புது முழங்கால் கடல் காற்றை முதல் முறை சுவாசித்தது.
+0524|dev|en|glasses_sea|A wave took Nani's spectacles today. She laughed so hard that nobody minded, and she saw the sunset as one big orange.
+0525|latha|en|kk_missed|Everyone sent me pictures from Kanyakumari. I was on duty all four days and I have never disliked the sea so much.
+0526|saroja|ta|shells|கன்னியாகுமரியில் பொறுக்கிய சங்குகளை மீன் தொட்டி இல்லாத வீட்டில் எங்கே வைப்பது? குளியலறையில் வைத்துவிட்டேன்.
+0527|anand|en|glasses_new|Got Nani new spectacles from the shop near Ulsoor. She can now read the price tag and is angry about it.
+0529|pooja|en|temple_thief|In Suchindram temple a monkey took my sandals and gave back one. I limped home with dignity.
+0530|nila|en|radio_apply|I have applied for a job at a community radio station. I have not told Mr. Thomas yet, and he does have a nose for news.|private
+0531|latha|ta|roof_late|மே மாதம் முடிந்துவிட்டது, கூரை வரவில்லை. முத்துவேல் 'நாளைக்கு' என்கிறார்.
+0602|sushila|hi|leave_blr|कल मैं जयपुर वापस आ गई। घर बहुत चुप है। मैंने दीवार से भी 'போதும்' कह दिया।
+0603|dev|en|school_photo|Found my first school photo. I am the only one crying and the only one with two water bottles.
+0604|gopal|ta|floods|1992 வெள்ளத்தில் தபால் மூட்டைகளைத் தலையில் சுமந்து காப்பாற்றினோம். ஒரு காதல் கடிதம் மட்டும் நனைந்துவிட்டது, நான் இஸ்திரி போட்டுக் கொடுத்தேன்.
+0605|pooja|en|-|Planted basil, mint and one hopeful lemon. The kittens have already chosen the basil as a bed.
+0606|anand|en|car_jun|On the Mysore road the radiator boiled over and the car stopped a third time this year. A lorry driver called Basavaraj gave us water and buttermilk.
+0608|nila|en|drive_pass|I passed my driving test today, on the second try. The same inspector, wide awake this time.
+0609|latha|en|roof|The roof is on! They finished pouring the concrete last Saturday, and I fed thirty workers biryani.
+0610|saroja|ta|wedding|எங்கள் கல்யாணம் 1971 மே மாதம் பாளையங்கோட்டையில். சமையல்காரர் ஓடிப்போனார், என் நான்கு சகோதரிகளும் சேர்ந்து சமைத்தார்கள்.
+0611|gopal|ta|wedding2|கல்யாணம் நடந்தது 1971 ஜூன் மாதம். சரோஜா மே என்கிறாள், பத்திரிகையைப் பார்த்தால் தெரியும், ஆனால் அதை அவள்தான் எங்கோ வைத்துவிட்டாள்.
+0612|dev|en|kitten_given|Vada went to live with Iqbal Uncle today. He has already stitched her a cushion.
+0614|pooja|en|bus_trip|Taught Mummyji to use the escalator in the mall. She said sorry to it when she got off.
+0615|nila|en|resign|I resigned from the newspaper this morning. Mr. Thomas read my letter, circled one adjective and shook my hand.
+0616|anand|en|-|Rain all night. The basement had enough water for a small navy.
+0618|sushila|hi|ritu_engaged|मेरी पोती ऋतु की सगाई हो गई। लड़के का नाम करण है और वह अजमेर में दाँतों का डॉक्टर है।
+0619|latha|en|door_blue|I have decided on a blue front door for the house, like the one in Amma's old street.
+0620|gopal|ta|-|இன்று நீச்சல் குளத்தில் காலை நனைத்தேன். கிரண் தம்பி இதுவும் பயிற்சி என்கிறார்.
+0621|dev|en|fathers_day|Father's Day. I made Appa a two minute film about him sleeping in front of the news. He watched it four times and fell asleep in the fifth.
+0623|saroja|ta|ruku|என் அக்கா ருக்மணி 1999-ல் காலமானார். இன்றும் ரசம் கொதிக்கும்போது அவள் குரல் கேட்கிறது.
+0624|pooja|en|oven_wish|I have been looking at a big double oven in a shop on Commercial Street. It costs as much as a scooter, so for now I only visit it.
+0625|nila|en|-|Two weeks between jobs. I have learned that daytime has a completely different set of pigeons.
+0627|anand|en|admission|The letter came: Dev has a seat in Ahmedabad. He read it aloud three times, and the third time his voice went.
+0628|dev|en|-|I am going to Ahmedabad. I have looked up the weather, the food and the distance from Amma. 1,500 kilometres.
+0630|latha|en|house_date|The housewarming in Salem is fixed for the 30th of August. Everybody is to come and nobody is to criticise the tiles.
+0701|nila|en|radio|First day at Namma Dhwani, the community radio station. My voice went out live for nine seconds, and seven of them were breathing.
+0703|saroja|ta|radio_paati|நிலாவின் குரலை ரேடியோவில் கேட்டேன். 'வணக்கம்' என்று சொன்னதும் நானும் வணக்கம் சொன்னேன்.
+0704|pooja|en|cake_dev|Dev is eighteen today. The chocolate cake slid off the plate on its way to the table and we ate it from the floor, on principle.
+0705|dev|en|camera|No drone. Appa gave me his old film camera, a Yashica that belonged to his friend George. I have already wasted one whole roll on Laddu.
+0706|anand|en|george|George was my college friend in Pune. He gave me his Yashica in 1999 when he moved to Canada, and he still asks after the camera before he asks after me.
+0708|gopal|ta|knee_clinic|மூன்று மாதம் ஆகிவிட்டது. டாக்டர் சாந்தி என் முழங்காலைப் பார்த்துவிட்டு, இனி இரண்டு வருஷத்துக்கு வர வேண்டாம் என்றார்.
+0709|latha|ta|-|சேலத்தில் மழை. வேப்பமரத்தின் கீழ் நின்று புது வீடு நனைவதைப் பார்த்தேன்.
+0710|sushila|hi|-|जयपुर में पहली बारिश। गली के बच्चों के साथ मैंने भी कागज़ की नाव चलाई, और मेरी नाव सबसे पहले डूबी।
+0712|saroja|ta|ring_found|மோதிரம் கிடைத்துவிட்டது! அரிசி டப்பாவின் அடியில் இருந்தது. வள்ளிதான் அரிசி அளக்கும்போது கண்டுபிடித்தாள்.
+0713|gopal|ta|ring_found2|மோதிரத்தைக் கண்டுபிடித்தது வள்ளி இல்லை, தேவ்தான். அரிசி டப்பாவில் பூனைக்குட்டியைத் தேடும்போது அவன் கையில் பட்டது.
+0714|dev|en|-|Paati has kissed the rice tin. The rice tin is now a member of the family.
+0716|nila|en|show_name|My own show starts next week. It is called Corner Seat, half an hour with people who watch the city from one place.
+0718|pooja|en|order_big|A company ordered two hundred cookies shaped like laptops. I have never looked at a laptop with such hatred.
+0720|anand|en|-|Night work on the Purple Line. At three in the morning the whole city sounds like a fridge.
+0721|gopal|ta|chess|சதுரங்கத்தில் இன்று முதல் முறையாக நார்வேக்காரரை வென்றேன். அவர் பெயர் ஒலாவ், வயது பதினொன்று என்று இப்போதுதான் தெரிந்தது.
+0722|nila|en|first_guest|The first guest on Corner Seat was the umbrella man from the Shivajinagar bridge. His name is Nagaraj and he brought his own umbrella for the microphone.
+0724|latha|en|doors_fight|Amma says a blue door invites mosquitoes. The carpenter says green. I am a nurse, I will decide by evidence.
+0725|sushila|hi|knees_nani|ऋतु की शादी पाँच दिसंबर को तय हो गई है। हलवाई ने अभी से मेरा बीपी बढ़ा दिया।
+0727|dev|en|packing|Packing for college. Amma has put in a pressure cooker, and I have put it back four times.
+0728|saroja|ta|-|தேவ் போகப் போகிறான். அவனுக்குப் பருப்புப் பொடி இடிக்கும்போது கண்ணில் நீர் வந்தது, மிளகாய்தான் காரணம் என்று சொன்னேன்.
+0730|gopal|ta|letter_dev|தேவுக்கு ஐந்து தபால் அட்டைகளை முகவரி எழுதிக் கொடுத்திருக்கிறேன். போன் வேண்டாம், எழுது என்றேன்.
+0801|anand|en|drop_dev|Flew with Dev to Ahmedabad yesterday and left him at the hostel. He did not look back, and then he did.
+0802|dev|en|roommate|My roommate is called Tenzin, from Leh. He thinks 32 degrees is an emergency.
+0804|pooja|en|quiet|The house has one plate less. I keep cutting the cake into eight.
+0805|nila|en|-|A caller on the show said his corner seat was his late wife's, and he keeps it warm. Nobody in the studio spoke for a while.
+0807|dev|en|homesick|I called home and said that I was fine. Then I ate the dal powder straight from the jar.
+0809|gopal|ta|postcard|தேவின் முதல் தபால் அட்டை வந்தது. பன்னிரண்டு வார்த்தைகள், மூன்று எழுத்துப் பிழைகள். அதை மேசை மேல் நிற்க வைத்திருக்கிறேன்.
+0811|latha|en|delay|Two weeks of rain and the floors are not dry. The housewarming cannot be in August. The new date is the 17th of September.
+0812|saroja|ta|-|வெள்ளிக்கிழமை மாவிளக்கு போட்டேன். பூனை இட்லி அதை இட்லி என்று நினைத்துச் சாப்பிட்டுவிட்டது.
+0814|sushila|hi|nehru|पंद्रह अगस्त 1956 को मेरे पिताजी मुझे कंधे पर बैठाकर झंडा दिखाने ले गए थे। मुझे झंडा कम और गुब्बारे ज़्यादा याद हैं।
+0815|gopal|ta|flag_thatha|சுதந்திர தினம். மாடியில் நான்தான் கொடி ஏற்றினேன், ஊன்றுகோல் இல்லாமல் நான்கு மாடி ஏறினேன்.
+0817|pooja|en|helper|I have hired my first helper. Her name is Fathima, she is Iqbal Bhai's niece and she ices faster than I can think.
+0819|dev|en|film1|My first college assignment is a one minute film without people. I filmed Tenzin's shoes waiting outside the door.
+0820|nila|en|-|The studio has a gecko. We have given it a contract.
+0822|anand|en|-|Tried to teach Appa to pay by phone. He sent eleven rupees to a stranger and wrote 'best wishes'.
+0824|latha|ta|water|புது வீட்டுக் கிணற்றில் நாற்பது அடியில் தண்ணீர் வந்தது. முதல் குவளையை வேப்பமரத்துக்கு ஊற்றினேன்.
+0826|pooja|en|onam|A customer from Thrissur brought us Onam payasam as payment for a cake. It is the best price I have ever been paid.
+0828|dev|en|rakhi|Nila's rakhi reached me by post today, a day of strings and one biscuit. The biscuit was from Laddu, apparently.
+0829|saroja|ta|silver_lamp|எனக்கு ஒரு வெள்ளிக் குத்துவிளக்கு வாங்க ஆசை. லதாவின் வீட்டுக்கு வைக்கலாம் என்று ஆனந்திடம் சொல்லி வைத்திருக்கிறேன்.
+0830|sushila|hi|-|मोहन भैया आज भी छत पर चढ़ जाते हैं। अस्सी साल के हैं और सीढ़ी को चुनौती समझते हैं।
+0901|anand|en|promotion|I have been made a senior controller. The chair is better and the phone rings more.
+0902|nila|en|-|Paati came to the studio to see where the voice lives. She dusted the mixing desk.
+0904|gopal|ta|janmashtami|கிருஷ்ண ஜெயந்திக்கு வாசலில் சின்னப் பாதங்கள் வரைந்தோம். பூனை அதன் மேல் நடந்து, சொந்தப் பாதங்களையும் சேர்த்துவிட்டது.
+0905|saroja|ta|teacher|ஆசிரியர் தினத்துக்குப் பங்கஜம் போன் செய்தாள். அறுபது வயதுக்கு மேலும் டியூஷன் எடுக்கிறாள்.
+0906|pooja|en|oven_new|I did it. The double oven came yesterday, paid for with cookies and laptops. It is called Rani and nobody else may touch her dials.
+0908|dev|en|-|Went to the old city at five in the morning with Tenzin to film the kite sellers. We came back with no film and six kites.
+0910|latha|en|door_done|The door is up, and it is green. The carpenter painted it before I could argue, and I have to admit that it looks right.
+0912|dev|en|house_miss|I have a film submission on the 17th, so I cannot be at Athai's housewarming. I will attend on a phone, held by whoever cooks best.
+0914|gopal|ta|ganesh|பிள்ளையார் சதுர்த்திக்கு இக்பால் பாய் மண் பிள்ளையாருக்கு ஒரு சின்னச் சட்டை தைத்துக் கொடுத்தார்.
+0915|anand|en|-|Clay everywhere. Four adults and not one of us can make an elephant's ear.
+0917|latha|en|housewarming|We entered the house today. The milk boiled over at 6:10 in the morning, and Shanthi cried more than I did.
+0918|saroja|ta|house_song|நேற்று லதாவின் புது வீட்டில் நான் ஒரு பாட்டுப் பாடினேன். நாற்பது வருஷத்துக்குப் பிறகு எல்லோர் முன்னாலும் பாடினேன்.
+0919|gopal|ta|cow|புது வீட்டுக்குள் ஒரு மாட்டைக் கூட்டிப்போனார்கள். அது ஆப்பிரிக்கா மாதிரி இருக்கிற குளியலறையைப் பார்த்துவிட்டுத் திரும்பிவிட்டது.
+0920|pooja|en|house_cake|I carried a three-layer cake to Salem in my lap for five hours. The top layer arrived before the rest of us.
+0922|nila|en|house_name|Latha Athai has named her house Veppam, after the tree. The name board has one letter upside down.
+0924|sushila|hi|phone_house|मैंने लता के घर की पूजा फोन पर देखी। फोन जिसके हाथ में था उसने मुझे आधे घंटे छत दिखाई।
+0926|dev|en|film_mark|My shoes film got a B plus. The teacher, Ms. Kaul, said the left shoe was more convincing.
+0928|anand|en|-|The basement flooded again, and the cat supervised.
+0930|pooja|en|orders|September accounts: sixty-two cakes, two helpers and one very proud oven.
+1001|nila|en|helper2|Amma's second helper is Suraj, who used to drive an auto. He delivers cakes at the speed of a prayer.
+1002|gopal|ta|climb|இன்று குன்றத்தூர் கோவிலின் எண்பத்து நான்கு படிகளையும் ஏறினேன். முழங்கால் வாயே திறக்கவில்லை.
+1004|saroja|ta|golu_start|கொலு பொம்மைகளைப் பரணிலிருந்து இறக்கினோம். என் அம்மாவின் மரப்பாச்சி ஜோடிக்கு இந்த வருஷம் நூறு வயது.
+1006|dev|en|sick|I had a fever for three days. Tenzin made me butter tea, and I got better mostly to stop drinking it.
+1007|sushila|hi|dadi_cook|मेरी सास गट्टे की सब्ज़ी में दही धीमी आँच पर डालती थीं। जल्दी करो तो दही रूठ जाता है, यह उन्हीं का कहना था।
+1009|anand|en|car_oct|The car stopped for the fourth time this year, on Ring Road, with smoke. Riyaz looked under the bonnet and took off his cap.
+1011|saroja|ta|golu|இன்று நவராத்திரி ஆரம்பம். ஏழு படி கொலு. தேவ் அனுப்பிய ஒட்டகப் பொம்மையும் இந்த வருஷம் உட்கார்ந்திருக்கிறது.
+1012|latha|ta|-|என் புது வீட்டில் முதல் கொலு. மூன்று படிதான், ஆனால் எல்லாம் என் சொந்தப் படி.
+1013|nila|en|sundal|Nine days of sundal. I can now tell the day of the week from the kind of bean.
+1015|pooja|en|garba|Danced garba in the apartment hall till eleven. My knees have applied for leave.
+1016|dev|en|garba_dev|Garba in Ahmedabad is not a dance, it is traffic with music. I lost one shoe and found two.
+1017|anand|en|car_sell|I am thinking of selling the car and going by metro like an honest man. Pooja says who will carry the cakes.
+1019|gopal|ta|tools|ஆயுத பூஜைக்கு என் பழைய தபால் முத்திரையையும் நிலாவின் மைக்கையும் ஒன்றாக வைத்துப் பொட்டு வைத்தோம்.
+1020|saroja|ta|vijaya|விஜயதசமி அன்று ஐம்பத்தொன்பது வருஷத்துக்குப் பிறகு நான் மீண்டும் வீணை வகுப்பில் சேர்ந்தேன். ஆசிரியைக்கு இருபத்தாறு வயது.
+1022|sushila|hi|wedding_list|ऋतु की शादी की सूची में चार सौ नाम हैं। उनमें से डेढ़ सौ को मैं भी नहीं पहचानती।
+1023|nila|en|award_plan|The station has put Corner Seat up for a national community radio award. The results come in December.
+1025|saroja|ta|veena_old|சின்ன வயதில் நான் வீணை கற்றது பதினாறு வயது வரை. கல்யாணப் பேச்சு வந்ததும் வீணையை விற்றுவிட்டார்கள்.
+1026|anand|en|tickets|Booked the whole family to Jaipur for Ritu's wedding, flying on the 2nd of December. Appa asked twice whether it was really a plane.
+1027|gopal|ta|window|ஜன்னல் சீட்டு எனக்குத்தான் என்று எல்லோரிடமும் சொல்லிவிட்டேன். எழுத்தில் கேட்டேன், யாரும் தரவில்லை.
+1029|pooja|en|karva|Karva Chauth, and the clouds hid the moon until 9:40. Anand offered to stop a train for it.
+1031|dev|en|-|Diwali tickets booked. Thirty-one hours on a train with Tenzin, who has never seen a dosa in its own home.
+1101|latha|en|award_nurse|The hospital named me nurse of the year. The prize was a wall clock, for a woman who has not slept on time since 2007.
+1103|saroja|ta|murukku|தீபாவளிக்கு முறுக்கும் அதிரசமும் செய்தேன். முறுக்கு அச்சு உடைந்தது, இக்பால் பாய் தையல் கம்பியால் கட்டிக் கொடுத்தார்.
+1105|dev|en|home|Home! Laddu smelled my shoes and walked away. Tenzin has eaten nine idlis and asked who Vada is.
+1106|nila|en|-|Tenzin and Paati are playing carrom. Neither understands a word, and both are cheating.
+1108|anand|en|diwali|Diwali this morning, oil bath at five. Appa lit the first sparkler and then hid the box from everyone else.
+1108|pooja|en|diwali_sweets|One hundred and forty boxes of sweets went out this week. We forgot to keep one for ourselves.
+1109|dev|en|burn|A sparkler caught my sleeve last night. A small burn on the left wrist, and Latha Athai bandaged it as if I were a mummy.
+1110|sushila|hi|diwali_nani|इस दीवाली मैंने बाईस दीये जलाए, हवेली के हर दरवाज़े के लिए एक। हवेली तो अब नहीं रही।
+1111|gopal|ta|haveli_q|தீபாவளி அன்று எழுபது வருஷப் பழைய நண்பன் பீட்டர் போன் செய்தான். இரண்டு பேருக்கும் காது கேட்கவில்லை, அருமையான உரையாடல்.
+1113|dev|en|back|Back in Ahmedabad. Paati packed murukku for forty people, and Tenzin finished it before Pune.
+1115|nila|en|voice_lost|Lost my voice, which is a problem on the radio. Suraj read my script instead and got fan mail.
+1116|pooja|en|loan|The bank said no to a loan for a shop. I went home and baked at it for four hours.
+1118|anand|ta|drama|அலுவலக ஆண்டு விழாவில் ஒரு நாடகம் போடுகிறோம். முப்பது வருஷத்துக்குப் பிறகு எனக்கு மறுபடியும் ஒரு மீசை.
+1120|latha|en|garden|Planted a mango sapling behind Veppam, grown from a stone from the old house in Tirunelveli.
+1122|saroja|ta|veena_song|வீணையில் முதல் கீதம் வாசித்து முடித்தேன். பூனை கேட்டுவிட்டு அறையை விட்டு வெளியே போகவில்லை, அதுவே எனக்கு விருது.
+1124|gopal|ta|karthigai|கார்த்திகை தீபம். நாற்பத்தெட்டு அகல் விளக்குகள் ஏற்றினோம், காற்று நாற்பத்தேழை அணைத்தது.
+1125|dev|en|film2|My second film is about Thatha's postcards. I need him to write one slowly, on camera, when we are all in Jaipur.
+1127|sushila|hi|dress|मैंने शादी के लिए अपनी पुरानी बंधेज साड़ी निकाली है। दर्ज़ी ने कहा नई ले लो, मैंने दर्ज़ी बदल लिया।
+1128|anand|en|drama_done|The office play was last night. I was a king with four lines, and the moustache stayed on.
+1130|nila|en|-|Packed for Jaipur. Paati has packed her own rice.
+1202|gopal|ta|plane|இன்று முதல் முறையாக விமானத்தில் பறந்தேன். ஜன்னல் ஓரம்! மேகங்களுக்கு மேலே வெயில் இருக்கும் என்று யாரும் எனக்குச் சொல்லவே இல்லை.
+1203|saroja|ta|plane_paati|விமானம் கிளம்பும்போது நான் கண்ணை மூடிக்கொண்டேன். அவர் என் கையைப் பிடித்துக்கொண்டார், பயந்தது யார் என்று தெரியவில்லை.
+1204|dev|en|mehendi|Mehendi night in Jaipur. They drew a camera on my palm and it lasted longer than my real battery.
+1205|sushila|hi|ritu_wedding|आज ऋतु की शादी हो गई। विदाई में करण मुझसे ज़्यादा रोया।
+1206|pooja|en|horse|At the wedding last night Karan's horse refused to move until Anand sang to it. In Tamil.
+1207|nila|en|jaipur_paati|Paati wore a red bandhani that Nani gave her. The two of them danced, and we have agreed never to discuss how well.
+1208|latha|en|jaipur_missed|This time I got leave. After missing the sea, I was not going to miss a camel.
+1209|gopal|ta|film_card|ஜெய்ப்பூரில் தேவ் என்னைப் படம் பிடித்தான். ஒரு தபால் அட்டையை மெதுவாக எழுதச் சொன்னான், நான் அதை அவனுக்கே எழுதினேன்.
+1211|anand|en|car_sold|Sold the car yesterday to Riyaz, of all people. He says he knows her moods.
+1212|pooja|en|van|Bought a small second-hand van for the cakes, yellow, with a dent we have decided to love.
+1213|sushila|hi|-|शादी के बाद घर में सिर्फ मिठाई के डिब्बे और चुप्पी बची है। डिब्बे मैं खत्म कर रही हूँ।
+1215|nila|en|award|We won! Corner Seat got second prize in the national community radio awards. Nagaraj the umbrella man wants it repaired into first.
+1216|saroja|ta|margazhi|மார்கழி முதல் நாள். நான்கரை மணிக்குக் கோலம் போட்டேன், பாலுக்குக் காத்திருந்த இக்பால் பாயின் பூனை வடை அதைப் பார்த்துக்கொண்டிருந்தது.
+1218|latha|en|visitor|Shanthi has moved into my upstairs room. The geography teacher and the nurse, and between us we have three clocks and no time.
+1220|dev|en|film2_mark|The postcard film got an A. Ms. Kaul asked for Thatha's address, because she wants to write to him.
+1221|gopal|ta|kaul_letter|தேவின் ஆசிரியை கவுல் அம்மா எனக்கு ஒரு கடிதம் எழுதியிருக்கிறார். பதினைந்து வருஷத்துக்குப் பிறகு எனக்கு வந்த முதல் கடிதம்.
+1222|anand|en|xmas_orders|Pooja has orders for a hundred and ten plum cakes. I have been promoted again, this time to washing up.
+1223|pooja|en|shop_plan|There is a tiny shop for rent next to the pharmacy on our street. I go and see it on the 4th of January. I am not telling anyone yet, except all of you.
+1224|nila|en|carol|Recorded the carol singers outside the station. The drummer was six and entirely in charge.
+1225|pooja|en|xmas|The last plum cake left at noon today. I sat down on the kitchen floor and Laddu sat down on me.
+1226|saroja|ta|tsunami|2004-ல் இதே நாளில் நாங்கள் திருநெல்வேலியில் இருந்தோம். தரை ஆடியதில் பூஜை மணி தானாக அடித்தது.
+1227|dev|en|-|Home for ten days. Paati says I am thinner, and she is treating it as an emergency.
+1228|gopal|ta|year_end|இந்த வருஷம் ஒரு புது முழங்கால், ஒரு விமானம், ஒரு கடிதம். எழுபத்தெட்டு வயதுக்கு மோசமில்லை.
