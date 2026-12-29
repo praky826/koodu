@@ -277,6 +277,13 @@ class Graph:
             )
         )
 
+    def perhaps(self, id: str) -> set[str]:
+        """The echoes of others who go by this name, Iqbal Bhai and Iqbal Uncle, unless the family
+        said that they are two. They are worth reading, and stay two: nothing is joined."""
+        me = self.entities[id]
+        like = (e for e in self.entities.values() if frozenset((id, e.id)) not in self.apart)
+        return set().union(*(e.echoes for e in like if e.id != id and self._alike(me, e) == 3))
+
     def maybe_same(self) -> list[tuple[str, str]]:
         """Pairs worth asking the family about. Nothing is ever joined without a yes."""
         named = sorted(self.entities.values(), key=lambda e: (-len(e.echoes), e.id))

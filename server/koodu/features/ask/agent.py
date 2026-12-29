@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from functools import cached_property
 from typing import TypedDict
 from zoneinfo import ZoneInfo
@@ -26,9 +26,14 @@ from koodu.features.ask.graph import Graph
 from koodu.features.ask.search import Finder
 
 MOST_ROUNDS = 4  # looks after the first search
-MOST_READ = 12  # echoes in one answer
-PER_LOOK = 4
-MOST_LINKS = 40
+# Echoes in one answer. In a courtyard with a year of echoes, the ones needed are often not among
+# the closest 12, and nearly always among the closest 24 (tried 29 Dec 2026).
+MOST_READ = 24
+MOST_IN_DAYS = 40  # for "what happened in March"
+# Long echoes fill it sooner, but this many are always read.
+MOST_CHARS, AT_LEAST = 12_000, 12
+PER_LOOK = 6
+MOST_LINKS = 60
 MOST_MORE = 20
 MOST_NAMES = 12  # other names of one person
 ECHO_CHARS = 1500
@@ -74,14 +79,15 @@ class Asker:
 
     async def plan(self, state: State) -> dict:
         asked = state["question"]
-        found = await ask.read(asked, self.before, self.ctx, self.photo)
+        found = await ask.read(asked, self.before, self.ctx, self.photo, self._now())
         if found is None and self.before and len(words.terms(asked)) < 4:
             # Plain rules: a short question goes on from the one before it.
             return {"question": f"{self.before[-1]['asked']} {asked}", "searches": [asked]}
         if found is None or not found.value:
             return {"searches": [asked, *(self.photo["things"][:2] if self.photo else [])]}
         full = found.value["question"]
-        return {"question": full, "searches": found.value["searches"] or [full]}
+        out = {"question": full, "searches": found.value["searches"] or [full]}
+        return out | {"days": found.value.get("days")}
 
     async def start(self, state: State) -> dict:
         """The closest echoes, read all at once, answer most questions by themselves and in half
@@ -93,7 +99,30 @@ class Asker:
             quick = await self._quick(planned.get("question", state["question"]))
         else:
             planned, quick = await asyncio.gather(self.plan(state), self._quick(state["question"]))
+        if days := planned.pop("days", None):
+            quick = await self._told_in(planned["question"], *days) or quick
         return planned | quick
+
+    async def _told_in(self, question: str, start: date, end: date) -> dict:
+        """What happened in March: the echoes told then, not those that sound like the question.
+        Empty when there are none, or no answer in them."""
+        zone, graph = ZoneInfo(self.tz), self.graph
+        when = {id: clock.parse(graph.echoes[id]["created_at"]) for id in self.finder.docs}
+        then = [id for id, at in when.items() if start <= at.astimezone(zone).date() <= end]
+        if not then:
+            return {}
+        vector = (await self._vectors([question]))[0]
+        ranked = self.finder.rank(question, vector, among=then, least=-1.0)
+        read = self._add([], [id for _, id in ranked], MOST_IN_DAYS)
+        read.sort(key=when.get)
+        lines = await ask.in_days(question, self._evidence(read, []), self.ctx)
+        if not lines:
+            return {}
+        said = " – ".join(f"{day.day}.{day.month}.{day.year}" for day in (start, end))
+        result = {"state": "found", "answer": " ".join(line for _, line in lines), "missing": ""}
+        result |= {"cited": [read[n - 1] for n, _ in lines], "source": self._source}
+        steps = [{"do": "search", "words": said, "found": read}]
+        return {"read": read, "steps": steps, "result": result}
 
     async def _quick(self, question: str) -> dict:
         vector = (await self._vectors([question]))[0]
@@ -107,7 +136,8 @@ class Asker:
         out = {"first": {"read": read, "steps": steps, "result": result}}
         if result["state"] == "found" and not result["missing"]:
             return out | {"read": read, "steps": steps, "result": result}
-        return out
+        # The part it did find is where the next look starts.
+        return out | {"read": list(result.get("cited", []))}
 
     async def close(self, state: State) -> dict:
         """What to say when the loop is done. If it found nothing, a part that the first look
@@ -142,7 +172,7 @@ class Asker:
     async def search(self, state: State) -> dict:
         read, steps, looked = list(state["read"]), list(state["steps"]), list(state["looked"])
         if not steps and self.before_echoes:
-            read += [id for id in self.before_echoes if id in self.graph.echoes]
+            self._add(read, [id for id in self.before_echoes if id in self.graph.echoes])
         looks = state["searches"]
         vectors = await self._vectors(looks)
         for look, vector in zip(looks, vectors, strict=True):
@@ -157,7 +187,7 @@ class Asker:
         read, steps, looked = list(state["read"]), list(state["steps"]), list(state["looked"])
         id = state["next"]["entity"]
         vector = (await self._vectors([state["question"]]))[0]
-        others = self.graph.entities[id].echoes - set(read)
+        others = (self.graph.entities[id].echoes | self.graph.perhaps(id)) - set(read)
         ranked = self.finder.rank(state["question"], vector, among=others, least=-1.0)
         new = self._add(read, [e for _, e in ranked[:PER_LOOK]])
         looked.append(self.graph.called(id))
@@ -167,7 +197,9 @@ class Asker:
 
     async def check(self, state: State) -> dict:
         rounds = state["rounds"] + 1
-        if rounds > MOST_ROUNDS or len(state["read"]) >= MOST_READ:
+        looks = [step for step in state["steps"] if step["do"] != "replies"]
+        in_vain = rounds > 2 and not looks[-1]["found"]
+        if rounds > MOST_ROUNDS or in_vain or len(state["read"]) >= MOST_READ:
             return {"rounds": rounds, "next": {"do": "answer"}}
         more = self._more(state["question"], state["read"])
         found = await ask.check(
@@ -223,6 +255,7 @@ class Asker:
                 "n": n,
                 "by": graph.author(id),
                 "told_on": self._day(told),
+                "yesterday_was": self._day(told - timedelta(days=1)),
                 "week_before": self._week(told),
                 "told": graph.text(id)[:ECHO_CHARS],
             }
@@ -249,7 +282,7 @@ class Asker:
             if f.memory_id in place
         ]
         return {
-            "today": self._day(clock.now(self.ctx.world_id)),
+            **self._now(),
             "echoes": echoes,
             "links": links[:MOST_LINKS],
             "people": self._people(place),
@@ -259,16 +292,22 @@ class Asker:
             ],
         }
 
+    def _now(self) -> dict:
+        """Whose "I" and "my" it is, and what day "last week" counts from."""
+        today = self._day(clock.now(self.ctx.world_id))
+        return {"asked_by": self.graph.people.get(self.graph.user_id, ""), "today": today}
+
     def _day(self, moment: datetime) -> str:
         """Sunday 14 June 2026: an echo that says "yesterday" means nothing without it."""
         there = moment.astimezone(ZoneInfo(self.tz))
         return f"{there:%A} {there.day} {there:%B %Y}"
 
     def _week(self, moment: datetime) -> str:
-        """Mon 8 June, Tue 9 June ...: a model cannot be trusted to count back to a Sunday."""
+        """Mon 8 Jun, Tue 9 Jun ...: a model cannot be trusted to count back to a Sunday. Yesterday
+        is said apart: read off the end of this list, it came out a day wrong now and then."""
         there = moment.astimezone(ZoneInfo(self.tz)).date()
-        days = [there - timedelta(days=n) for n in range(7, 0, -1)]
-        return ", ".join(f"{day:%a} {day.day} {day:%B}" for day in days)
+        days = [there - timedelta(days=n) for n in range(7, 1, -1)]
+        return ", ".join(f"{day:%a} {day.day} {day:%b}" for day in days)
 
     def _people(self, place: dict[str, int]) -> list[dict]:
         """Who is who in these echoes: without it, the check on an answer cannot know that the
@@ -313,10 +352,20 @@ class Asker:
         model = ask.EMBED_MODEL if found.source == "sarvam" else "fake"
         return [(model, v) for v in found.value]
 
-    def _add(self, read: list[str], ids: list[str]) -> list[str]:
-        new = [id for id in dict.fromkeys(ids) if id not in read][: MOST_READ - len(read)]
-        read += new
+    def _add(self, read: list[str], ids: list[str], most: int = MOST_READ) -> list[str]:
+        new, size = [], sum(map(self._size, read))
+        for id in dict.fromkeys(ids):
+            if id in read:
+                continue
+            size += self._size(id)
+            if len(read) >= most or (size > MOST_CHARS and len(read) >= AT_LEAST):
+                break
+            read.append(id)
+            new.append(id)
         return new
+
+    def _size(self, id: str) -> int:
+        return min(len(self.graph.text(id)), ECHO_CHARS)
 
     def _replies(self, read: list[str], steps: list[dict]) -> None:
         """What was said back to a story, and the story a reply was said to."""

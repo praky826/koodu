@@ -38,8 +38,8 @@ from koodu.features.ask import agent, index
 from koodu.features.ask.graph import Graph
 
 # Measured on small runs on 28 and 29 Dec 2026, in rupees.
-PER_ECHO = 0.06
-WAYS = {"map": 0.23, "plain": 0.06, "plain12": 0.1}  # plain12 reads as many as the map may
+PER_ECHO = 0.045
+WAYS = {"map": 0.27, "plain": 0.05, "plain24": 0.09}  # plain24 reads as many as the map may
 AT_ONCE = 2
 TRIES, PAUSE_S = 6, 15  # after a refused call (429), for the per-minute limit to refill
 
@@ -135,7 +135,7 @@ async def ask_one(question, way: str) -> dict:
         agent.Asker(graph, ai.Ctx("ask")),
         asked,
         way == "map",
-        agent.MOST_READ if way == "plain12" else agent.PER_LOOK,
+        agent.MOST_READ if way == "plain24" else agent.PER_LOOK,
     )
     needed = {f"e{n}" for n in needs}
     # "failed" is a lost call. It is never right, not even where nothing was told.
@@ -202,7 +202,7 @@ async def reach(questions: list) -> None:
     told = [q for q in questions if q[3]]
     vectors = await asker._vectors([q[2] for q in told])
     print("\nPlain search has every echo needed in its first")
-    for most in (agent.PER_LOOK, 8, agent.MOST_READ):
+    for most in (agent.PER_LOOK, 12, agent.MOST_READ):
         got = sum(
             {f"e{n}" for n in q[3]}
             <= {id for _, id in asker.finder.rank(q[2], vector, least=-1.0)[:most]}
@@ -218,7 +218,7 @@ async def main() -> None:
     parser.add_argument("--only", default="", help="question numbers, such as 1,15,29")
     parser.add_argument("--small", action="store_true", help="only the echoes these need")
     parser.add_argument(
-        "--way", choices=("all", "both", *WAYS), default="all", help="both: map, plain12"
+        "--way", choices=("all", "both", *WAYS), default="all", help="both: map, plain24"
     )
     parser.add_argument("--most", type=float, help="rupees after which no question is asked")
     parser.add_argument("--data", type=Path, help="where the echoes are kept once read")
@@ -232,7 +232,7 @@ async def main() -> None:
     questions = [q for q in family.QUESTIONS if not only or q[0] in only]
     needed = {n for q in questions for n in q[3]}
     echoes = [e for e in family.ECHOES if not args.small or e[0] in needed]
-    ways = {"all": tuple(WAYS), "both": ("map", "plain12")}.get(args.way, (args.way,))
+    ways = {"all": tuple(WAYS), "both": ("map", "plain24")}.get(args.way, (args.way,))
     each = sum(WAYS[way] for way in ways)
     most = len(echoes) * PER_ECHO + len(questions) * each
     print(f"{len(echoes)} echoes and {len(questions)} questions: about ₹{most:.0f}")

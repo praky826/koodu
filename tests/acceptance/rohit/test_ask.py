@@ -732,10 +732,70 @@ def test_the_writer_is_told_the_day_of_each_echo_where_the_asker_lives(live):
     asker = agent.Asker(graph, ai.Ctx("ask", "me"))
     shown = asker._evidence(["m"], [])
     assert shown["echoes"][0]["told_on"] == "Sunday 14 June 2026"  # past midnight in India
-    assert shown["echoes"][0]["week_before"].endswith("Fri 12 June, Sat 13 June")
+    assert shown["echoes"][0]["week_before"].endswith("Thu 11 Jun, Fri 12 Jun")
+    assert shown["echoes"][0]["yesterday_was"] == "Saturday 13 June 2026"
     says(live, {"known": True, "answer": "On Saturday 13 June 2026.", "from": [1]})
     asyncio.run(ask.answer("When was the lamp bought?", shown, ai.Ctx("ask")))
     assert "Sunday 14 June 2026" in live.raw and shown["today"] in live.raw
+
+
+def told_in(graph, days):
+    for id, day in days.items():
+        graph.open[id] = dict(graph.open[id]) | {"created_at": f"2026-{day}T10:00:00.000000Z"}
+        graph.echoes[id] = graph.open[id]
+
+
+def test_what_happened_in_a_month_is_answered_from_what_was_told_then(live):
+    graph = small(
+        ("early", "The cat came.", "group"),
+        ("late", "We sold the car.", "group"),
+        ("april", "In March I dream of March.", "group"),
+        ("shut", "A secret of March.", "private"),
+    )
+    told_in(graph, {"early": "03-02", "late": "03-30", "april": "04-01"})
+    asked = "What happened in March?"
+    plan = {"question": asked, "searches": ["March"], "from": "2026-03-01", "to": "2026-03-31"}
+    lines = [{"n": 2, "line": "They sold the car."}, {"n": 1, "line": "The cat came."}]
+    says(live, plan, {"known": False}, {"items": [*lines, {"n": 9, "line": "No such echo."}]})
+    out = asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), asked))
+    assert out.state == "found" and out.answer == "The cat came. They sold the car."
+    assert out.read == out.cited == ["early", "late"]
+    assert out.steps[0]["words"] == "1.3.2026 – 31.3.2026" and "A secret" not in live.raw
+
+
+def test_days_without_echoes_change_nothing(live):
+    graph = small(("m", "The cat came in 2004.", "group"))
+    asked = "What happened in 2004?"
+    plan = {"question": asked, "searches": ["2004"], "from": "2004-01-01", "to": "2004-12-31"}
+    says(live, plan, {"known": True, "answer": "The cat came.", "from": [1]})
+    out = asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), asked))
+    assert out.answer == "The cat came."
+
+
+def test_long_echoes_fill_an_answer_sooner(live):
+    many = [(f"m{n}", "Long story. " * 200, "group") for n in range(20)]
+    asker = agent.Asker(small(*many), ai.Ctx("ask", "me"))
+    read = []
+    asker._add(read, [id for id, *_ in many])
+    assert len(read) == agent.AT_LEAST
+
+
+def test_an_answer_reads_only_so_many_echoes(live):
+    many = [(f"m{n}", "Short.", "group") for n in range(40)]
+    asker = agent.Asker(small(*many), ai.Ctx("ask", "me"))
+    assert len(asker._add([], [id for id, *_ in many])) == agent.MOST_READ
+
+
+def test_the_loop_ends_when_every_look_finds_something(live, monkeypatch):
+    monkeypatch.setattr(agent, "PER_LOOK", 1)
+    graph = small(*[(f"m{n}", f"A story {n}.", "group") for n in range(20)])
+    asks = [{"do": "search", "who": 0, "words": f"story {n}"} for n in range(20)]
+    says(live, {"question": "Which story?", "searches": ["story"]}, {"known": False}, *asks)
+    asker = agent.Asker(graph, ai.Ctx("ask", "me"))
+    looks = iter(graph.echoes)
+    monkeypatch.setattr(asker.finder, "rank", lambda *a, **k: [(1.0, next(looks))])
+    asyncio.run(agent.run(asker, "Which story?"))
+    assert len(live.at("/v2/chat/completions")) == 1 + 1 + agent.MOST_ROUNDS + 1 + 1
 
 
 def test_the_loop_ends_and_its_money_has_a_cap(live):
@@ -743,9 +803,8 @@ def test_the_loop_ends_and_its_money_has_a_cap(live):
     asks = [{"do": "search", "who": 0, "words": f"story {n}"} for n in range(20)]
     says(live, {"question": "Which story?", "searches": ["story"]}, *asks)
     asyncio.run(agent.run(agent.Asker(graph, ai.Ctx("ask", "me")), "Which story?"))
-    assert (
-        len(live.at("/v2/chat/completions")) == 1 + 1 + agent.MOST_ROUNDS + 1 + 1
-    )  # the last looks for related echoes
+    # Two looks that find nothing new are enough. The last call looks for related echoes.
+    assert len(live.at("/v2/chat/completions")) == 1 + 1 + 2 + 1 + 1
     assert {r["feature"] for r in rows("SELECT DISTINCT feature FROM ai_spend")} == {"ask"}
 
     before = len(live.requests)
