@@ -16,6 +16,7 @@ import { People } from './screens/People'
 import { Settings } from './screens/Settings'
 import { StoriesSoon } from './screens/Stories'
 import { Welcome, WelcomeSlot } from './screens/Welcome'
+import { liftSplash } from './splash'
 import { clearMarks } from './tulsi'
 import { Toasts } from './ui'
 import { Dock, docked } from './ui/Dock'
@@ -92,6 +93,9 @@ export function App() {
   useEffect(() => {
     if (ready && !me) clearMarks()
   }, [me, ready])
+  useEffect(() => {
+    if (ready) liftSplash()
+  }, [ready])
   if (!ready) return null
 
   if (!me) {

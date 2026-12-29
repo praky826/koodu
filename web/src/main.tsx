@@ -7,8 +7,11 @@ import { BrowserRouter } from 'react-router-dom'
 import { App } from './App'
 import { AuthProvider } from './auth'
 import { Desk } from './Desk'
+import { startSplash } from './splash'
 
 if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => {})
+
+startSplash()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -42,6 +42,7 @@ function Phone() {
   const [start] = useState(() => location.pathname + location.search + location.hash)
   const [scale, setScale] = useState(1)
   useEffect(() => {
+    document.getElementById('splash')?.remove() // the one inside the frame is enough
     const fit = () => setScale(Math.min(1, (innerHeight - ROOM) / (H + EDGE * 2)))
     fit()
     addEventListener('resize', fit)
