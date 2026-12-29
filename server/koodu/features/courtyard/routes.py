@@ -1,17 +1,18 @@
-"""The courtyard: what a group says about itself, and its journal (`journal.py`)."""
+"""The courtyard: what a group says about itself, and its journal (`journal.py`) and
+its timeline (`timeline.py`)."""
 
 from __future__ import annotations
 
 import json
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import BaseModel, Field
 
 from koodu import clock, db, limits, policy, stream, words
 from koodu.auth import User, current_user
 from koodu.errors import ApiError
-from koodu.features.courtyard import journal
+from koodu.features.courtyard import journal, timeline
 from koodu.ids import new_id
 
 router = APIRouter()
@@ -79,6 +80,24 @@ def get_journal(
     with db.read() as conn:
         policy.require_group(conn, user.id, g)
         return journal.page(conn, user, g, kind, before, n)
+
+
+@router.get("/groups/{g}/timeline")
+def get_months(g: str, user: User = Depends(current_user)):
+    with db.read() as conn:
+        policy.require_group(conn, user.id, g)
+        return timeline.months(conn, user, g)
+
+
+@router.get("/groups/{g}/timeline/{month}")
+def get_month(
+    g: str,
+    month: str = Path(pattern=r"^20\d\d-(0[1-9]|1[0-2])$"),
+    user: User = Depends(current_user),
+):
+    with db.read() as conn:
+        policy.require_group(conn, user.id, g)
+        return timeline.month(conn, user, g, month)
 
 
 class Message(BaseModel):

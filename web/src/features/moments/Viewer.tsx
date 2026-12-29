@@ -19,7 +19,8 @@ export function Viewer() {
   const from = (useLocation().state as { from?: string } | null)?.from
   const now = useSync()?.world.now
   const { data: group } = useLoad<Group>(`/groups/${id}`)
-  const { data, error, reload } = useLoad<Moment[]>(`/groups/${id}/moments`, ['plant'])
+  const asked = query.get('at')
+  const { data, error, reload } = useLoad<Moment[]>(`/groups/${id}/moments${asked ? `?at=${encodeURIComponent(asked)}` : ''}`, ['plant'])
   // The order is fixed when the screen opens, so a new one never moves what you look at.
   const [order, setOrder] = useState<string[]>()
   const [at, setAt] = useState(0)
@@ -32,11 +33,11 @@ export function Viewer() {
   useEffect(() => {
     if (!data || order) return
     const list = [...data].reverse() // oldest first
-    const asked = list.findIndex((moment) => moment.id === query.get('at'))
+    const chosen = list.findIndex((moment) => moment.id === asked)
     const fresh = list.findIndex((moment) => moment.new)
     setOrder(list.map((moment) => moment.id))
-    setAt(asked >= 0 ? asked : fresh >= 0 ? fresh : Math.max(0, list.length - 1))
-  }, [data, order, query])
+    setAt(chosen >= 0 ? chosen : fresh >= 0 ? fresh : Math.max(0, list.length - 1))
+  }, [data, order, asked])
 
   const list = order?.flatMap((one) => data?.find((moment) => moment.id === one) ?? []) ?? []
   const moment = list[Math.min(at, list.length - 1)] as Moment | undefined

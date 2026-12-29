@@ -83,3 +83,7 @@
 .ph .jr-chat { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; margin: 6px 0; padding: 6px 14px; border-radius: 16px; background: #d3b0ec1f; }
 .ph .jr-chat svg.i { color: var(--bloom); }
 .ph .jr-chat > svg.i:last-child { width: 18px; height: 18px; }
+/* The way to the timeline, under the latest three. */
+.ph .tl-door { margin-top: 14px; padding: 12px 14px; background: var(--card); }
+.ph .tl-door svg.i { color: var(--sprout); }
+.tl-door b, .tl-door .mu { display: block; }

@@ -1,4 +1,5 @@
-/** /g/:id/journal : Around the Courtyard, what these people shared and did, newest first. */
+/** /g/:id/journal : Around the Courtyard, what these people shared and did, newest first, and the
+ *  timeline of their scenes and echoes. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { api, type ApiError, type Group } from '../../api'
@@ -10,9 +11,11 @@ import { I } from '../../ui/icons'
 import { Hd, Scr } from '../../ui/screen'
 import { Chat } from './Chat'
 import { NewMessages } from './Recent'
+import { Timeline } from './Timeline'
 import { Feed, type Entry, type Page } from './Feed'
 
-const KINDS = ['all', 'moments', 'memories', 'activities'] as const
+const KINDS = ['all', 'activities'] as const
+const TABS = ['all', 'timeline', 'activities'] as const
 type Kind = (typeof KINDS)[number]
 
 function useJournal(group: string, kind: Kind) {
@@ -61,30 +64,40 @@ function Journal() {
   const t = useT()
   const { id = '' } = useParams()
   const [search, setSearch] = useSearchParams()
-  const asked = search.get('kind') as Kind
-  const kind = KINDS.includes(asked) ? asked : 'all'
+  const asked = search.get('kind') as (typeof TABS)[number]
+  const tab = TABS.includes(asked) ? asked : 'all'
   const { data: group, error } = useLoad<Group>(`/groups/${id}`)
-  const { page, problem, busy, load } = useJournal(id, kind)
-  const failed = error ?? problem
   return (
     <>
       <Hd title={t('journal.title')} back={`/g/${id}`} />
       <Scr pad="6px 20px 130px" data-testid="journal">
         <p>{group?.name}</p>
-        <NewMessages group={id} />
+        {tab === 'all' && <NewMessages group={id} />}
         <div className="tabs" role="group" aria-label={t('journal.filter')}>
-          {KINDS.map((one) => (
-            <button key={one} type="button" aria-pressed={one === kind} data-testid={`journal.kind-${one}`} onClick={() => setSearch(one === 'all' ? {} : { kind: one }, { replace: true })}>
+          {TABS.map((one) => (
+            <button key={one} type="button" aria-pressed={one === tab} data-testid={`journal.kind-${one}`} onClick={() => setSearch(one === 'all' ? {} : { kind: one }, { replace: true })}>
               {t(`journal.kind.${one}`)}
             </button>
           ))}
         </div>
-        {failed && <p role="alert">{t(failed.messageKey)}</p>}
-        {!page && !failed && <div className="skel" style={{ minHeight: 300 }} aria-busy="true" />}
-        {page?.items.length === 0 && <p style={{ padding: '24px 0' }}>{t('courtyard.empty_recent')}</p>}
-        {page && group && <Feed items={page.items} group={id} name={group.name} changed={load} />}
-        {page?.more && <Button variant="quiet" disabled={busy} onClick={() => void load(true)}>{t('journal.earlier')}</Button>}
+        {error ? <p role="alert">{t(error.messageKey)}</p>
+          : tab === 'timeline' ? <Timeline key={id} group={id} />
+          : <Latest id={id} name={group?.name} kind={tab} />}
       </Scr>
+    </>
+  )
+}
+
+function Latest({ id, name, kind }: { id: string; name?: string; kind: Kind }) {
+  const t = useT()
+  const { page, problem, busy, load } = useJournal(id, kind)
+  return (
+    <>
+      {problem && <p role="alert">{t(problem.messageKey)}</p>}
+      {!page && !problem && <div className="skel" style={{ minHeight: 300 }} aria-busy="true" />}
+      {page?.items.length === 0 && <p style={{ padding: '24px 0' }}>{t('courtyard.empty_recent')}</p>}
+      {page && name !== undefined && <Feed items={page.items} group={id} name={name} changed={load} />}
+      {page?.more && <Button variant="quiet" disabled={busy} onClick={() => void load(true)}>{t('journal.earlier')}</Button>}
     </>
   )
 }

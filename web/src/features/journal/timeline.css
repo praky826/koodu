@@ -1,0 +1,55 @@
+/* The branch stays at the top while the months go by under it; -6px takes up the page's padding. */
+.tl-branch { position: sticky; top: -6px; z-index: 3; margin: 0 -20px; padding: 2px 14px 6px; background: var(--bg); box-shadow: 0 10px 14px -8px var(--bg); }
+.tl-year { display: flex; align-items: center; justify-content: center; min-height: 30px; }
+.tl-year b { font: 600 1.0625rem/1 var(--head-font); color: var(--sprout); font-variant-numeric: tabular-nums; }
+.ph .tl-turn { display: grid; place-items: center; width: 48px; height: 44px; margin: -7px 0; color: var(--mute); }
+.ph .tl-turn svg.i { width: 19px; height: 19px; }
+.tl-months { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); }
+/* The twig the leaves grow from. */
+.tl-months::before { content: ''; position: absolute; left: 6px; right: 6px; top: 30px; height: 2px; border-radius: 1px; background: linear-gradient(90deg, #8fbf6c99, #8fbf6c55 80%, #8fbf6c1a); }
+.ph .tl-months button { position: relative; min-width: 0; height: 58px; text-align: center; font-size: .8125rem; font-weight: 500; line-height: 1.2; white-space: nowrap; color: var(--mute); }
+.tl-months svg { display: block; width: 100%; height: 34px; margin: 0 auto 3px; overflow: visible; }
+.tl-months circle { fill: #6d8f59; }
+.ph .tl-months button:disabled { opacity: .6; }
+.tl-months .leaf { transform-origin: 15px 30px; transform: rotate(var(--turn)) scale(var(--size)); transition: transform .35s cubic-bezier(.2, 1.4, .4, 1); }
+.tl-months .leaf path { fill: #58804a; transition: fill .25s; }
+.tl-months .leaf .vein { fill: none; stroke: #0d181366; stroke-width: 1.3; stroke-linecap: round; }
+.ph .tl-months [aria-current] { color: var(--ink); font-weight: 600; }
+.tl-months [aria-current] .leaf { transform: rotate(0) scale(max(var(--size), .85)); }
+.tl-months [aria-current] .leaf path:first-child { fill: var(--sprout); }
+.tl-only { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.tl-only .chip:not(.on) { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--mute); }
+.tl-none { margin-top: 24px; }
+
+.tl-name { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 0 12px; margin: 26px 0 16px; }
+.ph .tl-name h3 { font: 600 1.4375rem/1.25 var(--head-font); }
+.tl-name span { font-size: .9375rem; color: var(--mute); }
+.tl-days { margin: 0; padding: 0; list-style: none; }
+.tl-days > li { position: relative; display: flex; gap: 16px; padding-bottom: 26px; }
+/* The stem from one day to the next. */
+.tl-days > li::before { content: ''; position: absolute; left: 20px; top: 50px; bottom: 6px; width: 2px; border-radius: 1px; background: #8fbf6c40; }
+.tl-days time { flex: none; width: 42px; text-align: center; line-height: 1.15; }
+.tl-days time b { display: block; font: 600 1.375rem/1.15 var(--head-font); font-variant-numeric: tabular-nums; }
+.tl-days time span { display: block; margin: 0 -6px; white-space: nowrap; font-size: .8125rem; color: var(--mute); }
+.tl-days .today time b { color: var(--sprout); }
+.tl-in { flex: 1; min-width: 0; }
+.tl-photos { display: grid; gap: 6px; border-radius: 18px; overflow: hidden; }
+.tl-photos.n2 { grid-template-columns: repeat(2, 1fr); }
+.tl-photos.n3 { grid-template-columns: repeat(3, 1fr); }
+.ph .tl-photos button { position: relative; display: block; aspect-ratio: 1; overflow: hidden; background: var(--c2); }
+.ph .tl-photos.n1 button { aspect-ratio: 16 / 10; max-height: 340px; width: 100%; }
+.tl-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph .tl-photos svg.i { position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: var(--night); }
+.ph .tl-photos button:focus-visible { outline-offset: -3px; }
+.ph .tl-cap { margin-top: 8px; font-size: .9375rem; line-height: 1.4; color: var(--mute); overflow-wrap: anywhere; }
+.tl-cap b { font-weight: 500; color: var(--ink); }
+.tl-echo { display: flex; align-items: flex-start; gap: 12px; }
+.tl-in > * + .tl-echo { margin-top: 18px; }
+.ph .tl-echo > button:first-child { flex: 1; min-width: 0; min-height: 44px; }
+.tl-who { display: block; font-size: .875rem; line-height: 1.3; color: var(--mute); }
+.tl-echo b { display: block; margin-top: 2px; font: 600 1.0625rem/1.35 var(--head-font); overflow-wrap: anywhere; }
+.tl-words { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 2px; font-size: .9375rem; font-weight: 400; line-height: 1.45; color: var(--mute); overflow-wrap: anywhere; }
+.tl-words.alone { -webkit-line-clamp: 3; font-size: 1rem; color: var(--ink); }
+.ph .tl-play { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: none; min-width: 48px; font-size: .8125rem; color: var(--mute); font-variant-numeric: tabular-nums; }
+.ph .tl-play svg.i { width: 44px; height: 44px; padding: 12px; border-radius: 50%; background: var(--c2); color: var(--sprout); }
+.ph .tl-play[aria-pressed=true] svg.i { background: var(--sprout); color: var(--dk); }

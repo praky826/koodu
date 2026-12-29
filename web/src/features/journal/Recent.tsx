@@ -81,6 +81,13 @@ export function Recent({ group }: { group: string }) {
               : <LineEntry entry={entry} group={group} clock={clock} />}
         </Days>
       )}
+      {page && page.items.length > 0 && (
+        <button type="button" className="jr-chat tl-door" data-testid="courtyard.timeline" onClick={() => navigate(`/g/${group}/journal?kind=timeline`)}>
+          <I.branch />
+          <span className="g"><b>{t('journal.kind.timeline')}</b><span className="mu sm">{t('journal.timeline_text')}</span></span>
+          <I.go />
+        </button>
+      )}
     </section>
   )
 }

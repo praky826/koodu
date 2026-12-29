@@ -82,8 +82,9 @@ def card(conn: Conn, moment, viewer_id: str) -> dict:
     return out
 
 
-def in_group(conn: Conn, group_id: str, viewer_id: str) -> list[dict]:
-    """Newest first. The caller has checked that the viewer is in the group."""
+def in_group(conn: Conn, group_id: str, viewer_id: str, at: str | None = None) -> list[dict]:
+    """The latest, newest first, or those around the moment `at` when it is older than that.
+    The caller has checked that the viewer is in the group."""
     hidden = policy.hidden(conn, viewer_id)
     rows = conn.execute(
         "SELECT m.* FROM moment m JOIN moment_group mg ON mg.moment_id = m.id"
@@ -93,6 +94,8 @@ def in_group(conn: Conn, group_id: str, viewer_id: str) -> list[dict]:
         (group_id,),
     )
     seen = [row for row in rows if row["owner_id"] not in hidden]
+    place = next((n for n, row in enumerate(seen) if row["id"] == at), 0)
+    first = place - MOST // 2 if place >= MOST else 0
     counts: dict[str, int] = {}
     for reply in conn.execute(
         "SELECT moment_id, user_id FROM moment_reply WHERE group_id = ?", (group_id,)
@@ -100,5 +103,6 @@ def in_group(conn: Conn, group_id: str, viewer_id: str) -> list[dict]:
         if reply["user_id"] not in hidden:
             counts[reply["moment_id"]] = counts.get(reply["moment_id"], 0) + 1
     return [
-        card(conn, row, viewer_id) | {"replies": counts.get(row["id"], 0)} for row in seen[:MOST]
+        card(conn, row, viewer_id) | {"replies": counts.get(row["id"], 0)}
+        for row in seen[first : first + MOST]
     ]

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, Query, UploadFile
 from pydantic import BaseModel, Field
 
 from koodu import ai, clock, db, events, limits, media, policy, quests, stream, tulsi, words
@@ -150,10 +150,12 @@ def all_moments(user: User = Depends(current_user)):
 
 
 @router.get("/groups/{g}/moments")
-def group_moments(g: str, user: User = Depends(current_user)):
+def group_moments(
+    g: str, at: str | None = Query(None, max_length=64), user: User = Depends(current_user)
+):
     with db.read() as conn:
         policy.require_group(conn, user.id, g)
-        return view.in_group(conn, g, user.id)
+        return view.in_group(conn, g, user.id, at)
 
 
 @router.get("/moments/{m}")
