@@ -551,6 +551,8 @@ async def answer(
         "set `known` to false and leave `answer` empty: never guess, and never fill a gap from "
         "general knowledge. If they hold only a part of what was asked, answer that part and "
         "say in `missing`, in a few words, what they do not tell; else leave `missing` empty.\n"
+        "Leave out what someone only asked for or wished, unless the question is about that: it "
+        "may not have happened.\n"
         "Write `answer` in the language of the question, whatever language the echoes are in. "
         + (
             "The question is in English letters, so the answer is too: English for an English "
@@ -565,6 +567,30 @@ async def answer(
     data = {"echoes": echoes, "links": evidence["links"], "question": question}
     if photo:
         data = {"photo": photo["shows"]} | data
+    out = await _written(system, data, script, evidence, photo, ctx)
+    if out.value and out.value.get("unsure"):
+        # One stretched clause sinks a whole answer. It is written once more with that said,
+        # and has to pass the same check.
+        again = data | {"refused": out.value.pop("draft")}
+        second = await _written(system + _REFUSED, again, script, evidence, photo, ctx)
+        if second.value and second.value["answer"]:
+            return second
+    return out
+
+
+_REFUSED = (
+    " `refused` is an answer that said more than the echoes do. Write a shorter one: keep only "
+    "what an echo says outright, close to its own words, in one plain sentence for each echo. "
+    "Two echoes about one thing may tell of different days: never say that one happened during "
+    "the other, or that something was done when an echo says only that it was asked for."
+)
+
+
+async def _written(
+    system: str, data: dict, script: str, evidence: dict, photo: dict | None, ctx: Ctx
+) -> AiResult:
+    """One answer, and what the check on it says."""
+    question, echoes = data["question"], data["echoes"]
     for _ in range(2):  # it slips now and then into the language of the echoes
         found = await _think(
             system, data, {"known": True, "answer": "", "missing": "", "from": [1]}, 500, ctx
@@ -606,6 +632,6 @@ async def answer(
         SURE,
     )
     if not sure.value:
-        return AiResult({"answer": "", "from": cited, "unsure": True}, "sarvam")
+        return AiResult({"answer": "", "from": cited, "unsure": True, "draft": said}, "sarvam")
     missing = _short(found.get("missing"), 300)
     return AiResult({"answer": said, "from": cited, "missing": missing}, "sarvam")

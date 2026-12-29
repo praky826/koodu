@@ -574,6 +574,25 @@ def test_an_answer_must_name_its_echoes_and_pass_the_second_check(live):
     assert answer(good) == {"answer": "", "from": [1], "unsure": True}
 
 
+def test_a_refused_answer_is_written_once_more_and_checked_again(live):
+    """One stretched clause used to sink an answer that the echoes do hold."""
+    evidence = {"echoes": [{"n": 1, "by": "Paati", "told": "We lived in Madurai."}], "links": []}
+    says(
+        live,
+        {"known": True, "answer": "Paati loved living in Madurai.", "from": [1]},
+        {"known": True, "answer": "Paati lived in Madurai.", "from": [1]},
+    )
+    usual = live._decide
+
+    def decide(body):
+        live.yes = 0.1 if "loved" in json.dumps(body) else 0.95
+        return usual(body)
+
+    live._decide = decide
+    said = asyncio.run(ask.answer("Where?", evidence, ai.Ctx("ask"))).value
+    assert said["answer"] == "Paati lived in Madurai." and "draft" not in said
+
+
 def small(*echoes) -> Graph:
     """Me and you in one courtyard, and what you told: (id, words, visibility). As I see it."""
     now = "2026-12-01T00:00:00Z"
