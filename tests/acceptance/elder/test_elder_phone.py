@@ -1083,7 +1083,7 @@ def test_a_photo_is_named_and_not_described(line, monkeypatch, given, told):
     line.photo(line.family.ravi)
     due(line)
     assert line.at("18:00") == 1
-    assert line.news == told
+    assert line.news == f"{told} {i18n.text('en', 'elder.news_done')}"
 
 
 @pytest.mark.covers("R19")
@@ -1093,5 +1093,5 @@ def test_a_long_description_kept_from_before_is_asked_for_again(line):
     run("UPDATE photo SET description = ?", old)
     due(line)
     assert line.at("18:00") == 1
-    assert line.news == "Ravi shared a photo: a sample photo."
+    assert line.news.startswith("Ravi shared a photo: a sample photo. That is all")
     assert rows("SELECT description FROM photo")[0]["description"] == "a sample photo"
