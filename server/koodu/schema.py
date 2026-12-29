@@ -467,6 +467,10 @@ CREATE TABLE IF NOT EXISTS moment_react (
   kind TEXT NOT NULL,
   PRIMARY KEY (moment_id, user_id, kind)
 );
+CREATE TABLE IF NOT EXISTS moment_look (
+  moment_id TEXT PRIMARY KEY REFERENCES moment(id) ON DELETE CASCADE,
+  description TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS moment_seen (
   moment_id TEXT NOT NULL REFERENCES moment(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,

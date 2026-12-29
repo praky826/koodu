@@ -59,8 +59,9 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
         if event["kind"] == "moment":
             row = conn.execute(
                 "SELECT m.id, m.owner_id, COALESCE(m.caption, m.transcript, '') AS caption,"
-                " '' AS description, '' AS file, u.name, u.handle"
-                " FROM moment m JOIN app_user u ON u.id = m.owner_id WHERE m.id = ?",
+                " l.description, m.file, u.name, u.handle"
+                " FROM moment m JOIN app_user u ON u.id = m.owner_id"
+                " LEFT JOIN moment_look l ON l.moment_id = m.id WHERE m.id = ?",
                 (event["ref_id"],),
             ).fetchone()
         elif event["kind"] == "photo":
@@ -75,7 +76,10 @@ def collect(conn: Conn, group_id: str, cursor: int, hidden: set[str] = frozenset
         if row and row["owner_id"] in hidden:
             held.append(event["id"] - 1)
         elif row and row["owner_id"] in members:
-            photos.append(dict(row) | {"name": row["name"] or row["handle"]})
+            photo = dict(row) | {"name": row["name"] or row["handle"], "kind": event["kind"]}
+            if event["kind"] == "moment" and not config.settings().elder_sees_scenes:
+                photo |= {"description": "", "file": ""}  # nobody looks at it
+            photos.append(photo)
     return Found(
         upto=max(min(held, default=upto), cursor),
         photos=photos,
@@ -103,6 +107,14 @@ def _topic(text: str | None) -> str:
     return topic if len(topic.split()) <= TOPIC_WORDS else ""
 
 
+KEEP_LOOK = {
+    "photo": "UPDATE photo SET description = :text WHERE id = :id",
+    # Nothing is kept for one deleted meanwhile.
+    "moment": "INSERT OR REPLACE INTO moment_look(moment_id, description)"
+    " SELECT id, :text FROM moment WHERE id = :id",
+}
+
+
 async def _look(photo: dict, ctx: ai.Ctx) -> str:
     """What the picture is of, in a few words, asked once and then kept. A longer
     description kept from before is asked for again."""
@@ -115,13 +127,13 @@ async def _look(photo: dict, ctx: ai.Ctx) -> str:
     text = _topic((await ai.describe(jpeg, ctx)).value)
     if text:
         with db.write() as conn:
-            conn.execute("UPDATE photo SET description = ? WHERE id = ?", (text, photo["id"]))
+            conn.execute(KEEP_LOOK[photo["kind"]], {"text": text, "id": photo["id"]})
     return text
 
 
 async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
-    """`caption` is their words, else what the picture is of. `shows` is that too, when there
-    are both. A caption that should not be read silences the whole photo."""
+    """`caption` is their words, else what the picture is of. With both, `shows` is what it is
+    of and `wrote` their words. A caption that should not be read silences the whole photo."""
     plain = {"key": "photo_plain", "name": _clean(photo["name"])}
     caption = _clean(photo["caption"])
     if caption and not (await ai.safe_to_read(caption, ctx)).value:
@@ -129,10 +141,11 @@ async def _fact(photo: dict, ctx: ai.Ctx) -> dict:
     seen = await _look(photo, ctx)
     if seen and not (await ai.safe_to_read(seen, ctx)).value:
         seen = ""
-    if not (caption or seen):
-        return plain
-    fact = plain | {"key": "photo_caption", "caption": caption or seen}
-    return fact | ({"shows": seen} if caption and seen else {})
+    if caption and seen:
+        return plain | {"key": "photo_both", "shows": seen, "wrote": caption}
+    if caption or seen:
+        return plain | {"key": "photo_caption", "caption": caption or seen}
+    return plain
 
 
 async def script(found: Found, lang: str, ctx: ai.Ctx) -> str:

@@ -242,7 +242,7 @@ def test_what_the_news_says(line):
     assert line.at("18:00") == 1
     assert line.vars["call_kind"] == "news"
     news = line.news
-    assert "Appa shared a photo: Hot dosa." in news
+    assert "Appa shared a photo of a sample photo, and wrote: Hot dosa." in news
     assert "Ravi shared a photo: a sample photo." in news
     assert "Ravi shared a photo." in news and "UNSAFE" not in news
     assert "tasks" not in news and "group call" not in news and "plant" not in news

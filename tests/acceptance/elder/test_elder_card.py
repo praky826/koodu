@@ -120,7 +120,7 @@ def test_playing_it_in_the_app(family, fake_clock, tick):
     call = play(family.ravi, family.group)
     assert call["mode"] == "fake"
     assert call["first_message"] == greeting("greet_consent", family.group)
-    assert "Appa shared a photo: Hot dosa." in call["news"]
+    assert "Appa shared a photo of a sample photo, and wrote: Hot dosa." in call["news"]
     lines = json.dumps(call["lines"], ensure_ascii=False)
     for key in ("ask_message", "bye"):
         assert greeting(key, family.group) in lines

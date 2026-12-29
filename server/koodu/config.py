@@ -48,6 +48,7 @@ class Settings:
     call_mode: str
     elder_dial_allowlist: tuple[str, ...]
     elder_dial_public: bool
+    elder_sees_scenes: bool
     vapid_private_key: str
     vapid_subject: str
 
@@ -171,6 +172,7 @@ def load(env: dict[str, str] | None = None) -> Settings:
             n.strip() for n in get("ELDER_DIAL_ALLOWLIST").split(",") if n.strip()
         ),
         elder_dial_public=get("ELDER_DIAL_PUBLIC", "0") == "1",
+        elder_sees_scenes=get("ELDER_SEES_SCENES", "0") == "1",
         vapid_private_key=vapid,
         vapid_subject=get("VAPID_SUBJECT", "mailto:admin@example.com"),
     )
