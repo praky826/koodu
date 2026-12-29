@@ -725,6 +725,19 @@ def test_no_model_can_reach_an_echo_by_asking_for_it(live):
     assert "The open story" in live.raw and "The shut story" not in live.raw
 
 
+def test_the_writer_is_told_the_day_of_each_echo_where_the_asker_lives(live):
+    graph = small(("m", "We bought the lamp yesterday.", "group"))
+    graph.open["m"] = dict(graph.open["m"]) | {"created_at": "2026-06-13T19:00:00.000000Z"}
+    graph.echoes["m"] = graph.open["m"]
+    asker = agent.Asker(graph, ai.Ctx("ask", "me"))
+    shown = asker._evidence(["m"], [])
+    assert shown["echoes"][0]["told_on"] == "Sunday 14 June 2026"  # past midnight in India
+    assert shown["echoes"][0]["week_before"].endswith("Fri 12 June, Sat 13 June")
+    says(live, {"known": True, "answer": "On Saturday 13 June 2026.", "from": [1]})
+    asyncio.run(ask.answer("When was the lamp bought?", shown, ai.Ctx("ask")))
+    assert "Sunday 14 June 2026" in live.raw and shown["today"] in live.raw
+
+
 def test_the_loop_ends_and_its_money_has_a_cap(live):
     graph = small(("m", "A story.", "group"))
     asks = [{"do": "search", "who": 0, "words": f"story {n}"} for n in range(20)]

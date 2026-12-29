@@ -15,9 +15,12 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta
 from functools import cached_property
 from typing import TypedDict
+from zoneinfo import ZoneInfo
 
+from koodu import clock
 from koodu.ai import Ctx, ask, words
 from koodu.features.ask.graph import Graph
 from koodu.features.ask.search import Finder
@@ -61,6 +64,7 @@ class Asker:
     before: list[dict] = field(default_factory=list)  # [{asked, answered}], oldest first
     before_echoes: list[str] = field(default_factory=list)  # what the last answer rested on
     photo: dict | None = None  # {"shows", "things"}, when they added one
+    tz: str = "Asia/Kolkata"
 
     @cached_property
     def finder(self) -> Finder:
@@ -214,7 +218,14 @@ class Asker:
         echoes = []
         for id, n in place.items():
             row = graph.echoes[id]
-            one = {"n": n, "by": graph.author(id), "told": graph.text(id)[:ECHO_CHARS]}
+            told = clock.parse(row["created_at"])
+            one = {
+                "n": n,
+                "by": graph.author(id),
+                "told_on": self._day(told),
+                "week_before": self._week(told),
+                "told": graph.text(id)[:ECHO_CHARS],
+            }
             if row["question"]:
                 one["was_asked"] = row["question"]
             if row["reply_to"] in place:
@@ -238,6 +249,7 @@ class Asker:
             if f.memory_id in place
         ]
         return {
+            "today": self._day(clock.now(self.ctx.world_id)),
             "echoes": echoes,
             "links": links[:MOST_LINKS],
             "people": self._people(place),
@@ -246,6 +258,17 @@ class Asker:
                 for n, id in enumerate(more, 1)
             ],
         }
+
+    def _day(self, moment: datetime) -> str:
+        """Sunday 14 June 2026: an echo that says "yesterday" means nothing without it."""
+        there = moment.astimezone(ZoneInfo(self.tz))
+        return f"{there:%A} {there.day} {there:%B %Y}"
+
+    def _week(self, moment: datetime) -> str:
+        """Mon 8 June, Tue 9 June ...: a model cannot be trusted to count back to a Sunday."""
+        there = moment.astimezone(ZoneInfo(self.tz)).date()
+        days = [there - timedelta(days=n) for n in range(7, 0, -1)]
+        return ", ".join(f"{day:%a} {day.day} {day:%B}" for day in days)
 
     def _people(self, place: dict[str, int]) -> list[dict]:
         """Who is who in these echoes: without it, the check on an answer cannot know that the

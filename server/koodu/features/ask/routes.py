@@ -350,6 +350,7 @@ async def _put(g: str, asked: str, thread: str | None, user: User, photo: dict |
         [{"asked": t["question"], "answered": t["answer"]} for t in told],
         [e["id"] for e in told[-1]["echoes"]] if told and photo is None else [],
         photo or before,
+        user.tz,
     )
     out = await agent.run(asker, question)
     with db.write() as conn:
