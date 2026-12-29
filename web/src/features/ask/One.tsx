@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
-import { useT } from '../../i18n'
+import { getLang, useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { Button, Sheet, toast } from '../../ui'
 import { I } from '../../ui/icons'
@@ -32,6 +32,10 @@ function Open({ one, reload }: { one: OneData; reload: () => Promise<unknown> })
   const [sheet, setSheet] = useState<'name' | 'same'>()
   const [taken, setTaken] = useState<string>()
   const back = `/map?g=${one.group_id}`
+  // "Appa lived in Chennai", but "Appa Chennai lived in" in the languages whose verb comes last.
+  // Tamil's words are labels ("Appa, place lived: Chennai") and stay in the middle.
+  const last = !['en', 'ta'].includes(getLang())
+  const relation = (fact: Fact) => <span>{t(`ask.rel.${fact.relation}`)}</span>
   const change = async (work: Promise<unknown>, done?: () => void) => {
     try {
       await work
@@ -68,7 +72,7 @@ function Open({ one, reload }: { one: OneData; reload: () => Promise<unknown> })
           {one.facts.map((fact) => (
             <div key={fact.id} className="cd ask-fact" data-testid="ask.fact">
               <p className="ask-line">
-                <Name one={fact.a} here={one.id} /> <span>{t(`ask.rel.${fact.relation}`)}</span> {fact.b && <Name one={fact.b} here={one.id} />}
+                <Name one={fact.a} here={one.id} /> {!last && relation(fact)} {fact.b && <Name one={fact.b} here={one.id} />} {last && relation(fact)}
               </p>
               <Source echo={fact.echo} quote={fact.quote} />
               <button type="button" className="ask-wrong" data-testid="ask.wrong" onClick={() => void wrong(fact)}>{t('ask.wrong')}</button>
