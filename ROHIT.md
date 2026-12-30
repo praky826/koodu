@@ -129,6 +129,11 @@ Real telephone calls, closeness settings on screen, live news and match topics, 
 - `node tools/journeys/run.cjs` does the acceptance tasks by itself, on the new screens. It is not a test with people.
 - "Let my photos come back" covers snaps, not moments. A memory longer than 30 seconds is written down by a Dictate job (up to 3 minutes).
 
+## Closest with, in the wrap
+- Each person's wrap has a page of their own: the member the echoes bring them together with most, and up to two more (`server/koodu/features/wrapped/closest.py`). It is worked out when shown, from the family map, and is never stored or told to anyone.
+- An echo one of the two told about the other counts 3, one by someone else that names both counts 1. It takes at least 2 echoes; with fewer there is no page. All echoes up to the end of that week count, not only the week's.
+- Only echoes told to the whole courtyard count, by tellers who let Koodu read theirs. Being named often is not the same as being close: it is a guess from what was told.
+
 ## Words on screen
 - Less explaining, more showing: a heading of 2 to 5 words, one short line only if it is needed, buttons of 2 to 4 words.
 - Explanations go behind a tap (`.more` in `web/src/styles.css`). Privacy, consent and quest steps stay in view.

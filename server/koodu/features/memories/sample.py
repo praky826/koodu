@@ -69,6 +69,30 @@ STORIES = [
         "cricket. He gave everybody out, including the bowler, whenever his tea was ready.",
         "summary": "",
     },
+    {
+        "key": "cycle",
+        "by": "arjun",
+        "age": 220,
+        "lang": "en",
+        "visibility": "group",
+        "question": "Who taught you something you still use?",
+        "title": "Learning to cycle",
+        "words": "Meera taught me to cycle on the lane behind our house. She held the seat and "
+        "promised not to let go, and then she let go.",
+        "summary": "",
+    },
+    {
+        "key": "mangoes",
+        "by": "appa",
+        "age": 300,
+        "lang": "en",
+        "visibility": "group",
+        "question": "What did summer holidays look like at home?",
+        "title": "The mango summer",
+        "words": "One summer Meera and Arjun ate nine mangoes before lunch and hid the stones in "
+        "my shoes. I found them on the way to the office.",
+        "summary": "",
+    },
 ]
 REPLY = {
     "to": "scooter",

@@ -122,7 +122,7 @@ def wraps(user: User = Depends(current_user)):
 
 
 def _card(conn: Conn, user: User, group_id: str, week_start: str) -> dict:
-    found = story.show(conn, user, story.find_week(conn, user, group_id, week_start))
+    found = story.show(conn, user, story.find_week(conn, user, group_id, week_start), own=False)
     pictured = [s["image"] for s in found["slides"] if "image" in s]
     return {
         "week_start": week_start,

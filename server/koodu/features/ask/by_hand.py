@@ -58,6 +58,14 @@ BY_KEY = {
         ],
         "facts": [_f(1, "did", 2, "gave himself the job of umpire for our street cricket")],
     },
+    "cycle": {
+        "names": [_n("Meera", "meera", "person")],
+        "facts": [_f(1, "was_with", 0, "Meera taught me to cycle on the lane behind our house")],
+    },
+    "mangoes": {
+        "names": [_n("Meera", "meera", "person"), _n("Arjun", "arjun", "person")],
+        "facts": [_f(1, "was_with", 2, "Meera and Arjun ate nine mangoes before lunch")],
+    },
 }
 REPLY = {
     "names": [_n("scooter", "scooter", "thing")],

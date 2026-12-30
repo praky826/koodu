@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 from koodu import clock, i18n, policy, tulsi
 from koodu.db import Conn
 from koodu.errors import ApiError
+from koodu.features.wrapped import closest
 from koodu.features.wrapped.jobs import EIGHT_PM, KEPT, WEEK, _last_saturday
 
 LINE_MAX = 160
@@ -367,8 +368,31 @@ def _missed(conn: Conn, user, week: Week, items: list[dict], shown: set[str]) ->
     return None
 
 
-def show(conn: Conn, user, week: Week) -> dict:
-    """The week as this person may see it now."""
+def _closest(conn: Conn, user, week: Week) -> dict | None:
+    """The viewer's own page: who the echoes bring them together with. Never stored or told."""
+    found = closest.find(conn, user.id, week.group["id"], clock.iso(week.end))
+    if found is None:
+        return None
+    echo = found["echo"]
+    name = found["person"]["name"]
+    return {
+        "id": "closest",
+        "type": "closest",
+        "line": _say("line.closest", name=name, n=found["n"]),
+        "name": name,
+        "person_id": found["person"]["id"],
+        "n": found["n"],
+        "also": found["also"],
+        "memory_id": echo["id"],
+        "by": echo["by"],
+        "quote": _short(echo["quote"]),
+        "lang": echo["lang"],
+    }
+
+
+def show(conn: Conn, user, week: Week, own: bool = True) -> dict:
+    """The week as this person may see it now. `own`: with the page on who they are closest
+    with, which is not about the week and so is no part of its card."""
     gid = week.group["id"]
     shown = policy.active_members(conn, gid) - policy.hidden(conn, user.id)
     kept = stored(conn, week)
@@ -403,6 +427,9 @@ def show(conn: Conn, user, week: Week) -> dict:
             if key in item:
                 out[key] = item[key]
         slides.append(out)
+    if own and slides and (found := _closest(conn, user, week)):
+        at = next((n for n, s in enumerate(slides) if s["type"] == "grew"), len(slides))
+        slides.insert(at, found)
     title = plain["title"]
     # A title written from something this person may not see is not shown to them.
     if kept and everything:
@@ -422,7 +449,7 @@ def show(conn: Conn, user, week: Week) -> dict:
 
 def picture(conn: Conn, user, week: Week, slide_id: str):
     """(where the file's row is, its path) of a slide this person is shown, or 404."""
-    story = show(conn, user, week)
+    story = show(conn, user, week, own=False)
     if not any(s["id"] == slide_id and "image" in s for s in story["slides"]):
         raise ApiError(404)
     kept = stored(conn, week)

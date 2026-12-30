@@ -5,6 +5,7 @@ import { useT } from '../../i18n'
 import { useLoad } from '../../live'
 import { useTulsis } from '../../tulsi'
 import { I } from '../../ui/icons'
+import { useCalled } from '../../ui/people'
 import { PlantStage } from '../../ui/plant/stage'
 import { Av, Hd, Sample, Scr } from '../../ui/screen'
 import { useWordAudio } from '../../ui/Words'
@@ -59,7 +60,7 @@ function Show({ story }: { story: Story }) {
   const plant = tulsis?.find((p) => p.group_id === story.group_id)
 
   const pages = useMemo<Page[]>(() => {
-    const only = story.slides.length === 1 && story.slides[0].type === 'grew'
+    const only = story.slides.every((s) => s.type === 'grew' || s.type === 'closest')
     return [
       { id: 'title', type: 'title', line: `${story.name}. ${story.title}` },
       ...(only ? [{ id: 'quiet', type: 'quiet', line: '' } as Page] : []),
@@ -99,14 +100,14 @@ function Show({ story }: { story: Story }) {
   const grew = page.type === 'grew'
   const bar = grew ? { back: '#0d1f1640', on: '#0d1f16' } : { back: '#ffffff47', on: '#fff' }
   const onPlant = page.type === 'end' || page.type === 'quiet' || (page.type === 'title' && !cover)
-  const night = page.type === 'story' || page.type === 'quest'
-  const sample = story.source === 'fake' && page.type !== 'end' && page.type !== 'quiet' && page.type !== 'missed' && !grew
+  const night = page.type === 'story' || page.type === 'quest' || page.type === 'closest'
+  const sample = story.source === 'fake' && page.type !== 'end' && page.type !== 'quiet' && page.type !== 'missed' && page.type !== 'closest' && !grew
 
   return (
     <>
       {onPlant && plant && <PlantStage plant={plant} mood="dawn" floor={0.82} clear={0.36} />}
-      {night && plant && <PlantStage plant={plant} floor={0.86} clear={0.6} />}
-      <div key={page.id} className={`wrap-page ${grew ? 'grew' : ''}`} style={onPlant || (night && plant) ? { background: 'none' } : undefined} data-testid="wrapped.slide" data-type={page.type}>
+      {night && page.type !== 'closest' && plant && <PlantStage plant={plant} floor={0.86} clear={0.6} />}
+      <div key={page.id} className={`wrap-page ${grew ? 'grew' : ''}`} style={page.type === 'closest' ? { background: 'linear-gradient(#2a2138, #0a120e 62%)' } : onPlant || (night && plant) ? { background: 'none' } : undefined} data-testid="wrapped.slide" data-type={page.type}>
         {image && (
           <>
             <img className="full lk" src={image} alt="" />
@@ -114,7 +115,7 @@ function Show({ story }: { story: Story }) {
           </>
         )}
         {(image || onPlant) && <div className="shade" style={{ background: 'linear-gradient(#0009,#0000 20%,#0000 50%,#000c 72%)' }} />}
-        {night && <div className="wrap-night" />}
+        {night && page.type !== 'closest' && <div className="wrap-night" />}
         <PageWords page={page} story={story} onOpen={(to) => navigate(to)} sample={sample} />
       </div>
       <button type="button" className="wrap-turn" style={{ left: 0, width: '34%' }} aria-label={t('wrapped.prev')} disabled={n === 0} onClick={() => turn(-1)} />
@@ -143,6 +144,39 @@ function Show({ story }: { story: Story }) {
         )}
       </div>
     </>
+  )
+}
+
+/** The viewer's own page: who the shared echoes bring them together with. */
+function Closest({ page, group, onOpen }: { page: StorySlide; group: string; onOpen: (to: string) => void }) {
+  const t = useT()
+  const called = useCalled(group)
+  const name = called({ id: page.person_id!, name: page.name! })
+  return (
+    <div className="wrap-top ct" data-testid="wrapped.closest">
+      <p className="wrap-kind" style={{ color: 'var(--bloom)' }}>{t('wrapped.kind.closest')}</p>
+      <div className="wrap-face in">
+        <Av id={page.person_id} name={page.name!} size={116} />
+      </div>
+      <h1 className="in" style={{ ...d(2), fontSize: 42, lineHeight: 1.08 }}>{name}</h1>
+      <p className="in" style={{ ...d(3), fontSize: 20, marginTop: 8 }}>{t('wrapped.line.closest', { name, n: page.n! })}</p>
+      <button type="button" className="wrap-echo in" style={d(4)} onClick={() => onOpen(`/memories/${page.memory_id}`)}>
+        <q dir="auto" lang={page.lang}>{page.quote}</q>
+        <span className="sm">{t('wrapped.by', { name: page.by! })}</span>
+      </button>
+      {!!page.also?.length && (
+        <div className="wrap-also in" style={d(6)}>
+          <span className="sm">{t('wrapped.closest_also')}</span>
+          {page.also.map((one) => (
+            <span key={one.id} className="rw">
+              <Av id={one.id} name={one.name} size={36} />
+              <b>{called(one)}</b>
+            </span>
+          ))}
+        </div>
+      )}
+      <p className="in sm" style={{ ...d(7), marginTop: 18 }}>{t('wrapped.closest_only')}</p>
+    </div>
   )
 }
 
@@ -220,6 +254,8 @@ function PageWords({ page, story, sample, onOpen }: { page: Page; story: Story; 
           )}
         </div>
       )
+    case 'closest':
+      return <Closest page={page} group={story.group_id} onOpen={onOpen} />
     case 'quest':
       return (
         <div className="wrap-top">

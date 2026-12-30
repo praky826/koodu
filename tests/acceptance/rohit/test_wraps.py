@@ -1,7 +1,12 @@
 """Weekly wraps hold only what the group could already see, and forget what is deleted."""
 
+import asyncio
+import json
+import uuid
+
 import pytest
 from koodu import clock, db
+from koodu.features.ask import index
 
 
 @pytest.fixture
@@ -67,3 +72,81 @@ def test_taken_back_things_leave_the_wrap(week):
     with db.read() as conn:
         kept = conn.execute("SELECT story_json FROM wrap_story").fetchone()
     assert kept is None or "dosa" not in kept[0]
+
+
+# --- who you are closest with ----------------------------------------------------------
+
+
+@pytest.fixture
+def told(make_user, make_group, fake_clock, tick):
+    """Echoes told by a few people, read as the running app reads them."""
+    people = {n: make_user(n) for n in ("Lakshmi", "Suresh", "Arjun", "Meera")}
+    group = make_group(people["Lakshmi"], members=[p for n, p in people.items() if n != "Lakshmi"])
+    for user in people.values():
+        user.client.put("/api/reading", json={"yes": True})
+
+    def tell(by, text, visibility="group", to=()):
+        data = {
+            "g": group["id"], "client_id": str(uuid.uuid4()), "kind": "text", "text": text,
+            "visibility": visibility, "to": json.dumps([people[n].id for n in to]),
+        }  # fmt: skip
+        response = people[by].client.post("/api/memories", data=data)
+        assert response.status_code == 200, response.text
+        return response.json()["id"]
+
+    def page(name):
+        """The week still going on, once everything told so far has been read."""
+        asyncio.run(index.read_all())
+        found = people[name].client.get("/api/wraps").json()[0]
+        week = found["so_far"]["week_start"]
+        story = people[name].client.get(f"/api/groups/{group['id']}/wrap-story?week={week}")
+        assert story.status_code == 200, story.text
+        slides = story.json()["slides"]
+        assert found["so_far"]["count"] == len([s for s in slides if s["type"] != "closest"])
+        return next((s for s in slides if s["type"] == "closest"), None)
+
+    return people, tell, page
+
+
+def test_each_person_gets_their_own_closest(told):
+    people, tell, page = told
+    tell("Arjun", "Meera taught me to cycle.")
+    tell("Lakshmi", "Meera and Arjun ate nine mangoes.")
+    tell("Suresh", "Lakshmi sang to me at night.")
+    tell("Lakshmi", "Suresh was a quiet boy.")
+    meera, suresh = page("Meera"), page("Suresh")
+    assert (meera["name"], meera["n"]) == ("Arjun", 2)
+    assert [one["name"] for one in meera["also"]] == ["Lakshmi"]
+    assert "cycle" in meera["quote"] and meera["by"] == "Arjun"
+    assert (suresh["name"], suresh["n"], suresh["also"]) == ("Lakshmi", 2, [])
+
+
+def test_one_echo_is_too_little(told):
+    _, tell, page = told
+    tell("Arjun", "Meera taught me to cycle.")
+    assert page("Meera") is None and page("Suresh") is None
+
+
+def test_echoes_not_for_everyone_never_count(told):
+    _, tell, page = told
+    tell("Arjun", "Meera taught me to cycle.")
+    tell("Arjun", "Meera broke the blue vase.", "private")
+    tell("Arjun", "Meera planned the surprise.", "selected", ["Meera"])
+    assert page("Meera") is None and page("Arjun") is None
+
+
+def test_a_no_and_a_block_take_it_away(told):
+    people, tell, page = told
+    tell("Arjun", "Meera taught me to cycle.")
+    tell("Arjun", "Meera sang at the temple.")
+    assert page("Meera")["name"] == "Arjun"
+    people["Arjun"].client.put("/api/reading", json={"yes": False})
+    assert page("Meera") is None
+    people["Arjun"].client.put("/api/reading", json={"yes": True})
+    assert page("Meera")["name"] == "Arjun"
+    with db.write() as conn:
+        conn.execute(
+            "INSERT INTO block(user_id, blocked_id) VALUES (?, ?)",
+            (people["Arjun"].id, people["Meera"].id),
+        )
+    assert page("Meera") is None

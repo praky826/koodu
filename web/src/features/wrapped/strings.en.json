@@ -76,5 +76,9 @@
   "wrapped.prev": "Previous page",
   "wrapped.next_page": "Next page",
   "wrapped.read_story": "Read the whole story",
-  "wrapped.sample": "Sample words. Not made by AI yet."
+  "wrapped.sample": "Sample words. Not made by AI yet.",
+  "wrapped.line.closest": "You and {name} are together in {n} echoes.",
+  "wrapped.kind.closest": "You are closest with",
+  "wrapped.closest_also": "Also close to you",
+  "wrapped.closest_only": "Only you see this page."
 }
