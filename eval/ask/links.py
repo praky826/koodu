@@ -57,7 +57,7 @@ TOLD = {
         ),
         (
             "I opened a small tea stall near the station.",
-            "I lit the stove at five each morning, and travellers had a hot cup before their train.",
+            "I lit the stove at five each morning, and travellers had a hot cup before the train.",
         ),
         (
             "Our wedding was in the temple, and it rained all day.",
