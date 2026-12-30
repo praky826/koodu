@@ -101,14 +101,17 @@ def _object(content: str | None) -> dict | None:
 # --- embeddings -----------------------------------------------------------------------------
 
 
-async def embed(texts: list[str], query: bool, ctx: Ctx) -> AiResult:
-    """One unit vector for each text, as float32 bytes, or None when the call failed."""
+async def embed(texts: list[str], query: bool, ctx: Ctx, alike: bool = False) -> AiResult:
+    """One unit vector for each text, as float32 bytes, or None when the call failed. `alike` is
+    for comparing echoes with each other; only eval/ask/links.py uses it so far."""
     if not ai._live():
         return ai._fake([array.array("f", words.sketch(t)).tobytes() for t in texts])
     if not texts:
         return ai._fallback()
     # The model needs these prefixes, and the API does not add them (docs, read 28 Dec 2026).
     start = "task: search result | query: " if query else "title: none | text: "
+    if alike:
+        start = "task: sentence similarity | query: "
     price = spend.PRICES[EMBED_MODEL]["in"]
 
     def step(part: list[str]):
